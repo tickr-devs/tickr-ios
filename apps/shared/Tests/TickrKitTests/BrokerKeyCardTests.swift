@@ -50,13 +50,31 @@ import Testing
 
   @Test func aReplacementIsASecondRow() throws {
     let rows = try Self.card("broker-v1.replace-pending.json").rows
-    #expect(rows.map(\.state) == [.working, .atRestart])
+    #expect(rows.map(\.state) == [.working, .atRestart(replaces: true)])
     #expect(rows.map(\.masked) == ["···8K2Q", "···7Z1A"])
     #expect(Set(rows.map(\.id)).count == rows.count)
   }
 
   @Test func aRemovalIsSaidOnTheKeyItself() throws {
     #expect(try Self.card("broker-v1.remove-when-flat.json").rows.map(\.state) == [.removing])
+  }
+
+  @Test func aRemovalAtOnceDoesNotWaitForTheTrades() throws {
+    let rows = try Self.card(key: [:], change: ["kind": "remove_now", "state": "applying"]).rows
+    #expect(rows.map(\.state) == [.removingNow])
+    #expect(rows.first?.explanation.key == "kit.brokerKey.removingNowLine")
+  }
+
+  @Test func aFirstKeyReplacesNothing() throws {
+    var object = try #require(try JSONSerialization.jsonObject(with: fixture("broker-v1.replace-pending.json"))
+      as? [String: Any])
+    var environments = try #require(object["environments"] as? [[String: Any]])
+    environments[0]["active"] = NSNull()
+    object["environments"] = environments
+    let document = try Wire.decoder().decode(BrokerV1.self, from: JSONSerialization.data(withJSONObject: object))
+    let rows = BrokerKeyCard(document, running: Self.paper).rows
+    #expect(rows.map(\.state) == [.missing, .atRestart(replaces: false)])
+    #expect(rows.last?.explanation.key == "kit.brokerKey.firstAtRestartLine")
   }
 
   @Test func aRefusedRemovalLeavesTheKeyWorking() throws {

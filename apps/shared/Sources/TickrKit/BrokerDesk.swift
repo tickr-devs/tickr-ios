@@ -6,8 +6,10 @@ import Observation
 @MainActor
 @Observable
 public final class BrokerDesk {
-  /// Seconds between two reads while a screen shows it: the bot changes the state by itself (the
-  /// last trade closed, the restart ended).
+  /// This read's name among the live socket's followers.
+  static let owner = "broker"
+  /// Seconds between two reads without a live socket: the bot changes the state by itself (the last
+  /// trade closed, the restart ended).
   static let pollSeconds = 5.0
 
   public private(set) var document: BrokerV1?
@@ -43,8 +45,15 @@ public final class BrokerDesk {
     }
   }
 
-  /// Reads until cancelled.
+  /// Reads whenever the bot's answer changes, until cancelled; every few seconds without a live
+  /// socket.
   public func follow(client: APIClient) async {
+    if let socket = client.liveSocket {
+      await socket.follow(Self.owner, { [client.brokerWatch] }, read: { [weak self] in
+        await self?.refresh(client: client)
+      })
+      return
+    }
     while !Task.isCancelled {
       await refresh(client: client)
       try? await Task.sleep(for: .seconds(Self.pollSeconds))

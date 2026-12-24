@@ -8,7 +8,7 @@ extension BrokerKeyCard.State {
   var tone: Tone {
     switch self {
     case .working: .profit
-    case .noAnswer, .removing, .atRestart: .warning
+    case .noAnswer, .removing, .removingNow, .atRestart: .warning
     case .checked, .notChecked, .other: .neutral
     case .refused, .missing: .loss
     }
@@ -23,7 +23,7 @@ extension BrokerKeyCard.Row {
   var stateSymbol: String {
     switch state {
     case .working: Symbols.passed
-    case .noAnswer, .removing, .atRestart: Self.waitingSymbol
+    case .noAnswer, .removing, .removingNow, .atRestart: Self.waitingSymbol
     case .checked: Symbols.gateClosed
     case .notChecked, .other: Self.unknownSymbol
     case .refused, .missing: Symbols.failure

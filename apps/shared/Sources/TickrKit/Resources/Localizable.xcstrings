@@ -2992,6 +2992,23 @@
         }
       }
     },
+    "kit.brokerKey.firstAtRestartLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot takes this key at its next start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot toma esta clave en su próximo inicio."
+          }
+        }
+      }
+    },
     "kit.brokerKey.liveKey" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3277,6 +3294,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin operaciones nuevas. La clave se quita cuando se cierren todas las operaciones abiertas."
+          }
+        }
+      }
+    },
+    "kit.brokerKey.removingNowLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new trades. The bot removes the key now. Stops already placed at the broker stay there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin operaciones nuevas. El bot quita la clave ahora. Los stops ya puestos en el bróker siguen ahí."
           }
         }
       }

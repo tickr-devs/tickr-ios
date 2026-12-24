@@ -182,6 +182,8 @@ import Testing
       let headline = Headline.make(response: try keyGone("no_broker_key", stale: stale), readFailed: false,
         run: stale ? .silent(start: nil) : .running)
       #expect(headline.text == "No broker key · no new trades" && headline.severity == .alarm)
+      // The positions of an old status are not said as current.
+      #expect((headline.detail == nil) == stale)
     }
     let replaced = Headline.make(response: try keyGone("credentials_changing", change: "replace"), readFailed: false)
     #expect(replaced.text != "Removing the key · no new trades")

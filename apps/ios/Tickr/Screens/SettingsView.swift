@@ -61,7 +61,7 @@ struct SettingsView: View {
           }
           .cardRise(step: Order.brokerAccount.rawValue)
         } else if let error = model.broker.error {
-          SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error) }
+          SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error, standsAlone: true) }
             .cardRise(step: Order.brokerAccount.rawValue)
         }
         if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }

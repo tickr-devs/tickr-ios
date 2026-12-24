@@ -67,6 +67,11 @@ public enum BrokerKeyText {
       defaultValue: "No new trades. The key goes away when every open trade has closed.",
       bundle: L10n.bundle)
   }
+  public static var removingNowLine: LocalizedStringResource {
+    LocalizedStringResource("kit.brokerKey.removingNowLine",
+      defaultValue: "No new trades. The bot removes the key now. Stops already placed at the broker stay there.",
+      bundle: L10n.bundle)
+  }
   public static var checkedLine: LocalizedStringResource {
     LocalizedStringResource("kit.brokerKey.checkedLine",
       defaultValue: "It works only after live trading is turned on in Trading mode.",
@@ -81,6 +86,11 @@ public enum BrokerKeyText {
     LocalizedStringResource("kit.brokerKey.atRestartLine",
       defaultValue: "The bot takes this key at its next start. Until then it trades with the current one.",
       bundle: L10n.bundle)
+  }
+  /// A new key where the bot has none yet.
+  public static var firstAtRestartLine: LocalizedStringResource {
+    LocalizedStringResource("kit.brokerKey.firstAtRestartLine",
+      defaultValue: "The bot takes this key at its next start.", bundle: L10n.bundle)
   }
   public static var refusedLine: LocalizedStringResource {
     LocalizedStringResource("kit.brokerKey.refusedLine",

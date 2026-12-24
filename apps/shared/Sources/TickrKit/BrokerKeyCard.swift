@@ -12,12 +12,14 @@ public struct BrokerKeyCard: Hashable, Sendable {
     case noAnswer
     /// Working, and removed once every trade has closed.
     case removing
+    /// Removed at once: the bot has stopped using it.
+    case removingNow
     /// A live key the broker accepted that trades nothing until live trading is on.
     case checked
     /// A key that is set but that the bot never tried.
     case notChecked
-    /// A new key the bot takes at its next start.
-    case atRestart
+    /// A new key the bot takes at its next start, in place of one it has or as its first.
+    case atRestart(replaces: Bool)
     /// The broker or the bot refused the key; its cause in the person's language, if known.
     case refused(String?)
     /// No key is set.
@@ -66,7 +68,8 @@ public struct BrokerKeyCard: Hashable, Sendable {
       trades: trades)
     guard let change = item.change, change.kind == .replace else { return [current] }
     let next = Row(id: Row.ID(environment: item.environment, kind: .next), realMoney: item.realMoney,
-      last4: change.keyLast4, checkedAt: nil, state: state(change), trades: trades)
+      last4: change.keyLast4, checkedAt: nil, state: state(change, replaces: item.active != nil),
+      trades: trades)
     return [current, next]
   }
 
@@ -78,17 +81,17 @@ public struct BrokerKeyCard: Hashable, Sendable {
     case .checking where trades: return .noAnswer
     case .checking: return .notChecked
     case .working:
-      if let change = item.change, change.state != .refused,
-        change.kind == .removeWhenFlat || change.kind == .removeNow {
-        return .removing
+      if let change = item.change, change.state != .refused {
+        if change.kind == .removeWhenFlat { return .removing }
+        if change.kind == .removeNow { return .removingNow }
       }
       return item.realMoney && item.liveOn != true ? .checked : .working
     }
   }
 
-  private static func state(_ change: BrokerChangeV1) -> State {
+  private static func state(_ change: BrokerChangeV1, replaces: Bool) -> State {
     switch change.state {
-    case .waitingFlat, .restartPending, .applying: .atRestart
+    case .waitingFlat, .restartPending, .applying: .atRestart(replaces: replaces)
     case .refused: .refused(change.causeText)
     case .other: .other
     }
@@ -116,7 +119,7 @@ extension BrokerKeyCard.Row {
     switch state {
     case .working: BrokerKeyText.working
     case .noAnswer: BrokerKeyText.noAnswer
-    case .removing: BrokerKeyText.removing
+    case .removing, .removingNow: BrokerKeyText.removing
     case .checked: BrokerKeyText.checked
     case .notChecked: BrokerKeyText.notChecked
     case .atRestart: BrokerKeyText.atRestart
@@ -132,9 +135,10 @@ extension BrokerKeyCard.Row {
     case .working: checkedAt.map { BrokerKeyText.workingLine(ClockText.minutes($0)) } ?? BrokerKeyText.workingPlain
     case .noAnswer: BrokerKeyText.noAnswerLine
     case .removing: BrokerKeyText.removingLine
+    case .removingNow: BrokerKeyText.removingNowLine
     case .checked: BrokerKeyText.checkedLine
     case .notChecked: BrokerKeyText.notCheckedLine
-    case .atRestart: BrokerKeyText.atRestartLine
+    case .atRestart(let replaces): replaces ? BrokerKeyText.atRestartLine : BrokerKeyText.firstAtRestartLine
     case .refused(let cause): cause.map { BrokerKeyText.verbatim($0) } ?? BrokerKeyText.refusedLine
     case .missing: trades ? BrokerKeyText.missingLine : BrokerKeyText.missingIdleLine
     case .other: L10n.reasonOther

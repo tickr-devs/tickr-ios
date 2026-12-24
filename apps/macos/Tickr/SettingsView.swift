@@ -442,7 +442,7 @@ private struct BrokerSettings: View {
           BrokerKeyPanel(BrokerKeyCard(document, running: model.status?.environment))
         }
       } else if let error = model.broker.error {
-        SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error) }
+        SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error, standsAlone: true) }
       }
     }
     .task(id: model.endpoint) { await model.followBroker() }

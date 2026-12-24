@@ -72,7 +72,7 @@ public struct Headline: Equatable, Sendable {
     // Without a broker key the bot ends, and its schedule or silence would hide the reason: its last
     // status names it. A running bot's own alarms come first (below).
     if response.stale, let status = response.status, KeyRemoval.make(status.tradingGate) == .done {
-      return keyRemoved(status)
+      return keyRemoved(detail: nil)
     }
     if let run, let headline = run.headline(lastAnswer: response.status?.writtenAt.date, now: now) {
       return headline
@@ -109,7 +109,7 @@ public struct Headline: Equatable, Sendable {
         detail: String(localized: L10n.headlineChooseAccount), saysEntryBlock: true, choosesAccount: true)
     }
     switch KeyRemoval.make(status.tradingGate) {
-    case .done: return keyRemoved(status)
+    case .done: return keyRemoved(detail: detail(status))
     case .waiting:
       return Headline(text: String(localized: L10n.headlineRemovingKey), severity: .attention, detail: detail(status),
         saysEntryBlock: true)
@@ -147,8 +147,9 @@ public struct Headline: Equatable, Sendable {
       saysEntryBlock: status.entryBlock != nil)
   }
 
-  private static func keyRemoved(_ status: StatusV1) -> Headline {
-    Headline(text: String(localized: L10n.headlineNoBrokerKey), severity: .alarm, detail: detail(status),
+  /// `detail`: nil beside an old status, whose positions and stops nobody watches now.
+  private static func keyRemoved(detail: String?) -> Headline {
+    Headline(text: String(localized: L10n.headlineNoBrokerKey), severity: .alarm, detail: detail,
       saysEntryBlock: true)
   }
 
