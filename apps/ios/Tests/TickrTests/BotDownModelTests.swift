@@ -35,13 +35,21 @@ struct StatusStub: APITransport {
     }
   }
 
-  /// A model that read the stopped-with-a-position fixture, its bot in `state`.
-  private func model(state: String = "stopped") async throws -> AppModel {
+  /// A model that read the stopped-with-a-position fixture, its bot in `state`, silent when `stale`,
+  /// its positions' stops in `stop` when given.
+  private func model(state: String = "stopped", stale: Bool = true, stop: String? = nil) async throws -> AppModel {
     var object = try fixtureObject("status-response-v1.stopped-left-open.json")
     var status = try #require(object["status"] as? [String: Any])
     status["bot_state"] = state
+    if let stop {
+      let positions = try #require(status["positions"] as? [[String: Any]])
+      status["positions"] = positions.map { position in
+        let held = position["stop"] as? [String: Any] ?? [:]
+        return position.merging(["stop": held.merging(["state": stop]) { $1 }]) { $1 }
+      }
+    }
     object["status"] = status
-    object["stale"] = true
+    object["stale"] = stale
     let body = try JSONSerialization.data(withJSONObject: object)
     StatusStub.body.withLock { $0 = body }
     let model = AppModel()
@@ -62,7 +70,7 @@ struct StatusStub: APITransport {
   func stopped() async throws {
     let model = try await model()
     #expect(model.headline.botDown && model.headline.severity == .attention)
-    #expect(model.unattended?.reason == .stopped)
+    #expect(model.unattended?.reason == .stopped && model.alarmsEverywhere)
     #expect(model.stoppedPositions?.reason == .stopped)
     #expect(model.pricesStand)
   }
@@ -77,6 +85,19 @@ struct StatusStub: APITransport {
     #expect(model.headline == Headline.make(response: model.response, readFailed: true))
     #expect(model.unattended == nil)
     #expect((model.stoppedPositions != nil) == panel)
+  }
+
+  @Test("A running bot's position without a stop is said on every tab, on the live day over a live link")
+  func missingStop() async throws {
+    #expect(try await !model(state: "running", stale: false, stop: "verified").alarmsEverywhere)
+    let model = try await model(state: "running", stale: false, stop: "missing")
+    #expect(model.unattended == nil && model.alarmsEverywhere)
+    model.selectedDay = try WireDate("2026-11-13")
+    #expect(!model.alarmsEverywhere)
+    model.selectedDay = nil
+    #expect(model.alarmsEverywhere)
+    await loseLink(model)
+    #expect(!model.alarmsEverywhere)
   }
 
   @Test("A recorded day says nothing of the bot's state now")
