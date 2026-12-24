@@ -44,8 +44,9 @@ public struct ActionCard: View {
     /// hold had landed (`Tokens.Hold.samePlace`).
     case waitsAtTheFinger
     /// A tap on an answer that does no more than that hold asked ("Leave open" after Stop): it waits
-    /// for nothing. A longer press waits as `waitsAtTheFinger` does: where the hold had landed it may be
-    /// that hold again.
+    /// for nothing. A longer press where the hold had landed may be that hold again: it waits until the
+    /// finger paused, however often it is pressed. Only a key, which has no short tap, gets through at
+    /// the limit as for `waitsAtTheFinger`.
     case takesShortTap
   }
 
