@@ -467,14 +467,16 @@ private struct EnvironmentSettings: View {
 }
 
 /// Whether the bot may open new positions: off while the gate is closed, paused by the
-/// operator's entry-stop, else allowed; off too under a stopped bot, unknown under a silent one.
+/// operator's entry-stop, blocked by the bot after refused stops, else allowed; off too under a
+/// stopped bot, unknown under a silent one.
 enum NewEntries: Equatable {
-  case allowed, paused, off, unknown
+  case allowed, paused, blocked, off, unknown
 
   var title: LocalizedStringResource {
     switch self {
     case .allowed: L10n.Settings.entriesAllowed
     case .paused: L10n.Settings.entriesPaused
+    case .blocked: L10n.Settings.entriesBlocked
     case .off: L10n.Settings.entriesOff
     case .unknown: L10n.Risk.entriesUnknown
     }
@@ -483,7 +485,7 @@ enum NewEntries: Equatable {
   var color: Color {
     switch self {
     case .allowed: Palette.profitText
-    case .paused: Palette.warningText
+    case .paused, .blocked: Palette.warningText
     case .off: Palette.lossText
     case .unknown: Palette.textQuaternary
     }
@@ -492,8 +494,11 @@ enum NewEntries: Equatable {
   /// The state of `status`; `stands`: the bot wrote it lately, so what it allows still holds.
   static func of(_ status: StatusV1, stands: Bool) -> NewEntries {
     guard status.tradingGate.open, status.botState != .stopped else { return .off }
-    if status.entryStop { return .paused }
-    return stands ? .allowed : .unknown
+    return switch status.entriesHold {
+    case .paused: .paused
+    case .stopsRefused: .blocked
+    case nil: stands ? .allowed : .unknown
+    }
   }
 }
 
@@ -679,7 +684,7 @@ private struct BotServiceCard: View {
   private var tone: Tone {
     if stale { return .warning }
     switch model.status?.botState {
-    case .running: return model.status?.entryStop == true ? .warning : .accent
+    case .running: return model.status?.entriesHold == nil ? .accent : .warning
     case .starting: return .info
     case .stopping, .other: return .warning
     case .stopped, nil: return .neutral
@@ -697,8 +702,8 @@ private struct BotServiceCard: View {
     switch status.botState {
     case .running:
       let holds = status.positions.isEmpty ? L10n.Settings.serviceFlat : L10n.Settings.serviceHolds(status.positions.count)
-      // Entries paused by the operator say so on the line ("Flat · new entries paused").
-      return status.entryStop ? CommandCardText.pausedLine(String(localized: holds)) : holds
+      // Entries held until Resume say so on the line ("Flat · new entries paused").
+      return CommandCardText.heldLine(holds, status.entriesHold)
     case .starting: return L10n.Settings.serviceStarting
     case .stopping: return L10n.Settings.serviceStopping
     case .stopped: return L10n.Settings.serviceStopped
