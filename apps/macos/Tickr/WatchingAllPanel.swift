@@ -91,7 +91,7 @@ struct WatchingAllPanel: View {
       ScrollsWhenTall {
         VStack(alignment: .leading, spacing: Tokens.Space.s) {
           if shown.isEmpty {
-            Footnote(L10n.Watching.none)
+            Footnote(model.isLive ? L10n.Watching.none : L10n.Trades.notRecorded)
           }
           LazyVGrid(columns: [GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .top),
             GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .top)],

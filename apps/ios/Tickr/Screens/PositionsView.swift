@@ -2,9 +2,10 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Open positions (IOS2Position board): one picker chip per position, then the selected one with
-/// its result big, its price against entry and stop, its protection (the broker stop, three
-/// figures, the steps behind "How it was protected ›") and its Close card, then Close all.
+/// Open positions (IOS2Position board): one picker chip per position where there are
+/// several, then the selected one with its result big, its price against entry and stop, its
+/// protection (the broker stop, three figures, the steps behind "How it was protected ›") and its
+/// Close card, then Close all.
 /// Prices come from the captured bars (`PositionsModel`), for display only.
 struct PositionsView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -31,8 +32,11 @@ struct PositionsView: View {
           .padding(Tokens.Space.l)
           .tickrCard()
           .rise()
-        WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
-          .rise(step: PositionDetail.Order.watching.rawValue)
+        // Of a finished day only what it recorded: with nothing recorded, no card about waiting "now".
+        if watching.watching.map({ !$0.rows.isEmpty }) ?? true {
+          WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
+            .rise(step: PositionDetail.Order.watching.rawValue)
+        }
       } else if let status = model.status {
         let positions = Board.positions(status)
         if positions.isEmpty {
@@ -53,8 +57,12 @@ struct PositionsView: View {
           .tourTarget(.position)
           .rise()
         } else {
-          PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-            .rise(step: PositionDetail.Order.chips.rawValue)
+          // One position needs no choice: its chip would repeat the card's own title. The free slots
+          // beside it go too; the title row says how many are used.
+          if positions.count > 1 {
+            PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+              .rise(step: PositionDetail.Order.chips.rawValue)
+          }
           if let position = positions.first(where: { $0.symbol == model.selectedSymbol }) ?? positions.first {
             PositionDetail(position: position, marks: prices.marks[position.symbol])
               .id(position.symbol)
@@ -157,8 +165,8 @@ private struct PositionChips: View {
     return max(0, limit - positions.count)
   }
 
-  /// Columns of the chip row: positions and free slots share them equally, so a lone position's
-  /// chip is a third of the row as on the design, never the whole width.
+  /// Least columns of the chip row. Positions and free slots share the row equally and empty
+  /// columns fill the rest, so two chips without a free slot take two thirds of it, never all.
   static let columns = 3
   /// Least height of a chip, in points.
   static let chipHeight: CGFloat = 40
