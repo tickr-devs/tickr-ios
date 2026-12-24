@@ -408,6 +408,9 @@ struct CandleChart: View {
       sessionMarks(scale)
       seriesMarks(scale)
         .clipShape(Rectangle())
+      // Not clipped: the shape is each mark's own box, and a level line has no height to keep. The
+      // scale always reaches the position's entry and stop (`priceScale`).
+      if let position = shownPosition { positionLines(position) }
       markerMarks(scale)
         .clipShape(Rectangle())
       extremes(scale)
@@ -549,7 +552,8 @@ struct CandleChart: View {
     if lines.slowEMA { lineMarks(.slowEMA, series.slowEMA, Palette.seriesSlowEMA) }
   }
 
-  /// The open position's levels, its and the closed trades' markers, and the strategy's event dots.
+  /// The closed trades' and the open position's markers, and the strategy's event dots; the position's
+  /// levels are `positionLines`.
   @ChartContentBuilder
   private func markerMarks(_ scale: PriceScale) -> some ChartContent {
     let lifts = markerLifts(scale)
@@ -1155,15 +1159,20 @@ struct CandleChart: View {
     }
   }
 
-  /// The open position's entry and stop, with the entry marked at its time when it is on screen.
+  /// The open position's entry and stop. Their labels are drawn with the marks' plates
+  /// (`markPlates`), which go around them.
+  private func positionLines(_ position: ChartHolding) -> some ChartContent {
+    levelLines(entry: ChartFormat.double(position.entryPrice), stop: position.stop.map(ChartFormat.double),
+      protected: position.isProtected)
+  }
+
+  /// The open position's entry, marked at its time when it is on screen.
   @ChartContentBuilder
   private func positionMarks(
     _ position: ChartHolding, _ lifts: [MarkerID: Int]
   ) -> some ChartContent {
     let entry = ChartFormat.double(position.entryPrice)
     let opened = times.drawn(position.openedAt) ?? position.openedAt
-    // Their labels are drawn with the marks' plates (`markPlates`), which go around them.
-    levelLines(entry: entry, stop: position.stop.map(ChartFormat.double), protected: position.isProtected)
     if let lift = lifts[.position] {
       PointMark(x: .value(Plot.time, opened), y: .value(Plot.entry, entry))
         .symbol { marker(Image(systemName: "arrowtriangle.up.fill"), Palette.info, lift: lift) }
