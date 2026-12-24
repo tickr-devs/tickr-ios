@@ -223,11 +223,14 @@ struct AppModelTests {
   }
 
   /// The status fixture with the bot in `state`.
-  static func status(botState state: String, stale: Bool = false) throws -> Data {
+  static func status(
+    botState state: String, stale: Bool = false, edit: (inout [String: Any]) -> Void = { _ in }
+  ) throws -> Data {
     let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
     var response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
     status["bot_state"] = state
+    edit(&status)
     response["status"] = status
     response["stale"] = stale
     return try JSONSerialization.data(withJSONObject: response)
@@ -1053,6 +1056,23 @@ struct AppModelTests {
     // A recorded day: the ornaments stand still even while the bot runs.
     model.selectedDay = try WireDate("2020-01-02")
     #expect(!model.ornamentsMove(reduceMotion: false))
+  }
+
+  @Test("Only a running bot free to buy waits for a setup: not one stopped, silent or closed for entries")
+  func emptyPositionsWaitForASetup() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    #expect(!model.waitsForSetup, "no status yet")
+    let cases = [("running", false, true), ("running", true, false), ("stopped", false, false), ("stopping", false, false),
+      ("starting", false, false), ("a-newer-state", false, false)]
+    for (state, stale, waits) in cases {
+      for blocked in [false, true] {
+        let body = try Self.status(botState: state, stale: stale) { if !blocked { $0["entry_block"] = NSNull() } }
+        RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+        await model.refreshStatus()
+        #expect(model.runsNow == waits, "\(state), stale \(stale)")
+        #expect(model.waitsForSetup == (waits && !blocked), "\(state), stale \(stale), blocked \(blocked)")
+      }
+    }
   }
 
   @Test("A click on the event strip opens the Overview at the event's journal line, once; leaving it ends the mark")
