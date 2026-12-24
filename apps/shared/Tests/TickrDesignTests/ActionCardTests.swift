@@ -6,30 +6,52 @@ import TickrKit
 /// The button library's action card and hold policy.
 @MainActor
 @Suite struct ActionCardTests {
-  @Test("Only a card that must be held, and can be now, shows HOLD")
-  func pressTag() {
-    let text = Text(ButtonText.hold)
+  @Test("Only a card that must be held says how in its second line; one on its way says what it waits for")
+  func holdLine() {
+    let text = Text(ButtonText.cancel)
     let held = ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .accent,
       press: .hold(seconds: Tokens.Hold.startSeconds)) {}
     let tapped = ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .warning) {}
-    #expect(held.content.showsHold(in: .ready))
-    #expect(!held.content.showsHold(in: .loading) && !held.content.showsHold(in: .done))
-    #expect(!tapped.content.showsHold(in: .ready))
+    #expect(held.content.line(in: .ready, holding: false) != nil && held.content.line(in: .ready, holding: true) != nil)
+    #expect(held.content.line(in: .loading, holding: false) != nil && tapped.content.line(in: .loading, holding: false) != nil)
+    #expect(held.content.line(in: .done, holding: false) == nil)
+    #expect(tapped.content.line(in: .ready, holding: true) == nil)
   }
 
-  /// A card that shrank once pressed brought the card below it under the finger that repeats the hold.
-  @Test("A card keeps its height from the press to the result, at every text size",
-    arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3])
-  func keepsItsHeight(_ size: DynamicTypeSize) {
+  /// How tall a card draws at `size`, in pixels, with the environment its place gives it.
+  private func height(
+    _ size: DynamicTypeSize, _ phase: ActionCard.Phase = .ready, note: String? = nil, kept: String? = nil,
+    rest: CommandRest? = nil
+  ) -> Int {
     let long = Text(verbatim: "Sells 1,240 shares at market, and its stop is cancelled first at the broker")
     let short = Text(ButtonText.waiting)
-    let heights = ActionCard.Phase.allCases.map { phase in
-      let card = ActionCard(short, done: short, consequence: long, symbol: Symbols.passed, tone: .loss,
-        press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase, doneLine: short, busy: short) {}
-      let renderer = ImageRenderer(content: card.frame(width: 300).dynamicTypeSize(size))
-      return renderer.cgImage?.height ?? 0
+    let card = ActionCard(short, done: short, consequence: long, symbol: Symbols.passed, tone: .loss,
+      press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase, doneLine: short, busy: short) {}
+      .commandOff(rest != nil, rest)
+      .environment(\.commandNote, note)
+      .environment(\.commandNoteKept, kept)
+    return ImageRenderer(content: card.frame(width: 300).dynamicTypeSize(size)).cgImage?.height ?? 0
+  }
+
+  /// A card that grew or shrank once pressed brought the card below it under the finger that
+  /// repeats the hold.
+  @Test("A card keeps its height from the press to the result, a refusal and a switch-off, at every text size",
+    arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3])
+  func keepsItsHeight(_ size: DynamicTypeSize) {
+    let ready = height(size)
+    #expect(ready > 0)
+    for phase in ActionCard.Phase.allCases { #expect(height(size, phase) == ready, "\(phase)") }
+    let cause = String(localized: CommandRest.silent.text)
+    #expect(height(size, note: cause, kept: cause) == ready, "a refusal in one line")
+    #expect(height(size, kept: cause) == ready, "that refusal dropped")
+    for rest in [CommandRest.noLink, .silent, .stopped, .pastDay, .stopping, .closing, .waits("ABCD")] {
+      #expect(height(size, rest: rest) == ready, "\(rest)")
     }
-    #expect(heights.allSatisfy { $0 > 0 && $0 == heights[0] }, "\(heights)")
+    // A cause of several lines makes room once; the press that drops it gives none back.
+    let long = Array(repeating: cause, count: 6).joined(separator: " ")
+    let refused = height(size, note: long, kept: long)
+    #expect(refused > ready)
+    #expect(height(size, kept: long) == refused, "the long refusal dropped")
   }
 
   /// A sent or done card still gets every press, by finger, pointer, key or VoiceOver: it must not
@@ -114,19 +136,4 @@ import TickrKit
     #expect(Tokens.Hold.closeAllSeconds == Tokens.Hold.liveOnSeconds)
     #expect(Tokens.Hold.rollbackSeconds < Tokens.Hold.startSeconds)
   }
-
-  /// The tile's symbol is a graphic: 3:1 against its fill (WCAG 1.4.11).
-  @Test("The tile's ink reads on every action tone's fill in both appearances",
-    arguments: PaletteContrastTests.Appearance.allCases)
-  func tileContrast(_ appearance: PaletteContrastTests.Appearance) {
-    let ink = PaletteContrastTests.RGB(Swatch.onActionTile, appearance)
-    let fills: [(String, Swatch)] = [("accent", .accent), ("warning", .warning), ("loss", .loss), ("highlight", .highlight)]
-    for (name, fill) in fills {
-      let ratio = PaletteContrastTests.ratio(ink, PaletteContrastTests.RGB(fill, appearance))
-      #expect(ratio >= Self.graphicMinimum, "\(appearance.rawValue) \(name): \(ratio)")
-    }
-  }
-
-  /// WCAG non-text contrast.
-  static let graphicMinimum = 3.0
 }

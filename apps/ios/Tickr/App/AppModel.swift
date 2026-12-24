@@ -238,8 +238,25 @@ final class AppModel {
     guard isConfigured else {
       return Headline(text: String(localized: L10n.Connect.notConnected), severity: .attention)
     }
-    return Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
+    return botDown ?? Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
+
+  /// The headline of a stopped, silent or unknown-state bot (board PUnattended); nil otherwise, and
+  /// while the link is down, when the header speaks.
+  private var botDown: Headline? {
+    guard readFailure == nil else { return nil }
+    return Headline.botDown(response: response, run: botRun, now: botNow)
+  }
+
+  /// Open positions nobody watches, on the live day over a live link: every tab but Home then says
+  /// so in Home's own pill.
+  var unattended: Unattended? {
+    guard isLive, readFailure == nil else { return nil }
+    return Unattended.make(response)
+  }
+
+  /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
+  var pricesStand: Bool { isLive && response?.pricesStand == true }
 
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
@@ -1140,6 +1157,7 @@ final class AppModel {
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
+  var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }
 
   /// The bot trades real money: its status names Production, or an environment the app does not
   /// know, or there is no status to say (never taken for paper).

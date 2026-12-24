@@ -60,13 +60,10 @@ private struct IconButtonBody: View {
       .overlay(Circle().fill(filled && active ? Palette.sheen.opacity(Tokens.Opacity.glow) : .clear))
       .overlay(Circle().strokeBorder(filled ? .clear : neutral && !active ? Palette.separatorStrong
         : (neutral ? Palette.accent : tone.fill).opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
-      #if os(iOS)
-      // Around a smaller circle the touch target is still the HIG's 44 points.
-      .frame(minWidth: Tokens.Size.touchTarget, minHeight: Tokens.Size.touchTarget)
-      .contentShape(Rectangle())
-      #else
       .contentShape(Circle())
-      #endif
+      // The layout keeps the circle, so it lines up with a title and the content's edge; on iOS
+      // taps answer over the HIG's 44 points around it.
+      .touchReach()
       .opacity(enabled ? 1 : Tokens.Opacity.faint)
       .scaleEffect(configuration.isPressed ? Tokens.Motion.pressScale : 1)
       .animation(Tokens.Motion.quick, value: configuration.isPressed)

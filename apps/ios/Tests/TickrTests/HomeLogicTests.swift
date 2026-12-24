@@ -93,13 +93,10 @@ import TickrKit
     #expect(EntriesGlyph.clause("Pause after a loss") == "Pause after a loss")
   }
 
-  /// The bot sheet says that broker stops stay only while no card in it may sell the positions.
+  /// The bot sheet says that broker stops stay only while no card in it says so or may sell them.
   @Test func stopsStayUnlessACardMaySell() {
-    for cards in [CommandDesk.Cards.stop, .entriesAndStop] {
-      #expect(cards.keepsStops(open: 0))
-      #expect(!cards.keepsStops(open: 1))
-    }
-    for cards in [CommandDesk.Cards.start, .none] { #expect(cards.keepsStops(open: 1)) }
+    for cards in [CommandDesk.Cards.stop, .entriesAndStop] { #expect(!cards.keepsStops) }
+    for cards in [CommandDesk.Cards.start, .none] { #expect(cards.keepsStops) }
   }
 
   @Test func connectionDot() throws {
