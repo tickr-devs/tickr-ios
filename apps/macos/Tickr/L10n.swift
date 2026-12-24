@@ -281,7 +281,7 @@ enum L10n {
     }
     static var ownerNotConfirmed: LocalizedStringResource {
       LocalizedStringResource("bot.ownerNotConfirmed",
-        defaultValue: "not sent: Face ID or the passcode did not confirm the owner",
+        defaultValue: "not sent: the owner was not confirmed",
         bundle: L10n.bundle)
     }
     static var becameLive: LocalizedStringResource {
