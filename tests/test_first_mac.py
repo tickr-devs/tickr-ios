@@ -3,6 +3,7 @@
 import importlib.util
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("first_mac", ROOT / ".github/scripts/first_mac.py")
 first_mac = importlib.util.module_from_spec(SPEC)
+sys.path.insert(0, str(ROOT / ".github/scripts"))  # it imports queue_group from its own folder
 SPEC.loader.exec_module(first_mac)
 
 BOTH = ["macos", "ios"]
@@ -96,6 +98,14 @@ class Machines:
         self.asked = None
         self.refuses = False
         self.unread = 0
+        self.passed_behind_at = None
+        self.queue_unread = False
+
+    def later(self):
+        if self.queue_unread:
+            raise subprocess.CalledProcessError(1, "gh", stderr="no answer")
+        passed = self.passed_behind_at is not None and self.now >= self.passed_behind_at
+        return [first_mac.queue_group.Entry("behind", "passed" if passed else "building")]
 
     def at(self, script, since):
         return script[max(t for t in script if t <= since)] if script else []
@@ -125,6 +135,7 @@ def play(monkeypatch):
             monkeypatch.setenv(name, name.lower())
         monkeypatch.setattr(first_mac, "gh", machines.gh)
         monkeypatch.setattr(first_mac, "read", machines.read)
+        monkeypatch.setattr(first_mac.queue_group.Queue, "later", lambda queue: machines.later())
         monkeypatch.setattr(first_mac.time, "monotonic", lambda: machines.now)
 
         def wait(seconds):
@@ -148,6 +159,16 @@ def test_xcode_cloud_answers_when_no_mac_comes(play):
     machines, results = play({0: github("queued")},
                              {0: [], 60: cloud(None, None), 240: cloud("success", "success")})
     assert (machines.asked, machines.now, results) == (120, 360, PASSED)
+
+
+def test_a_later_entry_that_passed_first_answers(play):
+    machines, results = play({0: github("in_progress"), 1000: GITHUB_PASSED}, passed_behind_at=300)
+    assert (machines.now, results) == (330, PASSED)
+
+
+def test_an_unread_queue_changes_nothing(play):
+    _, results = play({0: github("in_progress"), 300: GITHUB_PASSED}, queue_unread=True)
+    assert results == PASSED
 
 
 def test_a_failure_in_xcode_cloud_is_final(play):

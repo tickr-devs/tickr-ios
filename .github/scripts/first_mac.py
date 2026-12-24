@@ -6,12 +6,16 @@ So after GITHUB_SECONDS this asks Xcode Cloud too: it puts a branch at the entry
 builds each new branch under xcode-cloud/ and reports a check for each app on that commit. The first of
 the two that has built everything decides, and its failure is final.
 
+A later entry may pass before this one: its build holds this change too, so that is an answer as well.
+Without it a slow GitHub Mac would hold up entries that Xcode Cloud has already built.
+
 Prints macos= and ios= (success, failure or empty) and result= (passed, failed or none: neither
 gave an answer). When Xcode Cloud gives no answer (no hours left this month, or its setup is wrong), the
 entry waits for the GitHub Mac as it would without it.
 
 Reads GH_REPO, GH_TOKEN (gh), RUN_ID, QUEUE_HEAD, CLOUD_BRANCH, and MACOS and IOS ("true" when the
-build has to cover that app). The branch is removed by the workflow.
+build has to cover that app). Works in a checkout with the full history. The branch is removed by the
+workflow.
 """
 
 import json
@@ -21,10 +25,14 @@ import subprocess
 import sys
 import time
 
+import queue_group
+
 GITHUB_SECONDS = 120
 # Xcode Cloud was seen to begin 25 to 80 seconds after a push.
 CLOUD_SECONDS = 600
 POLL_SECONDS = 30
+# The later entries are read in every second round: each costs several requests of the 1,000 an hour.
+ROUNDS_PER_LOOK_BEHIND = 2
 
 # The names of the build steps in the job `apps`, and of the actions in the Xcode Cloud workflow.
 STEPS = {"macos": "Build and test macOS", "ios": "Build and test iOS"}
@@ -99,12 +107,27 @@ def ask_cloud() -> bool:
     return True
 
 
+def later_entry_passed(queue: queue_group.Queue) -> bool:
+    try:
+        later = queue.later()
+    except subprocess.CalledProcessError as error:
+        print(f"::warning::the queue was not read: {(error.stderr or '').strip()}", file=sys.stderr)
+        return False
+    return queue_group.choose(later or []) == "covered"
+
+
 def first_answer(apps: list[str]) -> dict[str, str]:
     """The result of each app; empty when neither machine gives one."""
+    queue = queue_group.Queue(os.environ["QUEUE_HEAD"])
+    rounds = 0
     begun = time.monotonic()
     asked = None  # when Xcode Cloud was asked
     cloud = WAITING
     while True:
+        rounds += 1
+        if rounds % ROUNDS_PER_LOOK_BEHIND == 0 and later_entry_passed(queue):
+            print("answer of a later entry", file=sys.stderr)
+            return dict.fromkeys(apps, "success")
         try:
             jobs = read(f"actions/runs/{os.environ['RUN_ID']}/jobs?per_page=100")["jobs"]
             github, results = github_answer(jobs, apps)
