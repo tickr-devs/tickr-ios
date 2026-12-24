@@ -63,7 +63,8 @@ public struct ReplayBar: View {
   private var rail: some View {
     ReplayRail(player: $player)
       .frame(minWidth: Tokens.Replay.railLeast)
-      .padding(.horizontal, Tokens.Space.xs)
+      // At either end of the day half the knob stands past the bar.
+      .padding(.horizontal, Tokens.Replay.knob / 2)
   }
 
   private var minute: some View {
@@ -79,11 +80,13 @@ public struct ReplayBar: View {
     HStack(spacing: Tokens.Space.xs) {
       button(ReplaySymbols.next, ReplayWords.nextTrade) { player.skipToNextFill() }
         .disabled(player.atEnd)
-      Button { player.nextSpeed() } label: { Text(ReplayWords.speed(player.speed)) }
-        .buttonStyle(.chip(selected: false))
-        .accessibilityLabel(Text(ReplayWords.speedName))
-        .accessibilityValue(Text(ReplayWords.speedValue(player.speed)))
-      ReplayDoneButton(action: done)
+      HStack(spacing: Tokens.Space.s) {
+        Button { player.nextSpeed() } label: { Text(ReplayWords.speed(player.speed)) }
+          .buttonStyle(.chip(selected: false))
+          .accessibilityLabel(Text(ReplayWords.speedName))
+          .accessibilityValue(Text(ReplayWords.speedValue(player.speed)))
+        ReplayDoneButton(action: done)
+      }
     }
     .fixedSize()
   }

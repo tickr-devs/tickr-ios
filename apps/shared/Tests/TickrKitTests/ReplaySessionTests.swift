@@ -68,10 +68,10 @@ struct ReplaySessionTests {
     #expect(session.frame == nil)
   }
 
-  @Test("A journal the bot could not read says why")
+  @Test("A journal the bot could not read plays nothing and shows none of the bot's technical words")
   func refusesUnreadJournal() async throws {
     await session.open(Self.symbol, day: day, from: try client(ReplayRoutes(events: "day-events-v1.empty.json")))
-    #expect(session.phase == .failed("the bot has not created its database yet"))
+    #expect(session.phase == .failed(nil))
   }
 
   @Test("It moves on only while it plays, at its speed")

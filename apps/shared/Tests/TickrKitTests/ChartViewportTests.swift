@@ -35,7 +35,9 @@ struct ChartViewportTests {
     #expect(viewport.visible == ChartViewport.defaultVisible && viewport.scroll == Self.origin)
     viewport.take(series(100), slots: 200, previous: series(10))
     let end = Self.origin.addingTimeInterval(100 * Self.minute)
-    #expect(viewport.scroll == end.addingTimeInterval(-viewport.visible * Self.minute))
+    // The newest candle keeps the free room to its right, so a mark on it is drawn whole.
+    let shown = viewport.visible * (1 - ChartViewport.replayRoom)
+    #expect(viewport.scroll == end.addingTimeInterval(-shown * Self.minute))
     // Read further back by hand, then the day is moved to before the window.
     viewport.scroll = Self.origin.addingTimeInterval(50 * Self.minute)
     viewport.take(series(20), slots: 200, previous: series(100))
@@ -46,7 +48,13 @@ struct ChartViewportTests {
   func shortReplayFits() {
     var viewport = ChartViewport()
     viewport.openReplay(series(3), slots: 16)
-    #expect(viewport.visible == 16 && viewport.isFitted)
+    let whole = 16 / (1 - ChartViewport.replayRoom)
+    #expect(viewport.visible == whole && viewport.isFitted)
+    // At the day's end it still keeps the room; a chart fitted after the replay has none.
+    viewport.take(series(16), slots: 16, previous: series(3))
+    #expect(viewport.visible == whole && viewport.scroll == Self.origin)
+    viewport.fit(series(16), slots: 16)
+    #expect(viewport.visible == 16)
   }
 
   @Test("A zoomed window at the live edge follows the new candle to the right edge")

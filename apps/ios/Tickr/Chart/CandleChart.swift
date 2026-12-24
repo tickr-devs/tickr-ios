@@ -1719,11 +1719,13 @@ struct CandleChart: View {
 
   /// The drawn time from the first candle's start to the last one's end, or on today's Day chart
   /// to the extended close, the rest of the day kept empty (mockup v113).
-  /// A replay with fewer candles than the window holds leaves the rest of it empty.
+  /// A replay leaves the window's free room after its newest candle (`ChartViewport.room`), and
+  /// with fewer candles than the window holds the rest of it, empty.
   private var timeDomain: ClosedRange<Date> {
     let drawn = Self.timeDomain(series, times)
     guard replaySlots != nil else { return drawn }
-    return drawn.lowerBound...max(drawn.upperBound, drawn.lowerBound.addingTimeInterval(window))
+    return drawn.lowerBound...max(
+      drawn.upperBound.addingTimeInterval(window * viewport.room), drawn.lowerBound.addingTimeInterval(window))
   }
 
   /// `timeDomain` of `series` with `times`. The reserved rest of today is `times`' only while

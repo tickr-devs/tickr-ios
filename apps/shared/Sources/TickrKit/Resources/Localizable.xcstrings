@@ -20784,6 +20784,23 @@
         }
       }
     },
+    "kit.replay.noTradesYet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No trades yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay operaciones"
+          }
+        }
+      }
+    },
     "kit.replay.pause" : {
       "extractionState" : "manual",
       "localizations" : {

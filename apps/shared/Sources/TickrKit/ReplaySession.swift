@@ -9,8 +9,9 @@ public final class ReplaySession {
   public enum Phase: Equatable {
     case closed
     case loading
-    /// The day could not be read, and why, in the person's language.
-    case failed(String)
+    /// The day could not be read, and why, in the person's language; nil when the bot gave only
+    /// its own technical words.
+    case failed(String?)
     /// The symbol has no candles on the day.
     case empty
     case open
@@ -69,8 +70,8 @@ public final class ReplaySession {
       let candles = try await bars
       guard asked == request else { return }
       // The bot answers without events when it could not read its journal.
-      if let cause = told.cause {
-        phase = .failed(cause)
+      if told.cause != nil {
+        phase = .failed(nil)
         return
       }
       let replay = ChartReplay(bars: candles, trades: trades.trades, events: told.events)

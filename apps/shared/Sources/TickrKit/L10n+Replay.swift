@@ -58,6 +58,11 @@ public enum ReplayWords {
     LocalizedStringResource("kit.replay.noBars", defaultValue: "Choose another symbol or another day.", bundle: bundle)
   }
 
+  /// No purchase up to the minute shown; the rest of the day is not told.
+  public static var noTradesYet: LocalizedStringResource {
+    LocalizedStringResource("kit.replay.noTradesYet", defaultValue: "No trades yet", bundle: bundle)
+  }
+
   /// Titles of the whole-screen chart's side column: what the bot held and had done by "10:31".
   public static func positionAt(_ time: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.replay.positionAt", defaultValue: "Position at \(time)", bundle: bundle)

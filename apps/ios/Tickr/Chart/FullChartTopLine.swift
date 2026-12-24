@@ -160,11 +160,13 @@ struct ChartQuote: View {
           .skeleton(true)
       }
       .fixedSize()
+      .opacity(chart.nothingToReplay ? 0 : 1)
       if saysPeriod {
         Text(ChartChange.todayWords)
           .font(Tokens.Typography.caption)
           .fixedSize()
           .skeleton(true)
+          .opacity(chart.nothingToReplay ? 0 : 1)
       }
     }
   }
@@ -185,6 +187,15 @@ struct ChartQuotePeriod: View {
 }
 
 extension ChartModel {
+  /// The replayed day has nothing to draw: its figures stay out instead of standing as skeleton
+  /// for good.
+  var nothingToReplay: Bool {
+    switch replay.phase {
+    case .failed, .empty: true
+    case .closed, .loading, .open: false
+    }
+  }
+
   /// The last price and its change; nil while no candle is drawn.
   fileprivate var quoted: (price: Double, change: ChartChange?)? {
     guard let candles = drawnCandles, let first = candles.first, let last = candles.last else { return nil }
