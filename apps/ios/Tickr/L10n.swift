@@ -1404,10 +1404,6 @@ enum L10n {
     static var replayWithLimits: LocalizedStringResource {
       LocalizedStringResource("lab.replayWithLimits", defaultValue: "Bot limits", bundle: L10n.bundle)
     }
-    /// A result in R, such as "+0.18 R".
-    static func replayR(_ value: String) -> LocalizedStringResource {
-      LocalizedStringResource("lab.replayR", defaultValue: "\(value) R", bundle: L10n.bundle)
-    }
     /// The mean R's confidence interval: "Mean R at 95%: −0.21 R … +0.57 R".
     static func replayInterval(_ confidence: String, _ low: String, _ high: String) -> LocalizedStringResource {
       LocalizedStringResource("lab.replayInterval", defaultValue: "Mean R at \(confidence)%: \(low) … \(high)",
