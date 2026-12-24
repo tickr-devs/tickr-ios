@@ -325,12 +325,14 @@ struct SymbolsView: View {
       }
       // One list per tab: rows of one tab never stay on screen under another tab's layout.
       .id(tab)
-      Text(L10n.Symbols.showingAll(shown.count))
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textQuaternary)
-        .padding(Tokens.Space.l)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
+      if !shown.isEmpty {
+        Text(L10n.Symbols.showingAll(shown.count))
+          .font(Tokens.Typography.captionMono)
+          .foregroundStyle(Palette.textQuaternary)
+          .padding(Tokens.Space.l)
+          .frame(maxWidth: .infinity, alignment: .center)
+          .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
+      }
     }
     .tickrCard()
     .loadsInPlace(!loading)
