@@ -605,28 +605,31 @@ struct Summary: View {
   /// The day's result as a figure: a dash until the day is read and every open position has a
   /// current price, never a $0.00 we do not know nor the closed trades alone; then the whole
   /// result appears once, counting up from zero, and on to each new result (the board's count).
+  /// `place` gets the result as it ends and the figure at a font: the count stands outside it, as
+  /// the ring and the line change the figure's size with its length.
   @ViewBuilder
-  private func figure(parts: Board.DayParts?, font: Font = Tokens.Typography.metric) -> some View {
+  private func figure<Placed: View>(
+    parts: Board.DayParts?, @ViewBuilder place: @escaping (String, @escaping (Font) -> ResultFigure) -> Placed
+  ) -> some View {
     if let parts {
-      CountingText(NSDecimalNumber(decimal: parts.total).doubleValue, period: model.shownDay) {
+      CountingFigure(NSDecimalNumber(decimal: parts.total).doubleValue, period: model.shownDay, format: {
         Money.signedUSD(Decimal($0))
-      }
-      .font(font)
-      .foregroundStyle(Palette.result(parts.total))
-      // One line, whole; the ring picks a font it fits at (`RingFigure`).
-      .fixedSize()
+      }, content: { counted in
+        place(Money.signedUSD(parts.total)) { font in
+          ResultFigure(counted: counted, color: Palette.result(parts.total), font: font)
+        }
+      })
     } else {
-      Text(verbatim: Format.missing)
-        .font(font)
-        .foregroundStyle(Palette.textQuaternary)
+      place(Format.missing) { font in
+        ResultFigure(counted: nil, color: Palette.textQuaternary, font: font)
+      }
     }
   }
 
   /// The day's result without its ring (`DayResultLine`).
   private func resultLine(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
-    DayResultLine(past == nil ? L10n.Home.today : L10n.Home.day,
-      text: parts.map { Money.signedUSD($0.total) } ?? Format.missing) {
-      figure(parts: parts)
+    figure(parts: parts) { text, figure in
+      DayResultLine(past == nil ? L10n.Home.today : L10n.Home.day, text: text) { figure(Tokens.Typography.metric) }
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: parts?.total)))
@@ -643,7 +646,7 @@ struct Summary: View {
       halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
       VStack(spacing: Tokens.Space.xxs) {
         CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-        RingFigure(parts.map { Money.signedUSD($0.total) } ?? Format.missing) { figure(parts: parts, font: $0) }
+        figure(parts: parts) { text, figure in RingFigure(text) { figure($0) } }
       }
       // Inside the ring's opening at every text size.
       .frame(minWidth: 0, maxWidth: RingFigureLimit.width(side: ringSide, line: Self.ringLine))
@@ -661,6 +664,23 @@ struct Summary: View {
     .accessibilityElement(children: .ignore)
     // Before the day is read the ring shows dashes; VoiceOver says so, never "$0.00, 0 wins".
     .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: parts?.total)))
+  }
+}
+
+/// The day's result as `Summary` counts it, or its dash, at one font: one line, whole.
+private struct ResultFigure: View {
+  /// Nil while the result is not known.
+  let counted: CountedText?
+  let color: Color
+  let font: Font
+
+  var body: some View {
+    Group {
+      if let counted { counted } else { Text(verbatim: Format.missing) }
+    }
+    .font(font)
+    .foregroundStyle(color)
+    .fixedSize()
   }
 }
 
