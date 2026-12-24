@@ -10,7 +10,7 @@ public final class HoldGuard {
     let frame: CGRect
     /// The card's window: frames of two windows have nothing to do with each other.
     let window: ObjectIdentifier?
-    /// When the hold ran to its end.
+    /// When the hold ran to its end, or was let go early.
     let ended: Date
     /// Where the finger that held it had landed (`fingerLanded`); nil for a key.
     let point: CGPoint?
@@ -32,8 +32,11 @@ public final class HoldGuard {
     var dragged = false
   }
 
-  /// The last hold held to its end; nil once another card in its place was pressed on purpose.
+  /// The last hold held to its end, or let go early just before its card left; nil once another card
+  /// in its place was pressed on purpose.
   private var last: Held?
+  /// The last hold let go early, while its card may still stand there.
+  private var letGo: Held?
   /// A finger is on the screen (`FingerWatch`).
   private var fingerDown = false
   /// The last landing: when, and where in its window (the Mac: on the screen).
@@ -75,9 +78,17 @@ public final class HoldGuard {
   }
 
   /// `card` left the screen. Under the finger that counts as held: whoever pressed it lifts and
-  /// presses the same place again. The held card that goes by itself (its position is sold) gives
-  /// its place to another: the pause there starts anew.
+  /// presses the same place again. So does whoever let its hold go early just before, whether or not a
+  /// finger is down again somewhere. The held card that goes by itself (its position is sold) gives its
+  /// place to another: the pause there starts anew.
   func vanished(_ card: UUID, at now: Date) {
+    let isUnderFinger = fingerDown && pressed?.card == card
+    if !isUnderFinger, let letGo, letGo.card == card, !tapped(at: now),
+      last.map({ $0.ended < letGo.ended }) != false,
+      now.timeIntervalSince(letGo.ended) < Tokens.Hold.repeatSeconds {
+      last = letGo
+      if fingerDown { last?.lifted = nil }
+    }
     if last?.card == card, !tapped(at: now) { last?.touched = now }
     guard fingerDown, let pressed, pressed.card == card, last?.card != card else { return }
     held(card, in: pressed.frame, of: pressed.window, at: now)
@@ -93,6 +104,13 @@ public final class HoldGuard {
       presses[card] = point ?? touch?.point
     }
     if last?.window == window, last?.frame.intersects(Self.reach(frame)) == true { last?.touched = now }
+  }
+
+  /// The hold on `card`, whose finger had landed at `point`, was let go before its end. A finger that
+  /// scrolls lets go too, and means no hold.
+  func letGo(_ card: UUID, in frame: CGRect, of window: ObjectIdentifier? = nil, by point: CGPoint?, at now: Date) {
+    guard !dragged else { return }
+    letGo = Held(card: card, frame: frame, window: window, ended: now, point: point, lifted: now, touched: now)
   }
 
   /// A finger landed at `point`. A lift the system did not tell of was before it, unless another
@@ -116,6 +134,7 @@ public final class HoldGuard {
       draggedAt = now
     }
     dragged = dragged || finger.dragged
+    if finger.dragged { letGo = nil }
     fingers[id] = finger
   }
 
@@ -354,7 +373,10 @@ final class HoldPlace {
     local?(point).map { CGPoint(x: frame.minX + $0.x, y: frame.minY + $0.y) }
   }
 
-  func touched(down: Bool, at now: Date = .now) {
+  /// A finger landed on the card or left it. `holding`: the card is held, not tapped, so a finger that
+  /// leaves after longer than a tap let its hold go (after its end, `held`, that is the same hold).
+  func touched(down: Bool, holding: Bool = false, at now: Date = .now) {
+    if holding, !down, isLongPress(at: now) { holds.letGo(card, in: frame, of: window, by: finger(at: now)?.point, at: now) }
     holds.touched(card, in: frame, of: window, down: down, by: down ? finger(at: now)?.point : nil, at: now)
   }
   func vanished(at now: Date = .now) { holds.vanished(card, at: now) }
