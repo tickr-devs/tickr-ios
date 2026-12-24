@@ -599,6 +599,11 @@ private struct LiveFlowCard: View {
       closing: Set((status?.positions ?? []).map(\.symbol).filter { status?.isClosing($0) ?? false }))
   }
 
+  /// A stage's count, else the status's words for it (`FlowStages.value`).
+  private func value(_ stage: SymbolStage, _ counts: FunnelCounts, words: String?) -> String? {
+    FlowStages.value(count: counts.number(stage), words: words, awaited: model.flowAwaited)
+  }
+
   private func stages(_ counts: FunnelCounts) -> [Pipeline.Stage] {
     let status = model.isLive ? model.status : nil
     let positions = status.map(Board.positions) ?? []
@@ -623,25 +628,24 @@ private struct LiveFlowCard: View {
         drop: counts.note(.bars),
         glyph: .bars, color: PipelineStage.bars.fill, text: PipelineStage.bars.text),
       .init(id: .strategy, name: PipelineStage.strategy.title,
-        value: counts.number(.strategy) ?? status.map { Format.strategy($0.strategy) }, drop: counts.note(.strategy),
+        value: value(.strategy, counts, words: status.map { Format.strategy($0.strategy) }), drop: counts.note(.strategy),
         glyph: .strategy, color: PipelineStage.strategy.fill, text: PipelineStage.strategy.text),
       // The day's count, as in the design; only an entry block that needs the operator outranks
       // it. A calm pause ("not now") shows only when there is no count yet.
       .init(id: .risk, name: PipelineStage.risk.title,
         value: (status?.entryBlock?.attention == true ? String(localized: L10n.Flow.blocked) : nil)
-          ?? counts.number(.risk)
-          ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
-          ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil),
+          ?? value(.risk, counts, words: status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
+            ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil)),
         drop: counts.note(.risk),
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
       .init(id: .order, name: PipelineStage.order.title,
-        value: counts.number(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
+        value: value(.order, counts, words: status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) }),
         drop: counts.note(.order),
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
       .init(id: .stop, name: PipelineStage.stop.title,
-        value: unprotected.map { $0.stop.state.title } ?? counts.number(.stop)
-          ?? positions.first.map { $0.stop.state.title }
-          ?? status.map { _ in String(localized: L10n.Common.noPosition) },
+        value: unprotected.map { $0.stop.state.title }
+          ?? value(.stop, counts, words: positions.first.map { $0.stop.state.title }
+            ?? status.map { _ in String(localized: L10n.Common.noPosition) }),
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
       .init(id: .reconcile, name: PipelineStage.reconcile.title, value: reconcile.value, note: reconcile.note,
         glyph: .reconcile, color: reconcile.tone?.fill ?? PipelineStage.reconcile.fill,
