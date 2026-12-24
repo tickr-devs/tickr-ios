@@ -24,14 +24,22 @@ import Testing
           "state": "frozen", "cause": null, "cause_codes": []},
         "change": {"kind": "rotate", "state": "queued", "key_last4": null, "account_label": null,
           "requested_at": "2026-11-16T14:57:00.123Z", "cause": null, "cause_codes": []},
-        "live_ready": false, "live_on": false}], "api_version": 1}
+        "live_ready": false, "live_on": false, "live_state": "frozen", "limits_to_confirm": false}], "api_version": 1}
       """.utf8)
     let broker = try Wire.decoder().decode(BrokerV1.self, from: json)
+    #expect(broker.environments.first?.liveState == .other)
     #expect(broker.environments.first?.active?.state == .other)
     #expect(broker.environments.first?.change?.kind == .other)
     #expect(broker.environments.first?.change?.state == .other)
     let kind = try Wire.decoder().decode(CommandKind.self, from: Data("\"rebalance\"".utf8))
     #expect(kind == .other)
+  }
+
+  @Test func unknownPurposeOfAConfirmationReadsAsOther() throws {
+    let known = try #require(String(data: fixture("live-intent-v1.json"), encoding: .utf8))
+    let newer = known.replacing("\"confirms\": \"live_on\"", with: "\"confirms\": \"live_pause\"")
+    #expect(newer != known)
+    #expect(try Wire.decoder().decode(LiveIntentV1.self, from: Data(newer.utf8)).confirms == .other)
   }
 
   @Test func liveCommandsCarryTheirKeyGeneration() throws {
