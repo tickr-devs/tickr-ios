@@ -128,6 +128,7 @@ struct LabReplayCard: View {
       ChipFlow {
         Text(L10n.Lab.replayAvailableAfter(Format.time(until)))
         HStack(spacing: Tokens.Space.xs) {
+          Text(verbatim: Format.separator)
           Text(L10n.Lab.replayAvailableIn)
           Text(timerInterval: Date.now...Date.now.addingTimeInterval(until.timeIntervalSince(model.botNow)))
             .monospacedDigit()
@@ -444,7 +445,7 @@ struct LabReplayCard: View {
 
   /// "+0.18 R": two decimals, as a mean or a bound would hide its difference at one.
   private func r(_ value: Decimal) -> String {
-    String(localized: L10n.Lab.replayR(Money.signed(value, fractionDigits: StatDigits.r)))
+    Risk.text(value, fractionDigits: StatDigits.r)
   }
 
   private func percent(_ value: DecimalString?) -> String {

@@ -55,7 +55,7 @@ import Testing
   @Test func aRefusedChoiceDropsTheNoteAndAnUnreadListItsReadTime() throws {
     let accounts = [Self.account(Self.margin, inUse: true, chosen: true), Self.account(Self.other)]
     let open = BrokerAccountCard(try Self.document(accounts))
-    #expect(open.noteText == BrokerAccountText.tradingNote)
+    #expect(open.noteText == BrokerAccountText.tradingNote("···" + Self.margin))
     #expect(open.headerReadAt == open.readAt)
     #expect(BrokerAccountCard(try Self.document(accounts, blocked: "trades_open")).noteText == nil)
     let unread = BrokerAccountCard(try Self.document(accounts, blocked: "list_not_read"))
