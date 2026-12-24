@@ -73,7 +73,8 @@ struct FullChartTopLine: View {
         ConnectionPrompt()
         BotDownPill(saysDetail: false)
         // Never "Live" while the link to the bot is down: the price then stands still.
-        // Nor while no candle is drawn: nothing on screen is live then. An alarm takes its place.
+        // Nor while no candle is drawn or the bot is stopped or silent: nothing on screen is live then.
+        // An alarm takes its place.
         if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand, !app.alarmsEverywhere,
           readContext?.connectionDown != true {
           FullChartLive(event: chart.series?.candles.last?.start, botClockOffset: app.botClockOffset)
