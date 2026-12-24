@@ -29,6 +29,8 @@ public final class CommandDesk {
   /// Commands sent from this app whose outcome no status told yet, by id. Here, not in a model:
   /// a Duo folded or an iPad window resized meanwhile reads on with the other layout's model.
   @ObservationIgnored private var awaited: [String: (command: OperatorCommand, title: String)] = [:]
+  /// The trade behind each symbol's close card (`tradeID(_:)`).
+  @ObservationIgnored var trades = OpenTrades()
   /// The bot these commands went to (`use(_:)`); nil until the first read.
   @ObservationIgnored private var server: URL?
   @ObservationIgnored private var doneClear: Task<Void, Never>?
@@ -257,6 +259,7 @@ public final class CommandDesk {
   public func read(_ response: StatusResponseV1) {
     take(follow.read(response), response.status)
     guard !response.stale, let status = response.status else { return }
+    trades.read(status)
     notes = notes.filter { !Self.holds($0.key, status) }
   }
 
