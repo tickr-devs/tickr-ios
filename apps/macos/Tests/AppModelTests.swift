@@ -1256,6 +1256,15 @@ struct AppModelTests {
     #expect(chart.newestBar == first)
   }
 
+  @Test("The chart says LIVE only once a bar was read, and only while the prices are fresh")
+  func liveAfterTheFirstBar() async throws {
+    let chart = ChartModel()
+    #expect(!chart.barsAreLive(true))
+    await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD",
+      day: try WireDate("2026-11-16"))
+    #expect(chart.barsAreLive(true) && !chart.barsAreLive(false))
+  }
+
   /// Paths asked of the network since the last `forgetPaths`.
   static func asked() -> [String] { RouteProtocol.routes.withLock { $0.paths } }
   static func forgetPaths() { RouteProtocol.routes.withLock { $0.paths = [] } }
