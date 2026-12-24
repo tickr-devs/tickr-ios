@@ -22,62 +22,34 @@ import TickrKit
     ] as [String: Any])
   }
 
+  @Test("The status row says connecting while the app reconnects by itself, then not reachable")
+  func linkWords() throws {
+    let reconnecting = try #require(SettingsView.words(.reconnecting))
+    #expect(reconnecting.text.key == L10n.Settings.connecting.key && reconnecting.tone == .warning)
+    let lost = try #require(SettingsView.words(.unreachable))
+    #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
+    let first = try #require(SettingsView.words(.connecting))
+    #expect(first.text.key == L10n.Settings.connecting.key && first.tone == .neutral)
+    #expect(SettingsView.words(.connected) == nil)
+  }
+
   @Test func noBackupYetIsNeutral() throws {
-    #expect(BackupRow.tone(try job(last: nil, failed: nil)) == .neutral)
+    #expect(JobsSection.backupTone(try job(last: nil, failed: nil)) == .neutral)
   }
 
   @Test func goodBackupIsGreen() throws {
-    #expect(BackupRow.tone(try job(last: Self.later, failed: Self.earlier)) == .profit)
-    #expect(BackupRow.tone(try job(last: Self.later, failed: nil)) == .profit)
+    #expect(JobsSection.backupTone(try job(last: Self.later, failed: Self.earlier)) == .profit)
+    #expect(JobsSection.backupTone(try job(last: Self.later, failed: nil)) == .profit)
   }
 
   @Test func newerFailureIsRed() throws {
-    #expect(BackupRow.tone(try job(last: Self.earlier, failed: Self.later)) == .loss)
-    #expect(BackupRow.tone(try job(last: nil, failed: Self.later)) == .loss)
+    #expect(JobsSection.backupTone(try job(last: Self.earlier, failed: Self.later)) == .loss)
+    #expect(JobsSection.backupTone(try job(last: nil, failed: Self.later)) == .loss)
   }
 
   @Test func fixtureBackupIsGreen() throws {
     let jobs = try fixture(JobsV1.self, "jobs-v1.json")
-    #expect(BackupRow.tone(jobs.backup) == .profit)
-  }
-}
-
-/// The row that opens the morning check says what the check found.
-@MainActor
-@Suite struct MorningCheckRowTests {
-  private func check(_ outcome: String, passed: [Bool]) throws -> MorningCheckV1 {
-    try decode(MorningCheckV1.self, [
-      "job": "preflight", "started_at": "2026-11-16T09:00:00.000Z", "finished_at": "2026-11-16T09:05:00.000Z",
-      "day": "2026-11-16", "outcome": outcome, "blocks_start": false, "cause": NSNull(),
-      "checks": passed.enumerated().map {
-        ["name": "check\($0.offset)", "passed": $0.element, "cause": NSNull()] as [String: Any]
-      },
-    ] as [String: Any])
-  }
-
-  @Test func saysHowManyChecksFail() throws {
-    #expect(MorningCheckSection.summary(try check("ready", passed: [true, true])) == L10n.Settings.allPassed)
-    #expect(MorningCheckSection.summary(try check("failed", passed: [true, false])) == L10n.Settings.failing(1))
-  }
-
-  @Test("An outcome no check explains is said in words, never as passed")
-  func outcomeWithoutAFailedCheck() throws {
-    #expect(MorningCheckSection.summary(try check("no-session", passed: [])) == SystemText.noSession)
-    #expect(MorningCheckSection.result(try check("failed", passed: [true])) != nil)
-  }
-}
-
-/// Settings' reads go on while one of its screens is pushed over another, and end with the last.
-@MainActor
-@Suite struct SettingsScreensTests {
-  @Test func aPushKeepsSettingsShown() {
-    let app = AppModel()
-    app.settingsScreen(shown: true)
-    app.settingsScreen(shown: true)
-    app.settingsScreen(shown: false)
-    #expect(app.settingsShown)
-    app.settingsScreen(shown: false)
-    #expect(!app.settingsShown)
+    #expect(JobsSection.backupTone(jobs.backup) == .profit)
   }
 }
 

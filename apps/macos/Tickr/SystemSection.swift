@@ -2,7 +2,7 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The design's "System" card in Settings › Status and control (GET /system, mockup v120): the shared
+/// The design's "System" card in Settings › General (GET /system, mockup v120): the shared
 /// `SystemPanel` in this app's settings card, with the summary pill beside its title.
 struct SystemSection: View {
   @Environment(AppModel.self) private var model
@@ -12,7 +12,7 @@ struct SystemSection: View {
       if let system = model.system {
         SystemPanel(system, now: model.botNow)
       } else if let error = model.systemError {
-        ReadFailureNote(SystemText.readFailed, detail: error)
+        ReadFailureNote(SystemText.readFailed, detail: error, standsAlone: true)
       } else {
         SystemPanelLoading()
       }
@@ -22,7 +22,7 @@ struct SystemSection: View {
   }
 }
 
-/// The design's "Morning check" in Settings › Status and control (GET /system `morning_check`): the result
+/// The design's "Morning check" in Settings › General (GET /system `morning_check`): the result
 /// big, in the check's colour, with the failed checks under it and every check one footer link
 /// away; when it ran at the trailing edge. Nothing here runs a check again: the API has no such
 /// command.
@@ -38,17 +38,18 @@ struct MorningCheckSection: View {
             .foregroundStyle(SystemCard.morningCheck(system).tone.text)
             .fixedSize(horizontal: false, vertical: true)
           ForEach(check.checks.filter { !$0.passed }, id: \.name) { row($0) }
-          FooterDetail(L10n.Settings.showAllChecks, count: check.checks.count) {
+          FooterDetail(L10n.Settings.showAllChecks, sheetTitle: SystemText.morningCheck, count: check.checks.count) {
             ForEach(check.checks, id: \.name) { row($0) }
           }
         } else {
-          Text(verbatim: system.morningCheckCauseText ?? Format.missing)
+          Text(verbatim: SystemCard.notRunYet(system) ? String(localized: SystemText.notRunYet)
+            : system.morningCheckCauseText ?? Format.missing)
             .font(Tokens.Typography.callout)
             .foregroundStyle(Palette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
         }
       } else if let error = model.systemError {
-        ReadFailureNote(SystemText.readFailed, detail: error)
+        ReadFailureNote(SystemText.readFailed, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
       }

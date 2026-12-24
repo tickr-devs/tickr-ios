@@ -22,6 +22,21 @@ public struct IconButtonStyle: ButtonStyle {
   }
 }
 
+/// The symbol of a round icon button in the square its circle fills. The symbol grows with the text:
+/// once it needs more room than the circle has, at the largest text sizes, the circle grows with it.
+struct IconCircle: ViewModifier {
+  let compact: Bool
+  @ScaledMetric(relativeTo: .subheadline) private var room = Tokens.Size.iconButtonSymbolRoom
+  @ScaledMetric(relativeTo: .footnote) private var compactRoom = Tokens.Size.iconButtonCompactSymbolRoom
+
+  func body(content: Content) -> some View {
+    let side = compact ? max(Tokens.Size.iconButtonCompact, compactRoom) : max(Tokens.Size.iconButton, room)
+    content
+      .font(compact ? Tokens.Typography.symbolCompact : Tokens.Typography.symbol)
+      .frame(width: side, height: side)
+  }
+}
+
 private struct IconButtonBody: View {
   @Environment(\.isEnabled) private var enabled
   @State private var hovered = false
@@ -31,14 +46,12 @@ private struct IconButtonBody: View {
   let filled: Bool
 
   var body: some View {
-    let side = compact ? Tokens.Size.iconButtonCompact : Tokens.Size.iconButton
     let neutral = tone == .neutral
     let active = enabled && (hovered || configuration.isPressed)
     configuration.label
       .labelStyle(.iconOnly)
-      .font(compact ? Tokens.Typography.symbolCompact : Tokens.Typography.symbol)
       .foregroundStyle(filled ? Palette.onAccent : neutral ? Palette.textPrimary : tone.text)
-      .frame(width: side, height: side)
+      .modifier(IconCircle(compact: compact))
       .background(Circle().fill(filled
         ? Palette.accentFill
         : neutral

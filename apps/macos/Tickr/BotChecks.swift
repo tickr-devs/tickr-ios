@@ -81,7 +81,7 @@ enum BotChecks {
       BotCheck(id: .entries, label: L10n.EntrySent.safetyRow,
         value: sent?.text ?? String(localized: L10n.Common.none), tone: sent?.tone ?? .neutral),
       BotCheck(id: .stream, label: L10n.Safety.quoteStream, value: stream.title,
-        tone: stream == .fresh ? .profit : stream == .off ? .neutral : .warning),
+        tone: stream.tone),
       BotCheck(id: .read, label: L10n.Safety.lastBrokerRead, value: Format.age(since: read, now: now),
         tone: BrokerReadAge.tone(since: read, now: now, limits: limits)),
       BotCheck(id: .foreign, label: L10n.Safety.foreignAtBroker,
@@ -194,7 +194,7 @@ struct BotStatusLine: View {
   }
 }
 
-/// Every check of the Bot card in plain words, each with a dot in its tone, then Risk & balance,
+/// Every check of the Bot card in plain words, each with a dot in its tone, then Risk & account,
 /// where their details are.
 private struct BotChecksPopover: View {
   let checks: [BotCheck]
@@ -234,11 +234,20 @@ private struct BotChecksPopover: View {
 struct BotPill: View {
   @Environment(AppModel.self) private var model
 
-  /// The pill's tone: amber while new entries are paused, green while running, grey otherwise. A
+  /// The pill's tone: amber while new entries wait for Resume, green while running, grey otherwise. A
   /// recorded day's state is history, so it is grey whatever it was.
-  static func tone(running: Bool, entryStop: Bool, live: Bool) -> Tone {
+  static func tone(running: Bool, held: Bool, live: Bool) -> Tone {
     guard live else { return .neutral }
-    return entryStop ? .warning : running ? .accent : .neutral
+    return held ? .warning : running ? .accent : .neutral
+  }
+
+  /// What holds new entries, else the bot's state.
+  static func title(_ status: StatusV1) -> String {
+    switch status.entriesHold {
+    case .paused: String(localized: L10n.Common.entriesPaused)
+    case .stopsRefused: String(localized: L10n.Common.entriesBlocked)
+    case nil: status.botState.title
+    }
   }
 
   var body: some View {
@@ -254,9 +263,9 @@ struct BotPill: View {
       } else {
         let running = status.botState == .running
         let isCurrent = model.isLive && model.fetchError == nil && model.response?.stale == false
-        StatusPill(verbatim: status.entryStop ? String(localized: L10n.Common.entriesPaused) : status.botState.title,
-          tone: Self.tone(running: running, entryStop: status.entryStop, live: model.isLive),
-          live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(status.entryStop)])
+        StatusPill(verbatim: Self.title(status),
+          tone: Self.tone(running: running, held: status.entriesHold != nil, live: model.isLive),
+          live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(status.entriesHold)])
       }
     }
   }

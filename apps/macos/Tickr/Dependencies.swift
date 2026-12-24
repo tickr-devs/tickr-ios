@@ -32,12 +32,6 @@ extension Container {
     self { NotificationPermission(enabled: NotificationPermission.asksOnThisRun) }.singleton
   }
 
-  /// The devices signed in to the account, read anew by each screen that shows them.
-  @MainActor
-  public var signedInDevices: Factory<SignedInDevices> {
-    self { SignedInDevices() }
-  }
-
   /// Newer versions of this app (`AppUpdates`): one per app run, for the Mac, the iPhone and the
   /// iPad alike, so the Overview card and Settings agree.
   @MainActor

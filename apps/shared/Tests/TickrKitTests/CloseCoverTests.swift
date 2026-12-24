@@ -13,6 +13,7 @@ struct CloseCoverTests {
     #expect(status.isClosing("ABCD"))
     #expect(status.isCovered(position))
     #expect(status.coverState(position) == .pending)
+    #expect(status.coverTitle(position) == String(localized: L10n.stateClosing))
     let headline = Headline.make(response: response, readFailed: false)
     #expect(headline.severity == .attention)
     #expect(headline.text == String(localized: L10n.headlineClosing("ABCD")))
@@ -23,18 +24,124 @@ struct CloseCoverTests {
     #expect(stop.tag == String(localized: CloseStepText.closing))
   }
 
-  @Test func aFenceThatMayHoldTheCloseKeepsTheAlarm() throws {
-    // The sample's foreign-position fence is the operator's own: the close still counts.
-    // A cancel the broker never confirmed may hold the close: then it does not.
+  /// The Risk screen's row counts what is under a stop; a sale under way is neither that nor a fault.
+  @Test("The count of stops never takes a position being sold for one under a stop", arguments: [
+    (["closing:t1"], StatusV1.StopsCheck.Mark.underWay), (["closing:t1", "stop-rejected:t1"], .failed),
+  ])
+  func aSaleIsNoStop(fences: [String], mark: StatusV1.StopsCheck.Mark) throws {
+    let check = try #require(try served(fences: fences).status?.stopsCheck)
+    #expect(check == StatusV1.StopsCheck(covered: 0, total: 1, mark: mark))
+  }
+
+  @Test func theCountPassesOnlyWithEveryPositionUnderAStop() throws {
+    let status = try Wire.decoder().decode(StatusV1.self, from: fixture("status-v1.example.json"))
+    let check = try #require(status.stopsCheck)
+    #expect(status.positions.allSatisfy { $0.stop.state.isProtected })
+    #expect(check == StatusV1.StopsCheck(covered: status.positions.count, total: status.positions.count, mark: .passed))
+  }
+
+  @Test("A close goes on under the fences it sets itself and those that only end buying", arguments: [
+    ["closing:t1"], ["unprotected:t1"], ["entry-stop", "closing:t1"], ["stops-refused", "closing:t1"],
+    ["foreign-position:EFGH", "closing:t1"], ["disk-low", "closing:t1"],
+    ["market-feed-down", "closing:t1"],
+  ])
+  func aWorkingCloseIsNoAlarm(fences: [String]) throws {
+    // The entry block every one of them sets asks for attention, as the bot serves it.
+    let response = try served(fences: fences)
+    let status = try #require(response.status)
+    #expect(status.entryBlock?.attention == true)
+    #expect(status.isClosing("ABCD"))
+    #expect(Headline.make(response: response, readFailed: false).severity == .attention)
+  }
+
+  @Test("A fence that may hold the close keeps the alarm", arguments: [
+    "cancel-unknown:ABCD-s1", "detail-unreadable:ABCD-s1", "unprotected-timeout:t1", "stop-rejected:t1",
+    "quantity-mismatch:t1", "market-closed:t2", "broker-read-failed", "a-newer-fence:t1",
+  ])
+  func aHeldCloseKeepsTheAlarm(fence: String) throws {
+    let response = try served(fences: ["closing:t1", fence])
+    #expect(response.status?.isClosing("ABCD") == false)
+    #expect(Headline.make(response: response, readFailed: false).severity == .alarm)
+  }
+
+  @Test("A bot that shuts down ends a sale that works and starts none", arguments: [
+    ("running", "selling", true), ("stopping", "selling", true), ("stopping", "cancelling_stop", false),
+    ("stopped", "selling", false), ("starting", "selling", false),
+  ])
+  func onlyARunningBotCloses(state: String, step: String, closing: Bool) throws {
+    let response = try served(fences: state == "stopping" ? ["shutting-down", "closing:t1"] : ["closing:t1"]) { status in
+      status["bot_state"] = state
+      let close: [String: Any] = ["symbol": "ABCD", "step": step, "sold_quantity": "0", "since": NSNull()]
+      status["closes"] = [close]
+    }
+    #expect(response.status?.isClosing("ABCD") == closing)
+  }
+
+  @Test("A close with nothing left to sell gives way to the hand sale's question", arguments: [
+    ("cancelling_stop", "0", false), ("refused", "0", false), ("selling", "0", true), ("cancelling_stop", "4", true),
+  ])
+  func soldByHandWhileClosing(step: String, held: String, shown: Bool) throws {
+    let response = try served(fences: ["stop-rejected:t1", "quantity-mismatch:t1"]) { status in
+      let close: [String: Any] = ["symbol": "ABCD", "step": step, "sold_quantity": "0", "since": NSNull()]
+      status["closes"] = [close]
+      status["mismatches"] = [["symbol": "ABCD", "quantity": "10", "broker_quantity": held]]
+    }
+    let status = try #require(response.status)
+    #expect((status.close(of: "ABCD") != nil) == shown)
+    #expect(!status.isClosing("ABCD"))
+  }
+
+  @Test("A missing stop is named in place of the close's steps, unless the bot is selling the position", arguments: [
+    ("selling", "missing", "closing:t1", true), ("cancelling_stop", "missing", "stop-rejected:t1", false),
+    ("cancelling_stop", "unknown", "stop-rejected:t1", false), ("cancelling_stop", "verified", "cancel-unknown:s1", true),
+    ("refused", "missing", "exit-refused:t1", false), ("refused", "pending", "exit-refused:t1", true),
+    ("not_filled", "verified", "exit-not-filled:t1", true), ("held", "watched", "closing:t1", true),
+  ])
+  func stepsNeverHideAMissingStop(step: String, stop: String, fence: String, shown: Bool) throws {
+    let response = try served(fences: [fence]) { status in
+      let close: [String: Any] = ["symbol": "ABCD", "step": step, "sold_quantity": "0", "since": NSNull()]
+      status["closes"] = [close]
+      guard var position = (status["positions"] as? [[String: Any]])?.first else { return }
+      position["stop"] = (position["stop"] as? [String: Any])?.merging(["state": stop]) { _, new in new }
+      status["positions"] = [position]
+    }
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    #expect((status.closeSteps(position) != nil) == shown)
+  }
+
+  @Test("A sale works on while the broker holds none of the position: its steps stay", arguments: [("0", true), ("4", false)])
+  func stepsStayOnceNothingIsHeld(held: String, shown: Bool) throws {
+    let response = try served(fences: ["quantity-mismatch:t1"]) { status in
+      status["closes"] = [["symbol": "ABCD", "step": "selling", "sold_quantity": "0", "since": NSNull()] as [String: Any]]
+      status["mismatches"] = [["symbol": "ABCD", "quantity": "10", "broker_quantity": held]]
+      guard var position = (status["positions"] as? [[String: Any]])?.first else { return }
+      position["stop"] = (position["stop"] as? [String: Any])?.merging(["state": "missing"]) { _, new in new }
+      status["positions"] = [position]
+    }
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    #expect(!status.isClosing("ABCD"))
+    #expect((status.closeSteps(position) != nil) == shown)
+    #expect(status.close(of: "ABCD") != nil)
+  }
+
+  /// The sample of a working close with these fences and the entry block the bot serves for them.
+  private func served(
+    fences: [String], change: (inout [String: Any]) -> Void = { _ in }
+  ) throws -> StatusResponseV1 {
     let data = try fixture("status-response-v1.close-selling.json")
     var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     var status = try #require(json["status"] as? [String: Any])
-    var fences = try #require(status["fences"] as? [[String: Any]])
-    fences[0]["kind"] = "cancel-unknown:ABCD-s1"
-    status["fences"] = fences
+    let sample = try #require((status["fences"] as? [[String: Any]])?.first)
+    status["fences"] = fences.map { sample.merging(["kind": $0]) { _, new in new } }
+    let block: [String: Any] = [
+      "cause": "closing", "text": "a close sells 6 of 10", "attention": true, "params": [String: String](),
+    ]
+    status["entry_block"] = block
+    change(&status)
     json["status"] = status
-    let held = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
-    #expect(held.status?.isClosing("ABCD") == false)
+    return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
   }
 
   @Test func aStuckCloseIsNotClosing() throws {
@@ -44,5 +151,44 @@ struct CloseCoverTests {
     #expect(!status.isClosing("ABCD"))
     let position = try #require(status.positions.first)
     #expect(status.coverState(position) == position.stop.state)
+    #expect(status.coverTitle(position) == Board.stopStateTitle(position.stop.state))
+  }
+
+  @Test("The notice of a finished sale says Today only while a past day is on screen")
+  func soldNotice() {
+    let live = String(localized: CloseStepText.soldNotice("NVRA", "4.12", "+$8.00", pastDay: false))
+    let past = String(localized: CloseStepText.soldNotice("NVRA", "4.12", "+$8.00", pastDay: true))
+    #expect(live == "NVRA sold at 4.12 · +$8.00")
+    #expect(past == "Today: " + live)
+  }
+
+  /// The bot's own stop after the broker refused the stops of several trades: buying waits for
+  /// Resume, a close goes on. The entry block names one cause, here the close's or the stop's own.
+  @Test(arguments: ["closing", "stops_refused"])
+  func refusedStopsHoldEntriesNotCloses(cause: String) throws {
+    let values = ["broker": "Some Broker", "trades": "3"]
+    let params = values.merging(["fence": "stops_refused"]) { _, new in new }
+    let response = try served(fences: ["closing:t1", "stops-refused"]) { status in
+      status["fences"] = (status["fences"] as? [[String: Any]])?.map { fence in
+        fence["kind"] as? String == "stops-refused"
+          ? fence.merging(["code": "stops_refused", "params": values]) { _, new in new } : fence
+      }
+      status["entry_block"] = ["cause": cause, "text": "bot words", "attention": true, "params": params] as [String: Any]
+    }
+    let read = try #require(response.status)
+    #expect(read.isClosing("ABCD"))
+    #expect(read.entriesHold == .stopsRefused)
+    let line = try #require(FenceReason.stopsRefused.text(values))
+    #expect(line.contains("Some Broker") && line.contains("3"))
+    #expect(read.resumeLine == line)
+  }
+
+  /// A block with its values says the fence's sentence; without them the fence's name.
+  @Test func refusedStopsBlockInWords() {
+    let params = ["fence": "stops_refused", "broker": "Some Broker", "trades": "3"]
+    #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true, params: params))
+      == FenceReason.stopsRefused.text(params))
+    #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true))
+      == String(localized: L10n.fenceStopsRefused))
   }
 }

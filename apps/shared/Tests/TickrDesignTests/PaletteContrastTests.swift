@@ -9,6 +9,8 @@ import TickrKit
 @Suite struct PaletteContrastTests {
   /// WCAG AA, normal text.
   static let minimum = 4.5
+  /// WCAG 1.4.11, a graphic such as a symbol.
+  static let graphicMinimum = 3.0
 
   enum Appearance: String, CaseIterable {
     case light, dark
@@ -85,6 +87,33 @@ import TickrKit
     }
   }
 
+  /// A button's symbol on its tile, whose top is lightened, in every tone, and on the grey tile of a
+  /// switched-off one.
+  @Test(arguments: Appearance.allCases)
+  func tileSymbolsPassAsGraphics(_ appearance: Appearance) {
+    let buttons = Tokens.Buttons.self
+    let white = RGB(red: 1, green: 1, blue: 1)
+    let surface = RGB(Swatch.surface, appearance)
+    var pairs = Tone.allCases.flatMap { tone in
+      let tile = RGB(tone.tileSwatch, appearance)
+      let glyph = tone == .warning ? RGB(Swatch.onTileWarning, appearance) : white
+      return [("\(tone) tile", glyph, tile), ("\(tone) tile's top", glyph, white.over(tile, opacity: buttons.tileLight))]
+    }
+    pairs.append(("switched-off tile", surface,
+      RGB(Swatch.textTertiary, appearance).over(surface, opacity: buttons.tileOff)))
+    for (name, glyph, fill) in pairs {
+      let ratio = Self.ratio(glyph, fill)
+      #expect(ratio >= Self.graphicMinimum, "\(appearance.rawValue) \(name): \(ratio)")
+    }
+  }
+
+  /// The live activity's alarm: words and a symbol on the solid red.
+  @Test(arguments: Appearance.allCases)
+  func solidRedPassesAA(_ appearance: Appearance) {
+    let ratio = Self.ratio(RGB(Swatch.onLoss, appearance), RGB(Swatch.lossFill, appearance))
+    #expect(ratio >= Self.minimum, "\(appearance.rawValue): \(ratio)")
+  }
+
   /// Every tone's text colour and every verdict's colour is a text role: 4.5:1 on `surface`.
   @Test(arguments: Appearance.allCases)
   func meaningTextsPassAA(_ appearance: Appearance) {
@@ -96,6 +125,15 @@ import TickrKit
       let ratio = Self.ratio(RGB(swatch, appearance), surface)
       #expect(ratio >= Self.minimum, "\(appearance.rawValue) \(name): \(ratio)")
     }
+  }
+
+  /// A selected row reads as one beside a row under the pointer, and its plain text stays readable.
+  @Test(arguments: Appearance.allCases)
+  func selectedRowStandsOut(_ appearance: Appearance) {
+    #expect(Tokens.Opacity.selectedRow >= Tokens.Opacity.wash * 2)
+    let surface = RGB(Swatch.surface, appearance)
+    let selected = RGB(Swatch.info, appearance).over(surface, opacity: Tokens.Opacity.selectedRow)
+    #expect(Self.ratio(RGB(Swatch.textPrimary, appearance), selected) >= Self.minimum)
   }
 
   /// Why a fill is never text: `info` itself is below 4.5:1 on `surface` in light mode.

@@ -28,6 +28,8 @@ public struct RegularScreens: View {
   /// The shown section, kept by the app across its layouts: folding a Duo or narrowing an iPad
   /// window and back shows the same screen.
   @Binding var section: AppSection
+  /// The shown day (nil: today), kept by the app across its layouts like the section.
+  @Binding var day: WireDate?
   /// Settings key of the Chart screen's symbol, for the iOS app to carry the shown symbol between
   /// its layouts.
   public static let chartSymbolKey = ChartView.Keys.symbol
@@ -40,32 +42,32 @@ public struct RegularScreens: View {
   let opening: (flying: Bool, landed: Bool)
   /// Where the Overview's wordmark stands on screen, for the opening to land on.
   let markMoved: (CGPoint) -> Void
-  let ownerCheck: @MainActor (OperatorCommand?, String) async -> Bool
-  /// The iPad's "Demo day" switch, which its connection keeps.
-  let demoDay: Binding<Bool>
-  @State private var showsSettings = false
+  let ownerCheck: (name: String, ask: @MainActor (String) async -> Bool)
+  let settings: @MainActor () -> Void
 
   /// - Parameters:
   ///   - endpoint: the iPad's connection: where to read and send, with its token.
   ///   - section: the shown section, shared with the iPhone screens' tab.
+  ///   - day: the shown day, shared with the iPhone screens' day; nil is today.
   ///   - active: the scene is in front and this layout is the one shown.
   ///   - opening: whether the launch's wordmark flies, and whether it has landed.
   ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
-  ///   - ownerCheck: Face ID or the passcode before a command (`AppModel.ownerCheck`).
-  ///   - demoDay: the "Demo day" switch of the iPad's connection.
+  ///   - ownerCheck: Face ID or the passcode, as a card names it and the check (`AppModel.protect`).
+  ///   - settings: opens the iPad's settings.
   public init(
-    endpoint: APIClient.Endpoint, section: Binding<AppSection>, active: Bool,
+    endpoint: APIClient.Endpoint, section: Binding<AppSection>, day: Binding<WireDate?>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
-    ownerCheck: @escaping @MainActor (OperatorCommand?, String) async -> Bool,
-    demoDay: Binding<Bool>
+    ownerCheck: (name: String, ask: @MainActor (String) async -> Bool),
+    settings: @escaping @MainActor () -> Void
   ) {
     self.endpoint = endpoint
     _section = section
+    _day = day
     self.active = active
     self.opening = opening
     self.markMoved = markMoved
     self.ownerCheck = ownerCheck
-    self.demoDay = demoDay
+    self.settings = settings
   }
 
   public var body: some View {
@@ -77,12 +79,10 @@ public struct RegularScreens: View {
       ScreenColumn()
         .navigationTitle(Text(model.section.title))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { RegularToolbar(settings: gear) }
+        .toolbar { RegularToolbar(settings: settings) }
+        .environment(\.openAppSettings, OpenAppSettingsAction(run: settings))
     }
     .modifier(SidebarOverScreen(over: !roomy))
-    .modifier(SettingsOverScreens(shown: $showsSettings, demoDay: demoDay,
-      typeSize: typeSize.isAccessibilitySize ? typeSize : Self.macLikeTypeSize))
-    .environment(\.openAppSettings, OpenAppSettingsAction { openSettings($0) })
     // The Mac screens are laid out for the Mac's type sizes (their least widths are measured in
     // them); iOS's default sizes are 1 to 4 points larger and cut them in portrait. The smallest
     // standard size is the nearest to the Mac's; an accessibility size chosen in Settings stays.
@@ -111,26 +111,21 @@ public struct RegularScreens: View {
     .onChange(of: model.overviewMarkCentre, initial: true) { _, centre in
       if let centre { markMoved(centre) }
     }
-    .onAppear { model.ownerCheck = ownerCheck }
+    .onAppear { model.protect(name: ownerCheck.name, ask: ownerCheck.ask) }
     .onChange(of: endpoint, initial: true) { _, new in model.connect(to: new) }
+    // After the connection: a new one starts on today.
+    .onChange(of: day, initial: true) { _, new in
+      if model.selectedDay != new { model.selectedDay = new }
+    }
+    .onChange(of: model.selectedDay) { _, new in
+      if day != new { day = new }
+    }
     .onChange(of: active, initial: true) { _, on in poll(on) }
     .onDisappear { poll(false) }
   }
 
   /// Whether the sidebar fits beside the screens: at its widest, beside the widest least screen.
   private var roomy: Bool { width >= RootView.sidebarMax + RootView.screenMinWidth }
-
-  /// The navigation bar's gear; nil while the sidebar with its own is open.
-  private var gear: (@MainActor () -> Void)? {
-    guard columns == .detailOnly else { return nil }
-    return { openSettings(.status) }
-  }
-
-  /// Settings over the screens at a page.
-  private func openSettings(_ tab: SettingsTab) {
-    model.settingsTabRequest = tab
-    showsSettings = true
-  }
 
   private func poll(_ on: Bool) {
     guard on != polling else { return }
@@ -155,44 +150,11 @@ private struct SidebarOverScreen: ViewModifier {
   }
 }
 
-/// The Settings sheet over the Mac screens: opened by the sidebar's foot, the gear, the headline or
-/// the tour's Settings tips.
-private struct SettingsOverScreens: ViewModifier {
-  @Environment(AppModel.self) private var model
-  @State private var tour = Container.shared.tour()
-  @State private var notifications = Container.shared.notificationPermission()
-  @Binding var shown: Bool
-  let demoDay: Binding<Bool>
-  /// The Dynamic Type size the screens are drawn at.
-  let typeSize: DynamicTypeSize
-
-  func body(content: Content) -> some View {
-    content
-      .sheet(isPresented: $shown) {
-        SettingsSheet(demoDay: demoDay)
-          .dynamicTypeSize(typeSize)
-          .readFailureContext(model)
-          .environment(model)
-          .tint(Palette.info)
-      }
-      // The sheet closes itself after the tour's Settings tips.
-      .onChange(of: tour.screen == .settings) { _, inSettings in
-        if inSettings { shown = true }
-      }
-      // The screen that asks for notifications is a sheet of its own, one at a time.
-      .onChange(of: notifications.asking) { _, asking in
-        if asking { shown = false }
-      }
-  }
-}
-
 /// The navigation bar's items on iPad, trailing: the DEMO badge on the demo day, how old the
-/// status is, the day's calendar and, while the sidebar with its own gear is hidden, the gear, each at
-/// least a touch target large (boards PCalIPad, PAccIPad). Pausing entries and stopping the bot live
-/// in Settings.
+/// status is, the day's calendar and the gear, each at least a touch target large (board
+/// PCalIPad). Pausing entries and stopping the bot live in Settings.
 private struct RegularToolbar: ToolbarContent {
-  /// Opens Settings; nil while the sidebar's foot has the gear.
-  let settings: (@MainActor () -> Void)?
+  let settings: @MainActor () -> Void
 
   /// SF Symbol of the gear that opens the iPad's settings.
   static let settingsSymbol = "gearshape"
@@ -203,13 +165,11 @@ private struct RegularToolbar: ToolbarContent {
     ToolbarItem(placement: .topBarTrailing) { ConnectionStatus() }
       .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .topBarTrailing) { DayCalendarButton() }
-    if let settings {
-      ToolbarItem(placement: .topBarTrailing) {
-        Button(action: settings) {
-          Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: Self.settingsSymbol) }
-        }
-        .tint(Palette.textTertiary)
+    ToolbarItem(placement: .topBarTrailing) {
+      Button(action: settings) {
+        Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: Self.settingsSymbol) }
       }
+      .tint(Palette.textTertiary)
     }
   }
 }
@@ -220,13 +180,13 @@ private struct RegularToolbar: ToolbarContent {
 /// is shown, and off on the demo day, which has no other day.
 private struct DayCalendarButton: View {
   @Environment(AppModel.self) private var model
-  @State private var open = false
+  @State private var places = Container.shared.openPlaces()
 
   /// SF Symbol of the calendar.
   static let calendarSymbol = "calendar"
 
   var body: some View {
-    Button { open = true } label: {
+    Button { open.wrappedValue = true } label: {
       Label { Text(L10n.Toolbar.pickDayHelp) } icon: { Image(systemName: Self.calendarSymbol) }
     }
     .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
@@ -234,11 +194,19 @@ private struct DayCalendarButton: View {
     .accessibilityValue(Text(verbatim: DayText.day(model.isLive ? model.today : model.shownDay)))
     // Under the bar item, its arrow on the popover's top edge pointing up at the button (with the
     // arrow at the bottom the popover had to stand above the bar and was laid over the button).
-    .popover(isPresented: $open, arrowEdge: .top) {
-      TradingDaysPopover { open = false }
+    .popover(isPresented: open, arrowEdge: .top) {
+      TradingDaysPopover { open.wrappedValue = false }
         .presentationCompactAdaptation(.popover)
+        .onAppear { places.calendarIs(up: true, in: .wide) }
+        .onDisappear { places.calendarIs(up: false, in: .wide) }
     }
     .tourTarget(.daySwitch)
+  }
+
+  /// Leaving the Mac screens takes the popover away without closing the calendar: the iPhone screens
+  /// then show theirs (`OpenPlaces`).
+  private var open: Binding<Bool> {
+    Binding(get: { places.showsCalendar(.wide) }, set: { places.setCalendar($0, from: .wide) })
   }
 }
 #endif

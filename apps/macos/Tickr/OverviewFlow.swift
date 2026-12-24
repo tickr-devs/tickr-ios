@@ -28,16 +28,6 @@ enum FlowStages {
     }
   }
 
-  /// How many symbols each stage of a funnel dropped of the one before it (`counts` in stage
-  /// order): nil for the first, for a stage whose count or whose previous count is not known, and
-  /// where nothing was dropped (a later read can count more than an earlier one).
-  static func dropped(_ counts: [Int?]) -> [Int?] {
-    counts.indices.map { index in
-      guard index > 0, let before = counts[index - 1], let count = counts[index], before > count else { return nil }
-      return before - count
-    }
-  }
-
   /// A recorded day's reconcile stage, from its clean-day verdict (the bot keeps only the latest
   /// reconciliation, so the day's flow has none): a mismatch the journal recorded, else a match
   /// when the day had reconciliation passes; unknown, with the cause, while the verdict is.
@@ -168,7 +158,7 @@ struct WatchingCard: View {
       Group {
         if let watching = model.watching {
           if watching.rows.isEmpty {
-            Footnote(L10n.Watching.none)
+            Footnote(model.isLive ? L10n.Watching.none : L10n.Trades.notRecorded)
           } else {
             let ordered = WatchingList.sorted(watching.rows, by: .closest)
             // Every card as tall as its rows (p-cardheights): the closest few, then the footer.
@@ -243,8 +233,9 @@ struct WatchingRow: View {
             .contentTransition(.numericText())
             .plainTip(L10n.Position.bid)
         }
-        quoteAge
       }
+      // When the strategy decided, on the row's first line.
+      .plainTip(L10n.Watching.decidedAt(Format.marketMinute(row.at.date)))
       Group {
         let state = WatchingCheck.state(row, prices: .money)
         if let check = row.decisiveCheck, let title = WatchingCheck.title(row) {
@@ -293,27 +284,6 @@ struct WatchingRow: View {
       RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin)
     }
   }
-
-  /// How old the quote was when the strategy decided, as the bot recorded it; a dash with the
-  /// bot's cause when it has none. The decision's time is the tooltip.
-  private var quoteAge: some View {
-    let decided = Format.marketMinute(row.at.date)
-    return Group {
-      if let age = row.quoteAgeSeconds?.value {
-        Text(L10n.Format.seconds(Money.plain(age, fractionDigits: WatchingRow.ageDigits)))
-          .plainTip(L10n.Watching.quoteAgeHelp(decided))
-      } else {
-        Text(verbatim: Format.missing)
-          .plainTip([row.quoteAgeCauseText, String(localized: L10n.Watching.decidedAt(decided))]
-            .compactMap { $0 }.joined(separator: Format.lineSeparator))
-      }
-    }
-    .font(Tokens.Typography.annotation)
-    .foregroundStyle(Palette.textQuaternary)
-  }
-
-  /// Decimals of the quote's age, as the design writes it ("0.6 s").
-  static let ageDigits = 1
 
   /// How far the measured value has come towards passing, as a thin bar in the verdict's colour;
   /// for a check against the trigger, from the invalidation (empty) to the trigger (full), which

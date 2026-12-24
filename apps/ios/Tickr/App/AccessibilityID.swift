@@ -2,6 +2,8 @@
 /// tests can walk every screen in any language. Keep in step with
 /// `Tests/TickrUITests/ScreenTourUITests.swift`.
 enum AccessibilityID {
+  /// The pill of a bot that is down with positions open, on every tab but Home.
+  static let botDown = "botDown.pill"
   /// Settings' Stop bot, which opens the bot-control sheet.
   static let botControl = "settings.botControl"
   /// Pause new entries (or Resume entries) in the bot-control sheet and in Settings' Bot card.
@@ -36,6 +38,6 @@ enum AccessibilityID {
   static let funnelStage = "funnel.stage"
   /// Home's day capsule ("Today ▾"), the button that opens the day sheet.
   static let daySwitch = "home.daySwitch"
-  /// The Chart top bar's button that opens the "Chart options" sheet (landscape only).
-  static let chartOptions = "chart.options"
+  /// The button on the chart that opens it on the whole screen.
+  static let chartExpand = "chart.expand"
 }

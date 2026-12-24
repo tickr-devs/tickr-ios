@@ -80,13 +80,22 @@ extension StatusV1 {
     mismatches.first { $0.symbol == symbol }
   }
 
-  /// The close of `symbol`'s position under way or stuck; nil while none is.
+  /// The close of `symbol`'s position under way or stuck; nil while none is. Also nil once the
+  /// broker holds none of the position and no closing order works: the bot has nothing to sell and
+  /// the close cannot go on, so the question whether it was sold by hand stands in its place.
   public func close(of symbol: String) -> PositionCloseV1? {
-    closes.first { $0.symbol == symbol }
+    closes.first { $0.symbol == symbol && ($0.step == .selling || mismatch(of: symbol)?.brokerHoldsNone != true) }
   }
 }
 
 extension PositionCloseV1 {
+  /// The shares the whole close sells while the position still holds `held`: the bot serves a
+  /// position's quantity as bought less sold, so it falls as the close fills, and "Sold 4 of 10"
+  /// needs both parts.
+  public func shares(held: Decimal) -> Decimal {
+    held + soldQuantity.value
+  }
+
   /// The trades a close finished between two statuses: a position whose close was under way in
   /// `previous` and that `fresh` no longer lists, with its trade in `fresh`'s trades of the day
   /// (the newest of that symbol that `previous` did not list: an earlier trade of the symbol is not

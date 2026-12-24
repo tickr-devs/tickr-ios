@@ -61,13 +61,6 @@ public extension View {
     presentationBackground(Palette.surface)
       .scrollStripFill(Palette.surface)
   }
-
-  /// A sheet that holds cards of its own (the iPad's Settings): the screens' ground, as under the
-  /// cards of a screen.
-  func presentationGround() -> some View {
-    presentationBackground(Palette.background)
-      .scrollStripFill(Palette.background)
-  }
 }
 
 /// Which edges of a scroll view have more content beyond them, and the insets (a bar drawn over
@@ -269,10 +262,11 @@ struct ScrollEdgeHints: ViewModifier {
         .font(Tokens.Scroll.chevronFont)
         .foregroundStyle(Palette.textTertiary)
         .frame(width: Tokens.Scroll.capsuleWidth, height: Tokens.Scroll.capsuleHeight)
-        .background(Palette.surface, in: Capsule())
+        // The capsule casts the shadow: on the whole label the arrow would cast one too.
+        .background(Capsule().fill(Palette.surface)
+          .shadow(color: Palette.shadow.opacity(Tokens.Opacity.faint), radius: Tokens.Size.shadowRadius,
+            y: Tokens.Space.xxs))
         .overlay(Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
-        .shadow(color: Palette.shadow.opacity(Tokens.Opacity.faint), radius: Tokens.Size.shadowRadius,
-          y: Tokens.Space.xxs)
         .contentShape(Capsule())
     }
     .buttonStyle(.plain)

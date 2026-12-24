@@ -68,7 +68,7 @@ struct ConfigView: View {
           }
         }
       } else if let error = model.configError {
-        ReadFailureNote(L10n.ReadFailed.config, detail: error)
+        ReadFailureNote(L10n.ReadFailed.config, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines) }
       }
@@ -78,7 +78,7 @@ struct ConfigView: View {
     .scrollEdgeFades()
     .pullRefreshRing()
     .pushedScreen(L10n.Settings.configuration)
-    .formBar(back: L10n.Settings.advanced)
+    .formBar(back: L10n.Settings.title)
     .task(id: model.connection.url) { await model.refreshConfig() }
     .refreshable { await model.refreshConfig() }
   }

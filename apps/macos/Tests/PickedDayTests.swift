@@ -68,6 +68,20 @@ extension AppModelTests {
     #expect(model.shownTrades.map(\.symbol) == ["WXYZ", "ABCD"])
   }
 
+  @Test("The journal's sales take their results from the shown day's trades, never from today's")
+  func salesOfTheShownDay() async throws {
+    let model = try await Self.modelWithDays()
+    model.selectedDay = try WireDate("2026-11-15")
+    try await Self.waitForPick(model)
+    let trade = try #require(model.shownTrades.first { $0.symbol == "ABCD" })
+    let sale = Board.Event(id: "sale", time: trade.closedAt.date, tag: "", text: "", tone: .blue, sold: trade.symbol)
+    #expect(Board.withResults([sale], model.shownSales).first?.result == trade.resultUsd.value)
+    // Today's status holds no trade of that symbol.
+    model.selectedDay = nil
+    #expect(!model.shownSales.isEmpty)
+    #expect(Board.withResults([sale], model.shownSales).first?.result == nil)
+  }
+
   @Test("A past day picked again shows what was read of it at once, then is read again")
   func pastDayPickedAgainShowsAtOnce() async throws {
     let model = try await Self.modelWithDays()
@@ -108,6 +122,25 @@ extension AppModelTests {
     // A day without trades is read and empty, not loading and not failed.
     #expect(day.day == (try WireDate(Self.emptyDay)))
     #expect(day.trades.isEmpty)
+  }
+
+  @Test("Today before its trades are read is unread, then unread with a cause, never an empty day")
+  func todayUnread() async throws {
+    let file = { (name: String) in try Data(contentsOf: fixturesDir.appendingPathComponent(name)) }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    // Before the status, whose first answer already reads the day list.
+    #expect(model.dayUnread && model.dayUnreadCause == nil)
+    await model.refreshStatus()
+    try RouteProtocol.routes.withLock {
+      $0.bodies["/days"] = try file("days-v1.json")
+      $0.bodies["/days/\(Self.tradesDay)"] = nil
+    }
+    await model.refreshHistory()
+    #expect(model.dayUnread && model.dayUnreadCause?.isEmpty == false)
+    try RouteProtocol.routes.withLock { $0.bodies["/days/\(Self.tradesDay)"] = try file("day-v1.json") }
+    await model.refreshHistory()
+    #expect(!model.dayUnread && model.dayUnreadCause == nil)
+    #expect(!model.shownTrades.isEmpty)
   }
 
   @Test("A day that cannot be read is unavailable with its cause; Retry reads it again")

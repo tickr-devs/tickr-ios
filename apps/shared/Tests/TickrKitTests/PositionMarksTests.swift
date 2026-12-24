@@ -82,6 +82,19 @@ struct PositionMarksTests {
     #expect(marks.live(nil) == marks)
   }
 
+  @Test("Sold in parts, or with a moved stop, since the bars were read: the result and R are for what is held now")
+  func held() throws {
+    let bars = [try bar(1, low: "9.80", high: "10.60", close: "10.40")]
+    let read = try #require(PositionMarks(bars: bars, entry: 10, stop: 9, quantity: 100, openedAt: try time(1)))
+    let now = read.held(entry: 10, stop: Decimal(string: "9.80"), quantity: 30)
+    #expect(now.unrealized == 12)
+    #expect(now.resultR == 2)
+    // The price, its age, the extremes and the line are the bars' still.
+    #expect(now.last == read.last && now.lastAt == read.lastAt && now.isLive == read.isLive)
+    #expect(now.low == read.low && now.high == read.high && now.closes == read.closes)
+    #expect(read.held(entry: 10, stop: 9, quantity: 100) == read)
+  }
+
   @Test("Before any bar the live bid alone gives the price, result and R, with no line or extremes")
   func liveWithoutBars() throws {
     let quote = try fixtureQuote("ABCD")

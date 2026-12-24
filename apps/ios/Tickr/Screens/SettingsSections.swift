@@ -2,43 +2,25 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Where the bot trades, as the design draws it: Sandbox | Production with the bot's environment
-/// raised and Production locked, and under it the trading gate. The phone only shows it: Sandbox or
-/// Production is set in the bot's config, and Production also needs the owner's authorization file,
-/// so nothing here can be tapped. Another environment (the demo day, a name set in config) raises no
-/// segment and is named by its badge above them.
+/// Where the bot trades and what still stands before live trading: the environment's badge, paper |
+/// live and the bot's checks (`TradingModePanel`). The phone only shows it: the environment is set in
+/// the bot's config and live trading also needs the owner's authorization file, so nothing here
+/// changes it. Another environment (the demo day, a name set in config) raises no segment and is
+/// named by its badge.
 struct EnvironmentSection: View {
-  /// Symbol of the environment row.
-  static let symbol = "server.rack"
-  /// Symbol of an open gate.
-  static let openSymbol = "lock.open.fill"
-
   let status: StatusV1
+  /// The bot's checks before live trading; nil before they are read and from a bot without them.
+  let readiness: ReadinessCard?
+  /// Why the checks could not be read, if they could not.
+  let error: String?
 
   var body: some View {
-    let current = BotEnvironment(rawValue: status.environment)
-    let gate = status.tradingGate
-    SettingsCard(nil, note: L10n.Settings.environmentFooter) {
-      if current != .sandbox && current != .production {
-        SettingsRow(L10n.Settings.environment, systemImage: Self.symbol,
-          tone: EnvironmentBadge.Kind(raw: status.environment).tone) {
-          EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
-            accessibilityLabel: ApiText.environmentLabel(status.environment))
-        }
-      }
-      SegmentSwitch<BotEnvironment?>(options: [
-        .init(BotEnvironment.sandbox, title: Text(BotEnvironment.sandbox.title)),
-        .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: true),
-      ], shown: current)
-      .accessibilityLabel(Text(L10n.Settings.environment))
-      .accessibilityHint(Text(L10n.Settings.environmentFooter))
-      .padding(.vertical, Tokens.Space.xs)
-      SettingsRow(L10n.Settings.gate, systemImage: gate.open ? Self.openSymbol : Symbols.gateClosed,
-        tone: gate.open ? .profit : EntryGate.closed.tone) {
-        // The gate as a fact, the same badge as the Mac Overview's header (GATE CLOSED).
-        Badge(gate.open ? L10n.Settings.gateOpen : L10n.Settings.gateClosed, tone: gate.open ? .profit : .warning)
-      }
-      if !gate.open { InfoCaption(verbatim: ApiText.gate(gate), tone: .warning) }
+    SettingsCard(ReadinessText.tradingMode) {
+      EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
+        accessibilityLabel: ApiText.environmentLabel(status.environment))
+    } content: {
+      TradingModePanel(BotEnvironment(rawValue: status.environment), card: readiness, error: error)
+        .padding(.vertical, Tokens.Space.xs)
     }
   }
 }
@@ -81,7 +63,7 @@ struct SessionSection: View {
         SettingsRow(L10n.Risk.lastEntry, systemImage: Self.lastEntrySymbol, tone: .info) {
           Text(L10n.Risk.beforeClose(session.lastEntryMinutesBeforeClose))
         }
-        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .loss) {
+        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .neutral) {
           Text(L10n.Risk.beforeClose(session.flattenMinutesBeforeClose))
         }
       }
@@ -189,7 +171,7 @@ struct PreflightSection: View {
 
   var body: some View {
     let results = Preflight.run(status: model.response, readFailed: model.fetchError != nil, account: model.account)
-    SettingsCard(L10n.Settings.rightNow) {
+    SettingsCard(L10n.Settings.preflight) {
       StatusPill(summary(results), tone: summaryTone(results))
         .contentTransition(.opacity)
     } content: {
@@ -198,7 +180,7 @@ struct PreflightSection: View {
           .animation(Tokens.Motion.standard, value: result.outcome)
           .accessibilityElement(children: .combine)
       }
-      if let mismatch = model.account?.account.mismatch {
+      if let mismatch = model.account?.account.mismatch.flatMap(ApiText.mismatch) {
         Text(verbatim: mismatch)
           .font(Tokens.Typography.footnote)
           .foregroundStyle(Palette.lossText)
@@ -303,64 +285,33 @@ struct PreflightSection: View {
   }
 }
 
-/// The bot's own check of the morning (GET /system `morning_check`): each check with a mark, and when
-/// it ran. Nothing here runs it again: the API has no such command.
-struct MorningCheckSection: View {
+/// Which alerts go where (GET /alerts, PUT /alerts/routing): a row opening the Notifications
+/// screen (`NotificationsView`), the channels' health line under its name once read.
+struct NotificationsSection: View {
+  /// The row's symbol.
+  static let symbol = "bell.badge.fill"
+
   @Environment(AppModel.self) private var model
+  @Environment(\.prewarming) private var prewarming
 
   var body: some View {
-    SettingsCard(SystemText.morningCheck) {
-      if let check = model.system?.morningCheck {
-        // New York day and time, so an older result never reads as today's.
-        Text(verbatim: DayText.day(check.day) + Format.separator + ClockText.minutes(check.finishedAt.date))
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-      }
-    } content: {
-      if let system = model.system {
-        if let check = system.morningCheck {
-          if let result = Self.result(check) {
-            Text(result).foregroundStyle(SystemCard.morningCheck(system).tone.text)
-          }
-          ForEach(check.checks, id: \.name) { row($0) }
-        } else {
-          Text(verbatim: system.morningCheckCauseText ?? Format.missing).foregroundStyle(Palette.textTertiary)
+    SettingsCard(AlertText.title) {
+      NavigationLink {
+        NotificationsView().pushedScreen()
+      } label: {
+        SettingsRow(AlertText.open, systemImage: Self.symbol, tone: .info) {
+          EmptyView()
+        } subtitle: {
+          if let alerts = model.alertRouting.alerts { AlertHealthLine(alerts) }
         }
-      } else if let error = model.systemError {
-        ReadFailureNote(SystemText.readFailed, detail: error)
-      } else {
-        SystemPanelLoading()
       }
+      .accessibilityIdentifier(Self.openID)
     }
+    .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
   }
 
-  /// One check: a check or a cross in its colour, and its name.
-  private func row(_ check: PreflightCheckV1) -> some View {
-    HStack(spacing: Tokens.Space.m) {
-      Image(systemName: check.passed ? Symbols.passed : Symbols.failed)
-        .foregroundStyle(check.passed ? Palette.profit : Palette.loss)
-        .accessibilityLabel(Text(check.passed ? L10n.Access.passed : L10n.Access.failed))
-      Text(SystemText.check(check.name)).fixedSize(horizontal: false, vertical: true)
-    }
-    .accessibilityElement(children: .combine)
-  }
-
-  /// The check's outcome where its rows do not say it: no session, an invalid configuration, a
-  /// failure the record pins on no check; nil where they do.
-  static func result(_ check: MorningCheckV1) -> LocalizedStringResource? {
-    switch check.outcome {
-    case .noSession: SystemText.noSession
-    case .configInvalid: SystemText.configInvalid
-    case .ready: nil
-    case .failed: check.checks.contains { !$0.passed } ? nil : SystemText.failed(ClockText.minutes(check.finishedAt.date))
-    }
-  }
-
-  /// The check in a word or two, for the row that opens it.
-  static func summary(_ check: MorningCheckV1) -> LocalizedStringResource {
-    let failed = check.checks.filter { !$0.passed }.count
-    return result(check) ?? (failed > 0 ? L10n.Settings.failing(failed) : L10n.Settings.allPassed)
-  }
+  /// The row's accessibility identifier, for the UI tests.
+  static let openID = "settings.notifications"
 }
 
 /// Places each label under its share (0 to 1) of the width: centred there and moved in so it

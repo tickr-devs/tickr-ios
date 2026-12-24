@@ -30,12 +30,6 @@ final class ScreenTourUITests: XCTestCase {
   private enum Identifier {
     static let botControl = "settings.botControl"
     static let settings = "home.settings"
-    /// Settings' rows, in the menu's order (the app's `SettingsView`).
-    static let settingsAccount = "settings.account"
-    static let settingsStatus = "settings.status"
-    static let settingsPages = [
-      "settings.mode", "settings.notifications", "settings.history", "settings.advanced", "settings.about",
-    ]
     static let risk = "home.risk"
     static let botControlCancel = "botControl.cancel"
     /// Stop bot while positions are open, its two answers, and the command notice.
@@ -54,8 +48,10 @@ final class ScreenTourUITests: XCTestCase {
     static let funnelStage = "funnel.stage"
     /// Home's day capsule ("Today ▾"), a button only where the day can change.
     static let daySwitch = "home.daySwitch"
-    /// The Chart top bar's button for the "Chart options" sheet, there only in landscape.
-    static let chartOptions = "chart.options"
+    /// The whole-screen chart's symbol, which opens the day's symbols, and its side column's
+    /// handle (`FullChartID`).
+    static let fullChartSymbol = "chart.full.symbol"
+    static let fullChartSide = "chart.full.side"
     /// The X of every card sheet (TickrDesign's `ListCap.closeID`).
     static let sheetClose = "card-sheet.close"
   }
@@ -129,6 +125,34 @@ final class ScreenTourUITests: XCTestCase {
     XCTAssertTrue(back.waitForNonExistence(timeout: Self.wait), "the back button did not go back")
   }
 
+  /// Least height of a navigation bar with its large title whole, in points: the inline bar is 54
+  /// tall, the large one 106.
+  private static let largeTitleBar: CGFloat = 90
+
+  /// With Thai, a taller script, among the device's languages, the screens pushed from Home
+  /// (Settings, Risk, a funnel stage's symbols) still open with their large titles.
+  func testLargeTitlesWithTallerScriptAmongLanguages() throws {
+    app.terminate()
+    let language = try XCTUnwrap(app.launchArguments.firstIndex(of: "-AppleLanguages")) + 1
+    app.launchArguments[language] = "(en, th)"
+    app.launch()
+    sleep(Self.settle)
+    XCTAssertTrue(tap(app.buttons[Identifier.settings]), "Home has no Settings")
+    checkLargeTitle("Settings")
+    for id in [Identifier.risk, Identifier.funnelStage] {
+      let row = app.buttons[Identifier.funnel].firstMatch
+      XCTAssertTrue(reveal(row) && tap(row), "Home has no funnel row")
+      XCTAssertTrue(tap(app.buttons.matching(identifier: id).firstMatch), "the funnel sheet has no \(id)")
+      checkLargeTitle(id)
+    }
+  }
+
+  /// The pushed screen's title is large, not collapsed into the bar; then back to Home.
+  private func checkLargeTitle(_ screen: String) {
+    XCTAssertGreaterThan(app.navigationBars.firstMatch.frame.height, Self.largeTitleBar, "\(screen) opened collapsed")
+    back()
+  }
+
   /// At the largest accessibility text size every header button keeps a 44-point touch target.
   func testHeaderTouchTargetsAtAccessibilitySize() {
     app.terminate()
@@ -159,29 +183,13 @@ final class ScreenTourUITests: XCTestCase {
     funnelRisk()
     if tap(app.buttons[Identifier.settings]) {
       capture(screen: "tab0-settings")
-      settingsPage(Identifier.settingsAccount)
-      // Pausing entries and stopping the bot live in Settings' "Status and control".
-      settingsPage(Identifier.settingsStatus) {
-        if tap(app.buttons[Identifier.botControl]) {
-          shot("tab0-bot-control")
-          if dismiss() { stopChoices() }
-        }
+      // Pausing entries and stopping the bot live in Settings' Bot card (board PCalSettings).
+      if tap(app.buttons[Identifier.botControl]) {
+        shot("tab0-bot-control")
+        if dismiss() { stopChoices() }
       }
-      for page in Identifier.settingsPages { settingsPage(page) }
       back()
     }
-  }
-
-  /// One screen of Settings: opens it from the menu, captures it, does `work` there and comes back.
-  private func settingsPage(_ id: String, _ work: () -> Void = {}) {
-    let row = app.buttons[id].firstMatch
-    guard reveal(row), tap(row) else {
-      XCTFail("Settings has no row \(id)")
-      return
-    }
-    capture(screen: "tab0-" + id.replacingOccurrences(of: ".", with: "-"))
-    work()
-    back()
   }
 
   /// With positions open, Stop the bot held asks what happens to them (V4 variant A): Close and
@@ -238,8 +246,9 @@ final class ScreenTourUITests: XCTestCase {
     back()
   }
 
-  /// Home and Chart in landscape (two columns, the landscape tab bar), and the chart's options
-  /// sheet, which only landscape has; the device is turned back to portrait after.
+  /// Home in landscape (two columns, the landscape tab bar) and the chart on the whole screen: as it
+  /// opens, with its side column the other way, and its symbols; the device is turned back to
+  /// portrait after.
   private func landscape() {
     XCUIDevice.shared.orientation = .landscapeLeft
     defer {
@@ -252,9 +261,12 @@ final class ScreenTourUITests: XCTestCase {
     }
     guard tap(app.buttons[Identifier.tabs[Self.chartTab]]) else { return }
     capture(screen: "landscape-tab\(Self.chartTab)")
-    if tap(app.buttons[Identifier.chartOptions]) {
-      shot("landscape-tab\(Self.chartTab)-options")
-      closeSheet("the chart options sheet")
+    if tap(app.buttons[Identifier.fullChartSide]) {
+      shot("landscape-tab\(Self.chartTab)-side")
+    }
+    if tap(app.buttons[Identifier.fullChartSymbol]) {
+      shot("landscape-tab\(Self.chartTab)-symbols")
+      closeSheet("the chart's symbols")
     }
   }
 

@@ -60,9 +60,6 @@ public final class NotificationPermission {
     #endif
   }
 
-  /// The system shows none of this app's notifications: never asked, or told no.
-  public var isOff: Bool { state == .notAsked || state == .denied }
-
   /// The app's screens show (signed in, the opening played): registers when allowed, else shows the
   /// screen if it was never answered.
   public func screensShown() async {

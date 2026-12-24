@@ -32,12 +32,6 @@ final class LayoutSweepUITests: XCTestCase {
   /// Screens pushed from Home (Risk, from the funnel sheet's Risk row; Settings), the way back from
   /// them, and Activity's panes.
   private static let homeScreens = ["home.risk", "home.settings"]
-  /// Settings, and the rows of its menu, each opening a screen of its own.
-  private static let settings = "home.settings"
-  private static let settingsPages = [
-    "settings.account", "settings.status", "settings.mode", "settings.notifications", "settings.history",
-    "settings.advanced", "settings.about",
-  ]
   /// The sheet each pushed screen opens from, when it is not on Home itself.
   private static let screenSheets = ["home.risk": "home.funnel"]
   private static let back = "nav.back"
@@ -47,12 +41,14 @@ final class LayoutSweepUITests: XCTestCase {
   /// (TickrDesign's `ListCap.closeID`).
   private static let homeSheets = ["home.funnel", "home.daySwitch"]
   private static let sheetClose = "card-sheet.close"
-  /// The Chart top bar's button for the "Chart options" sheet, there only in landscape.
-  private static let chartOptions = "chart.options"
+  /// The whole-screen chart's symbol, which opens the day's symbols (`FullChartID`).
+  private static let chartSymbol = "chart.full.symbol"
   /// Indices of Home, Chart and Activity in `tabs`.
   private static let homeTab = 0
   private static let chartTab = 2
   private static let activityTab = 3
+  /// Where a tab is tapped, as shares of its size: its middle, right above its lower edge.
+  private static let lowEdge = CGVector(dx: 0.5, dy: 0.95)
   /// Most extra pictures taken while scrolling one tab down.
   private static let maxScrolls = 6
 
@@ -86,7 +82,7 @@ final class LayoutSweepUITests: XCTestCase {
         sleep(Self.settle)
         let prefix = "\(language)-\(size.replacingOccurrences(of: "UICTContentSizeCategory", with: ""))"
         for (index, tab) in tabs.enumerated() {
-          tab.tap()
+          tapLowEdge(tab, prefix)
           sleep(Self.settle)
           capture(app, "\(prefix)-tab\(index)")
           if index == Self.homeTab { home(app, prefix) }
@@ -121,7 +117,6 @@ final class LayoutSweepUITests: XCTestCase {
       button.tap()
       sleep(Self.settle)
       capture(app, "\(prefix)-tab0-screen\(index)")
-      if id == Self.settings { settingsPages(app, "\(prefix)-tab0-screen\(index)") }
       // The screen's own back button scrolls with it: back to the top first.
       let back = app.buttons[Self.back].firstMatch
       if reach(back, in: app) { back.tap() }
@@ -129,23 +124,8 @@ final class LayoutSweepUITests: XCTestCase {
     }
   }
 
-  /// Each screen of Settings' menu, scrolled through, then back to the menu. From the last row up:
-  /// the menu is at its end after its own pictures, and `reach` scrolls towards the top.
-  private func settingsPages(_ app: XCUIApplication, _ prefix: String) {
-    for (index, id) in Self.settingsPages.enumerated().reversed() {
-      let row = app.buttons[id].firstMatch
-      guard reach(row, in: app) else { continue }
-      row.tap()
-      sleep(Self.settle)
-      capture(app, "\(prefix)-page\(index)")
-      let back = app.buttons[Self.back].firstMatch
-      if reach(back, in: app) { back.tap() }
-      sleep(Self.settle)
-    }
-  }
-
-  /// Home and Chart in landscape, each scrolled through, and the chart options sheet; then back
-  /// to portrait.
+  /// Home and the whole-screen Chart in landscape, each scrolled through, and the chart's symbols;
+  /// then back to portrait.
   private func landscape(_ app: XCUIApplication, _ prefix: String) {
     XCUIDevice.shared.orientation = .landscapeLeft
     defer {
@@ -159,19 +139,34 @@ final class LayoutSweepUITests: XCTestCase {
         XCTFail("no tab bar in landscape (\(prefix))")
         return
       }
-      tab.tap()
+      // The whole-screen chart hides the tab bar: its symbol says that the tap opened it.
+      tapLowEdge(tab, prefix, opens: index == Self.chartTab ? app.buttons[Self.chartSymbol].firstMatch : nil)
       sleep(Self.settle)
       capture(app, "\(prefix)-landscape-tab\(index)")
     }
-    let options = app.buttons[Self.chartOptions].firstMatch
-    guard reach(options, in: app) else {
-      XCTFail("Chart has no options button in landscape (\(prefix))")
+    let symbol = app.buttons[Self.chartSymbol].firstMatch
+    guard reach(symbol, in: app) else {
+      XCTFail("Chart has no symbol button in landscape (\(prefix))")
       return
     }
-    options.tap()
+    symbol.tap()
     sleep(Self.settle)
-    capture(app, "\(prefix)-landscape-tab\(Self.chartTab)-options")
-    closeSheet(app, Self.chartOptions)
+    capture(app, "\(prefix)-landscape-tab\(Self.chartTab)-symbols")
+    closeSheet(app, Self.chartSymbol)
+  }
+
+  /// Taps a tab in its lowest part, which lies in the home indicator's strip: the whole height of the
+  /// bar takes touches there too. Fails if the tap does not choose the tab, or does not bring
+  /// `screen` where the tab opens one without the bar.
+  private func tapLowEdge(_ tab: XCUIElement, _ prefix: String, opens screen: XCUIElement? = nil) {
+    let name = tab.identifier
+    tab.coordinate(withNormalizedOffset: Self.lowEdge).tap()
+    let opened = if let screen {
+      screen.waitForExistence(timeout: Self.wait)
+    } else {
+      tab.wait(for: \.isSelected, toEqual: true, timeout: Self.wait)
+    }
+    XCTAssertTrue(opened, "\(name) took no touch at its lower edge (\(prefix))")
   }
 
   /// Closes the open card sheet with its X; fails if the X is missing or the sheet stays (the

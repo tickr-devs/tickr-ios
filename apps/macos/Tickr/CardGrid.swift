@@ -9,7 +9,7 @@ struct CardArrangement {
 }
 
 extension CardArrangement {
-  /// Columns in the design's widest card grids (Overview, Risk & balance).
+  /// Columns in the design's widest card grids (Overview, Risk & account).
   static let wideColumns = 3
   /// Edges a screen's padding is on across one axis (leading and trailing, or top and bottom).
   static let paddedEdges: CGFloat = 2
@@ -68,9 +68,12 @@ struct CardGrid: Layout {
         subview.place(at: bounds.origin, proposal: .zero)
         continue
       }
+      // Asked for its own height again, as when it was measured: offered the measured height as a
+      // number, a card that chooses by what fits (`ScrollsWhenTall`) could miss by a rounding and
+      // show a scroll area in place of its rows, in a card measured before those rows were.
       subview.place(
         at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), anchor: .topLeading,
-        proposal: ProposedViewSize(frame.size))
+        proposal: ProposedViewSize(width: frame.width, height: nil))
     }
   }
 

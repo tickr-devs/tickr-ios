@@ -241,6 +241,8 @@ import Testing
   @Test func everyTipPointsAtSomething() {
     #expect(TourStep.allCases.allSatisfy { !$0.targets.isEmpty })
     #expect(TourStep.problems.targets == [.headline])
+    // The gear on Home, never the trading mode card inside Settings, which another tip lights.
+    #expect(TourStep.control.targets == [.botControl, .settingsButton])
     #expect(TourStep.alerts.message(regular: false) != nil)
   }
 

@@ -33,7 +33,7 @@ enum BotAction: Identifiable, Equatable {
   }
 
   /// The API command the action sends. Close all is the API's emergency command: the bot's
-  /// working entry orders cancelled, every own position closed (docs/api.md).
+  /// working entry orders cancelled, every own position closed (docs/api.md). Entries go on.
   var command: OperatorCommand {
     switch self {
     case .pauseEntries: return .entryStop(on: true)
@@ -67,7 +67,7 @@ enum BotAction: Identifiable, Equatable {
   }
 
   /// What the button says while the command is on its way: Close all is closing the positions
-  /// (its pause and cancel come first and are quick), the rest as the command says it.
+  /// (its cancel comes first and is quick), the rest as the command says it.
   var inFlightTitle: LocalizedStringResource {
     switch self {
     case .closeAll: return OperatorCommand.flatten.inFlightTitle
@@ -178,7 +178,7 @@ enum BotAction: Identifiable, Equatable {
 /// Where a bot command was pressed: the main window or the menu-bar panel. Each presents only
 /// its own questions, so one press never asks twice.
 enum CommandPlace: Sendable, Hashable {
-  case window, settings, menuBar
+  case window, menuBar
 }
 
 /// A bot command waiting for the operator's yes (`AppModel.confirming`). Each press asks anew:
@@ -200,22 +200,26 @@ struct PendingConfirmation: Identifiable, Equatable {
 /// and a title wraps as a last resort.
 struct BotControls: View {
   @Environment(AppModel.self) private var model
-  /// Whose window asks Stop's question with positions open.
-  var place = CommandPlace.window
 
   /// Columns of the row, as in the design.
   static let columns = 2
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      // Pause and Stop leave the positions' stops at the broker alike: one line says it for both.
-      if model.botCards == .entriesAndStop, model.shownPauseAction == .pauseEntries, model.status?.botState == .running {
+      if Self.sharesLine(model.botCards, entries: model.shownPauseAction, model.status) {
         SharedLineCards(CommandCardText.stopLine) { cards }
       } else {
         cards
       }
       LeftNotes(besides: shown)
     }
+  }
+
+  /// Whether one line stands for both cards: with no position open Pause and Stop leave the stops at
+  /// the broker alike. Read from the status, as Stop's own line is, so a recorded day says the same.
+  static func sharesLine(_ cards: CommandDesk.Cards, entries: BotAction, _ status: StatusV1?) -> Bool {
+    cards == .entriesAndStop && entries == .pauseEntries && status?.botState == .running
+      && status?.positions.isEmpty == true
   }
 
   private var stopped: Bool { model.isLive && model.status?.botState == .stopped }
@@ -234,12 +238,12 @@ struct BotControls: View {
       // cards, off.
       switch model.botCards {
       case .start: OverviewStartButton()
-      case .stop: BotCommandCard(action: .stopBot, place: place)
+      case .stop: BotCommandCard(action: .stopBot, place: .window)
       // Stopped, and the link is down: Start waits for it, off.
       case .none where stopped: OverviewStartButton()
       case .entriesAndStop, .none:
-        BotCommandCard(action: model.shownPauseAction, place: place)
-        if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: place) }
+        BotCommandCard(action: model.shownPauseAction, place: .window)
+        if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: .window) }
       }
     }
   }
@@ -274,8 +278,6 @@ struct BotCommandCard: View {
   var identifier: String?
   /// Where a position's close card stands (`CommandDesk.close`); nil for every other command.
   var close: CommandDesk.CloseCard?
-  /// The short title of a small card in a header; nil for a full one.
-  var compact: LocalizedStringResource?
 
   var body: some View {
     let words = words
@@ -283,10 +285,10 @@ struct BotCommandCard: View {
     let sent = stop?.press ?? .command(action.command)
     let phase = stop?.phase ?? close?.phase ?? model.phase(action)
     FollowedCard(sent) {
-      ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
+      ActionCard(Text(words.title), done: Text(words.done), consequence: line, symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
         doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
-        busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent)), compact: compact.map { Text($0) }) {
+        busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
         model.press(action, in: place, held: true)
       }
       .commandOff(phase == .ready && (!model.commandsEnabled || rests), model.linkRest ?? (rests ? rest : nil))
@@ -328,14 +330,13 @@ struct BotCommandCard: View {
     case .pauseEntries:
       return (CommandCardText.pauseTitle, CommandCardText.pauseDone, CommandCardText.pauseLine)
     case .resumeEntries:
-      return (CommandCardText.resumeTitle, CommandCardText.resumeDone,
-        model.cardLine(CommandCardText.resumeLine, for: action.command))
+      return (CommandCardText.resumeTitle, CommandCardText.resumeDone, CommandCardText.resumeLine)
     case .stopBot:
-      return (CommandCardText.stopTitle, CommandCardText.stopDone, CommandCardText.stopLine)
+      return (CommandCardText.stopTitle, CommandCardText.stopDone,
+        CommandCardText.stopLine(open: model.status?.positions.count ?? 0))
     case .flatten(let symbol):
-      let position = model.positions.first { $0.position.symbol == symbol }?.position
-      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol),
-        CommandCardText.closeLine(position?.quantity.text ?? Format.missing, stop: position?.stop.state))
+      let quantity = model.positions.first { $0.position.symbol == symbol }?.position.quantity.text ?? Format.missing
+      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), CommandCardText.closeLine(quantity))
     case .closeAll:
       let rows = model.positions
       return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,
@@ -345,6 +346,13 @@ struct BotCommandCard: View {
     case .soldByHand:
       return (HandSaleText.yes, HandSaleText.yesDone, HandSaleText.yesLine)
     }
+  }
+
+  /// The consequence line as shown: Resume says why the bot stopped buying and what is asked after the hold.
+  private var line: Text {
+    guard action == .resumeEntries else { return Text(words.line) }
+    let line = model.status?.resumeLine ?? String(localized: CommandCardText.resumeLine)
+    return Text(model.cardLine(line, for: action.command))
   }
 
   /// About what the positions are worth: quantity times the current price, else the entry price.
@@ -395,7 +403,8 @@ struct BotCommandButton: View {
   }
 }
 
-/// Shows the bot command questions asked in `place` (`AppModel.confirming`) as standard alerts.
+/// Shows the bot command questions asked in `place` (`AppModel.confirming`) as standard alerts, and
+/// what happens to the open positions as a sheet of action cards (`StopChoiceSheet`).
 /// Put on a view that lives as long as its window, never on the buttons: SwiftUI rebuilds the
 /// buttons' cards as the layout changes, and a question attached to them closed with them.
 private struct BotCommandQuestions: ViewModifier {
@@ -420,16 +429,9 @@ private struct BotCommandQuestions: ViewModifier {
         // swallow a real command unnoticed.
         Text(BotControls.confirmation(asked.action.explanation, demo: model.demoDay))
       }
-      // Stop bot with positions open (boards Main, MainNarrow): three buttons, Escape cancels.
-      .alert(Text(verbatim: choice.map { StopChoice.title($0.stop) } ?? ""), isPresented: Binding(get: { choice != nil },
-        set: { _ in }), presenting: choice) { asked in
-        Button(role: .destructive) { model.accept(asked, mode: .closeAndStop) } label: { Text(StopText.closeAndStop) }
-          .accessibilityIdentifier(StopChoice.closeAndStopID)
-        Button { model.accept(asked, mode: .leaveOpen) } label: { Text(StopText.leaveOpen) }
-          .accessibilityIdentifier(StopChoice.leaveOpenID)
-        Button(String(localized: L10n.Common.cancel), role: .cancel) { model.withdraw(asked) }
-      } message: { asked in
-        Text(BotControls.confirmation(StopChoice.explanation(asked.stop), demo: model.demoDay))
+      // Closed by its answers and Cancel; a sheet swiped away (iPad) is a Cancel too.
+      .sheet(item: Binding(get: { choice }, set: { if $0 == nil, let choice { model.withdraw(choice) } })) { asked in
+        StopChoiceSheet(question: asked)
       }
       // A question lives only while its window or panel does: closed, or opened anew, it holds no
       // question from before (a question never reappears without a new press).
@@ -446,9 +448,13 @@ extension View {
 }
 
 extension AppModel {
-  /// Pause entries, or Resume entries while the operator's pause is on: the one pause command
-  /// of the Safety card and the menu bar.
-  var pauseAction: BotAction { status?.entryStop == true ? .resumeEntries : .pauseEntries }
+  /// Pause entries, or Resume entries while they are paused or the bot stopped buying after
+  /// refused stops: the one pause command of the Safety card and the menu bar.
+  var pauseAction: BotAction { Self.pauseAction(status) }
+
+  static func pauseAction(_ status: StatusV1?) -> BotAction {
+    status?.entriesHold == nil ? .pauseEntries : .resumeEntries
+  }
 
   /// The pause card's command (Safety card, Settings' Bot card): Pause while entries run, Resume
   /// while they are paused; the one just pressed stays until its card showed done.
@@ -459,7 +465,9 @@ extension AppModel {
   }
 
   /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
-  var linkRest: CommandRest? { isCurrent ? nil : isLive ? .noLink : .pastDay }
+  var linkRest: CommandRest? {
+    isLive ? CommandRest.link(response, failed: fetchError != nil, offBySchedule: restsBySchedule) : .pastDay
+  }
 
   /// The presses of `botCards`.
   var shownPresses: [CommandPress] { botCards.presses(entries: shownPauseAction.command, stop: stopCard.press) }
@@ -471,6 +479,7 @@ extension AppModel {
   /// The slots in use of `limit`, a working entry holding one as the engine counts it, with how
   /// many are pending: "2 of 3 · 1 pending".
   func slotsText(_ limit: Int) -> String {
+    guard dayKnown else { return Format.missing }
     guard isLive, let status else { return String(localized: L10n.Common.countOf(positions.count, limit)) }
     return Slots.withPending(String(localized: L10n.Common.countOf(Slots.used(status), limit)), status)
   }

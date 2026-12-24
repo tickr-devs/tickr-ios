@@ -3,24 +3,69 @@ import TickrDesign
 import TickrKit
 
 /// Stop bot with open positions on the Mac (backlog V4 variant A; boards Main, MainNarrow): the
-/// words of its three-button alert, the close-and-stop steps in place of the Bot card's buttons,
+/// question it asks, the close-and-stop steps in place of the Bot card's buttons,
 /// and Start bot beside them and on the stopped-with-positions panel.
 enum StopChoice {
-  /// Accessibility ids of the alert's two answers, for the UI tests.
+  /// Accessibility ids of the question's two answers, for the UI tests.
   static let closeAndStopID = "stop-close-and-stop"
   static let leaveOpenID = "stop-leave-open"
+}
 
-  /// The alert's title: "Stop the bot with 2 positions open?".
-  static func title(_ stop: StopQuestion) -> String {
-    guard case .choose(let symbols) = stop else { return String(localized: L10n.Bot.stopQuestion) }
-    return String(localized: StopText.chooseTitle(symbols.count))
+/// What happens to the open positions once Stop the bot was held: the same question as on the iPhone,
+/// as two action cards that each say what they do, and Cancel. Leave open stops the bot on a tap (the
+/// stop was already held); Close and stop sells everything at market, so it is held as long as Close
+/// all. An answer closes the sheet, and the Bot card follows the stop.
+struct StopChoiceSheet: View {
+  @Environment(AppModel.self) private var model
+  let question: PendingConfirmation
+
+  /// The sheet's width on the Mac, in points: each card's line fits in two.
+  static let width: CGFloat = 520
+
+  var body: some View {
+    #if os(macOS)
+    content
+      .frame(width: Self.width)
+      .presentationSurface()
+    #else
+    ScrollView { content }
+      .scrollBounceBehavior(.basedOnSize)
+      .scrollEdgeHints()
+      .sheetFitsContent()
+      .staysWhileItComes()
+      .presentationSurface()
+    #endif
   }
 
-  /// The alert's message: what each answer does, one paragraph each.
-  static func explanation(_ stop: StopQuestion) -> String {
-    guard case .choose(let symbols) = stop else { return BotAction.stopBot.explanation }
-    return [String(localized: StopText.closeAndStopDetail(symbols.formatted(.list(type: .and)))),
-      String(localized: StopText.leaveOpenDetail)].joined(separator: Format.lineSeparator + Format.lineSeparator)
+  private var content: some View {
+    VStack(spacing: Tokens.Space.m) {
+      Text(StopText.chooseTitle(symbols.count))
+        .font(Tokens.Typography.headline)
+        .foregroundStyle(Palette.textPrimary)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAddTraits(.isHeader)
+      ActionCard(Text(StopText.closeAndStop), done: Text(CommandCardText.stopDone),
+        consequence: Text(StopText.closeAndStopDetail(symbols.formatted(.list(type: .and)))),
+        symbol: BotAction.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
+        afterHold: .waitsAtTheFinger) { model.accept(question, mode: .closeAndStop) }
+        .accessibilityIdentifier(StopChoice.closeAndStopID)
+      ActionCard(Text(StopText.leaveOpen(symbols.count)), done: Text(CommandCardText.stopDone),
+        consequence: Text(StopText.leaveOpenDetail(symbols.count)), symbol: BotAction.stopSymbol, tone: .warning, press: .tap,
+        afterHold: .takesShortTap) { model.accept(question, mode: .leaveOpen) }
+        .accessibilityIdentifier(StopChoice.leaveOpenID)
+      Button(role: .cancel) { model.withdraw(question) } label: {
+        Text(L10n.Common.cancel).frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.action(.secondary, size: .large))
+      .keyboardShortcut(.cancelAction)
+    }
+    .padding(Tokens.Space.l)
+  }
+
+  private var symbols: [String] {
+    guard case .choose(let symbols) = question.stop else { return [] }
+    return symbols
   }
 }
 
@@ -66,7 +111,7 @@ struct OverviewStartButton: View {
     let card = model.startCard
     FollowedCard(.start) {
       ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
-        consequence: Text(model.cardLine(CommandCardText.startLine, for: nil)), symbol: BotAction.resumeSymbol,
+        consequence: Text(model.cardLine(String(localized: CommandCardText.startLine), for: nil)), symbol: BotAction.resumeSymbol,
         tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: card.phase,
         doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
         busyLine: Text(card.line)) {

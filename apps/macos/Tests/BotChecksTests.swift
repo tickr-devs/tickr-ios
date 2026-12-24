@@ -31,6 +31,18 @@ struct BotChecksTests {
     #expect(summary.passed == 1)
   }
 
+  @Test("Pause and Stop share one line only with no position open")
+  func sharedStopsLine() throws {
+    let flat = try fixture(StatusResponseV1.self, "status-response-v1.minimal.json").status
+    let open = try fixture(StatusResponseV1.self, "status-response-v1.json").status
+    #expect(flat?.positions.isEmpty == true && open?.positions.isEmpty == false)
+    #expect(BotControls.sharesLine(.entriesAndStop, entries: .pauseEntries, flat))
+    #expect(!BotControls.sharesLine(.entriesAndStop, entries: .pauseEntries, open))
+    #expect(!BotControls.sharesLine(.entriesAndStop, entries: .resumeEntries, flat))
+    #expect(!BotControls.sharesLine(.stop, entries: .pauseEntries, flat))
+    #expect(!BotControls.sharesLine(.entriesAndStop, entries: .pauseEntries, nil))
+  }
+
   @Test("A position or order the bot did not place fails the foreign check; without one it passes")
   func foreignFence() throws {
     let status = try fixture(StatusV1.self, "status-v1.example.json")
@@ -55,12 +67,12 @@ struct BotChecksTests {
   @Test("The Bot pill is grey on a recorded day, whatever the state; live it says running or paused in colour")
   func recordedDayPillIsGrey() {
     for running in [true, false] {
-      for entryStop in [true, false] {
-        #expect(BotPill.tone(running: running, entryStop: entryStop, live: false) == .neutral)
+      for held in [true, false] {
+        #expect(BotPill.tone(running: running, held: held, live: false) == .neutral)
       }
     }
-    #expect(BotPill.tone(running: true, entryStop: false, live: true) == .accent)
-    #expect(BotPill.tone(running: true, entryStop: true, live: true) == .warning)
-    #expect(BotPill.tone(running: false, entryStop: false, live: true) == .neutral)
+    #expect(BotPill.tone(running: true, held: false, live: true) == .accent)
+    #expect(BotPill.tone(running: true, held: true, live: true) == .warning)
+    #expect(BotPill.tone(running: false, held: false, live: true) == .neutral)
   }
 }

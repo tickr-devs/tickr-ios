@@ -37,10 +37,9 @@ final class OverviewCommandsUITests: XCTestCase {
   /// Buttons of each question that offers more than a yes: Stop bot with the fixture's open
   /// position offers Close and stop, Leave open and Cancel (V4 variant A, StopChoice).
   static let choices = ["stop": 3]
-  /// With one position open its own Close is the only one: Close all needs two (`CommandDesk.closeAllStands`).
-  static let positionsConfirmed = ["position-close-ABCD"]
+  static let positionsConfirmed = ["close-all", "position-close-ABCD"]
   /// Ids of the commands the Safety card no longer has (cancel orders, the per-position and
-  /// all-positions close, the emergency stop), nor Close all, which stands in the Positions card's header.
+  /// all-positions close, the emergency stop), nor Close all, which lives on the Positions card.
   static let notOnSafety = ["cancel", "flatten-ABCD", "flatten-all", "emergency", "close-all"]
   /// The narrowest window on the fixtures, in points: TickrMacApp.leastWidth, which this test
   /// target cannot read from the app. With no title text in the title bar, the screens' need is

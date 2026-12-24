@@ -36,8 +36,8 @@ public enum TourStep: Int, CaseIterable, Sendable {
     case .today: [.dayResult]
     case .funnel: [.funnel]
     case .position: [.position]
-    // On an iPhone the bot controls are in Settings: the gear on Home carries this target.
-    case .control: [.botControl, .settings]
+    // On an iPhone the bot controls are in Settings: the tip points at Home's gear.
+    case .control: [.botControl, .settingsButton]
     case .days: [.daySwitch]
     case .close: [.closePositions, .position, .tab(.positions)]
     case .activity: [.tab(.activity)]
@@ -144,6 +144,8 @@ public enum TourTarget: Hashable, Sendable {
   case position
   /// The pause and stop button.
   case botControl
+  /// The gear that opens Settings, on the iPhone's Home.
+  case settingsButton
   /// The shown day's button with its arrows.
   case daySwitch
   /// Close all, on the positions screen.
@@ -151,7 +153,7 @@ public enum TourTarget: Hashable, Sendable {
   /// A screen's own tab or sidebar row.
   case tab(TourScreen)
   case chart
-  /// Settings' trading mode, broker and limits.
+  /// Settings' Trading mode card.
   case settings
   /// Settings' notifications and Live Activity.
   case alerts

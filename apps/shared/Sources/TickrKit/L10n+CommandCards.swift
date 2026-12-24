@@ -13,6 +13,18 @@ public enum CommandCardText {
   public static func pausedLine(_ state: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.pausedLine", defaultValue: "\(state) · new entries paused", bundle: L10n.bundle)
   }
+  /// The same line while the bot itself stopped buying ("1 open · new entries blocked").
+  public static func blockedLine(_ state: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.blockedLine", defaultValue: "\(state) · new entries blocked", bundle: L10n.bundle)
+  }
+  /// Settings' Bot line: `state`, and what holds new entries.
+  public static func heldLine(_ state: LocalizedStringResource, _ hold: EntriesHold?) -> LocalizedStringResource {
+    switch hold {
+    case nil: state
+    case .paused: pausedLine(String(localized: state))
+    case .stopsRefused: blockedLine(String(localized: state))
+    }
+  }
   public static var pauseDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.pauseDone", defaultValue: "Entries paused", bundle: L10n.bundle)
   }
@@ -48,6 +60,13 @@ public enum CommandCardText {
     LocalizedStringResource("kit.card.stopLine", defaultValue: "Positions stay at the broker with their stops",
       bundle: L10n.bundle)
   }
+  /// Under Stop the bot while positions are open: the hold only asks what happens to them (`StopText`).
+  public static func stopAsksLine(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.stopAsksLine", defaultValue: "Next you choose what happens to \(count) positions",
+      bundle: L10n.bundle)
+  }
+  /// The line under Stop the bot: what its hold does with `count` positions open.
+  public static func stopLine(open count: Int) -> LocalizedStringResource { count > 0 ? stopAsksLine(count) : stopLine }
   public static var cancelDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.cancelDone", defaultValue: "Order cancelled", bundle: L10n.bundle)
   }
@@ -65,17 +84,9 @@ public enum CommandCardText {
   public static func closeDone(_ symbol: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeDone", defaultValue: "\(symbol) closed", bundle: L10n.bundle)
   }
-  /// The stop is named only while one stands at the broker: outside the regular session the bot
-  /// watches it itself, and nothing is cancelled there.
-  public static func closeLine(_ quantity: String, stop: StopState?) -> LocalizedStringResource {
-    switch stop {
-    case .verified, .pending:
-      LocalizedStringResource("kit.card.closeLine",
-        defaultValue: "Sells \(quantity) shares at market · stop cancelled first", bundle: L10n.bundle)
-    case .missing, .unknown, .watched, nil:
-      LocalizedStringResource("kit.card.closeLineNoStop", defaultValue: "Sells \(quantity) shares at market",
-        bundle: L10n.bundle)
-    }
+  public static func closeLine(_ quantity: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.closeLine",
+      defaultValue: "Sells \(quantity) shares at market · stop cancelled first", bundle: L10n.bundle)
   }
   /// Under "ABCD closed".
   public static var closeDoneLine: LocalizedStringResource {
@@ -83,10 +94,6 @@ public enum CommandCardText {
   }
   public static func closeAllTitle(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeAllTitle", defaultValue: "Close all \(count) positions", bundle: L10n.bundle)
-  }
-  /// The same on its small button in the positions' header.
-  public static var closeAllShort: LocalizedStringResource {
-    LocalizedStringResource("kit.card.closeAllShort", defaultValue: "Close all", bundle: L10n.bundle)
   }
   public static var closeAllDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.allClosed", defaultValue: "Positions closed", bundle: L10n.bundle)
@@ -137,6 +144,11 @@ public enum CommandCardText {
   /// A start whose bot is up and not trading yet.
   public static var recovering: LocalizedStringResource {
     LocalizedStringResource("kit.card.recovering", defaultValue: "Reading positions at the broker", bundle: L10n.bundle)
+  }
+  /// Beside commands that rest because the bot is silent.
+  public static var offWhileUntrusted: LocalizedStringResource {
+    LocalizedStringResource("kit.card.offWhileUntrusted",
+      defaultValue: "Commands are off while the status cannot be trusted.", bundle: L10n.bundle)
   }
   /// Causes for the notes below.
   public static var noAnswer: LocalizedStringResource {

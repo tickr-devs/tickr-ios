@@ -56,8 +56,6 @@ public extension Tokens {
     public static let refuseSeconds = 0.45
     public static let refuseShake: [CGFloat] = [-6, 5, -3, 2, 0]
     public static let refuseNoticeSeconds = 4.0
-    /// How long the line under a button says why a press did not count, in seconds.
-    public static let missedSeconds = 2.0
     /// How long a command's notice (the iPhone's capsule, the Mac and iPad toast) stays once
     /// nobody touches it, in seconds: every notice leaves by itself, a failure too.
     public static let noticeSeconds = 4.0
@@ -125,7 +123,7 @@ public extension Tokens {
     /// of a switched-off tile.
     public static let tileLight = 0.16
     public static let tileRim = 0.45
-    public static let tileOff = 0.55
+    public static let tileOff = 0.65
     /// White over the card in dark mode: the glass itself. Light mode's glass is plain white.
     public static let glassDark = 0.085
     /// The primary text's colour over a button under the pointer, and pressed.

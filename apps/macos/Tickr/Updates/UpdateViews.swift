@@ -88,7 +88,7 @@ public struct UpdateAvailableCard: View {
 
   public var body: some View {
     if updates.showsCard, let release = updates.available {
-      VStack(spacing: .zero) {
+      VStack(spacing: Tokens.Space.l) {
         HStack(alignment: .top, spacing: Tokens.Space.m) {
           SymbolTile(UpdateLook.symbol, font: Tokens.Typography.symbol, ink: Palette.info,
             fill: Palette.info.opacity(Tokens.Opacity.glow), radius: UpdateLook.chipRadius)
@@ -112,11 +112,12 @@ public struct UpdateAvailableCard: View {
           }
           .buttonStyle(.icon(compact: true))
         }
-        .padding(Tokens.Space.l)
         CardFooterLink(L10n.Updates.update) {
           if let address = updates.installAddress { openURL(address) }
         }
       }
+      // Around the link too: it reaches out over the card's padding to its edges.
+      .padding(Tokens.Space.l)
       .tickrCard(tint: Palette.info)
     }
   }

@@ -12,7 +12,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
 
   public var id: String { rawValue }
 
-  var title: LocalizedStringResource {
+  public var title: LocalizedStringResource {
     switch self {
     case .overview: return L10n.Section.overview
     case .chart: return L10n.Section.chart
@@ -81,7 +81,7 @@ struct RootView: View {
   /// leaves it.
   static let screenMinWidth: CGFloat = TradesView.leastScreenWidth
   /// The height is the tallest any screen needs at its least: the Chart with every study pane
-  /// (`ChartView.leastHeight`). Overview, Trades & days, Risk & balance and Strategy lab scroll as
+  /// (`ChartView.leastHeight`). Overview, Trades & days, Risk & account and Strategy lab scroll as
   /// a whole, their card rows at least as tall as their cards, so none of their cards scrolls
   /// inside; the sidebar's rows and bot card need far less (about 360 points).
   static let screenMinHeight: CGFloat = ChartView.leastHeight
@@ -95,9 +95,6 @@ struct RootView: View {
   /// In a window narrow enough for the icon rail, the sidebar button shows the full sidebar
   /// instead, until it is pressed again.
   @State private var railExpanded = false
-  #if os(macOS)
-  @Environment(\.openSettings) private var openSettings
-  #endif
 
   /// The first-run tour: its day tip shows the day controls in Overview's header, as a narrow
   /// window does, since a tip can light only what the window's content draws, not the title bar.
@@ -158,13 +155,6 @@ struct RootView: View {
     // The window's bot command questions (Overview's Safety card), on the view that lives as long
     // as the window: never on the card, which a layout change or a section switch rebuilds.
     .botCommandQuestions(in: .window)
-    #if os(macOS)
-    // The sidebar's foot and the headline name the page they open, whatever page was shown.
-    .environment(\.openAppSettings, OpenAppSettingsAction { tab in
-      model.settingsTabRequest = tab
-      openSettings()
-    })
-    #endif
   }
 
   /// The shown screen (`ScreenColumn`).
@@ -200,10 +190,6 @@ struct ScreenColumn: View {
           // One container element per screen.
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier(section.screenID)
-          // A new section replaces the screen at once, as a sidebar does in Apple's apps; the
-          // screen's own cards then rise in, on every visit. Sliding whole screens in and out kept
-          // two of them (one maybe the chart) laid out and animating together, and stuttered.
-          .id(section)
           // A fixed least size for every screen, scrolled to when the window leaves less (a
           // window capped to a small display, `WindowFit`): a screen whose least size
           // followed its content (a row of controls wider than the column, a layout that
@@ -212,6 +198,13 @@ struct ScreenColumn: View {
           // AppKit threw ("needs another Update Constraints in Window pass"). The room asks
           // for nothing; the least size is a constant of the section.
           .modifier(ScreenRoomFrame(least: screenLeast))
+          // "Show all" of the Overview's Watching closely opens its full list over the screen: outside
+          // the room's scroll view, where the dimming reaches an iPad's lower edge.
+          .watchingAllPanel()
+          // A new section replaces the screen at once, as a sidebar does in Apple's apps; the
+          // screen's own cards then rise in, on every visit. Sliding whole screens in and out kept
+          // two of them (one maybe the chart) laid out and animating together, and stuttered.
+          .id(section)
       }
       // On Overview a stopped bot's positions have their own panel (StoppedPositionsPanel).
       if let unattended = model.unattendedPositions, unattended.reason != .stopped || model.section != .overview {
@@ -285,7 +278,16 @@ struct ScreenColumn: View {
       if model.symbolsTab != nil {
         SymbolsView()
       } else {
+        #if os(macOS)
         OverviewView()
+          .environment(\.openAppSettings, OpenAppSettingsAction {
+            // The headline's press asks for the card it names: General, whatever tab was shown.
+            model.settingsTabRequest = .general
+            openSettings()
+          })
+        #else
+        OverviewView()
+        #endif
       }
     case .chart: ChartView()
     case .trades: TradesView()
@@ -295,8 +297,8 @@ struct ScreenColumn: View {
   }
 }
 
-/// The sidebar as the design draws it: the "OPERATOR" label, the sections and at
-/// the bottom the bot's state, the account and Settings (`SidebarFoot`), on the sidebar's own fill.
+/// The sidebar as the design draws it: the "OPERATOR" label, the sections and the bot's state at
+/// the bottom, on the sidebar's own fill. Settings opens the standard way (⌘, and the app menu).
 struct Sidebar: View {
   @Environment(AppModel.self) private var model
   @Binding var selection: AppSection
@@ -329,7 +331,7 @@ struct Sidebar: View {
       .onMoveCommand(perform: move)
       #endif
       Spacer(minLength: 0)
-      SidebarFoot()
+      BotStateCard()
     }
     .padding(.horizontal, Tokens.Space.m)
     .padding(.vertical, Tokens.Space.l)
@@ -362,7 +364,7 @@ struct Sidebar: View {
 
 /// The sidebar as an icon rail in a narrow window (MainNarrow v110, 640-point board): each
 /// section's line icon, the selected one on the sidebar's tint, its name in the tooltip and for
-/// VoiceOver, and the sidebar's foot as a dot and two buttons. The rows keep the sidebar's
+/// VoiceOver, and the bot's state as a dot at the bottom. The rows keep the sidebar's
 /// accessibility ids, so the UI tests find them in either form.
 private struct SidebarRail: View {
   @Environment(AppModel.self) private var model
@@ -395,7 +397,10 @@ private struct SidebarRail: View {
         .background { if let screen = item.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
       }
       Spacer(minLength: 0)
-      SidebarRailFoot(side: Self.button)
+      PulseDot(BotStateCard.color(model), pulsing: model.isLive, event: model.status?.botState)
+        .plainTip(BotStateCard.stateText(model))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: BotStateCard.stateText(model)))
     }
     .padding(.vertical, Tokens.Space.l)
     .frame(width: RootView.railWidth)
@@ -458,6 +463,87 @@ private struct SidebarRow: View {
     }
     .contentShape(shape)
     .onHover { hovered = $0 }
+  }
+}
+
+/// Bot state at the foot of the sidebar: a pulsing dot and the state, how long the bot has been
+/// up (GET /jobs `bot_started_at`, read again when the run changes) and the run it is in.
+private struct BotStateCard: View {
+  @Environment(AppModel.self) private var model
+
+  /// Gap between the card's lines, in points.
+  static let lineGap: CGFloat = 6
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Self.lineGap) {
+      CardLabel(L10n.Common.bot)
+      HStack(spacing: Tokens.Space.s) {
+        PulseDot(color, pulsing: model.isLive, event: model.status?.botState)
+        Text(verbatim: stateText)
+          .font(Tokens.Typography.body.weight(.semibold))
+          .foregroundStyle(Palette.textPrimary)
+      }
+      if let started = startedAt {
+        TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
+          Text(L10n.Root.uptime(Self.uptime(since: started, now: model.botTime(context.date))))
+        }
+        .font(Tokens.Typography.callout)
+        .foregroundStyle(Palette.textTertiary)
+      }
+      // The run's id is a code for the logs, not for reading here: it stays
+      // on hover only.
+    }
+    .plainTip(model.status?.runId.map { String(localized: L10n.Root.run($0)) } ?? String())
+    .padding(Tokens.Space.m)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .tickrCard(radius: Tokens.Radius.large)
+    // The start time changes only with a new run: read it once per run.
+    .task(id: model.status?.runId) { await model.refreshJobs() }
+  }
+
+  /// When the running bot started; nil while it is not running or the time is unknown.
+  private var startedAt: Date? {
+    guard let response = model.response, let status = response.status, !response.stale,
+      status.botState == .running else { return nil }
+    return model.jobs?.botStartedAt?.date
+  }
+
+  /// "15h 54m" in the person's language: hours and minutes, never a clock reading ("15:54:21").
+  static func uptime(since start: Date, now: Date) -> String {
+    let seconds = max(0, Int(now.timeIntervalSince(start)))
+    return Duration.seconds(seconds).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow))
+  }
+
+  private var stateText: String { Self.stateText(model) }
+  private var color: Color { Self.color(model) }
+
+  /// The bot's state in words, as the card and the icon rail's dot say it.
+  static func stateText(_ model: AppModel) -> String {
+    if model.fetchError != nil { return String(localized: L10n.Root.apiUnreachable) }
+    guard let response = model.response else { return String(localized: L10n.Root.connecting) }
+    guard let status = response.status else { return String(localized: L10n.Common.unavailable) }
+    // Off by the schedule (mockup v190, page p-off): "Off · until Mon 04:00", in grey.
+    if model.isLive, let calm = model.botRun?.shortText { return calm }
+    if response.silent { return String(localized: L10n.Root.stale(status.botState.title)) }
+    return switch status.entriesHold {
+    case .paused: String(localized: L10n.Root.statePaused(status.botState.title))
+    case .stopsRefused: String(localized: L10n.Root.stateBlocked(status.botState.title))
+    case nil: status.botState.title
+    }
+  }
+
+  /// The colour of the bot's state dot.
+  static func color(_ model: AppModel) -> Color {
+    // No connection says nothing about the bot: a quiet grey, never the red of danger.
+    guard model.fetchError == nil else { return Palette.textQuaternary }
+    if model.isLive, model.botRun?.calm == true { return Palette.textQuaternary }
+    guard let response = model.response, let status = response.status, !response.silent else { return Palette.loss }
+    switch status.botState {
+    case .running: return status.entriesHold == nil ? Palette.profit : Palette.warning
+    // A state newer than the app is never read as calm or running.
+    case .starting, .stopping, .other: return Palette.warning
+    case .stopped: return Palette.textQuaternary
+    }
   }
 }
 
@@ -811,21 +897,31 @@ struct ConnectionStatus: View {
   private var isFresh: Bool { model.response?.stale == false && model.fetchError == nil }
 
   /// The dot sits next to the status's age, so it tells the connection's health, not the
-  /// headline's: green for a fresh status, amber for a stale one, quiet grey for a failed read
-  /// (the connection banner says why), red for none.
+  /// headline's: green for a fresh status, amber for a stale one and before the first answer, quiet
+  /// grey for a failed read (the connection banner says why), red for an answer without a status.
   static func color(hasStatus: Bool, stale: Bool?, failed: Bool) -> Color {
     guard !failed else { return Palette.textQuaternary }
-    guard hasStatus else { return Palette.loss }
+    guard hasStatus else { return stale == nil ? Palette.warning : Palette.loss }
     return stale == false ? Palette.profit : Palette.warning
   }
 
-  /// "updated 3 s ago" (mockup Main: no address); the bot's address until its first status.
+  /// "updated 3 s ago" (mockup Main: no address); until its first status, whether the bot
+  /// has answered.
   private func text(now: Date) -> String { Self.text(model, now: now) }
 
   /// The same for `model`, read where no view holds it (the iPad's ticking label).
   private static func text(_ model: AppModel, now: Date) -> String {
-    guard let written = model.status?.writtenAt.date else { return model.baseURL.host() ?? model.baseURL.absoluteString }
+    guard let written = model.status?.writtenAt.date else {
+      return String(localized: words(answered: model.response != nil, failed: model.fetchError != nil))
+    }
     return String(localized: L10n.Toolbar.updated(Format.age(since: written, now: now)))
+  }
+
+  /// The line without a status, by the same facts as the dot's `color`: a failed read, no answer
+  /// yet, or an answer that carries no status.
+  static func words(answered: Bool, failed: Bool) -> LocalizedStringResource {
+    guard !failed else { return LinkStatusText.noAnswer }
+    return answered ? LinkStatusText.noStatus : LinkStatusText.connecting
   }
 }
 

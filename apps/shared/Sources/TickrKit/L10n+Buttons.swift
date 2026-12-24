@@ -13,6 +13,12 @@ extension L10n {
   static var buttonNoLink: LocalizedStringResource {
     LocalizedStringResource("kit.button.noLink", defaultValue: "No link to the bot", bundle: bundle)
   }
+  static var buttonSilent: LocalizedStringResource {
+    LocalizedStringResource("kit.button.silent", defaultValue: "Bot not answering", bundle: bundle)
+  }
+  static var buttonStopped: LocalizedStringResource {
+    LocalizedStringResource("kit.button.stopped", defaultValue: "Bot stopped", bundle: bundle)
+  }
   static var buttonPastDay: LocalizedStringResource {
     LocalizedStringResource("kit.button.pastDay", defaultValue: "Off while a past day is shown", bundle: bundle)
   }
@@ -37,17 +43,6 @@ extension L10n {
   static var buttonCancel: LocalizedStringResource {
     LocalizedStringResource("kit.button.cancel", defaultValue: "Cancel", bundle: bundle)
   }
-  static var buttonMissedTap: LocalizedStringResource {
-    LocalizedStringResource("kit.button.missedTap",
-      defaultValue: "Not counted: the buttons had just moved. Tap again.", bundle: bundle)
-  }
-  static var buttonMissedHold: LocalizedStringResource {
-    LocalizedStringResource("kit.button.missedHold",
-      defaultValue: "Not counted: the buttons had just moved. Hold again.", bundle: bundle)
-  }
-  static var buttonMissedLong: LocalizedStringResource {
-    LocalizedStringResource("kit.button.missedLong", defaultValue: "Not counted: tap it briefly.", bundle: bundle)
-  }
   static var buttonRefusedSwitched: LocalizedStringResource {
     LocalizedStringResource("kit.button.refusedSwitched",
       defaultValue: "Not sent: the screen switched between the demo day and your bot. Hold again to send.", bundle: bundle)
@@ -60,8 +55,12 @@ extension L10n {
 
 /// Why a command's button is off, said in the button.
 public enum CommandRest: Hashable, Sendable {
-  /// The app has no current status of the bot.
+  /// The app cannot reach the bot's API.
   case noLink
+  /// The API answers, but the bot's status is old or missing: it may be down.
+  case silent
+  /// The bot is off, by its own word or by its schedule: it takes no command.
+  case stopped
   /// The screen shows a day already over.
   case pastDay
   /// The bot was told to stop and takes nothing else.
@@ -74,11 +73,21 @@ public enum CommandRest: Hashable, Sendable {
   public var text: LocalizedStringResource {
     switch self {
     case .noLink: L10n.buttonNoLink
+    case .silent: L10n.buttonSilent
+    case .stopped: L10n.buttonStopped
     case .pastDay: L10n.buttonPastDay
     case .stopping: L10n.buttonStopping
     case .closing: L10n.buttonClosing
     case .waits(let symbol): L10n.buttonWaits(symbol)
     }
+  }
+
+  /// Why the last read allows no command; nil with a fresh status. `failed`: that read got no
+  /// answer; `offBySchedule`: the bot is meant to be off now.
+  public static func link(_ response: StatusResponseV1?, failed: Bool, offBySchedule: Bool) -> CommandRest? {
+    guard !failed, let response else { return .noLink }
+    guard response.stale || response.status == nil else { return nil }
+    return offBySchedule || response.restsStopped ? .stopped : .silent
   }
 }
 
@@ -101,15 +110,6 @@ public enum ButtonText {
     switch cause {
     case .switched: L10n.buttonRefusedSwitched
     case .unwired: L10n.buttonRefusedUnwired
-    case .missed(let reason): missed(reason)
-    }
-  }
-  /// Under a button whose press did not count, for a moment.
-  public static func missed(_ reason: PressMiss) -> LocalizedStringResource {
-    switch reason {
-    case .movedTap: L10n.buttonMissedTap
-    case .movedHold: L10n.buttonMissedHold
-    case .long: L10n.buttonMissedLong
     }
   }
 }
