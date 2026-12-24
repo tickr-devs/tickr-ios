@@ -22358,6 +22358,24 @@
         }
       }
     },
+    "kit.refusal.BEFORE_FIRST_ENTRY" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. BEFORE_FIRST_ENTRY",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new entries before {time}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin nuevas entradas antes de las {time}"
+          }
+        }
+      }
+    },
     "kit.refusal.BROKER_READ_STALE" : {
       "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. BROKER_READ_STALE",
       "extractionState" : "manual",
@@ -22826,6 +22844,24 @@
         }
       }
     },
+    "kit.refusal.PRICE_OUTSIDE_WINDOW.low" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. PRICE_OUTSIDE_WINDOW low",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask {ask} under the lowest entry price {entry_low}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask {ask} por debajo del precio mínimo de entrada {entry_low}"
+          }
+        }
+      }
+    },
     "kit.refusal.QUANTITY_BELOW_ONE" : {
       "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. QUANTITY_BELOW_ONE",
       "extractionState" : "manual",
@@ -22934,6 +22970,24 @@
         }
       }
     },
+    "kit.refusal.SPREAD_TOO_WIDE" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. SPREAD_TOO_WIDE",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spread {spread}%, limit {limit}%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spread {spread}%, límite {limit}%"
+          }
+        }
+      }
+    },
     "kit.refusal.STOP_OUT_STREAK" : {
       "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. STOP_OUT_STREAK",
       "extractionState" : "manual",
@@ -22948,6 +23002,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{count} {count#stop ejecutado|stops ejecutados seguidos} hoy, límite {limit}; sin nuevas entradas hoy"
+          }
+        }
+      }
+    },
+    "kit.refusal.STRATEGY_NOT_EXTENDED" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. STRATEGY_NOT_EXTENDED",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{strategy} may not enter outside regular hours"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{strategy} no puede entrar fuera del horario regular"
           }
         }
       }
