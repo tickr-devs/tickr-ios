@@ -35,16 +35,10 @@ struct RiskView: View {
     // The records' reconciliation and the last calculated size of the Risk room card.
     .task(id: model.connection.url) { await model.refreshFlow() }
     // The open positions' prices, for the day's result.
-    .task(id: PriceKey(url: model.connection.url, holds: model.status?.positions.isEmpty == false)) {
+    .task(id: PriceFollowKey(model)) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
       await prices.follow(url)
     }
-  }
-
-  /// When the prices are read anew: another bot, or a first position opened.
-  private struct PriceKey: Hashable {
-    let url: URL?
-    let holds: Bool
   }
 
   /// "Last calculated size" (mockup IOSRisk), its own card: nil while the day's latest size is not

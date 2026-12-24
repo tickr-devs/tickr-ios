@@ -161,8 +161,10 @@ private struct FigureRow: View {
 }
 
 /// "Room left today", the design's half gauge with a needle: the room the bot reports after the
-/// net day result (profits offset losses) and open reservations, against the limit; then the day
-/// result, what losers lost and what open orders hold. How the room works is in the header's "i".
+/// closed trades' net result (profits offset losses) and open reservations, against the limit; then
+/// the day result, which also counts the open positions at their current price, so it is not the
+/// figure the room comes from; then what losers lost and what open orders hold. How the room works is
+/// in the header's "i".
 private struct LossRoomCard: View {
   @Environment(AppModel.self) private var model
 

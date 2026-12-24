@@ -99,29 +99,15 @@ struct PositionsView: View {
       guard let url = model.connection.url else { return }
       await watching.follow(url, day: model.shownDay)
     }
-    .task(id: followKey) {
+    .task(id: PriceFollowKey(model)) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
       await prices.follow(url)
     }
   }
 
-  /// Changes when the address, the session or the open positions change, restarting the reads.
-  private var followKey: FollowKey {
-    FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions.map(\.symbol) ?? [])
-  }
-
   private struct WatchKey: Hashable {
     let url: URL?
     let day: WireDate
-  }
-
-  private struct FollowKey: Hashable {
-    let url: URL?
-    let day: WireDate?
-    /// The open positions' symbols: a position opening or closing restarts the reads, a status
-    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
-    let positions: [String]
   }
 }
 
