@@ -1887,10 +1887,18 @@ struct HeldChart: View {
   @State private var held: CandleChart?
 
   var body: some View {
-    (shown ? chart : held ?? chart)
+    Self.drawn(chart, held: held, shown: shown)
       .equatable()
-      .onChange(of: shown, initial: true) { _, now in held = now ? nil : chart }
+      .onChange(of: shown, initial: true) { _, now in held = Self.kept(chart, shown: now) }
   }
+
+  /// The chart on screen: the newest in front, behind another tab the one the tab was left with.
+  static func drawn(_ chart: CandleChart, held: CandleChart?, shown: Bool) -> CandleChart {
+    shown ? chart : held ?? chart
+  }
+
+  /// What is kept when the tab comes to the front (nothing) or leaves it (the chart of that moment).
+  static func kept(_ chart: CandleChart, shown: Bool) -> CandleChart? { shown ? nil : chart }
 }
 
 /// What tells a new bar from another chart: the interval, the first candle and the newest one.
