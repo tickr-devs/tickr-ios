@@ -5140,13 +5140,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld ✓"
+            "value" : "%1$lld/%2$lld ✓"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld ✓"
+            "value" : "%1$lld/%2$lld ✓"
           }
         }
       }
@@ -5691,13 +5691,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop ✓ %@"
+            "value" : "stop ✓ %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop ✓ %@"
+            "value" : "stop ✓ %@"
           }
         }
       }
