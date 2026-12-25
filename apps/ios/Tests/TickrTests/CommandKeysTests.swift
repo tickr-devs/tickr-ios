@@ -15,11 +15,13 @@ private final class LosingBot: APITransport {
   /// The link goes down as the next command is sent; then nothing gets an answer.
   let link = Mutex((dropsAtSend: false, down: false))
 
-  init(botState: BotState = .running) throws {
-    var response = try fixtureObject("status-response-v1.json")
-    var status = try #require(response["status"] as? [String: Any])
-    status["bot_state"] = botState.rawValue
-    response["status"] = status
+  init(status: String = "status-response-v1.json", botState: BotState? = nil) throws {
+    var response = try fixtureObject(status)
+    if let botState {
+      var shown = try #require(response["status"] as? [String: Any])
+      shown["bot_state"] = botState.rawValue
+      response["status"] = shown
+    }
     answers = [
       "/status": try JSONSerialization.data(withJSONObject: response),
       "/settings": try Data(contentsOf: fixturesDir.appending(path: "settings-v1.json")),
