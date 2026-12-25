@@ -17,6 +17,7 @@ enum StopChoice {
 /// all. An answer closes the sheet, and the Bot card follows the stop.
 struct StopChoiceSheet: View {
   @Environment(AppModel.self) private var model
+  /// The question as it stands: its symbols follow the open positions (`AppModel.confirming`).
   let question: PendingConfirmation
 
   /// The sheet's width on the Mac, in points: each card's line fits in two.
@@ -49,6 +50,8 @@ struct StopChoiceSheet: View {
         consequence: Text(StopText.closeAndStopDetail(symbols.formatted(.list(type: .and)))),
         symbol: BotAction.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
         afterHold: .waitsAtTheFinger) { model.accept(question, mode: .closeAndStop) }
+        // Other positions, another card: a hold begun for the earlier list sells nothing.
+        .id(symbols)
         .accessibilityIdentifier(StopChoice.closeAndStopID)
       ActionCard(Text(StopText.leaveOpen(symbols.count)), done: Text(CommandCardText.stopDone),
         consequence: Text(StopText.leaveOpenDetail(symbols.count)), symbol: BotAction.stopSymbol, tone: .warning, press: .tap,
@@ -114,7 +117,7 @@ struct OverviewStartButton: View {
         consequence: Text(model.cardLine(String(localized: CommandCardText.startLine), for: nil)), symbol: BotAction.resumeSymbol,
         tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: card.phase,
         doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
-        busyLine: Text(card.line)) {
+        busyLine: Text(card.line), afterHold: .waitsForAPause) {
         Task { await model.startBot() }
       }
       .commandOff(card.phase == .ready && !model.canStartBot, model.linkLost ? .noLink : nil)

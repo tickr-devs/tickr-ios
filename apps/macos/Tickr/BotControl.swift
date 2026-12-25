@@ -192,8 +192,8 @@ enum CommandPlace: Sendable, Hashable {
   case window, settings, menuBar
 }
 
-/// A bot command waiting for the operator's yes (`AppModel.confirming`). Each press asks anew:
-/// two presses of the same command are two questions, never one carried over.
+/// A bot command waiting for the operator's yes (`AppModel.confirming`). A press while its own
+/// question stands leaves that one open; once it is closed, the next press is a new question.
 struct PendingConfirmation: Identifiable, Equatable {
   let id = UUID()
   let action: BotAction

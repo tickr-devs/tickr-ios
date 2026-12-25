@@ -230,10 +230,10 @@ struct ChartView: View {
 
   /// "Live" claims fresh bars, on the usual screen and the whole one: never while a read failed,
   /// the link to the bot is down, or the bot is stopped, silent or has no status, with or without
-  /// a position open.
+  /// a position open; nor before the first bar was read.
   private var barsAreLive: Bool {
-    model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
-      && !model.pricesStand
+    chart.barsAreLive(model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
+      && !model.pricesStand)
   }
 
   /// The open position on the shown symbol.

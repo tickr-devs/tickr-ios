@@ -50,8 +50,11 @@ public enum MarkPlateLayout {
   /// or centred on it at the left edge of `frame`; inside `frame` and clear of each other (an
   /// entry and its stop a few cents apart). Nil for a line off the scale or one that begins past
   /// the right end of `frame` (the chart is scrolled back to before it), and for the last ones
-  /// where `frame` is too short for all (`PriceTagPlacement`).
-  static func lineLabels(_ labels: [LineLabel], in frame: CGRect) -> [CGRect?] {
+  /// where `frame` is too short for all (`PriceTagPlacement`). A label that would run under
+  /// `cover` (a button over the plot) ends `gap` before it.
+  static func lineLabels(
+    _ labels: [LineLabel], in frame: CGRect, before cover: CGRect? = nil, gap: CGFloat = 0
+  ) -> [CGRect?] {
     let middles = labels.map { label -> CGFloat? in
       guard let start = label.start else { return label.line }
       return start < frame.maxX ? label.line.map { $0 - label.size.height / 2 } : nil
@@ -65,7 +68,12 @@ public enum MarkPlateLayout {
       guard let middle else { continue }
       let size = labels[index].size
       let left = max(min(labels[index].start ?? frame.minX, frame.maxX - size.width), frame.minX)
-      rects[index] = CGRect(x: left, y: CGFloat(middle) - size.height / 2, width: size.width, height: size.height)
+      let rect = CGRect(x: left, y: CGFloat(middle) - size.height / 2, width: size.width, height: size.height)
+      guard let cover, overlaps(rect, cover.insetBy(dx: -gap, dy: -gap)) else {
+        rects[index] = rect
+        continue
+      }
+      rects[index] = CGRect(origin: CGPoint(x: max(cover.minX - gap - size.width, frame.minX), y: rect.minY), size: size)
     }
     return rects
   }

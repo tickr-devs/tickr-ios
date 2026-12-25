@@ -187,15 +187,6 @@ private struct AccountCard: View {
           color: Palette.result(b.dayPlUsd.value))
         RiskLine(label: L10n.Risk.unrealized, value: Money.signedUSD(b.unrealizedPlUsd.value),
           color: Palette.result(b.unrealizedPlUsd.value))
-        FooterDetail(L10n.Risk.moreBalances, endsCard: false) {
-          RiskLine(label: L10n.Risk.overnightBuyingPower, value: RiskFormat.amount(b.overnightBuyingPowerUsd.value))
-          RiskLine(label: L10n.Risk.positionsValue, value: RiskFormat.amount(b.positionsValueUsd.value))
-          RiskLine(label: L10n.Risk.dayTradesLeft,
-            value: b.dayTradesLeft.map { String($0) } ?? String(localized: L10n.Risk.noLimit))
-          RiskLine(label: L10n.Risk.marginCalls, value: String(b.marginCalls),
-            color: b.marginCalls > 0 ? Palette.warningText : Palette.textPrimary)
-          RiskLine(label: L10n.Risk.maintenance, value: RiskFormat.amount(b.maintenanceMarginUsd.value))
-        }
       } else if loading {
         // The equity and the lines in their places while the account is read, values as skeleton.
         Text(verbatim: RiskFormat.amount(Decimal(SkeletonSample.price)))
@@ -212,20 +203,34 @@ private struct AccountCard: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       if let account {
-        FooterDetail(L10n.Risk.brokerPositions, summary: String(account.positions.count), endsCard: false) {
-          if account.positions.isEmpty {
-            none
+        // Links one under another, each with its hairline: no room between them.
+        VStack(alignment: .leading, spacing: .zero) {
+          if let b = account.balances {
+            FooterDetail(L10n.Risk.moreBalances, endsCard: false) {
+              RiskLine(label: L10n.Risk.overnightBuyingPower, value: RiskFormat.amount(b.overnightBuyingPowerUsd.value))
+              RiskLine(label: L10n.Risk.positionsValue, value: RiskFormat.amount(b.positionsValueUsd.value))
+              RiskLine(label: L10n.Risk.dayTradesLeft,
+                value: b.dayTradesLeft.map { String($0) } ?? String(localized: L10n.Risk.noLimit))
+              RiskLine(label: L10n.Risk.marginCalls, value: String(b.marginCalls),
+                color: b.marginCalls > 0 ? Palette.warningText : Palette.textPrimary)
+              RiskLine(label: L10n.Risk.maintenance, value: RiskFormat.amount(b.maintenanceMarginUsd.value))
+            }
           }
-          ForEach(account.positions, id: \.self) { positionRow($0) }
-        }
-        // The day's fills, latest first, in their sheet: the list grows all day.
-        let fillsCount = account.fillsRead ? String(account.fills.count) : Format.missing
-        FooterDetail(L10n.Risk.fillsToday, summary: fillsCount, endsCard: false) {
-          if account.fills.isEmpty {
-            // Not read yet is not none.
-            nothing(account.fillsRead ? Text(L10n.Risk.none) : Text(verbatim: Format.missing))
+          FooterDetail(L10n.Risk.brokerPositions, summary: String(account.positions.count), endsCard: false) {
+            if account.positions.isEmpty {
+              none
+            }
+            ForEach(account.positions, id: \.self) { positionRow($0) }
           }
-          ForEach(account.fillsLatestFirst, id: \.self) { fillRow($0) }
+          // The day's fills, latest first, in their sheet: the list grows all day.
+          let fillsCount = account.fillsRead ? String(account.fills.count) : Format.missing
+          FooterDetail(L10n.Risk.fillsToday, summary: fillsCount) {
+            if account.fills.isEmpty {
+              // Not read yet is not none.
+              nothing(account.fillsRead ? Text(L10n.Risk.none) : Text(verbatim: Format.missing))
+            }
+            ForEach(account.fillsLatestFirst, id: \.self) { fillRow($0) }
+          }
         }
       }
     }
