@@ -89,18 +89,8 @@ struct BotControl: ViewModifier {
       case .start: StartBotCard()
       case .stop: StopBotCard(press: pressStop)
       case .entriesAndStop:
-        if model.entriesCommand == .entryStop(on: true), model.status?.positions.isEmpty == true {
-          // With none open both leave the stops at the broker: one line says it for both.
-          SharedLineCards(CommandCardText.stopLine) {
-            VStack(spacing: Tokens.Space.s) {
-              EntriesCard()
-              StopBotCard(press: pressStop)
-            }
-          }
-        } else {
-          if model.status != nil { EntriesCard() }
-          StopBotCard(press: pressStop)
-        }
+        if model.status != nil { EntriesCard() }
+        StopBotCard(press: pressStop)
       case .none: EmptyView()
       }
       LeftNotes(besides: model.shownPresses)
@@ -264,7 +254,7 @@ struct EntriesCard: View {
     let phase = model.phase(command)
     let asks = BotControl.needsOwner(command, live: model.tradesLive)
     let resume = model.status?.resumeLine ?? String(localized: CommandCardText.resumeLine)
-    let line = pausing ? String(localized: CommandCardText.pauseLine) : resume
+    let line = pausing ? String(localized: CommandCardText.pauseLine(open: model.status?.positions.count)) : resume
     FollowedCard(.command(command)) {
       ActionCard(Text(pausing ? CommandCardText.pauseTitle : CommandCardText.resumeTitle),
         done: Text(pausing ? CommandCardText.pauseDone : CommandCardText.resumeDone),
@@ -296,7 +286,7 @@ struct StopBotCard: View {
     let card = model.stopCard
     FollowedCard(card.press) {
       ActionCard(Text(CommandCardText.stopTitle), done: Text(CommandCardText.stopDone),
-        consequence: Text(CommandCardText.stopLine(open: model.status?.positions.count ?? 0)),
+        consequence: Text(CommandCardText.stopLine(open: model.status?.positions.count)),
         symbol: BotControl.stopSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.stopSeconds), phase: card.phase, doneLine: Text(CommandCardText.stopDoneLine),
         busy: Text(card.press.busyTitle), busyLine: Text(card.line), action: press)

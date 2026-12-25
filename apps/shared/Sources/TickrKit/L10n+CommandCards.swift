@@ -28,8 +28,12 @@ public enum CommandCardText {
   public static var pauseDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.pauseDone", defaultValue: "Entries paused", bundle: L10n.bundle)
   }
-  public static var pauseLine: LocalizedStringResource {
-    LocalizedStringResource("kit.card.pauseLine", defaultValue: "Open positions keep their stops", bundle: L10n.bundle)
+  /// The line under Pause new entries with `count` positions open; nil while their number is not known.
+  public static func pauseLine(open count: Int?) -> LocalizedStringResource {
+    if let count, count > 0 {
+      return LocalizedStringResource("kit.card.pauseLine", defaultValue: "Open positions keep their stops", bundle: L10n.bundle)
+    }
+    return LocalizedStringResource("kit.card.pauseLineFlat", defaultValue: "No new buys until you resume", bundle: L10n.bundle)
   }
   public static var resumeTitle: LocalizedStringResource {
     LocalizedStringResource("kit.card.resumeTitle", defaultValue: "Resume entries", bundle: L10n.bundle)
@@ -56,17 +60,22 @@ public enum CommandCardText {
   public static var stopDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.stopDone", defaultValue: "Bot stopped", bundle: L10n.bundle)
   }
-  public static var stopLine: LocalizedStringResource {
-    LocalizedStringResource("kit.card.stopLine", defaultValue: "Positions stay at the broker with their stops",
-      bundle: L10n.bundle)
+  /// Under Stop the bot while no position is open.
+  public static var stopLineFlat: LocalizedStringResource {
+    LocalizedStringResource("kit.card.stopLineFlat",
+      defaultValue: "No position is open. No new trades until you start it", bundle: L10n.bundle)
   }
   /// Under Stop the bot while positions are open: the hold only asks what happens to them (`StopText`).
   public static func stopAsksLine(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.stopAsksLine", defaultValue: "Next you choose what happens to \(count) positions",
       bundle: L10n.bundle)
   }
-  /// The line under Stop the bot: what its hold does with `count` positions open.
-  public static func stopLine(open count: Int) -> LocalizedStringResource { count > 0 ? stopAsksLine(count) : stopLine }
+  /// The line under Stop the bot: what its hold does with `count` positions open; nil while their
+  /// number is not known, so nothing is said about them.
+  public static func stopLine(open count: Int?) -> LocalizedStringResource {
+    guard let count else { return stopDoneLine }
+    return count > 0 ? stopAsksLine(count) : stopLineFlat
+  }
   public static var cancelDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.cancelDone", defaultValue: "Order cancelled", bundle: L10n.bundle)
   }

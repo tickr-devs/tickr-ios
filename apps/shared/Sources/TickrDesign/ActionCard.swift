@@ -58,7 +58,7 @@ public struct ActionCard: View {
   let phase: Phase
   let afterHold: AfterHold
   let action: () -> Void
-  /// The line is written once under the whole group (`SharedLineCards`).
+  /// The screen writes the line itself (`commandLineBeside`).
   @Environment(\.commandLineShared) private var lineShared
   @Environment(\.isEnabled) private var enabled
   @Environment(\.commandNote) private var note
@@ -69,7 +69,7 @@ public struct ActionCard: View {
   /// - Parameters:
   ///   - title: the command, as "Stop the bot".
   ///   - done: the title once the bot carried it out, as "Bot stopped".
-  ///   - consequence: one line under the button on what it does, as "Positions stay at the broker with their stops".
+  ///   - consequence: one line under the button on what it does, as "No new buys until you resume".
   ///   - symbol: the SF Symbol on the tile.
   ///   - tone: the tile's colour, by meaning (see the type's description).
   ///   - doneLine: the line under `done`; nil keeps `consequence`.

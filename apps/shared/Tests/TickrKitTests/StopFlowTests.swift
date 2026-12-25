@@ -32,9 +32,16 @@ import Testing
 
   @Test("Stop the bot says that it asks next while positions are open, by their number")
   func stopLineCounts() {
-    #expect(CommandCardText.stopLine(open: 0) == CommandCardText.stopLine)
+    #expect(CommandCardText.stopLine(open: 0) == CommandCardText.stopLineFlat)
+    #expect(CommandCardText.stopLine(open: nil) == CommandCardText.stopDoneLine, "nothing is claimed about unknown positions")
     #expect(String(localized: CommandCardText.stopLine(open: 1)).hasSuffix("what happens to 1 position"))
     #expect(String(localized: CommandCardText.stopLine(open: 2)).hasSuffix("what happens to 2 positions"))
+  }
+
+  @Test("Pause names the positions' stops only while a position is known to be open")
+  func pauseLineCounts() {
+    #expect(CommandCardText.pauseLine(open: 1).key == "kit.card.pauseLine")
+    for none in [0, nil] { #expect(CommandCardText.pauseLine(open: none).key == "kit.card.pauseLineFlat") }
   }
 
   @Test func stopBotAsksToChooseOnlyWithPositionsOpen() throws {
