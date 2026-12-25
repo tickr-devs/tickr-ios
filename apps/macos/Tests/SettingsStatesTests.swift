@@ -43,6 +43,17 @@ struct SettingsStatesTests {
     #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
   }
 
+  @Test("The Bot pill says stopped of a stopped bot, also with its entries paused; one that is up says paused")
+  func stoppedBotPill() throws {
+    let paused = try status { $0["entry_stop"] = true }
+    #expect(BotPill.title(paused) == String(localized: L10n.Common.entriesPaused) && BotPill.hold(paused) == .paused)
+    let stopped = try status { object in
+      object["entry_stop"] = true
+      object["bot_state"] = "stopped"
+    }
+    #expect(BotPill.title(stopped) == BotState.stopped.title && BotPill.hold(stopped) == nil)
+  }
+
   @Test("New entries are off with the gate closed, paused by the entry-stop, else allowed")
   func newEntries() throws {
     #expect(NewEntries.of(try status { _ in }, stands: true) == .allowed)
