@@ -127,6 +127,7 @@ extension RefusalReason {
     case .calendarDayMismatch: [ReasonSentence(L10n.refusalReasonCalendarDayMismatch, [.calendarDay, .today])]
     case .halfDay: [ReasonSentence(L10n.refusalReasonHalfDay, [.day])]
     case .outsideRegularSession: [ReasonSentence(L10n.refusalReasonOutsideRegularSession, [.open, .close])]
+    case .beforeFirstEntry: [ReasonSentence(L10n.refusalReasonBeforeFirstEntry, [.time])]
     case .afterLastEntry: [ReasonSentence(L10n.refusalReasonAfterLastEntry, [.time])]
     case .entryStopSet: [ReasonSentence(L10n.refusalReasonEntryStopSet, [])]
     case .ownPositionOpen: [ReasonSentence(L10n.refusalReasonOwnPositionOpen, [.count])]
@@ -137,6 +138,7 @@ extension RefusalReason {
     case .symbolCooldown: [ReasonSentence(L10n.refusalReasonSymbolCooldown, [.symbol, .until])]
     case .decisionNotEnter: [ReasonSentence(L10n.refusalReasonDecisionNotEnter, [.verdict])]
     case .decisionNotActive: [ReasonSentence(L10n.refusalReasonDecisionNotActive, [.strategy, .version, .active])]
+    case .strategyNotExtended: [ReasonSentence(L10n.refusalReasonStrategyNotExtended, [.strategy])]
     case .decisionIncomplete: [ReasonSentence(L10n.refusalReasonDecisionIncomplete, [.fields])]
     case .decisionInvalid: [ReasonSentence(L10n.refusalReasonDecisionInvalid, [.stop, .entryLow, .entryHigh])]
     case .orderPricesInvalid: [
@@ -147,13 +149,17 @@ extension RefusalReason {
     case .quoteInvalid: [ReasonSentence(L10n.refusalReasonQuoteInvalid, [.bid, .ask])]
     case .quoteTimeInvalid: [ReasonSentence(L10n.refusalReasonQuoteTimeInvalid, [.seconds, .limit])]
     case .quoteStale: [ReasonSentence(L10n.refusalReasonQuoteStale, [.age, .limit])]
-    case .priceOutsideWindow: [ReasonSentence(L10n.refusalReasonPriceOutsideWindow, [.ask, .entryLow, .limit])]
+    case .spreadTooWide: [ReasonSentence(L10n.refusalReasonSpreadTooWide, [.spread, .limit])]
+    case .priceOutsideWindow: [
+      ReasonSentence(L10n.refusalReasonPriceOutsideWindow, [.ask, .entryLow, .limit]),
+      ReasonSentence(L10n.refusalReasonPriceOutsideWindowLow, [.ask, .entryLow]),
+    ]
     case .quantityNotWhole: [ReasonSentence(L10n.refusalReasonQuantityNotWhole, [.quantity])]
     case .quantityBelowOne: [ReasonSentence(L10n.refusalReasonQuantityBelowOne, [.quantity, .maximum])]
     case .notionalOverCap: [ReasonSentence(L10n.refusalReasonNotionalOverCap, [.notional, .cap])]
     case .plannedLossOverLimit: [ReasonSentence(L10n.refusalReasonPlannedLossOverLimit, [.plannedLoss, .limit])]
     case .dailyCeiling: [
-      ReasonSentence(L10n.refusalReasonDailyCeiling, [.room, .minRoom, .ceiling, .realized, .reserved]),
+      ReasonSentence(L10n.refusalReasonDailyCeiling, [.room, .minRoom]),
       ReasonSentence(L10n.refusalReasonDailyCeilingTotal, [.realized, .reserved, .new, .total, .ceiling]),
     ]
     case .weeklyCeiling: [ReasonSentence(L10n.refusalReasonWeeklyCeiling, [.realized, .reserved, .new, .total, .ceiling])]

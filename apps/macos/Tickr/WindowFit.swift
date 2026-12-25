@@ -165,10 +165,8 @@ struct ScreenRoomFrame: ViewModifier {
           .frame(width: max(room.size.width, least.width), height: max(room.size.height, least.height),
             alignment: .topLeading)
       }
-      // The chevron's strip only where the screen is taller than its room and really scrolls. One
-      // that fits is exactly as tall as its room: the strip's height taken from it would leave more
-      // below, which keeps the strip.
-      .scrollEdgeHints(position: $position, strip: least.height > room.size.height)
+      .scrollEdgeHints()
+      .scrollPosition($position)
       .onChange(of: least) { position.scrollTo(edge: .top) }
       // A screen that fits its room neither scrolls nor bounces here.
       .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])

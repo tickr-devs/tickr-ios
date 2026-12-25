@@ -47,6 +47,8 @@ struct StopChoicePane: View {
       answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.stopDone,
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
+        // Other positions, another card: a hold begun for the earlier list sells nothing.
+        .id(symbols)
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
       answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen(symbols.count), done: CommandCardText.stopDone,
         detail: StopText.leaveOpenDetail(symbols.count), symbol: Self.leaveSymbol, tone: .warning, press: .tap)
@@ -129,7 +131,7 @@ struct StartBotCard: View {
           : CommandCardText.startLine),
         symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds),
         phase: card.phase, doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
-        busyLine: Text(card.line)) {
+        busyLine: Text(card.line), afterHold: .waitsForAPause) {
         Task {
           if live {
             let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))
@@ -139,7 +141,7 @@ struct StartBotCard: View {
           }
         }
       }
-      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
+      .commandOff(card.phase == .ready && !model.canStartBot, model.linkLost ? .noLink : nil)
     }
   }
 }

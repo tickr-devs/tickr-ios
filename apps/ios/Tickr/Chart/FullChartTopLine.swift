@@ -75,7 +75,9 @@ struct FullChartTopLine: View {
         // Never "Live" while the link to the bot is down: the price then stands still.
         // Nor while no candle is drawn or the bot is stopped or silent: nothing on screen is live then.
         // An alarm takes its place.
-        if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand, !app.alarmsEverywhere,
+        if chart.replay.isOpen {
+          ChartReplayMark(chart: chart, url: url)
+        } else if chart.isToday, chart.barsAreLive, !app.pricesStand, !app.alarmsEverywhere,
           readContext?.connectionDown != true {
           FullChartLive(event: chart.series?.candles.last?.start, botClockOffset: app.botClockOffset)
         }
@@ -103,6 +105,20 @@ struct ChartLiveMark: View {
   }
 }
 
+/// The replayed day in the live mark's place; a tap chooses another one.
+struct ChartReplayMark: View {
+  let chart: ChartModel
+  let url: URL?
+
+  var body: some View {
+    if let day = chart.replay.day {
+      ReplayDayButton(day: day, days: chart.replayDays) { chosen in
+        if let url { Task { await chart.playDay(chosen, from: url) } }
+      }
+    }
+  }
+}
+
 /// The last price, its change and, with `saysPeriod`, the time that change covers (`ChartChange`).
 struct ChartQuote: View {
   let chart: ChartModel
@@ -113,7 +129,7 @@ struct ChartQuote: View {
 
   var body: some View {
     if let (price, change) = chart.quoted {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      ChartFigures {
         Text(verbatim: Money.price(price))
           .font(figure)
           .contentTransition(.numericText(value: price))
@@ -122,14 +138,13 @@ struct ChartQuote: View {
             .font(Tokens.Typography.captionMono)
         }
       }
-      .fixedSize()
       .foregroundStyle(Palette.result(change?.fraction ?? 0))
       .accessibilityElement(children: .combine)
       // At the largest text sizes the words take their own line (`RowStack`).
       if saysPeriod { ChartQuotePeriod(chart: chart) }
     } else {
       // The price and change in their own fonts, as skeleton: the same height and place.
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      ChartFigures {
         Text(verbatim: Money.price(SkeletonSample.price))
           .font(figure)
           .skeleton(true, .value)
@@ -137,13 +152,31 @@ struct ChartQuote: View {
           .font(Tokens.Typography.captionMono)
           .skeleton(true)
       }
-      .fixedSize()
+      .opacity(chart.nothingToReplay ? 0 : 1)
       if saysPeriod {
-        Text(ChartChange.todayWords)
-          .font(Tokens.Typography.caption)
-          .fixedSize()
+        ChartPeriodWords(words: ChartChange.todayWords)
           .skeleton(true)
+          .opacity(chart.nothingToReplay ? 0 : 1)
       }
+    }
+  }
+}
+
+/// The price and its change in one row; at the accessibility text sizes the change goes under the
+/// price where both are wider than the page ("123.45 −12.34%").
+struct ChartFigures<Figures: View>: View {
+  @ViewBuilder let figures: Figures
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let row = HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) { figures }.fixedSize()
+    if typeSize.isAccessibilitySize {
+      ViewThatFits(in: .horizontal) {
+        row
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) { figures }.fixedSize()
+      }
+    } else {
+      row
     }
   }
 }
@@ -154,15 +187,35 @@ struct ChartQuotePeriod: View {
 
   var body: some View {
     if let change = chart.quoted?.change {
-      Text(change.words())
-        .font(Tokens.Typography.caption)
+      ChartPeriodWords(words: change.words())
         .foregroundStyle(Palette.textTertiary)
-        .fixedSize()
     }
   }
 }
 
+/// A change's period in words: on one line, and wrapped at the accessibility text sizes, where the
+/// longest ("desde el 1 dic 2025") may be wider than the page.
+struct ChartPeriodWords: View {
+  let words: LocalizedStringResource
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    Text(words)
+      .font(Tokens.Typography.caption)
+      .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+  }
+}
+
 extension ChartModel {
+  /// The replayed day has nothing to draw: its figures stay out instead of standing as skeleton
+  /// for good.
+  var nothingToReplay: Bool {
+    switch replay.phase {
+    case .failed, .empty: true
+    case .closed, .loading, .open: false
+    }
+  }
+
   /// The last price and its change; nil while no candle is drawn.
   fileprivate var quoted: (price: Double, change: ChartChange?)? {
     guard let candles = drawnCandles, let first = candles.first, let last = candles.last else { return nil }

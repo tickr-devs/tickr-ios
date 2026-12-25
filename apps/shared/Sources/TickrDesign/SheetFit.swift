@@ -3,9 +3,7 @@ import SwiftUI
 // MARK: - sheets as tall as their content
 
 public extension View {
-  /// A sheet as tall as its content (the bot actions opened at half the screen,
-  /// scrolled, and the scroll chevron sat on Cancel; "make the window a little bigger so all the
-  /// content fits"). Apply it on the sheet's root, around a scroll view that carries
+  /// A sheet as tall as its content: at half the screen the bot actions had to be scrolled. Apply it on the sheet's root, around a scroll view that carries
   /// `scrollEdgeHints()` or `scrollEdgeFades()`: the scroll view adds how far its content runs
   /// past its frame to the sheet's height (`SheetFitting`), and the sheet takes that height. Only
   /// when the content is taller than the screen does the sheet stop at full height and scroll, with the
@@ -20,6 +18,43 @@ public extension View {
   /// on the stack's root view, which fills the sheet.
   func sheetFitArea() -> some View {
     coordinateSpace(.named(SheetHeight.space))
+  }
+
+  /// The head of a sheet or popover (its title, close button and search) as a bar over this scroll
+  /// view: the rows dissolve under it. Stacked above the scroll view it cut the rows off on a straight
+  /// line. The scroll view takes the whole sheet, so its content brings the side inset itself. In a
+  /// fitted sheet the head counts as the scroll view's top inset, like a navigation bar.
+  ///
+  /// The head has a ground of its own, not the system's scroll edge: a sheet opened from inside a
+  /// scroll view that already has such bars gets none, and the rows ran sharp behind the title.
+  func sheetHead(@ViewBuilder _ head: () -> some View) -> some View {
+    let bar = SheetHead(head: head())
+    return sheetFitArea().safeAreaInset(edge: .top, spacing: .zero) { bar }
+  }
+}
+
+/// A sheet's head over a gap that ends where the first row stands at rest.
+private struct SheetHead<Head: View>: View {
+  let head: Head
+  /// The gap grows with the text: a row dissolves over it, and a row of large letters in the usual gap
+  /// looked cut off.
+  @ScaledMetric(relativeTo: .body) private var gap = Tokens.Space.m
+
+  var body: some View {
+    head
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding([.horizontal, .top], Tokens.Space.l)
+      .padding(.bottom, gap)
+      .background { ground }
+  }
+
+  /// The sheet's own surface behind the words, fading out over the gap under them.
+  private var ground: some View {
+    VStack(spacing: .zero) {
+      Palette.surface
+      LinearGradient(colors: [Palette.surface, Palette.surface.opacity(0)], startPoint: .top, endPoint: .bottom)
+        .frame(height: gap)
+    }
   }
 }
 
@@ -73,8 +108,7 @@ enum FittedRowsLimit {
 /// between two heights for about two seconds before it stopped at either.
 @MainActor @Observable final class SheetFitting {
   /// The sheet's height around its scroll view (title, paddings, bars), in points: the sheet's
-  /// height less the scroll view's, both read in one layout pass. The strip of the scroll chevron
-  /// is the scroll view's, not chrome: it stands there only while the content does not fit.
+  /// height less the scroll view's, both read in one layout pass.
   @ObservationIgnored var chrome: CGFloat? { didSet { recount() } }
   /// The height of the shown page's scroll content, with the navigation bar over its top, in
   /// points.
@@ -104,8 +138,8 @@ enum SheetHeight {
   }
 }
 
-/// The height of a scroll view, the chevron's strip under it included, and of the fitted sheet
-/// around it (nil outside one), read in one layout pass.
+/// The height of a scroll view and of the fitted sheet around it (nil outside one), read in one
+/// layout pass.
 struct SheetRoom: Equatable {
   let scroll: CGFloat
   let sheet: CGFloat?

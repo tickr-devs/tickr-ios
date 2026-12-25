@@ -5,7 +5,7 @@ import TickrDesign
 import TickrKit
 import UIKit
 
-/// Home's amounts at the largest text size inside a card of the narrowest iPhone: an amount wider
+/// Home's, Activity's and the Lab's amounts at the largest text size inside a card of the narrowest iPhone: an amount wider
 /// than its room is cut at the screen's edge, or breaks before its cents.
 @MainActor
 @Suite struct LargestAmountsFitTests {
@@ -57,6 +57,33 @@ import UIKit
     }
   }
 
+  @Test("Activity's and the Lab's result of the day stay on one line inside their card", arguments: [
+    DynamicTypeSize.accessibility1, .accessibility5,
+  ], [Tokens.Typography.titleMonoBold, Tokens.Typography.metric])
+  func dayResultInCard(text: DynamicTypeSize, font: Font) {
+    for amount in Self.amounts {
+      let written = Money.signedUSD(amount)
+      let figure = size(WholeFigure(written, font: font) { Text(verbatim: written).font(font) }, text: text)
+      let oneLine = size(Text(verbatim: written).font(font), text: text, width: .greatestFiniteMagnitude).height
+      #expect(figure.width <= Self.room, "\(written)")
+      #expect(figure.height <= oneLine + 1, "\(written)")
+    }
+  }
+
+  @Test("The day's result without its ring takes its size from the end value alone, not from an amount still counting",
+    arguments: [DynamicTypeSize.large, .accessibility5])
+  func dayResultWhileCounting(text: DynamicTypeSize) {
+    let end = Money.signedUSD(3536)
+    func line(drawn: String) -> CGSize {
+      size(DayResultLine(L10n.Home.today, text: end) {
+        Text(verbatim: drawn).font(Tokens.Typography.metric)
+      }, text: text)
+    }
+    for amount in [Decimal(1_234_567), 0] {
+      #expect(line(drawn: Money.signedUSD(amount)) == line(drawn: end), "\(Money.signedUSD(amount))")
+    }
+  }
+
   @Test("A legend line breaks after its word, never inside the amount", arguments: [
     DynamicTypeSize.large, .accessibility2, .accessibility5,
   ])
@@ -70,5 +97,28 @@ import UIKit
       #expect(whole.width <= Self.room, "\(Money.signedUSD(amount))")
       #expect(whole.height < 2.5 * oneLine, "\(Money.signedUSD(amount))")
     }
+  }
+
+  @Test("The Chart header's price, change and its period stay inside the narrowest page", arguments: [
+    DynamicTypeSize.accessibility1, .accessibility5,
+  ])
+  func chartHeader(text: DynamicTypeSize) throws {
+    // The page's inset and the header card's own, on both sides.
+    let room = 375 - 2 * (Tokens.Space.l + Tokens.Space.m)
+    for (price, change) in [(2.58, -0.8924), (1_234.56, 12.3456)] {
+      let figures = ChartFigures {
+        Text(verbatim: Money.price(price)).font(Tokens.Typography.figure)
+        Text(verbatim: Percent.signed(fraction: Decimal(change))).font(Tokens.Typography.captionMono)
+      }
+      #expect(size(figures, text: text, width: room).width <= room, "\(price)")
+    }
+    // Last year's day in Spanish has the longest words.
+    let spanish = Locale(identifier: "es_US")
+    let start = try #require(ISO8601DateFormatter().date(from: "2025-12-01T15:00:00Z"))
+    let first = Candle(start: start, end: start.addingTimeInterval(60), open: 2, high: 2, low: 2, close: 2, volume: 0)
+    let year = try #require(ISO8601DateFormatter().date(from: "2026-12-01T15:00:00Z"))
+    let change = try #require(ChartChange(price: 3, first: first, day: nil, oneDay: false))
+    let words = ChartPeriodWords(words: change.words(now: year, locale: spanish)).environment(\.locale, spanish)
+    #expect(size(words, text: text, width: room).width <= room)
   }
 }

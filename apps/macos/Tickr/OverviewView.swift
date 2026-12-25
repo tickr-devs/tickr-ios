@@ -477,8 +477,8 @@ private struct DayResult: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
-      if model.isLive && !model.positions.isEmpty {
-        Text(L10n.Overview.openCount(model.positions.count))
+      if !model.positionSymbols.isEmpty {
+        Text(L10n.Overview.openCount(model.positionSymbols.count))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
@@ -537,7 +537,7 @@ private struct LiveFlowCard: View {
       // The day's buys and their stops in the title row, before the time (board PFlowStopTitle,
       // variant C); in a narrow card the whole line goes under the title.
       if !model.dayPending && !model.flowPending, let stops = stopLine {
-        FunnelStopTitleLine(stops) { time }
+        FunnelStopTitleLine(stops, live: model.isLive) { time }
       } else {
         time
       }
@@ -554,11 +554,15 @@ private struct LiveFlowCard: View {
             FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
           }
         }
-        let marks = self.marks
-        let counts = FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
-        Pipeline(stages: stages(counts), marks: marks, counts: counts, moving: model.isLive,
+        // A silent bot: no counts, no colours, as on the iPhone. The stages keep their height.
+        let silent = model.isLive && model.botSilent
+        let marks = silent ? [] : self.marks
+        let counts = silent ? FunnelCounts(flow: nil, symbols: nil)
+          : FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
+        Pipeline(stages: silent ? stages(counts).map(\.unknown) : stages(counts), marks: marks, counts: counts,
+          moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
-            status: model.isLive ? model.status : nil, settings: model.settings))
+            status: model.isLive && !silent ? model.status : nil, settings: model.settings))
       }
       .staleDimmed(stale)
       // A failed /flow read: the strip dates what the stages still show, or says there is none.
@@ -730,9 +734,10 @@ private struct Pipeline: View {
   struct Stage: Identifiable {
     let id: StageID
     let name: LocalizedStringResource
-    /// nil = the API does not report this stage yet.
+    /// nil = the API does not report this stage yet, or the bot is silent (`unknown`).
     let value: String?
-    /// Why the value is missing, shown as its tooltip; nil = the API does not report it.
+    /// Why the value is missing (a failed read, a silent bot), shown as its tooltip; nil = the API
+    /// does not report it.
     var note: String?
     /// The small line under the value: how many the stage dropped and how many wait there
     /// ("−7 · 5 wait"), or the day's buys ("8 buys").
@@ -742,6 +747,13 @@ private struct Pipeline: View {
     /// Fill colour of the stage (ring, glow) and the colour of its name.
     let color: Color
     let text: Color
+
+    /// The stage while the bot is silent and nothing about it is known to hold: its name and glyph,
+    /// grey, with no value.
+    var unknown: Stage {
+      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), glyph: glyph,
+        color: Palette.textQuaternary, text: Palette.textQuaternary)
+    }
   }
 
   let stages: [Stage]
@@ -911,20 +923,24 @@ private struct Pipeline: View {
   /// an empty row when none.
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
-    // The same symbols the line counts.
-    let out = SymbolStage(rawValue: stage.id.pipeline.rawValue).map(counts.leftOut) ?? []
+    let here = SymbolStage(rawValue: stage.id.pipeline.rawValue)
     let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
       .opacity(stage.drop == nil ? 0 : 1)
       .accessibilityHidden(stage.drop == nil)
-    if out.isEmpty {
-      line
+    if let here, counts.dropped(here) != nil {
+      line.hint(made: { Text(verbatim: Self.leftOut(counts.leftOut(here))) })
     } else {
-      line.hint(verbatim: out.map { [$0.symbol, $0.why].compactMap { $0 }.joined(separator: Format.itemSeparator) }
-        .joined(separator: Format.lineSeparator))
+      line
     }
+  }
+
+  /// The symbols the line counts, one a row, each with why.
+  private static func leftOut(_ symbols: [(symbol: String, why: String?)]) -> String {
+    symbols.map { [$0.symbol, $0.why].compactMap { $0 }.joined(separator: Format.itemSeparator) }
+      .joined(separator: Format.lineSeparator)
   }
 
   /// The symbols whose furthest stage this is, as one row of at most `poolCap` dots under the
@@ -1015,7 +1031,7 @@ private struct PositionsCard: View {
           .id(WorkingEntryPanel.idPrefix + entry.symbol)
           .transition(.opacity.combined(with: .scale(scale: PositionsCard.switchScale)))
       } else if let row = shown {
-        PositionDetail(row: row, isTourClose: !closeAll)
+        PositionDetail(row: row, status: model.status, isTourClose: !closeAll)
           .id(row.id)
           .transition(.opacity.combined(with: .scale(scale: PositionsCard.switchScale)))
       } else {
@@ -1047,7 +1063,7 @@ private struct PositionsCard: View {
   ) -> some View {
     HStack(spacing: Tokens.Space.s) {
       ForEach(rows) { row in
-        PositionTab(row: row, selected: row.id == shown?.id, showsResult: results) {
+        PositionTab(row: row, status: model.status, selected: row.id == shown?.id, showsResult: results) {
           selected = row.id
           selectedEntry = nil
         }
@@ -1071,8 +1087,11 @@ private struct PositionsCard: View {
 
 /// A position's tab on the Positions card: its symbol and open result, outlined when shown.
 private struct PositionTab: View {
-  @Environment(AppModel.self) private var model
   let row: PositionRow
+  /// The status the position was read from, never the model's latest: a sold position's tab fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1?
   let selected: Bool
   /// Whether the open result is written beside the symbol; without it the symbol takes its colour.
   let showsResult: Bool
@@ -1081,7 +1100,7 @@ private struct PositionTab: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: Tokens.Space.xs) {
-        StopDot(model.status?.coverState(row.position) ?? row.position.stop.state)
+        StopDot(status?.coverState(row.position) ?? row.position.stop.state)
         if showsResult || row.unrealized == nil {
           SymbolText(row.position.symbol).foregroundStyle(Palette.textPrimary)
         } else if let value = row.unrealized {
@@ -1096,7 +1115,7 @@ private struct PositionTab: View {
     .buttonStyle(.chip(selected: selected))
     // The dot's state in words, as the iPhone's position tab says it; the result too, which the
     // narrow tab may not write.
-    .accessibilityValue(Text(verbatim: [model.status?.coverTitle(row.position) ?? Board.stopStateTitle(row.position.stop.state),
+    .accessibilityValue(Text(verbatim: [status?.coverTitle(row.position) ?? Board.stopStateTitle(row.position.stop.state),
       row.unrealized.map(Money.signedUSD)].compactMap { $0 }.joined(separator: Format.itemSeparator)))
     .tip(Text(verbatim: row.unrealized.map(Money.signedUSD) ?? row.position.symbol))
   }
@@ -1136,22 +1155,26 @@ private struct EntryTab: View {
 private struct PositionDetail: View {
   @Environment(AppModel.self) private var model
   let row: PositionRow
+  /// The status the position was read from, never the model's latest: a sold position's card fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1?
   /// Without Close all in the header this position's Close is what the tour's Close tip lights.
   let isTourClose: Bool
 
   /// Accessibility id prefix of the position's close button.
   static let closePrefix = "position-close-"
-  /// The widest the close's steps grow beside the symbol, in points: as wide as three step labels
-  /// need, so the open result keeps its room.
+  /// The width of the close's steps beside the symbol, in points: as wide as three step labels
+  /// need. Where that does not fit beside the open result, the steps take a row of their own.
   static let closeWidth: CGFloat = 330
 
   /// The close whose steps stand in place of this position's stop.
-  private var closing: PositionCloseV1? { model.status?.closeSteps(row.position) }
+  private var closing: PositionCloseV1? { status?.closeSteps(row.position) }
   /// Whether the bot has a close of this position, its steps shown or not.
-  private var closeAsked: Bool { model.status?.close(of: row.position.symbol) != nil }
+  private var closeAsked: Bool { status?.close(of: row.position.symbol) != nil }
   /// The broker holds none of this position: it asks whether it was sold by hand.
   private var soldElsewhere: PositionMismatchV1? {
-    model.status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
+    status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
   }
   /// The held answer "I sold it" for this position is on its way or done.
   private var answering: Bool { model.phase(.soldByHand(symbol: row.position.symbol)) != .ready }
@@ -1198,51 +1221,66 @@ private struct PositionDetail: View {
     .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
   }
 
-  /// The symbol over the open result on the left; the stop's protection on the right.
+  /// The symbol over the open result on the left; the stop's protection on the right, or on a row
+  /// of its own where the card is too narrow for both whole.
   private var titleRow: some View {
-    // The close's steps are taller than the stop's pill: the symbol then stays at the top.
-    HStack(alignment: closing == nil && soldElsewhere == nil ? .bottom : .top, spacing: Tokens.Space.m) {
-      VStack(alignment: .leading, spacing: 0) {
-        SymbolText(row.position.symbol)
-          .font(Tokens.PositionChart.symbolFont)
-          .foregroundStyle(Palette.textPrimary)
-        Group {
-          if let value = row.unrealized {
-            Text(verbatim: Money.signedUSD(value)).foregroundStyle(Palette.result(value))
-          } else {
-            Text(verbatim: Format.missing).foregroundStyle(Palette.textQuaternary)
-          }
+    ViewThatFits(in: .horizontal) {
+      // The close's steps are taller than the stop's pill: the symbol then stays at the top.
+      HStack(alignment: closing == nil && soldElsewhere == nil ? .bottom : .top, spacing: Tokens.Space.m) {
+        result
+        Spacer(minLength: Tokens.Space.s)
+        protection(width: Self.closeWidth)
+      }
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        result
+        protection(width: .infinity)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  private var result: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      SymbolText(row.position.symbol)
+        .font(Tokens.PositionChart.symbolFont)
+        .foregroundStyle(Palette.textPrimary)
+      Group {
+        if let value = row.unrealized {
+          Text(verbatim: Money.signedUSD(value)).foregroundStyle(Palette.result(value))
+        } else {
+          Text(verbatim: Format.missing).foregroundStyle(Palette.textQuaternary)
         }
-        .font(Tokens.PositionChart.resultFont)
-        .contentTransition(.numericText())
-        // Whole beside the close's steps, whose words wrap: a cut amount is a wrong one.
-        .fixedSize()
-        .hint(L10n.Position.unrealized)
       }
-      Spacer(minLength: Tokens.Space.s)
-      if let closing {
-        // The close's steps stand where the stop's protection does: the close released it on purpose.
-        CloseProgress(closing, quantity: row.quantity)
-          .padding(.horizontal, Tokens.Space.m)
-          .padding(.vertical, Tokens.Space.s)
-          .frame(maxWidth: Self.closeWidth)
-          .background((closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning)
-            .opacity(Tokens.Opacity.wash),
-            in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
-          .transition(.opacity)
-      } else if let soldElsewhere {
-        // The broker holds none of it: whether it was sold by hand stands where the stop's
-        // protection does.
-        HandSaleQuestion(soldElsewhere, kept: keptOpen, answering: answering)
-          .padding(.horizontal, Tokens.Space.m)
-          .padding(.vertical, Tokens.Space.s)
-          .frame(maxWidth: Self.closeWidth)
-          .background(Palette.warning.opacity(Tokens.Opacity.wash),
-            in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
-          .transition(.opacity)
-      } else {
-        stop
-      }
+      .font(Tokens.PositionChart.resultFont)
+      .contentTransition(.numericText())
+      .hint(L10n.Position.unrealized)
+    }
+    .fixedSize(horizontal: true, vertical: false)
+  }
+
+  /// What protects the position now: its stop, the steps of the close that released it on purpose,
+  /// or, once the broker holds none of it, whether it was sold by hand.
+  @ViewBuilder
+  private func protection(width: CGFloat) -> some View {
+    if let closing {
+      CloseProgress(closing, quantity: row.quantity)
+        .padding(.horizontal, Tokens.Space.m)
+        .padding(.vertical, Tokens.Space.s)
+        .frame(idealWidth: Self.closeWidth, maxWidth: width)
+        .background((closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning)
+          .opacity(Tokens.Opacity.wash),
+          in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
+        .transition(.opacity)
+    } else if let soldElsewhere {
+      HandSaleQuestion(soldElsewhere, kept: keptOpen, answering: answering)
+        .padding(.horizontal, Tokens.Space.m)
+        .padding(.vertical, Tokens.Space.s)
+        .frame(idealWidth: Self.closeWidth, maxWidth: width)
+        .background(Palette.warning.opacity(Tokens.Opacity.wash),
+          in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
+        .transition(.opacity)
+    } else {
+      stop
     }
   }
 

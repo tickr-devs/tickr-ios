@@ -192,8 +192,8 @@ enum CommandPlace: Sendable, Hashable {
   case window, settings, menuBar
 }
 
-/// A bot command waiting for the operator's yes (`AppModel.confirming`). Each press asks anew:
-/// two presses of the same command are two questions, never one carried over.
+/// A bot command waiting for the operator's yes (`AppModel.confirming`). A press while its own
+/// question stands leaves that one open; once it is closed, the next press is a new question.
 struct PendingConfirmation: Identifiable, Equatable {
   let id = UUID()
   let action: BotAction
@@ -352,7 +352,7 @@ struct BotCommandCard: View {
     case .flatten(let symbol):
       let position = model.positions.first { $0.position.symbol == symbol }?.position
       return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol),
-        CommandCardText.closeLine(position?.quantity.text ?? Format.missing, stop: position?.stop.state))
+        CommandCardText.closeLine(position?.quantity.grouped ?? Format.missing, stop: position?.stop.state))
     case .closeAll:
       let rows = model.positions
       return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,
@@ -482,7 +482,7 @@ extension AppModel {
 
   /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
   var linkRest: CommandRest? {
-    isLive ? CommandRest.link(response, failed: fetchError != nil, offBySchedule: restsBySchedule) : .pastDay
+    isLive ? CommandRest.link(response, failed: linkLost, offBySchedule: restsBySchedule) : .pastDay
   }
 
   /// The presses of `botCards`.
