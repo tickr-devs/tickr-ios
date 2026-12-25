@@ -32,7 +32,7 @@ struct ChartRail: View {
         ChartExplainCard(
           symbol: symbol, plot: plot, pointer: pointer, decisions: decisions, error: error, showsDay: showsDay)
         if let position {
-          PositionCard(row: position, status: model.status)
+          PositionCard(row: position, status: model.status, current: model.standingStatus != nil)
         }
       }
     }
@@ -182,6 +182,8 @@ private struct PositionCard: View {
   /// with its old position, whose stop is off, and the next status no longer has its close, so the
   /// two together would flash a missing stop.
   let status: StatusV1?
+  /// Whether that status still stands; a silent bot's last one proves no stop.
+  let current: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
@@ -222,13 +224,15 @@ private struct PositionCard: View {
   }
 
   /// The stop's price, then its state as a `Badge` (as on the iOS position chain) in the state's
-  /// tone (`StopState.tone`): green VERIFIED, amber pending, red missing or unknown.
+  /// tone (`StopState.tone`): green VERIFIED, amber pending or last checked by a bot now silent, red
+  /// missing or unknown.
   @ViewBuilder private var stop: some View {
     if let price = row.stop {
-      let state = status?.coverState(row.position) ?? row.position.stop.state
+      let said = status?.stopSaid(row.position, current: current)
+      let state = said?.state ?? row.position.stop.state
       HStack(spacing: Tokens.Space.xs) {
         Text(verbatim: Format.price(price)).foregroundStyle(Palette.lossText)
-        Badge(verbatim: status?.coverTitle(row.position) ?? Board.stopStateTitle(state), color: state.tone.text)
+        Badge(verbatim: said?.title ?? Board.stopStateTitle(state), color: state.tone.text)
       }
     } else if let status, status.isClosing(row.position.symbol) {
       // The bot took the stop off for the sale.

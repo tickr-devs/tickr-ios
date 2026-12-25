@@ -122,6 +122,21 @@ extension StatusV1 {
     isClosing(position.symbol) ? String(localized: L10n.stateClosing)
       : Board.stopStateTitle(position.stop.state)
   }
+
+  /// How a position's stop is said in a row: its state for the colour, and its name.
+  public struct StopSaid: Equatable, Sendable {
+    public let state: StopState
+    public let title: String
+  }
+
+  /// `coverState` and `coverTitle`. A silent bot checks nothing, so in its last status
+  /// (`current` false) a working stop is amber with the time of the last check, never "verified".
+  public func stopSaid(_ position: Position, current: Bool) -> StopSaid {
+    let state = coverState(position)
+    guard !current, state.isProtected else { return StopSaid(state: state, title: coverTitle(position)) }
+    let time = freshness.lastBrokerReadAt.map { ClockText.seconds($0.date) } ?? ApiText.missing
+    return StopSaid(state: .pending, title: String(localized: L10n.stateChecked(time)))
+  }
 }
 
 extension StatusResponseV1 {
