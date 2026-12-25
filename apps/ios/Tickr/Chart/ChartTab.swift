@@ -31,6 +31,14 @@ struct ChartTab: View {
   /// The screen now is long enough for the side column to open by itself (`FullChartFit.opensSide`).
   @State private var sideFits = false
 
+  /// The second of two charts is the one the period row and the chart type act on.
+  @State private var secondActive = false
+  @State private var secondViewport = ChartViewport()
+  @State private var secondKind = ChartKind.candles
+  @State private var choosesSecond = false
+  /// Height of each of two charts one over the other, grown with their labels' text.
+  @ScaledMetric(relativeTo: .caption2) private var stackedHeight = Tokens.TwoCharts.stacked
+
   /// An iPhone in landscape.
   private var compactHeight: Bool { verticalSizeClass == .compact }
 
@@ -85,7 +93,8 @@ struct ChartTab: View {
       .scrollContentBackground(.hidden)
     }
     .safeAreaInset(edge: .trailing, spacing: .zero) {
-      if full {
+      // Two charts take the whole width.
+      if full, chart.second == nil {
         FullChartSide(quote: chart.quote, holding: chart.holding,
           trades: chart.day == nil ? nil : chart.trades,
           today: chart.day == nil || chart.isToday, replayed: chart.replay.player?.minute, open: sideOpen) {
@@ -129,7 +138,7 @@ struct ChartTab: View {
     // The period row, the chart type and the tools under the whole-screen chart.
     .safeAreaInset(edge: .bottom, spacing: .zero) {
       if full {
-        ChartControls(chart: chart, url: app.connection.url, series: drawn, lines: $lines, viewport: $viewport)
+        controls
           .dynamicTypeSize(...CandleChart.largestText)
           .padding(.horizontal, Tokens.Space.s)
           .overlay(alignment: .top) { FullChartRule() }
@@ -161,25 +170,29 @@ struct ChartTab: View {
     // Back from a cut: what was chosen or failed while the link was down is read at once.
     .onChange(of: app.connectionState.failure == nil) { _, up in
       guard up, let url = app.connection.url else { return }
-      Task { await chart.recover(url) }
+      Task {
+        await chart.recover(url)
+        await chart.second?.recover(url)
+      }
     }
     // Only while the chart is on screen: a hidden one stands still.
     .task(id: chart.replay.pace) { await chart.replay.run() }
-    .task(id: liveKey) { await followToday() }
-    .task(id: rangeKey) { await followRange() }
-    .task(id: liveMinutesKey) {
-      if let url = app.connection.url { await chart.followLiveMinutes(url) } else { chart.forgetLiveMinutes() }
-    }
+    .modifier(ChartFeeds(chart: chart, viewport: viewport))
     .task(id: compared) {
       guard let url = app.connection.url else { return }
       await chart.comparison.follow(compared, from: Container.shared.apiClient(app.connection.endpoint(for: url)))
     }
-    // Scrolled back to within a screen of the first candle (never while fitted, which shows them
-    // all): the page before it is read and put in front, beyond one day.
-    .onChange(of: viewport.scroll) {
-      guard chart.hasOlder, !viewport.isFitted, let drawn, viewport.nearsStart(drawn), let url = app.connection.url
-      else { return }
-      Task { await chart.loadOlder(url) }
+    // Another chart of the day beside it, read by itself.
+    .task(id: SecondKey(open: chart.second != nil, day: chart.selectedDay, phase: chart.phase, url: app.connection.url)) {
+      await chart.second?.stand(beside: chart, from: app.connection.url)
+    }
+    // One tool at a time.
+    .onChange(of: chart.comparison.isOpen) { _, compares in
+      if compares { chart.closeSecond() }
+    }
+    .onChange(of: chart.second == nil) {
+      secondActive = false
+      secondViewport = ChartViewport()
     }
   }
 
@@ -235,17 +248,17 @@ struct ChartTab: View {
       // At the largest text sizes the controls' rows grow tall and the chart fills the screen:
       // above the chart they stay on the first screen instead of under the tab bar.
       if typeSize.isAccessibilitySize {
-        ChartControls(chart: chart, url: app.connection.url, series: drawn, lines: $lines, viewport: $viewport)
+        controls
           .folded(full)
       }
       // While the link is down the chart and the day's cards dim as every other screen's figures;
       // the symbols and the controls stay as they are, still usable (as Activity's pane picker).
-      chartSlot
+      charts
         .linkDownDimmed()
       // The controls stay live while the bars load, as on the Mac: another period
       // never takes them away and back.
       if !typeSize.isAccessibilitySize {
-        ChartControls(chart: chart, url: app.connection.url, series: drawn, lines: $lines, viewport: $viewport)
+        controls
           .folded(full)
       }
       VStack(alignment: .leading, spacing: Tokens.Space.m) { dayCards }
@@ -254,37 +267,75 @@ struct ChartTab: View {
     }
   }
 
-  /// The chart, or the skeleton standing in the chart's own card, its size.
-  private var chartSlot: some View {
-    // Everything drawn with the candles is read here, with them. The slot builds its content in
-    // its own update, which the model's next times or studies also start: read in there, they
-    // would meet the candles this screen last passed, another day's when the tour swaps the bot's
-    // day for the demo day, and the chart would draw one day's candles on another day's axis.
-    // The bot's trades, position and strategy marks belong to the chosen day: on a longer range
-    // they stay off it. The live bid belongs to today whatever the period, as in the line above.
-    let oneDay = chart.range == .oneDay
-    let times = chart.times, studies = chart.studies, readoutShapes = chart.readoutShapes, atr = chart.atr
-    let trades = oneDay ? chart.trades : [], position = oneDay ? chart.holding : nil
-    let events = oneDay ? chart.events : [], livePrice = chart.livePrice
-    let replaySlots = chart.replaySlots, pace = chart.replay.pace
-    let growsBars = !chart.replay.isOpen || (1...ReplayPlayer.openingSpeed).contains(pace)
-    let closesAt = app.pricesStand ? nil : chart.formingClosesAt, botClockOffset = app.botClockOffset
-    let comparison = chart.comparison.comparison(chart.symbol, over: times.realCandles, chart.timeframe)
-    let shown = app.selectedTab == .chart
-    return LoadingSlot(drawn) { series in
-      HeldChart(chart: CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
-        atr: atr, trades: trades, position: position, events: events,
-        lines: comparison == nil ? lines : lines.compared,
-        livePrice: livePrice, viewport: $viewport, replaySlots: replaySlots, growsBars: growsBars,
-        drawings: chart.drawings, comparison: comparison, closesAt: closesAt, botClockOffset: botClockOffset,
-        framed: !full, expand: expand, closePane: { lines.remove($0) }), shown: shown)
-        // Its panes have a fixed height: past this size the scale's tags and legends would
-        // cover each other and the candles.
-        .dynamicTypeSize(...CandleChart.largestText)
-    } placeholder: {
-      notDrawn
+  /// The period row, the chart type and the tools; with two charts the first two act on the active one.
+  private var controls: some View {
+    ChartControls(chart: chart, active: secondActive ? chart.second ?? chart : chart, url: app.connection.url,
+      lines: secondActive ? secondLines : $lines, viewport: secondActive ? $secondViewport : $viewport)
+  }
+
+  /// The chart, and while two are open the second one: under it on an upright phone, beside it on the
+  /// whole screen. The first keeps its place in the layout, so it is not built again.
+  private var charts: some View {
+    let layout = full ? AnyLayout(HStackLayout(spacing: .zero)) : AnyLayout(VStackLayout(spacing: .zero))
+    let two = chart.second != nil, boxed = two && !full
+    return layout {
+      half(chart, .first, lines: two ? withoutPanes($lines) : $lines, viewport: $viewport)
+      if let second = chart.second {
+        FullChartRule(vertical: full)
+        half(second, .second, lines: withoutPanes(secondLines), viewport: $secondViewport)
+          .modifier(ChartFeeds(chart: second, viewport: secondViewport))
+      }
     }
+    .clipShape(.rect(cornerRadius: boxed ? Tokens.Radius.card : .zero))
+    .tickrCard(tint: boxed ? nil : .clear, fill: boxed ? Palette.surface : .clear)
     .tourTarget(.chart)
+  }
+
+  /// One chart, with a line over it that names it while there are two.
+  private func half(
+    _ shown: ChartModel, _ half: ChartSync.Half, lines: Binding<CandleChart.Lines>, viewport: Binding<ChartViewport>
+  ) -> some View {
+    let two = chart.second != nil, isSecond = half == .second
+    return VStack(spacing: .zero) {
+      if two {
+        ChartHalfHeader(symbol: shown.symbol, period: shown.period.map(ChartControls.title), active: secondActive == isSecond,
+          second: isSecond ? secondHeader(shown) : nil) { secondActive = isSecond }
+          .dynamicTypeSize(...CandleChart.largestText)
+      }
+      ChartSlot(chart: shown, lines: lines, viewport: viewport, framed: !full && !two, expand: two ? nil : expand,
+        link: two ? chart.link : nil, half: half)
+        .padding(.horizontal, two ? Tokens.Space.s : .zero)
+        .frame(height: two && !full ? stackedHeight : nil)
+    }
+    .simultaneousGesture(TapGesture().onEnded { secondActive = isSecond }, isEnabled: two)
+  }
+
+  private func secondHeader(_ second: ChartModel) -> ChartHalfHeader<FullChartSymbolList>.Second {
+    ChartHalfHeader.Second(choosing: $choosesSecond, close: { chart.closeSecond() }, symbols: { popover in
+      FullChartSymbolList(symbols: chart.symbols, selected: second.symbol, open: Set(chart.openSymbols), popover: popover,
+        pick: { symbol in
+          if let url = app.connection.url { Task { await second.show(symbol: symbol, from: url) } }
+        }, close: { choosesSecond = false })
+    })
+  }
+
+  /// The second chart's lines: the first one's, drawn as the second's own type.
+  private var secondLines: Binding<CandleChart.Lines> {
+    Binding(get: {
+      var second = lines
+      second.kind = secondKind
+      return second
+    }, set: { chosen in
+      secondKind = chosen.kind
+      var first = chosen
+      first.kind = lines.kind
+      lines = first
+    })
+  }
+
+  /// `lines` without the study panes: half a screen has no room for them. They stay chosen.
+  private func withoutPanes(_ lines: Binding<CandleChart.Lines>) -> Binding<CandleChart.Lines> {
+    Binding(get: { lines.wrappedValue.withoutPanes }, set: { _ in })
   }
 
   /// Why the bot acted on the symbol, then its trades of the day.
@@ -315,83 +366,21 @@ struct ChartTab: View {
     scene.requestGeometryUpdate(.iOS(interfaceOrientations: orientations))
   }
 
-  /// The candles on screen, nil while there are none to draw.
-  private var drawn: ChartSeries? {
-    guard let series = chart.series, !series.candles.isEmpty else { return nil }
-    return series
+  /// What the compared symbols' candles are read of; nil while none is compared or no candle is drawn.
+  private var compared: ComparisonSession.Reading? {
+    guard let url = app.connection.url, chart.drawnSeries != nil else { return nil }
+    return chart.comparison.reading(beside: chart.symbol, ComparisonSession.Reading(
+      endpoint: app.connection.endpoint(for: url), day: chart.selectedDay, live: chart.isToday,
+      interval: chart.timeframe, range: chart.range, first: chart.times.realCandles.first?.start,
+      linked: app.connectionState.failure == nil))
   }
 
-  /// What stands in the chart's place while no candle is drawn: the loading chart while bars are
-  /// on their way (after a short grace, so a quick answer swaps in with no loader frame), else why
-  /// there are none, in the same place at the loading chart's very size, so nothing under the
-  /// chart moves between candles, loading and these states.
-  @ViewBuilder
-  private var notDrawn: some View {
-    if chart.replay.isOpen {
-      notReplayed
-    } else if let failure = chart.range == .oneDay ? chart.barsFailure : chart.rangeFailure {
-      inSlot { UnavailableState(ChartText.barsUnavailable, message: ChartText.candlesUnavailable, cause: failure) }
-    } else if chart.range != .oneDay, let answer = chart.rangeChart, answer.symbol == chart.symbol,
-      answer.range == chart.range, answer.interval == chart.timeframe {
-      inSlot {
-        ContentUnavailableView {
-          Label { Text(ChartText.noBarsTitle) } icon: { Image(systemName: "chart.bar.xaxis") }
-        } description: {
-          if let cause = answer.causeText {
-            Text(ChartText.noCandles(cause))
-          } else {
-            Text(ChartText.noCandlesPlain)
-          }
-        }
-      }
-    } else if chart.range == .oneDay, !barsAwaited {
-      inSlot {
-        ContentUnavailableView {
-          Label { Text(ChartText.noBarsTitle) } icon: { Image(systemName: "chart.bar.xaxis") }
-        } description: {
-          Text(ChartText.noBarsBody)
-        }
-      }
-    } else {
-      AfterGrace { loadingView }
-    }
-  }
-
-  /// What stands in the chart's place while a day to replay is read, and why it is not played.
-  @ViewBuilder
-  private var notReplayed: some View {
-    switch chart.replay.phase {
-    case .failed(let cause):
-      inSlot { UnavailableState(ReplayWords.failed, message: ReplayWords.tryAnother, cause: cause) }
-    case .empty:
-      inSlot {
-        ContentUnavailableView {
-          Label { Text(ChartText.noBarsTitle) } icon: { Image(systemName: "chart.bar.xaxis") }
-        } description: {
-          Text(ReplayWords.noBars)
-        }
-      }
-    case .closed, .loading, .open:
-      AfterGrace { loadingView }
-    }
-  }
-
-  /// `state` centred in the chart's slot: the loading chart's size, which is the chart's.
-  private func inSlot<Shown: View>(@ViewBuilder _ state: () -> Shown) -> some View {
-    loadingView
-      .hidden()
-      .accessibilityHidden(true)
-      .overlay { state() }
-  }
-
-  /// One day's bars are still on their way: the days or the day are being read, today was read in
-  /// another interval, or the bars read last are another symbol's.
-  private var barsAwaited: Bool {
-    switch chart.phase {
-    case .idle, .loading: true
-    case .failed: false
-    case .loaded: chart.needsTodayRead || (chart.symbol != nil && !chart.holdsDayBars)
-    }
+  /// Changes whenever the day the second chart shows is read anew.
+  private struct SecondKey: Equatable {
+    let open: Bool
+    let day: WireDate?
+    let phase: ChartModel.Phase
+    let url: URL?
   }
 
   /// Whether the board (bar, chips, chart) is on screen: from the first read on, unless it
@@ -401,88 +390,6 @@ struct ChartTab: View {
     case .failed: false
     case .loaded: !chart.days.isEmpty
     case .idle, .loading: true
-    }
-  }
-
-  /// The chart while its bars load (mockup v102, loader E): the chart's own card with the price
-  /// pane's grid, a faint candle silhouette that builds in left to right with its volume, the
-  /// price and time axes, and every enabled study pane, as skeleton in the chart's own sizes;
-  /// "Loading ABCD · 1 min bars" on the readout's line. Nothing real until the bars are read.
-  private var loadingView: some View {
-    LoadingChart(
-      caption: chart.symbol.map {
-        ChartText.loadingBars($0, interval: String(localized: ChartFormat.title(chart.timeframe)))
-      } ?? L10n.Common.loading,
-      lines: lines, timeframe: chart.timeframe, framed: !full)
-  }
-
-  /// Changes whenever a different chart is on screen, restarting the reload loop.
-  private var liveKey: LiveKey {
-    LiveKey(day: chart.selectedDay, symbol: chart.symbol, isToday: chart.isToday, timeframe: chart.timeframe)
-  }
-
-  /// Changes whenever the chart starts or stops taking the newest minutes, or of another symbol.
-  private var liveMinutesKey: LiveMinutesKey {
-    LiveMinutesKey(url: app.connection.url, symbol: chart.symbol, takes: chart.takesLiveMinutes)
-  }
-
-  private struct LiveMinutesKey: Hashable {
-    let url: URL?
-    let symbol: String?
-    let takes: Bool
-  }
-
-  /// What the compared symbols' candles are read of; nil while none is compared or no candle is drawn.
-  private var compared: ComparisonSession.Reading? {
-    guard let url = app.connection.url, drawn != nil else { return nil }
-    return chart.comparison.reading(beside: chart.symbol, ComparisonSession.Reading(
-      endpoint: app.connection.endpoint(for: url), day: chart.selectedDay, live: chart.isToday,
-      interval: chart.timeframe, range: chart.range, first: chart.times.realCandles.first?.start,
-      linked: app.connectionState.failure == nil))
-  }
-
-  /// Changes whenever another symbol, range or interval beyond one day, or another recorded day the
-  /// range ends on, is chosen.
-  private var rangeKey: RangeKey {
-    RangeKey(
-      url: app.connection.url, symbol: chart.symbol, range: chart.range, timeframe: chart.timeframe, pastDay: chart.pastDay)
-  }
-
-  private struct RangeKey: Hashable {
-    let url: URL?
-    let symbol: String?
-    let range: ChartRange
-    let timeframe: Timeframe
-    let pastDay: WireDate?
-  }
-
-  /// Read the candles of a range beyond one day; while they are intraday (five sessions), read
-  /// them again now and then so today's last candle stays current.
-  private func followRange() async {
-    guard chart.range != .oneDay, let url = app.connection.url else { return }
-    repeat {
-      await chart.loadRange(url)
-      guard chart.pastDay == nil, chart.timeframe.isIntraday else { return }
-      try? await Task.sleep(for: .seconds(ChartModel.rangeReloadSeconds))
-    } while !Task.isCancelled
-  }
-
-  private struct LiveKey: Hashable {
-    let day: WireDate?
-    let symbol: String?
-    let isToday: Bool
-    /// Today's market data is read in the chosen interval: another one is read again.
-    let timeframe: Timeframe
-  }
-
-  /// While today's chart is on screen, reload it so the last candle stays current: market data
-  /// at its own pace, the capture at the bars'.
-  private func followToday() async {
-    if chart.isToday, chart.needsTodayRead, let url = app.connection.url { await chart.reloadBars(url) }
-    while chart.isToday, !Task.isCancelled {
-      try? await Task.sleep(for: .seconds(chart.todayReloadSeconds))
-      guard !Task.isCancelled, let url = app.connection.url else { return }
-      await chart.reloadBars(url)
     }
   }
 }
@@ -735,10 +642,11 @@ private struct SymbolChips: View {
 /// While a day is replayed or the drawing tool is open, that tool's controls stand in the row's place,
 /// at the row's height.
 private struct ChartControls: View {
+  /// The screen's chart, which the tools work on.
   let chart: ChartModel
+  /// The one whose period, type and window are shown: the second of two charts while it is active.
+  let active: ChartModel
   let url: URL?
-  /// The drawn candles; nil while they load, when Back to live waits.
-  let series: ChartSeries?
   @Binding var lines: CandleChart.Lines
   @Binding var viewport: ChartViewport
   /// The minutes per candle, the chart-type choice and the chart tools are open.
@@ -790,12 +698,12 @@ private struct ChartControls: View {
       }
     }
     .foregroundStyle(Palette.infoText)
-    .sensoryFeedback(.selection, trigger: chart.timeframe)
+    .sensoryFeedback(.selection, trigger: active.timeframe)
   }
 
   /// The minutes shown on the first chip: the chart's while it counts minutes, else the last.
   private var shownMinutes: Timeframe {
-    chart.period?.isMinutes == true ? chart.timeframe : chart.minutes
+    active.period?.isMinutes == true ? active.timeframe : active.minutes
   }
 
   /// "1m ▾", which opens the minutes per candle, then the longer periods.
@@ -807,7 +715,7 @@ private struct ChartControls: View {
           .imageScale(.small)
       }
     }
-    .buttonStyle(.chip(selected: chart.period?.isMinutes == true))
+    .buttonStyle(.chip(selected: active.period?.isMinutes == true))
     .accessibilityLabel(Text(ChartText.minutesPerCandle))
     .accessibilityValue(Text(ChartFormat.title(shownMinutes)))
     .choicePanel(isPresented: $showsMinutes) { popover in
@@ -816,20 +724,20 @@ private struct ChartControls: View {
           ForEach(ChartPeriod.minuteChoices) { timeframe in
             Button {
               showsMinutes = false
-              chart.choose(period: .minutes(timeframe))
+              active.choose(period: .minutes(timeframe))
             } label: {
               Text(ChartFormat.title(timeframe))
             }
-            .buttonStyle(.chip(selected: chart.period == .minutes(timeframe)))
+            .buttonStyle(.chip(selected: active.period == .minutes(timeframe)))
           }
         }
       }
     }
     ForEach(ChartPeriod.longer, id: \.self) { period in
-      Button { chart.choose(period: period) } label: {
+      Button { active.choose(period: period) } label: {
         Text(Self.title(period))
       }
-      .buttonStyle(.chip(selected: chart.period == period))
+      .buttonStyle(.chip(selected: active.period == period))
     }
   }
 
@@ -847,8 +755,8 @@ private struct ChartControls: View {
       }
       .accessibilityLabel(Text(ChartText.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, lines: $lines, chart: chart, draw: openDrawing, replay: openReplay,
-          backToLive: backToLive) { showsTools = false }
+        ChartToolsPanel(popover: popover, lines: $lines, chart: chart, draw: openDrawing,
+          two: turnTwo, replay: openReplay, backToLive: backToLive) { showsTools = false }
       }
     }
     .foregroundStyle(Palette.textPrimary)
@@ -859,12 +767,24 @@ private struct ChartControls: View {
   /// Opens the drawing tool; nil while there are no candles to draw on or the symbol's
   /// drawings cannot be read.
   private var openDrawing: (@MainActor () -> Void)? {
-    guard series != nil, chart.drawings.unreadable == nil else { return nil }
+    guard chart.drawnSeries != nil, chart.drawings.unreadable == nil else { return nil }
     return {
       showsTools = false
       // One tool at a time.
       chart.comparison.close()
+      chart.closeSecond()
       chart.drawings.open()
+    }
+  }
+
+  /// Opens the second chart, or closes it; nil while the first has no symbol.
+  private var turnTwo: (@MainActor () -> Void)? {
+    guard chart.symbol != nil else { return nil }
+    return {
+      showsTools = false
+      withAnimation(Tokens.Motion.standard) {
+        if chart.second == nil { chart.openSecond() } else { chart.closeSecond() }
+      }
     }
   }
 
@@ -879,7 +799,7 @@ private struct ChartControls: View {
 
   /// Back to the newest candle at the opening zoom, on today's chart once its candles are in.
   private var backToLive: (@MainActor () -> Void)? {
-    guard chart.isToday, let series else { return nil }
+    guard active.isToday, let series = active.drawnSeries else { return nil }
     return {
       showsTools = false
       withAnimation(Tokens.Motion.quick) { viewport.backToLive(series) }
@@ -902,8 +822,8 @@ private struct ChartControls: View {
 }
 
 /// The chart tools (the design's sheet "Chart tools"): the tools that take the period row's place
-/// (drawing, the replay of a day) and the comparison of symbols, which opens in place as Indicators
-/// under them, then switches for the order lines, the high and low marks and the volume, then Back
+/// (drawing, the replay of a day), the second chart, and the comparison of symbols, which opens in place
+/// as Indicators under them, then switches for the order lines, the high and low marks and the volume, then Back
 /// to live on today's chart.
 private struct ChartToolsPanel: View {
   let popover: Bool
@@ -912,6 +832,8 @@ private struct ChartToolsPanel: View {
   let chart: ChartModel
   /// Opens the drawing tool; nil leaves its cell out, as there are no candles to draw on.
   let draw: (@MainActor () -> Void)?
+  /// Opens or closes the second chart; nil leaves its cell out.
+  let two: (@MainActor () -> Void)?
   /// Opens the replay; nil leaves its cell out, as there is no day to replay.
   let replay: (@MainActor () -> Void)?
   let backToLive: (@MainActor () -> Void)?
@@ -961,6 +883,12 @@ private struct ChartToolsPanel: View {
               ChoiceSymbol(Image(systemName: ComparisonLook.symbol))
             }
             .accessibilityIdentifier(ComparisonPanel.openID)
+            if let two {
+              ChoiceCell(TwoChartsWords.title, chosen: chart.second != nil, action: two) {
+                ChoiceSymbol(TwoChartsSymbols.open)
+              }
+              .accessibilityIdentifier(TwoChartsID.open)
+            }
             if let replay {
               ChoiceCell(ReplayWords.title, action: replay) {
                 ChoiceSymbol(Image(systemName: ReplaySymbols.open))
@@ -1134,73 +1062,6 @@ private struct DayTrades: View {
     result()
       .font(Tokens.Typography.bodyMono.bold())
       .fixedSize()
-  }
-}
-
-/// The Chart tab while its bars load (see `ChartTab.loadingView`): the chart's own card in the
-/// chart's own sizes (`CandleChart`): the readout's line with the caption, the legend's line when
-/// the chart draws one, the price pane and every enabled study pane, so the chart takes its place
-/// without a jump.
-private struct LoadingChart: View {
-  let caption: LocalizedStringResource
-  let lines: CandleChart.Lines
-  /// The chosen interval, which the legend's lines depend on.
-  let timeframe: Timeframe
-  /// Whether the chart has a card of its own, else fills the height it is given (`CandleChart`).
-  let framed: Bool
-
-  /// The silhouette's candles and the price pane's grid lines across and down, as the board's.
-  static let candles = 34
-  static let rows = 5
-  static let columns = 4
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      // The readout's line: "Loading ABCD · 1 min bars" over the chart's own readout with sample
-      // figures, laid out but not drawn, so the line is as tall as the readout it gives way to
-      // (two lines at the largest text sizes, as the readout wraps there).
-      ZStack(alignment: .topLeading) {
-        CandleChart.readoutRow(.sample, shapes: ReadoutShapes([]))
-          .hidden()
-        Text(caption)
-          .foregroundStyle(Palette.textQuaternary)
-          .fixedSize()
-      }
-      .font(Tokens.Typography.captionMono)
-      .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-      // The legend's names in their own row, values to come, as skeleton of their own size.
-      CandleChart.legend(CandleChart.priceLegend(lines, intraday: timeframe.isIntraday))
-        .skeleton(true)
-      Skeleton(nil) {
-        // As the chart: the standard heights in its card, else those the room gives.
-        if framed {
-          panes(PaneHeights())
-        } else {
-          GeometryReader { proxy in
-            panes(FullChartFit.heights(room: proxy.size.height, panes: lines.panes.count))
-          }
-        }
-      }
-    }
-    .padding(framed ? Tokens.Space.l : .zero)
-    .tickrCard(tint: framed ? nil : .clear, fill: framed ? Palette.surface : .clear)
-    .dynamicTypeSize(...CandleChart.largestText)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(caption))
-    .accessibilityAddTraits(.updatesFrequently)
-  }
-
-  private func panes(_ heights: PaneHeights) -> some View {
-    VStack(spacing: 0) {
-      SkeletonCandles(candles: Self.candles, rows: Self.rows, columns: Self.columns,
-        axisWidth: CandleChart.axisLabelWidth, showsTime: true, volume: lines.volume, builds: true)
-        .frame(height: heights.price)
-      ForEach(lines.panes, id: \.self) { _ in
-        SkeletonPane(axisWidth: CandleChart.axisLabelWidth)
-          .frame(height: heights.pane)
-          .overlay(alignment: .top) { SkeletonGridLine() }
-      }
-    }
   }
 }
 

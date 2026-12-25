@@ -31494,6 +31494,40 @@
         }
       }
     },
+    "kit.twoCharts.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the second chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar el segundo gráfico"
+          }
+        }
+      }
+    },
+    "kit.twoCharts.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two charts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos gráficos"
+          }
+        }
+      }
+    },
     "kit.unattended.none" : {
       "extractionState" : "manual",
       "localizations" : {
