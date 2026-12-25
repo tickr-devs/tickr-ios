@@ -4,28 +4,32 @@ import Testing
 @testable import TickrKit
 
 #if canImport(AppKit)
-/// The stop line in a card's title row keeps its place when the only open position is sold.
+/// The stop line in a card's title row keeps its place from the buy of the only position to its sale.
 @MainActor
 @Suite struct FunnelStopTitleLineTests {
-  /// Widths of a card's title row: in the first four the longer line goes under this title, in the rest both stand beside it.
-  nonisolated static let widths: [CGFloat] = [340, 360, 380, 400, 420, 480, 600, 900]
+  /// Widths of a card's title row, in points: from one where the longest line wraps under the title to
+  /// one where every line stands beside it.
+  nonisolated static let widths: [CGFloat] = [240, 280, 300, 320, 340, 360, 380, 400, 420, 440, 480, 520, 600, 900]
 
-  @Test("Selling the last position leaves the row as tall as it was", arguments: widths)
-  func rowKeepsItsHeight(width: CGFloat) throws {
-    let open = try #require(FunnelStops([.broker], bought: 8))
+  /// The day's line with no position, with one whose stop is of each kind, and while it is sold (its
+  /// stop is off: nothing is said of the open positions).
+  private static func lines() throws -> [FunnelStops] {
     let none = try #require(FunnelStops([], bought: 8))
-    // Its stop is off to sell it: nothing is said of the open positions.
     let selling = try #require(FunnelStops([], bought: 8, known: false))
-    let height = Self.height(open, live: true, width: width)
-    #expect(Self.height(none, live: true, width: width) == height)
-    #expect(Self.height(selling, live: true, width: width) == height)
+    return [none, selling] + none.withOneOpen
   }
 
-  @Test("Without the kept place the shorter line changes rows at some width")
-  func shorterLineWouldMove() throws {
-    let open = try #require(FunnelStops([.broker], bought: 8))
-    let none = try #require(FunnelStops([], bought: 8))
-    #expect(Self.widths.contains { Self.height(none, live: false, width: $0) < Self.height(open, live: false, width: $0) })
+  @Test("Buying and selling the only position leaves the row as tall as it was", arguments: widths)
+  func rowKeepsItsHeight(width: CGFloat) throws {
+    let heights = try Self.lines().map { Self.height($0, live: true, width: width) }
+    #expect(Set(heights).count == 1, "\(heights)")
+  }
+
+  @Test("Without the kept place the lines differ in height, wrapped under the title and beside it",
+    arguments: [CGFloat(300), 360])
+  func linesWouldMove(width: CGFloat) throws {
+    let heights = try Self.lines().map { Self.height($0, live: false, width: width) }
+    #expect(Set(heights).count > 1, "\(heights)")
   }
 
   private static func height(_ stops: FunnelStops, live: Bool, width: CGFloat) -> CGFloat {

@@ -100,8 +100,9 @@ struct FunnelStopHeadline: View {
 /// The stop line in one line for a card's title row (board PFlowStopTitle, variant C): the
 /// headline, then a chip per kind of stop, a problem's first, then `trailing` (the card's time).
 /// In a narrow card the whole line wraps under the title (`CardHeaderLayout`) and its parts wrap
-/// across rows; no text is cut. While `live`, the line of one open position decides where the line
-/// stands (`KeptLinePlace`), so buying or selling the only position never moves what is under it.
+/// across rows; no text is cut. While `live`, the longest line one open position can have decides
+/// where the line stands and how tall it is (`KeptLinePlace`), so buying the only position, its
+/// stop's confirmation and its sale never move what is under it.
 public struct FunnelStopTitleLine<Trailing: View>: View {
   let stops: FunnelStops
   let live: Bool
@@ -117,9 +118,11 @@ public struct FunnelStopTitleLine<Trailing: View>: View {
     KeptLinePlace {
       line(stops)
         .accessibilityElement(children: .combine)
-      if live, let sample = stops.withOneProtected {
-        line(sample)
-          .hidden()
+      if live {
+        ForEach(stops.withOneOpen, id: \.self) { sample in
+          line(sample)
+            .hidden()
+        }
       }
     }
     // In a card's title row it goes under the title rather than squeeze it into two lines.
@@ -137,26 +140,36 @@ public struct FunnelStopTitleLine<Trailing: View>: View {
   }
 }
 
-/// A line of facts (first subview) that asks for the room its sample (second, never seen) needs, so
-/// a card's title row (`CardHeaderLayout`) puts the two in the same place. In the title row the line
-/// ends where the row does; under the title it starts where the title does. It keeps the height of a
-/// sample of one row, but no empty row where the sample would wrap.
+/// A line of facts (first subview) that asks for the room the largest of its samples (the others,
+/// never seen) needs, so a card's title row (`CardHeaderLayout`) puts them all in the same place at
+/// the same height. In the title row the line ends where the row does; under the title it starts
+/// where the title does.
 struct KeptLinePlace: Layout {
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    guard let line = subviews.first?.sizeThatFits(proposal) else { return .zero }
-    guard subviews.count > 1, let sample = subviews.last?.sizeThatFits(.unspecified) else { return line }
-    if let offered = proposal.width, offered < sample.width { return CGSize(width: offered, height: line.height) }
-    return CGSize(width: max(line.width, sample.width), height: max(line.height, sample.height))
+    let sizes = subviews.map { $0.sizeThatFits(proposal) }
+    let height = sizes.map(\.height).max() ?? 0
+    guard subviews.count > 1 else { return CGSize(width: sizes.first?.width ?? 0, height: height) }
+    let wanted = Self.wanted(subviews).width
+    return CGSize(width: proposal.width.map { min($0, wanted) } ?? wanted, height: height)
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let wanted = Self.wanted(subviews)
     // The title row offers the line exactly the width it asks for; the row under the title is the card's.
-    let ends = proposal.width == subviews.map { $0.sizeThatFits(.unspecified).width }.max()
+    let ends = proposal.width == wanted.width
     for subview in subviews {
       let size = subview.sizeThatFits(proposal)
-      subview.place(at: CGPoint(x: ends ? bounds.maxX - size.width : bounds.minX, y: bounds.midY - size.height / 2),
+      // Its first row in the middle of a row as tall as the samples' (a line without a chip is lower).
+      let inset = max(0, wanted.height - subview.sizeThatFits(.unspecified).height) / 2
+      subview.place(at: CGPoint(x: ends ? bounds.maxX - size.width : bounds.minX, y: bounds.minY + inset),
         proposal: proposal)
     }
+  }
+
+  /// The size of the largest line, each in one row.
+  private static func wanted(_ subviews: Subviews) -> CGSize {
+    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    return CGSize(width: sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).max() ?? 0)
   }
 }
 
