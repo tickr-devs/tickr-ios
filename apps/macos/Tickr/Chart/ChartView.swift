@@ -198,8 +198,8 @@ struct ChartView: View {
         content
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           .clipped()
-        FullChartSide(quote: quote, position: model.positions.first { $0.id == symbol }?.position,
-          trades: model.shownTrades.filter { $0.symbol == symbol }, today: model.isLive, open: fullSide) {
+        FullChartSide(quote: quote, holding: holding,
+          trades: model.shownTrades.filter { $0.symbol == symbol }, today: model.isLive, replayed: nil, open: fullSide) {
           fullSide.toggle()
         }
       }
@@ -230,10 +230,15 @@ struct ChartView: View {
 
   /// "Live" claims fresh bars, on the usual screen and the whole one: never while a read failed,
   /// the link to the bot is down, or the bot is stopped, silent or has no status, with or without
-  /// a position open.
+  /// a position open; nor before the first bar was read.
   private var barsAreLive: Bool {
-    model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
-      && !model.pricesStand
+    chart.barsAreLive(model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
+      && !model.pricesStand)
+  }
+
+  /// The open position on the shown symbol.
+  private var holding: ChartHolding? {
+    model.positions.first { $0.id == symbol }.map { ChartHolding($0.position, in: model.status) }
   }
 
   /// The shown symbol's live bid and ask while the live day is shown.
@@ -348,7 +353,9 @@ struct ChartView: View {
 
   /// The shown symbol's live bid (GET /quotes) while today is shown, whatever the period; nil
   /// otherwise or without a live quote, and then the last closed candle stands for the price.
-  private var livePrice: Double? {
+  private var livePrice: Double? { Self.livePrice(of: symbol, in: model) }
+
+  private static func livePrice(of symbol: String?, in model: AppModel) -> Double? {
     guard model.isLive, let symbol, let live = model.livePrice(symbol) else { return nil }
     return NSDecimalNumber(decimal: live.bid).doubleValue
   }
@@ -366,11 +373,12 @@ struct ChartView: View {
     guard showsDay else {
       let shownRange = range
       let shownInterval = interval
-      // Market data over several sessions or months: it reaches today whatever day is shown, and
-      // only intraday candles (five sessions) still change during the day.
+      // Market data over several sessions or months, ending on the shown day: only today's intraday
+      // candles (five sessions) still change.
       repeat {
-        await chart.loadRange(endpoint: endpoint, symbol: symbol, interval: shownInterval, range: shownRange)
-        guard shownInterval.isIntraday else { return }
+        await chart.loadRange(
+          endpoint: endpoint, symbol: symbol, interval: shownInterval, range: shownRange, through: live ? nil : day)
+        guard live, shownInterval.isIntraday else { return }
         try? await Task.sleep(for: .seconds(Pace.chartSeconds))
       } while !Task.isCancelled
       return
@@ -801,6 +809,7 @@ struct ChartView: View {
         // Only the shown live day and intraday ranges reaching today still change.
         live: model.isLive && (showsDay || interval.isIntraday),
         livePrice: livePrice,
+        currentPrice: { [model, symbol] in Self.livePrice(of: symbol, in: model) },
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
         viewport: $viewport, pointer: pointer, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself

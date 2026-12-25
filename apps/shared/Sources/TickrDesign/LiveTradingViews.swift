@@ -150,10 +150,8 @@ struct LiveStateRows: View {
     } else if control.card.canTurnOff {
       Button { ask(.off) } label: {
         SystemRow(LiveText.turnOff, symbol: Self.powerSymbol, health: .unknown, tone: .neutral,
-          note: Text(LiveText.offLine)) {
-          Image(systemName: Symbols.next).foregroundStyle(Palette.textQuaternary)
-        }
-        .contentShape(Rectangle())
+          note: Text(LiveText.offLine), opens: true) { EmptyView() }
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier(Self.turnOffID)

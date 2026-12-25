@@ -32,6 +32,7 @@ struct RootView: View {
         }
       }
       .environment(\.screenBottomInset, proxy.safeAreaInsets.bottom)
+      .environment(\.windowButtons, Self.windowButtons(proxy))
     }
     // Settings' reads live here, over the navigation stack: a screen pushed over another ends the
     // tasks of the one it covers.
@@ -47,6 +48,15 @@ struct RootView: View {
     .onChange(of: model.headline.severity == .alarm && !model.connection.showsDemo, initial: true) { _, alarm in
       tour.hold(.alarm, alarm)
     }
+  }
+
+  /// The corner an iPad window's buttons take. Only an iPad has them there: an iPhone reports its
+  /// screen's round corner. The corner is measured from the window's top, the screens start under
+  /// the safe area, which covers a part of it.
+  private static func windowButtons(_ proxy: GeometryProxy) -> CGSize {
+    guard UIDevice.current.userInterfaceIdiom == .pad else { return .zero }
+    let corner = proxy.containerCornerInsets.topLeading
+    return CGSize(width: corner.width, height: max(corner.height - proxy.safeAreaInsets.top, 0))
   }
 
   @ViewBuilder

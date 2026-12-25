@@ -96,14 +96,16 @@ jobs:
     permissions:
       actions: read
       checks: read
-      # For the branch that Xcode Cloud builds.
+      # For the branches that Xcode Cloud builds.
       contents: write
+      statuses: read
     outputs:
       macos: ${{ steps.answer.outputs.macos }}
       ios: ${{ steps.answer.outputs.ios }}
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
+      # Followed by the number of the request.
       CLOUD_BRANCH: xcode-cloud/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
@@ -125,13 +127,13 @@ jobs:
         env:
           RESULT: ${{ steps.answer.outputs.result }}
         run: '[ "$RESULT" = passed ]'
-      - name: Remove the branch of Xcode Cloud
+      - name: Remove the branches of Xcode Cloud
         if: always()
         # A branch left behind changes no result.
         continue-on-error: true
         run: |
-          branch=$(gh api "repos/$GH_REPO/git/matching-refs/heads/$CLOUD_BRANCH" --jq '.[].ref')
-          if [ -n "$branch" ]; then gh api -X DELETE "repos/$GH_REPO/git/$branch"; fi
+          gh api "repos/$GH_REPO/git/matching-refs/heads/$CLOUD_BRANCH-" --jq '.[].ref' > branches.txt
+          while read -r branch; do gh api -X DELETE "repos/$GH_REPO/git/$branch"; done < branches.txt
   settle:
     # A failed build may be the fault of an entry ahead, which now builds itself. This entry reports
     # its failure only when the one ahead has passed; otherwise it leaves the queue with it and comes

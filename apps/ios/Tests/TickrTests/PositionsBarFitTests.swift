@@ -11,6 +11,8 @@ import UIKit
   /// Widths of the narrowest iPhone and of the usual one, in points.
   private static let narrow: CGFloat = 375
   private static let usual: CGFloat = 402
+  /// About what an iPad window's buttons take in the corner, in points.
+  private static let buttons: CGFloat = 80
   private static let spanish = Locale(identifier: "es_US")
 
   private func words(_ resource: LocalizedStringResource, _ locale: Locale) -> String {
@@ -41,6 +43,13 @@ import UIKit
     #expect(!fits(.xxxLarge, Self.spanish, width: Self.usual))
     #expect(!fits(.xxxLarge, Self.spanish, demo: true, width: Self.usual))
     #expect(!PositionsBarRoom.fits(1, in: Self.usual, at: .accessibility1), "its stacked words are taller than a bar")
+  }
+
+  @Test("An iPad window's own buttons take their part of the bar")
+  func windowButtons() {
+    let needs = Self.narrow - Self.buttons / 2
+    #expect(PositionsBarRoom.fits(needs, in: Self.narrow, at: .large))
+    #expect(!PositionsBarRoom.fits(needs, in: Self.narrow, besides: Self.buttons, at: .large))
   }
 
   @Test("The small card is as wide in every state as the room asked for it", arguments: [
