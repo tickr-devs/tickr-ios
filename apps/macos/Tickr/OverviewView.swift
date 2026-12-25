@@ -560,7 +560,7 @@ private struct LiveFlowCard: View {
         let marks = silent ? [] : self.marks
         let counts = silent ? FunnelCounts(flow: nil, symbols: nil)
           : FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
-        Pipeline(stages: silent ? stages(counts).map(\.unknown) : stages(counts), marks: marks, counts: counts,
+        Pipeline(stages: stages(counts).map { silent ? $0.unknown : $0.noted(awaited: model.flowAwaited) }, marks: marks, counts: counts,
           moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
             status: model.isLive && !silent ? model.status : nil, settings: model.settings))
@@ -758,6 +758,13 @@ private struct Pipeline: View {
     var unknown: Stage {
       Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), glyph: glyph,
         color: Palette.textQuaternary, text: Palette.textQuaternary)
+    }
+
+    /// The stage with why its value is missing while the day's flow is `awaited` (`FlowStages.note`).
+    func noted(awaited: Bool) -> Stage {
+      var stage = self
+      stage.note = FlowStages.note(note, awaited: awaited)
+      return stage
     }
   }
 

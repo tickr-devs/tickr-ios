@@ -603,7 +603,9 @@ public final class AppModel {
   public var dayPending: Bool { shownDayState == .loading }
   /// The same for the picked day's flow.
   public var flowPending: Bool { !isLive && flowAwaited }
-  /// No read of the shown day's flow has answered or failed yet, on the live day too.
+  /// The bot has not answered for the shown day's flow yet, on the live day too: neither with the
+  /// flow nor with a failure of its own. A read lost with the link is no answer: the next one is
+  /// awaited, and the card keeps its height meanwhile.
   var flowAwaited: Bool { flow == nil && flowError == nil }
 
   /// The shown day's trades and positions are known: on the live day only from a status. Without
