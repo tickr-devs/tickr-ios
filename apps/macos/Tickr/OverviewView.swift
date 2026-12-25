@@ -554,11 +554,15 @@ private struct LiveFlowCard: View {
             FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
           }
         }
-        let marks = self.marks
-        let counts = FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
-        Pipeline(stages: stages(counts), marks: marks, counts: counts, moving: model.isLive,
+        // A silent bot: no counts, no colours, as on the iPhone. The stages keep their height.
+        let silent = model.isLive && model.botSilent
+        let marks = silent ? [] : self.marks
+        let counts = silent ? FunnelCounts(flow: nil, symbols: nil)
+          : FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
+        Pipeline(stages: silent ? stages(counts).map(\.unknown) : stages(counts), marks: marks, counts: counts,
+          moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
-            status: model.isLive ? model.status : nil, settings: model.settings))
+            status: model.isLive && !silent ? model.status : nil, settings: model.settings))
       }
       .staleDimmed(stale)
       // A failed /flow read: the strip dates what the stages still show, or says there is none.
@@ -742,6 +746,11 @@ private struct Pipeline: View {
     /// Fill colour of the stage (ring, glow) and the colour of its name.
     let color: Color
     let text: Color
+
+    /// The stage while nothing about it is known to hold: its name and glyph, grey, with no value.
+    var unknown: Stage {
+      Stage(id: id, name: name, value: nil, glyph: glyph, color: Palette.textQuaternary, text: Palette.textQuaternary)
+    }
   }
 
   let stages: [Stage]
