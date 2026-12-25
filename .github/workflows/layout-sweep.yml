@@ -6,15 +6,15 @@ on:
         description: Commit whose app code is built; empty builds this branch
         default: ""
       sets:
-        description: Which pictures to take, words from "strip sheet label mac"
+        description: Which pictures to take, words from "strip sheet label phone pad mac"
         default: "strip sheet mac"
 permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad')
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - name: Take the app code of another commit
@@ -85,6 +85,22 @@ jobs:
         run: |
           bash .github/frames/shoot.sh "iPad Pro 13" testPositionLabel en light label-light
           bash .github/frames/shoot.sh "iPad Pro 13" testPositionLabel en dark label-dark
+      - name: Recheck list on the iPhone
+        if: contains(inputs.sets, 'phone')
+        run: |
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testPhoneSideways en light sideways-light
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testPhoneLargest en light largest-light
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testTourSteps en light tour-steps
+          TICKR_CLASS=ScreenTourUITests bash .github/frames/shoot.sh "^iPhone \\d+$" testTour es light walk-es
+          TICKR_CLASS=ScreenTourUITests bash .github/frames/shoot.sh "^iPhone \\d+$" testTour en dark walk-dark
+          xcrun simctl shutdown all
+      - name: Recheck list on the iPad
+        if: contains(inputs.sets, 'pad')
+        run: |
+          bash .github/frames/shoot.sh "iPad Pro 13" testPadUpright en light pad-light
+          bash .github/frames/shoot.sh "iPad Pro 13" testPadUpright en dark pad-dark
+          bash .github/frames/shoot.sh "iPad Pro 13" testPadUpright es light pad-es
+          bash .github/frames/shoot.sh "iPad Pro 13" testPadSideways en light pad-sideways
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7

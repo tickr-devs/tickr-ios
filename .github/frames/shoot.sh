@@ -11,9 +11,9 @@ xcrun simctl ui "$udid" appearance "$4"
 out="$RUNNER_TEMP/out/$5"; mkdir -p "$out"
 xcrun simctl io "$udid" recordVideo --codec h264 --force "$out/film.mp4" > /dev/null 2>&1 &
 film=$!
-TEST_RUNNER_FRAMES_SESSION="$5" TEST_RUNNER_FRAMES_LANGUAGE="$3" xcodebuild test-without-building \
+TEST_RUNNER_FRAMES_SESSION="$5" TEST_RUNNER_FRAMES_LANGUAGE="$3" TEST_RUNNER_TOUR_LANGUAGE="$3" xcodebuild test-without-building \
   -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" -derivedDataPath "$RUNNER_TEMP/dd" -destination "id=$udid" \
-  -only-testing:"TickrUITests/LayoutSweepUITests/$2" -resultBundlePath "$RUNNER_TEMP/$5.xcresult" CODE_SIGNING_ALLOWED=NO > "$out/test.log" 2>&1
+  -only-testing:"TickrUITests/${TICKR_CLASS:-LayoutSweepUITests}/$2" -resultBundlePath "$RUNNER_TEMP/$5.xcresult" CODE_SIGNING_ALLOWED=NO > "$out/test.log" 2>&1
 echo "== $5: $?"
 kill -INT $film; wait $film
 grep -E "^(AT|SAY)|error:" "$out/test.log"

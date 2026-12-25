@@ -187,4 +187,159 @@ final class LayoutSweepUITests: XCTestCase {
     frame("2-full")
     print(app.debugDescription)
   }
+
+  // MARK: - the recheck list, against the demo's own day
+
+  private static let demo = "http://127.0.0.1:8776"
+
+  /// Taps `id` (an id or the beginning of a label) if the screen has it; says so when it has not.
+  @discardableResult
+  private func go(_ id: String) -> Bool {
+    let element = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", id, id)).firstMatch
+    guard element.waitForExistence(timeout: 6) else {
+      say("MISS \(id)")
+      return false
+    }
+    for _ in 0..<5 where !element.isHittable { app.swipeUp() }
+    guard element.isHittable else {
+      say("MISS \(id), not reachable")
+      return false
+    }
+    element.tap()
+    sleep(3)
+    return true
+  }
+
+  /// The screen from its top to its end, at most `pages` pictures.
+  private func pages(_ name: String, _ pages: Int = 4) {
+    frame(name)
+    var last = XCUIScreen.main.screenshot().pngRepresentation
+    for page in 1..<pages {
+      app.swipeUp()
+      sleep(1)
+      let next = XCUIScreen.main.screenshot().pngRepresentation
+      if next == last { break }
+      last = next
+      frame("\(name)-\(page)")
+    }
+    for _ in 0..<pages { app.swipeDown() }
+  }
+
+  func testPhoneSideways() {
+    launch(at: Self.demo)
+    sleep(6)
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    pages("home", 3)
+    if go("tab.positions") { pages("positions", 3) }
+    if go("tab.chart") {
+      frame("chart")
+      print(app.debugDescription)
+    }
+    XCUIDevice.shared.orientation = .portrait
+    sleep(4)
+    if go("tab.chart") {
+      frame("chart-upright")
+      print(app.debugDescription)
+    }
+    if go("tab.home"), go("home.funnel"), go("funnel.stage") {
+      frame("symbols")
+      let field = app.descendants(matching: .any)
+        .matching(NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.searchField.rawValue,
+          XCUIElement.ElementType.textField.rawValue])).firstMatch
+      if field.waitForExistence(timeout: 5) {
+        field.tap()
+        field.typeText("zzqq")
+        sleep(2)
+        frame("symbols-none")
+      } else {
+        say("MISS search field")
+      }
+    }
+  }
+
+  func testPhoneLargest() {
+    launch(at: Self.demo, ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    sleep(6)
+    pages("home", 3)
+    for tab in ["positions", "chart", "activity", "lab"] where go("tab.\(tab)") { pages(tab, 3) }
+  }
+
+  func testTourSteps() {
+    launch(at: Self.demo)
+    app.terminate()
+    if let place = app.launchArguments.firstIndex(of: "-showTour") { app.launchArguments[place + 1] = "YES" }
+    app.launch()
+    sleep(8)
+    for step in 0..<14 {
+      frame("step\(step)")
+      let next = app.buttons.matching(NSPredicate(format: "label IN %@", ["Next", "Start", "Start the tour", "Siguiente"])).firstMatch
+      guard next.waitForExistence(timeout: 4), next.isHittable else {
+        print(app.debugDescription)
+        break
+      }
+      next.tap()
+      sleep(4)
+    }
+  }
+
+  private func section(_ name: String) -> Bool {
+    let row = app.buttons["sidebar-\(name)"]
+    if !row.exists || !row.isHittable {
+      let show = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Sidebar", "Mostrar barra lateral"])).firstMatch
+      if show.exists { show.tap(); sleep(2) }
+    }
+    guard row.waitForExistence(timeout: 5), row.isHittable else {
+      say("MISS section \(name)")
+      print(app.debugDescription)
+      return false
+    }
+    row.tap()
+    sleep(2)
+    let hide = app.buttons.matching(NSPredicate(format: "label IN %@", ["Hide Sidebar", "Ocultar barra lateral"])).firstMatch
+    if XCUIDevice.shared.orientation.isPortrait, hide.exists, hide.isHittable { hide.tap() }
+    sleep(3)
+    return true
+  }
+
+  func testPadUpright() {
+    launch(at: Self.demo)
+    sleep(8)
+    pages("overview", 3)
+    if go("Show all") {
+      frame("watching-all")
+      if !go("card-sheet.close") { print(app.debugDescription) }
+    }
+    for name in ["chart", "trades", "risk", "lab"] where section(name) { pages(name, 4) }
+    if section("overview") {
+      let gear = app.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Configuración", "Ajustes"])).firstMatch
+      if gear.waitForExistence(timeout: 5) { gear.tap(); sleep(3); pages("settings", 4) } else { say("MISS gear") }
+    }
+    print(app.debugDescription)
+  }
+
+  func testPadSideways() {
+    launch(at: Self.demo)
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(8)
+    pages("overview", 2)
+    if section("chart") {
+      frame("chart")
+      print(app.debugDescription)
+      let symbol = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Symbol' OR identifier CONTAINS 'symbol'")).firstMatch
+      if symbol.exists, symbol.isHittable {
+        symbol.tap()
+        sleep(3)
+        frame("chart-symbols")
+        let field = app.textFields.firstMatch.exists ? app.textFields.firstMatch : app.searchFields.firstMatch
+        if field.waitForExistence(timeout: 4) {
+          field.tap()
+          sleep(2)
+          frame("chart-keyboard")
+          print(app.debugDescription)
+        } else { say("MISS symbol field") }
+      } else { say("MISS chart symbol") }
+    }
+    XCUIDevice.shared.orientation = .portrait
+  }
 }
