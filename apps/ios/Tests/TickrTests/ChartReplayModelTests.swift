@@ -93,21 +93,23 @@ private struct ReplayDayStub: APITransport {
   @Test("The chosen chip is in view when the row opens, and again after the whole-screen chart")
   func chosenAfterTurn() async throws {
     let day = Day()
-    let window = open(day)
+    let window = try open(day)
     defer { window.isHidden = true }
     #expect(await settles(window) { shows(15, in: $0) })
     day.offScreen = true
     window.frame.size = Self.sideways
-    #expect(await settles(window) { $0.bounds.width == Self.sideways.width })
+    #expect(await settles(window) { $0.bounds.width == Self.sideways.width && $0.bounds.height == 0 })
     day.offScreen = false
     window.frame.size = Self.upright
-    #expect(await settles(window) { $0.bounds.width == Self.upright.width && shows(15, in: $0) })
+    #expect(await settles(window) {
+      $0.bounds.width == Self.upright.width && $0.bounds.height >= Self.chip && shows(15, in: $0)
+    })
   }
 
   @Test("A day without the chosen symbol shows its row from the first chip")
   func dayWithoutTheSymbol() async throws {
     let day = Day()
-    let window = open(day)
+    let window = try open(day)
     defer { window.isHidden = true }
     #expect(await settles(window) { shows(15, in: $0) })
     day.symbols = (0..<10).map { "R\($0)" }
@@ -116,10 +118,10 @@ private struct ReplayDayStub: APITransport {
 
   private static func start(of index: Int) -> CGFloat { CGFloat(index) * (chip + Tokens.Space.s) }
 
-  private func open(_ day: Day) -> UIWindow {
-    let window = UIWindow(frame: CGRect(origin: .zero, size: Self.upright))
-    window.windowScene = UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first
-    window.frame.size = Self.upright
+  private func open(_ day: Day) throws -> UIWindow {
+    let scene = try #require(UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first)
+    let window = UIWindow(windowScene: scene)
+    window.frame = CGRect(origin: .zero, size: Self.upright)
     window.rootViewController = UIHostingController(rootView: Row(day: day))
     window.isHidden = false
     return window
