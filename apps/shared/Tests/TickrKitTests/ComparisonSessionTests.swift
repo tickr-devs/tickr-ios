@@ -7,7 +7,14 @@ import Testing
 private final class CandleRoutes: APITransport {
   let asked = Mutex<[String]>([])
   let fails = Mutex(false)
+  /// Market data answers without today's candles, so the read falls back to the capture.
+  let marketDataGone = Mutex(false)
   private let nothingRecorded: Bool
+
+  private static let noCandles = Data(#"""
+    {"symbol": "WXYZ", "interval": "5m", "range": "1d", "source": "massive", "cached_at": null, "cause": null,
+     "bars": [], "before": null, "next_before": null, "api_version": 1}
+    """#.utf8)
 
   init(nothingRecorded: Bool = false) { self.nothingRecorded = nothingRecorded }
 
@@ -20,7 +27,8 @@ private final class CandleRoutes: APITransport {
       : try fixture("bars-v1.json")
     let response = try #require(HTTPURLResponse(
       url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"]))
-    return (url.path() == "/chart" ? try fixture("chart-v1.json") : recorded, response)
+    guard url.path() == "/chart" else { return (recorded, response) }
+    return (marketDataGone.withLock { $0 } ? Self.noCandles : try fixture("chart-v1.json"), response)
   }
 }
 
@@ -159,6 +167,25 @@ struct ComparisonSessionTests {
     #expect(zip(line.prices, candles).allSatisfy { price, candle in price.map { abs($0 - candle.close) < 1e-9 } == true })
   }
 
+  @Test("Today's candles stay while market data has none and the bot recorded none")
+  func todayFallsBack() async throws {
+    let routes = CandleRoutes(nothingRecorded: true), session = ComparisonSession(reload: .milliseconds(1))
+    session.toggle("WXYZ")
+    let reading = session.reading(beside: "ABCD", ComparisonSession.Reading(
+      endpoint: endpoint, day: day, live: true, interval: .m5, range: .oneDay, first: nil))
+    let client = APIClient(baseURL: endpoint.baseURL, transport: routes)
+    let follows = Task { await session.follow(reading, from: client) }
+    while routes.asked.withLock({ $0.count }) < 2 { try await Task.sleep(for: .milliseconds(1)) }
+    routes.marketDataGone.withLock { $0 = true }
+    // The second fallback begins only after the first one was kept.
+    while routes.asked.withLock({ $0.count { $0 == "/bars" } }) < 2 { try await Task.sleep(for: .milliseconds(1)) }
+    follows.cancel()
+    await follows.value
+    let candles = Candles.chart(try Wire.decoder().decode(ChartV1.self, from: fixture("chart-v1.json")).bars, interval: .m5)
+    let line = try #require(session.comparison("ABCD", over: candles, .m5)?.lines(candles.indices).first)
+    #expect(line.prices.allSatisfy { $0 != nil } && session.failures.isEmpty)
+  }
+
   @Test("A day without recorded candles says so")
   func nothingRecorded() async {
     let routes = CandleRoutes(nothingRecorded: true)
@@ -167,14 +194,16 @@ struct ComparisonSessionTests {
     #expect(session.failures["WXYZ"] == String(localized: ComparisonWords.notRecorded))
   }
 
-  @Test("Market data without candles gives its cause")
+  @Test("Market data without candles gives its cause, or says so without one")
   func empty() async throws {
-    let routes = PagedRoutes(cause: "symbol not covered")
+    let routes = PagedRoutes(cause: "symbol not covered"), silent = PagedRoutes(empty: true)
     session.toggle("WXYZ")
     let reading = session.reading(beside: "ABCD", ComparisonSession.Reading(
       endpoint: endpoint, day: day, live: true, interval: .d1, range: .oneYear, first: nil))
     await session.follow(reading, from: APIClient(baseURL: endpoint.baseURL, transport: routes))
     #expect(session.failures["WXYZ"]?.contains("symbol not covered") == true)
+    await session.follow(reading, from: APIClient(baseURL: endpoint.baseURL, transport: silent))
+    #expect(session.failures["WXYZ"] == String(localized: ComparisonWords.noCandles))
   }
 }
 
@@ -190,8 +219,13 @@ private final class PagedRoutes: APITransport {
   let asked = Mutex<[String?]>([])
   let fails = Mutex(Failing.nothing)
   private let cause: String?
+  private let empty: Bool
 
-  init(cause: String? = nil) { self.cause = cause }
+  /// No candles with a `cause`, or `empty` without one.
+  init(cause: String? = nil, empty: Bool = false) {
+    self.cause = cause
+    self.empty = empty || cause != nil
+  }
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let url = try #require(request.url)
@@ -208,9 +242,9 @@ private final class PagedRoutes: APITransport {
       """
     let json = """
       {"symbol": "WXYZ", "interval": "1d", "range": "\(range)", "source": "massive", "cached_at": null,
-       "cause": \(cause.map { "\"\($0)\"" } ?? "null"), "bars": [\(cause == nil ? bar : "")],
+       "cause": \(cause.map { "\"\($0)\"" } ?? "null"), "bars": [\(empty ? "" : bar)],
        "before": \(before.map { "\"\($0)\"" } ?? "null"),
-       "next_before": \(before == nil && cause == nil ? "\"\(Self.before)\"" : "null"), "api_version": 1}
+       "next_before": \(before == nil && !empty ? "\"\(Self.before)\"" : "null"), "api_version": 1}
       """
     let response = try #require(HTTPURLResponse(
       url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"]))

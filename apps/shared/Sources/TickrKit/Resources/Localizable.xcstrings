@@ -5794,6 +5794,23 @@
         }
       }
     },
+    "kit.comparison.noCandles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Market data has no candles for this symbol and range."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los datos de mercado no tienen velas para este símbolo y rango."
+          }
+        }
+      }
+    },
     "kit.comparison.notRecorded" : {
       "extractionState" : "manual",
       "localizations" : {
