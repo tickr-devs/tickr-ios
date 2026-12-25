@@ -1,5 +1,5 @@
 """A pretend bot for pictures: the app API on 127.0.0.1:8811 from a running `tickr demo`. Address:
-http://127.0.0.1:8811/<session>/<start>, start = flat | open (two positions). It obeys commands in the bot's own order.
+http://127.0.0.1:8811/<session>/<start>, start = flat | open (two positions) | exit (one beside a sale). It obeys commands in the bot's own order.
 GET /<session>/__ctl?bot=stopped&pause=1&flow_delay=8&cut=now|post|no sets a state: `flow_delay` holds the first
 flow reads back for that many seconds, `cut` drops every connection from now on or from the next command on.
 GET /<session>/__log says what happened. This branch is never merged."""
@@ -34,7 +34,14 @@ def sess(name, start):
     with LOCK:
         if name not in S and start == "buy": threading.Thread(target=buyer, args=(name,), daemon=True).start()
         return S.setdefault(name, {"start": start, "bot": "running", "pause": False, "since": {}, "progress": None, "last": None,
-            "held": [] if start == "flat" else list(TWO[:1] if start == "buy" else TWO), "bought": {}, "closing": [], "cut": "no", "flow_delay": 0.0, "flow_first": None, "cmds": [], "commands": [], "log": [], "t0": time.time()})
+            "held": [] if start == "flat" else beside_exit() if start == "exit" else list(TWO[:1] if start == "buy" else TWO), "bought": {}, "closing": [], "cut": "no", "flow_delay": 0.0, "flow_first": None, "cmds": [], "commands": [], "log": [], "t0": time.time()})
+
+def beside_exit():
+    """400 MVLD bought near the exit of the demo's newest MVLD trade, so both labels ask for one place on the chart."""
+    day = max(d["day"] for d in json.loads(upstream("/days")[1])["days"])
+    out = [t for t in json.loads(upstream(f"/days/{day}")[1])["trades"] if t["symbol"] == "MVLD"][-1]
+    at = float(out["exit_price"])
+    return [("MVLD", "400", f"{at - 0.08:.2f}", f"{at + 0.5:.2f}", f"{at - 0.7:.2f}", "verified")]
 
 def buyer(name):
     """Buys the symbol of TWO that is not held, while the bot runs unpaused; ends when the session is reset."""

@@ -164,10 +164,15 @@ final class LayoutSweepUITests: XCTestCase {
     frame("5-back")
   }
 
-  /// iPad upright: the open position's label beside the exits of the demo's own day.
+  /// iPad upright: the open position's label beside the sale of the same symbol.
   func testPositionLabel() {
-    launch(at: "http://127.0.0.1:8776", ["-chart.symbol", "MVLD"])
-    tap("sidebar-chart")
+    launch(at: "http://127.0.0.1:8811/\(session)/exit", ["-chart.symbol", "MVLD"])
+    let row = app.buttons["sidebar-chart"]
+    sleep(6)
+    if !row.exists { app.buttons["Show Sidebar"].tap(); sleep(2) }
+    row.tap()
+    sleep(2)
+    if row.isHittable, app.buttons["Hide Sidebar"].exists { app.buttons["Hide Sidebar"].tap() }
     sleep(6)
     frame("1-usual")
     let expand = app.buttons["Full screen chart"]
