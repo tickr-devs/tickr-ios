@@ -65,11 +65,22 @@ enum RiskFormat {
 /// A titled card of this screen.
 private struct RiskCard<Content: View>: View {
   let title: LocalizedStringResource
+  /// When the numbers were written, in amber beside the title; nil while they are current.
+  var writtenAt: Date?
   @ViewBuilder let content: Content
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      CardLabel(title)
+      RowStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xxs) {
+        CardLabel(title)
+        if let writtenAt {
+          Spacer(minLength: Tokens.Space.s)
+          Text(L10n.Risk.readAt(Format.clock(writtenAt)))
+            .font(Tokens.Typography.captionMono)
+            .foregroundStyle(Palette.warningText)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
       content
     }
     .padding(Tokens.Space.l)
@@ -115,7 +126,7 @@ private struct RoomCard: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    RiskCard(title: L10n.Risk.room) {
+    RiskCard(title: L10n.Risk.room, writtenAt: model.isFresh ? nil : status.writtenAt.date) {
       if !model.isLive {
         // This screen is always live: the limits and the broker now, never the picked day.
         InfoCaption(L10n.Risk.liveOnly(DayText.day(model.shownDay.noonInNewYork)), tone: .highlight)
@@ -125,7 +136,7 @@ private struct RoomCard: View {
         let reservations = status.openReservationsUsd?.value
         let parts = Board.todayParts(status, open: open)
         let room = status.dailyRoomUsd?.value
-        RiskRoomPanel(room: room, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
+        RiskRoomPanel(room: room, current: model.isFresh, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
           RiskFact(.netResult, RiskRoomText.netResult, value: parts.map { Money.signedUSD($0.total) } ?? Format.missing,
             color: parts.map { Palette.result($0.total) } ?? Palette.textQuaternary,
             parts: DayPartsLine(parts, waiting: Board.todayPartsWaiting(status, sample: Decimal(SkeletonSample.price)))),
