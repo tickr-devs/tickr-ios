@@ -197,6 +197,12 @@ enum L10n {
         defaultValue: "\(command) not sent: owner not confirmed (\(cause)).",
         bundle: L10n.bundle)
     }
+    /// The owner's check was closed or failed.
+    static func ownerDeclined(_ command: String) -> LocalizedStringResource {
+      LocalizedStringResource("notice.ownerDeclined",
+        defaultValue: "\(command) not sent: the owner was not confirmed.",
+        bundle: L10n.bundle)
+    }
     static func becameLive(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.becameLive",
         defaultValue: "\(command) not sent: the bot now trades real money. Hold it again to confirm.",
