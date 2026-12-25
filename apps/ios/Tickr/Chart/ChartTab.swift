@@ -945,15 +945,13 @@ private struct ChartToolsPanel: View {
           cells {
             if let draw {
               ChoiceCell(DrawingWords.title, action: draw) {
-                Image(systemName: DrawingSymbols.open)
-                  .font(Tokens.Typography.headerSymbol)
+                ChoiceSymbol(Image(systemName: DrawingSymbols.open))
               }
               .accessibilityIdentifier(DrawingBar.openID)
             }
             if let replay {
               ChoiceCell(ReplayWords.title, action: replay) {
-                Image(systemName: ReplaySymbols.open)
-                  .font(Tokens.Typography.headerSymbol)
+                ChoiceSymbol(Image(systemName: ReplaySymbols.open))
               }
               .accessibilityIdentifier(ReplayID.open)
             }

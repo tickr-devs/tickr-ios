@@ -24,7 +24,13 @@ public struct DrawingLayer: View {
 
   public var body: some View {
     Canvas { context, _ in
-      for drawing in session.board.shown { draw(drawing, in: &context) }
+      // A canvas draws past its frame: a line of a zoomed chart would cross the price scale.
+      var plot = context
+      plot.clip(to: Path(CGRect(origin: .zero, size: plane.size)))
+      for drawing in session.board.shown { draw(drawing, in: &plot) }
+      if editing, let selected = session.board.shown.first(where: { $0.id == session.board.selection }) {
+        handles(selected, in: &context)
+      }
     }
     .frame(width: plane.size.width, height: plane.size.height)
     .contentShape(reach)
@@ -44,9 +50,11 @@ public struct DrawingLayer: View {
   }
 
   /// Where a touch is the drawings': everywhere while a kind to draw is chosen, else on and near
-  /// each drawing.
+  /// each drawing, and never past the plot.
   private var reach: Path {
-    guard session.board.tool == nil else { return Path(CGRect(origin: .zero, size: plane.size)) }
+    guard editing else { return Path() }
+    let plot = Path(CGRect(origin: .zero, size: plane.size))
+    guard session.board.tool == nil else { return plot }
     var reach = Path()
     for drawing in session.board.shown {
       let lines = Path { path in
@@ -62,12 +70,12 @@ public struct DrawingLayer: View {
           .insetBy(dx: -ChartPlane.handleReach, dy: -ChartPlane.handleReach))
       }
     }
-    return reach
+    return reach.intersection(plot)
   }
 
   /// Each level's price on the scale, in its colour; none for a level off the scale.
   private var levelPrices: some View {
-    ZStack(alignment: .topLeading) {
+    ZStack {
       ForEach(session.board.shown.filter { $0.kind == .level }) { level in
         let height = plane.y(level.start.price)
         if (0...plane.size.height).contains(height) {
@@ -76,9 +84,9 @@ public struct DrawingLayer: View {
             .foregroundStyle(Palette.surface)
             .padding(.horizontal, Tokens.Space.xxs)
             .frame(width: scaleWidth, alignment: .leading)
+            .fixedSize()
             .background(level.ink.color, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
-            .alignmentGuide(.top) { $0[VerticalAlignment.center] - height }
-            .alignmentGuide(.leading) { _ in -plane.size.width }
+            .position(x: plane.size.width + scaleWidth / 2, y: height)
         }
       }
     }
@@ -116,7 +124,6 @@ public struct DrawingLayer: View {
       }, with: .color(color), lineWidth: line)
     }
     if drawing.kind == .fibonacci { name(drawing, lines, in: &context) }
-    if selected { handles(drawing, in: &context) }
   }
 
   /// The area's box, or the space between a channel's lines.
@@ -147,9 +154,11 @@ public struct DrawingLayer: View {
     }
   }
 
+  /// The handles inside the plot, whole at its edge too.
   private func handles(_ drawing: ChartDrawing, in context: inout GraphicsContext) {
     let side = Tokens.Drawing.handle
-    for (_, point) in plane.handles(drawing) {
+    let inside = CGRect(origin: .zero, size: plane.size)
+    for (_, point) in plane.handles(drawing) where inside.contains(point) {
       let circle = Path(ellipseIn: CGRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side))
       context.fill(circle, with: .color(Palette.surface))
       context.stroke(circle, with: .color(drawing.ink.color), lineWidth: Tokens.Stroke.bold)
