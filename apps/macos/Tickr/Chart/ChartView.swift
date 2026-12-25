@@ -466,9 +466,9 @@ struct ChartView: View {
     }
   }
 
-  /// Opens the drawing tool; nil while there are no candles to draw on.
+  /// Opens the drawing tool; nil while there are no candles to draw on or the symbol's drawings cannot be read.
   private var openDrawing: (@MainActor () -> Void)? {
-    guard plot != nil else { return nil }
+    guard plot != nil, chart.drawings.unreadable == nil else { return nil }
     return {
       showsTools = false
       pointer.unpin()
@@ -814,7 +814,7 @@ struct ChartView: View {
     chip(Self.toolsSymbol, title: L10n.Chart.tools, selected: showsTools) { showsTools = true }
       .tip(Text(L10n.Chart.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, showsDay: showsDay, draw: openDrawing, replay: openReplay,
+        ChartToolsPanel(popover: popover, showsDay: showsDay, drawings: chart.drawings, draw: openDrawing, replay: openReplay,
           backToLive: backToLive) { showsTools = false }
       }
   }

@@ -10,6 +10,8 @@ struct ChartToolsPanel: View {
   let popover: Bool
   /// The trades and the order lines belong to one day: off over longer periods.
   let showsDay: Bool
+  /// The symbol's drawings: words show when they cannot be read.
+  let drawings: DrawingSession
   /// Opens the drawing tool; nil leaves its cell out, as there are no candles to draw on.
   let draw: (@MainActor () -> Void)?
   /// Opens the replay; nil leaves its cell out, as there is no day to replay.
@@ -80,6 +82,7 @@ struct ChartToolsPanel: View {
               .accessibilityIdentifier(ReplayID.open)
             }
           }
+          DrawingsUnreadable(drawings)
           ActionRow(L10n.Chart.indicators, detail: L10n.Chart.indicatorsOn(indicatorsOn), symbol: Symbols.next) {
             withAnimation(Tokens.Motion.quick) { showsIndicators = true }
           }
