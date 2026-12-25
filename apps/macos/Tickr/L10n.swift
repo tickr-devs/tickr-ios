@@ -430,11 +430,6 @@ enum L10n {
     static func unknown(_ title: String) -> LocalizedStringResource {
       LocalizedStringResource("toast.unknown", defaultValue: "\(title): not confirmed yet", bundle: L10n.bundle)
     }
-    static func unknownDetail(_ cause: String) -> LocalizedStringResource {
-      LocalizedStringResource("toast.unknownDetail",
-        defaultValue: "\(cause). Checking whether it was queued; pressing it again cannot queue it twice.",
-        bundle: L10n.bundle)
-    }
     static var resultLater: LocalizedStringResource {
       LocalizedStringResource("toast.resultLater",
         defaultValue: "The result appears here when the bot has handled it.",

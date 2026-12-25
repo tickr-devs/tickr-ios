@@ -1780,11 +1780,16 @@ public final class AppModel {
       followStart()
     } catch {
       guard asked == link else { return }
-      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      // Start has no key and no receipt to find out by whether it arrived.
-      desk.failed(.start, CommandSend.startMayHaveArrived(error)
-        ? String(localized: L10n.Bot.outcomeNotKnown).sentence
-        : String(localized: CommandPress.start.note(ErrorText.text(error))))
+      let outcome = CommandSend.outcome(of: error)
+      if outcome.lostTheLink { reads.lostSend() }
+      if outcome == .neverLeft {
+        desk.failed(.start, String(localized: CommandCardText.notSentOffline(SignInDevice.current.connectionDevice)))
+      } else {
+        // Start has no key and no receipt to find out by whether it arrived.
+        desk.failed(.start, CommandSend.startMayHaveArrived(error)
+          ? String(localized: L10n.Bot.outcomeNotKnown).sentence
+          : String(localized: CommandPress.start.note(ErrorText.text(error))))
+      }
     }
     await refreshStatus()
   }
@@ -1977,6 +1982,7 @@ public final class AppModel {
       }
     }
     guard await refreshStatus(), asked == link else {
+      if asked == link, readFailure?.cause == .offline { return showOffline(command, title) }
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
         cause: String(localized: L10n.Bot.notSentUntrusted), warning: nil), of: command)
       return
@@ -2004,12 +2010,15 @@ public final class AppModel {
       lostTitles[key] = nil
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
         cause: String(localized: L10n.Bot.notSent(cause)), warning: nil), of: command)
-    case .unknown(let cause):
+    case .neverLeft:
+      reads.lostSend()
+      showOffline(command, title)
+    case .unknown:
       keys.lost(command, key: key, at: sentAt)
       reads.lostSend()
       lostTitles[key] = title
-      show(SentCommand(id: key, kind: command.kind, title: title, outcome: nil, cause: cause, warning: nil,
-        unknown: true), of: command)
+      show(SentCommand(id: key, kind: command.kind, title: title, outcome: nil,
+        cause: String(localized: CommandCardText.checkingSend), warning: nil, unknown: true), of: command)
     }
     await refreshStatus()
   }
@@ -2106,12 +2115,17 @@ public final class AppModel {
   /// and in a toast when no window shows that card, or with a warning to read.
   private func show(_ sent: SentCommand, of command: OperatorCommand) {
     let press = CommandPress.command(command)
-    if sent.unknown {
-      desk.failed(press, String(localized: L10n.Toast.unknown(sent.title)))
-    } else if sent.outcome == .refused {
-      desk.failed(press, (sent.cause ?? sent.title).sentence)
-    }
+    if sent.unknown || sent.outcome == .refused { desk.failed(press, (sent.cause ?? sent.title).sentence) }
     if !desk.shows(press) || sent.warning != nil { show(sent) }
+  }
+
+  /// Shows `command` pressed without a network on this device; an earlier send of it whose answer was
+  /// lost is still being found out.
+  private func showOffline(_ command: OperatorCommand, _ title: String) {
+    let lost = keys.unknown[command]?.key
+    let line = keys.offlineLine(command, on: SignInDevice.current.connectionDevice)
+    show(SentCommand(id: lost ?? UUID().uuidString, kind: command.kind, title: title,
+      outcome: lost == nil ? .refused : nil, cause: String(localized: line), warning: nil, unknown: lost != nil), of: command)
   }
 
   /// The toast `id` goes: its time is up, or a tap or a swipe down on it (iPad). Any other stays.

@@ -47,8 +47,13 @@ public enum CommandSendOutcome: Sendable, Equatable {
   case queued(CommandAcceptedV1)
   /// The API's cause in the person's language, without its status or error code.
   case refused(String)
-  /// Why the answer is missing (no connection, timeout, an answer this app cannot read).
-  case unknown(String)
+  /// This device has no network: the request never left it, so nothing was queued by it.
+  case neverLeft
+  /// The answer is missing (a lost connection, a timeout) or cannot be read.
+  case unknown
+
+  /// Whether the send says that the link is down (`ReadFailures.lostSend`).
+  public var lostTheLink: Bool { self == .unknown || self == .neverLeft }
 }
 
 /// What the API's receipt of a key says about a send whose answer was lost.
@@ -101,6 +106,12 @@ public struct CommandKeys: Sendable, Equatable {
   /// is known or it grows too old.
   public mutating func lost(_ command: OperatorCommand, key: String, at: Date) {
     unknown[command] = Kept(key: key, since: at)
+  }
+
+  /// What a press of `command` says that found no network on `device`: it was not sent, unless an
+  /// earlier send of it still waits to be found out.
+  public func offlineLine(_ command: OperatorCommand, on device: ConnectionDevice) -> LocalizedStringResource {
+    unknown[command] == nil ? CommandCardText.notSentOffline(device) : CommandCardText.checkingSend
   }
 
   /// `command`'s outcome is known, or can no longer be: its next send is a new decision with a new key.
@@ -190,15 +201,17 @@ public enum CommandSend {
     }
   }
 
-  /// What a failed send says: a 4xx refusal queued nothing; anything else (no answer, a timeout, a
-  /// cancelled request, a 5xx, an answer this app cannot read) leaves the outcome unknown.
+  /// What a failed send says: a 4xx refusal queued nothing, and without a network the request never
+  /// left this device; anything else (no answer, a timeout, a cancelled request, a 5xx, an answer this
+  /// app cannot read) leaves the outcome unknown.
   public static func outcome(of error: Error) -> CommandSendOutcome {
     if case .refused(let status, _, let cause) = error as? APIError, status < serverErrorFloor {
       return .refused(cause)
     }
     // Over a budget: the bot refused the request before reading it, so nothing was queued.
     if case .limited(let cause, _) = error as? APIError { return .refused(cause) }
-    return .unknown(ErrorText.text(error))
+    if case .offline = error as? APIError { return .neverLeft }
+    return .unknown
   }
 
   /// Whether a failed Start may still have started the bot: its answer was lost or cannot be read.

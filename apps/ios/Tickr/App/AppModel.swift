@@ -1090,6 +1090,7 @@ final class AppModel {
       }
     }
     guard asked == link, await readStatus(), asked == link, connection.url == url else {
+      if asked == link, readFailure?.cause == .offline { return failedOffline(command, title) }
       return failed(press, L10n.Notice.wentStale(title))
     }
     // Face ID was decided by the status shown at the press; when the read just made says the bot
@@ -1109,19 +1110,27 @@ final class AppModel {
     case .refused(let cause):
       keys.settled(command)
       failed(press, L10n.Notice.failed(title, cause))
-    case .unknown(let cause):
+    case .neverLeft:
+      reads.lostSend()
+      failedOffline(command, title)
+    case .unknown:
       keys.lost(command, key: key, at: sentAt)
       reads.lostSend()
-      failed(press, L10n.Notice.outcomeUnknown(title, cause))
+      failed(press, CommandCardText.checkingSend, named: title)
     }
     await refresh()
   }
 
   /// A press that was not carried out, or whose outcome is not known: said under its card, and in
-  /// a notice when no screen shows that card.
-  private func failed(_ press: CommandPress, _ text: LocalizedStringResource) {
+  /// a notice when no screen shows that card, with the command's title where `text` lacks it (`named`).
+  private func failed(_ press: CommandPress, _ text: LocalizedStringResource, named title: String? = nil) {
     desk.failed(press, String(localized: text))
-    if !desk.shows(press) { notice = Notice(text, tone: .failure) }
+    if !desk.shows(press) { notice = Notice(title.map { CommandCardText.named($0, text) } ?? text, tone: .failure) }
+  }
+
+  /// `command` pressed without a network on this device.
+  private func failedOffline(_ command: OperatorCommand, _ title: String) {
+    failed(.command(command), keys.offlineLine(command, on: SignInDevice.current.connectionDevice), named: title)
   }
 
   /// A queued command: awaited in recent_commands and followed on its card; said in a notice when
@@ -1221,10 +1230,15 @@ final class AppModel {
           tone: .info)
       }
     } catch {
-      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      // Start has no key and no receipt to find out by whether it arrived.
-      failed(.start, CommandSend.startMayHaveArrived(error)
-        ? L10n.Notice.outcomeNotKnown(title) : L10n.Notice.failed(title, ErrorText.text(error)))
+      let outcome = CommandSend.outcome(of: error)
+      if outcome.lostTheLink { reads.lostSend() }
+      if outcome == .neverLeft {
+        failed(.start, CommandCardText.notSentOffline(SignInDevice.current.connectionDevice), named: title)
+      } else {
+        // Start has no key and no receipt to find out by whether it arrived.
+        failed(.start, CommandSend.startMayHaveArrived(error)
+          ? L10n.Notice.outcomeNotKnown(title) : L10n.Notice.failed(title, ErrorText.text(error)))
+      }
     }
     await refresh()
   }
