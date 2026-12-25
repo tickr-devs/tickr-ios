@@ -184,14 +184,20 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  /// Each level's label as `MarkPlateLayout.lineLabels` places it; nil for one not drawn.
+  /// Each level's label as `MarkPlateLayout.lineLabels` places it, or right after a mark it would
+  /// hide there (the position's own entry stands on its line); nil for one not drawn.
   private func levelRects(origin: CGPoint, in frame: CGRect, before button: CGRect?) -> [CGRect?] {
-    MarkPlateLayout.lineLabels(levels.map { level in
+    let marks = glyphRects(origin: origin)
+    return MarkPlateLayout.lineLabels(levels.map { level in
       MarkPlateLayout.LineLabel(
         line: proxy.position(forY: level.price).map { origin.y + $0 },
         start: level.since.flatMap { proxy.position(forX: $0) }.map { origin.x + $0 },
         size: size(level.label))
-    }, in: frame, before: button, gap: Tokens.Space.xxs)
+    }, in: frame, before: button, gap: Tokens.Space.xxs).map { label in
+      guard let label else { return nil }
+      let moved = MarkPlateLayout.moved(label, past: marks, in: frame, gap: Tokens.Space.xxs)
+      return button.map { $0.intersects(moved) } == true ? label : moved
+    }
   }
 
   private func candleRects(origin: CGPoint) -> [CGRect] {

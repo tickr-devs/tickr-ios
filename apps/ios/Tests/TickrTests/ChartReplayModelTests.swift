@@ -57,4 +57,37 @@ private struct ReplayDayStub: APITransport {
     await chart.show(symbol: "WXYZ", from: Self.address)
     #expect(chart.replay.day == day && chart.replay.symbol == "WXYZ")
   }
+
+  @Test("Opening the replay closes the drawing tool; the drawings stay with the symbol")
+  func oneToolAtATime() async throws {
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.drawings.open()
+    #expect(chart.drawings.isOpen && chart.drawings.symbol == Self.symbol)
+    await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
+    #expect(!chart.drawings.isOpen && chart.drawings.symbol == Self.symbol)
+  }
+
+  @Test("The second chart stands on the first one's day with its own minutes; the replay closes it")
+  func secondChart() async throws {
+    let chart = ChartModel()
+    await chart.load(Self.address, preferring: Self.symbol)
+    chart.openSecond()
+    let second = try #require(chart.second)
+    #expect(second.period?.isMinutes == true && second.period != chart.period)
+    await second.stand(beside: chart, from: Self.address)
+    #expect(second.symbol == chart.symbol && second.selectedDay == chart.selectedDay && second.drawnSeries != nil)
+    #expect(second.phase == chart.phase)
+    await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
+    #expect(chart.second == nil)
+  }
+
+  @Test("Opening the second chart closes the drawing tool")
+  func secondChartClosesDrawing() {
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.drawings.open()
+    chart.openSecond()
+    #expect(chart.second != nil && !chart.drawings.isOpen)
+  }
 }
