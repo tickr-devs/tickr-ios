@@ -78,6 +78,10 @@ public struct FunnelStops: Hashable, Sendable {
     chips = counts.keys.sorted().map { Chip(kind: $0, count: counts[$0] ?? 0) }
   }
 
+  /// The same buys with one position open, once for each kind its stop can be: the lines between
+  /// which its stop's changes and its sale move.
+  public var withOneOpen: [FunnelStops] { Kind.allCases.compactMap { FunnelStops([$0], bought: bought) } }
+
   /// The worst problem, when an open position's stop does not protect it.
   public var problem: Chip? { chips.first { $0.kind.isProblem } }
 
