@@ -122,19 +122,18 @@ enum ChartMarkers {
 
   /// The open position's entry and stop, if it has one on this symbol, from its entry's drawn
   /// time (`place`; the left edge when it opened before the first candle).
-  static func levels(holding: ChartHolding?, place: (Date) -> Date?) -> [ChartLevel] {
-    guard let holding else { return [] }
-    let since = place(holding.openedAt) ?? .distantPast
-    let quantity = holding.quantity.value
-    let entry = holding.entryPrice.value
+  static func levels(position row: PositionRow?, place: (Date) -> Date?) -> [ChartLevel] {
+    guard let row else { return [] }
+    let since = place(row.position.openedAt.date) ?? .distantPast
+    let quantity = row.position.quantity.value
     let shown = Format.quantity(quantity)
     var levels = [
       ChartLevel(
-        kind: .entry, price: double(entry), since: since, quantity: quantity,
-        label: L10n.Chart.positionLine(shown, Format.price(entry)))
+        kind: .entry, price: double(row.entry), since: since, quantity: quantity,
+        label: L10n.Chart.positionLine(shown, Format.price(row.entry)))
     ]
-    if let stop = holding.stop {
-      let verified = holding.isProtected
+    if let stop = row.stop {
+      let verified = row.position.stop.state.isProtected
       levels.append(
         ChartLevel(
           kind: verified ? .stop : .stopUnverified, price: double(stop), since: since, quantity: quantity,

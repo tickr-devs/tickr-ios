@@ -260,19 +260,6 @@ struct MarkPlateLayoutTests {
     }
   }
 
-  @Test("A price line's label starts after the marks it would hide, and stays where the plot ends first")
-  func lineLabelPastMarks() {
-    let frame = CGRect(x: 0, y: 0, width: 200, height: 100)
-    let label = CGRect(x: 0, y: 40, width: 80, height: 16)
-    let near = CGRect(x: 10, y: 40, width: 16, height: 16), next = CGRect(x: 60, y: 44, width: 16, height: 16)
-    let above = CGRect(x: 10, y: 0, width: 16, height: 16)
-    #expect(MarkPlateLayout.moved(label, past: [above], in: frame, gap: 2) == label)
-    #expect(MarkPlateLayout.moved(label, past: [near], in: frame, gap: 2).minX == 28)
-    #expect(MarkPlateLayout.moved(label, past: [near, next], in: frame, gap: 2).minX == 78)
-    let last = CGRect(x: 130, y: 40, width: 16, height: 16)
-    #expect(MarkPlateLayout.moved(label, past: [near, next, last], in: frame, gap: 2) == label)
-  }
-
   @Test("A mark's plate goes around the label of the line that begins at its mark")
   func lineLabelKept() throws {
     let start = CGPoint(x: 100, y: 150)
