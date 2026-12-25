@@ -52,6 +52,8 @@ public final class ComparisonSession {
 
   public private(set) var picks: [Pick] = []
   private var reads: [String: Read] = [:]
+  /// Why a compared symbol has no candles yet: its read's cause, by symbol.
+  public private(set) var failures: [String: String] = [:]
   /// The interval, range and day `reads` are of.
   @ObservationIgnored private var readOf: Reading?
   /// The last comparison built, reused while its candles stay the same.
@@ -69,6 +71,7 @@ public final class ComparisonSession {
     if let index = picks.firstIndex(where: { $0.symbol == symbol }) {
       picks.remove(at: index)
       reads[symbol] = nil
+      failures[symbol] = nil
     } else if let place = (0..<ChartComparison.most).first(where: { place in !picks.contains { $0.place == place } }) {
       picks.append(Pick(symbol: symbol, place: place))
     }
@@ -78,6 +81,7 @@ public final class ComparisonSession {
     guard isOpen else { return }
     picks = []
     reads = [:]
+    failures = [:]
     readOf = nil
   }
 
@@ -89,22 +93,43 @@ public final class ComparisonSession {
   }
 
   /// Reads the compared symbols' candles and, while they still change, again and again until
-  /// cancelled; run by the chart on screen. A failed read keeps the candles read before it.
+  /// cancelled; run by the chart on screen. A failed read keeps the candles read before it; without
+  /// any, its cause stands in `failures`.
   public func follow(_ reading: Reading?, from client: APIClient) async {
     guard let reading else { return }
     if let readOf, readOf.interval != reading.interval || readOf.range != reading.range || readOf.day != reading.day
-      || readOf.endpoint != reading.endpoint { reads = [:] }
+      || readOf.endpoint != reading.endpoint {
+      reads = [:]
+      failures = [:]
+    }
     readOf = reading
     let changes = reading.live && reading.interval.isIntraday
     repeat {
       for symbol in reading.symbols {
-        let read = try? await Self.read(symbol, reading, reads[symbol], from: client)
+        let answer: Result<Read?, any Error>
+        do {
+          answer = .success(try await Self.read(symbol, reading, reads[symbol], from: client))
+        } catch {
+          answer = .failure(error)
+        }
+        // A symbol taken off while it was read is not compared any more.
         guard !Task.isCancelled else { return }
-        if let read, read != reads[symbol] { reads[symbol] = read }
+        guard picks.contains(where: { $0.symbol == symbol }) else { continue }
+        keep(answer, of: symbol)
       }
       guard changes else { return }
       try? await Task.sleep(for: .seconds(Self.reloadSeconds))
     } while !Task.isCancelled
+  }
+
+  private func keep(_ answer: Result<Read?, any Error>, of symbol: String) {
+    switch answer {
+    case .success(let read):
+      failures[symbol] = nil
+      if let read, read != reads[symbol] { reads[symbol] = read }
+    case .failure(let error):
+      if reads[symbol] == nil { failures[symbol] = ErrorText.cause(error) }
+    }
   }
 
   private static func read(_ symbol: String, _ reading: Reading, _ last: Read?, from client: APIClient) async throws -> Read? {

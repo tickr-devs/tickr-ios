@@ -6,10 +6,12 @@ import Testing
 /// Answers GET /chart and /bars from the contract's fixtures and keeps what was asked.
 private final class CandleRoutes: APITransport {
   let asked = Mutex<[String]>([])
+  let fails = Mutex(false)
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let url = try #require(request.url)
     asked.withLock { $0.append(url.path()) }
+    if fails.withLock({ $0 }) { throw URLError(.cannotConnectToHost) }
     let response = try #require(HTTPURLResponse(
       url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"]))
     return (try fixture(url.path() == "/chart" ? "chart-v1.json" : "bars-v1.json"), response)
@@ -58,5 +60,26 @@ struct ComparisonSessionTests {
     let line = try #require(session.comparison("ABCD", over: candles, .m5)?.lines(candles.indices).first)
     // The same candles under another name lie on the shown symbol's own closes.
     #expect(zip(line.prices, candles).allSatisfy { price, candle in price.map { abs($0 - candle.close) < 1e-9 } == true })
+  }
+
+  @Test("A symbol that cannot be read says why until it is read; a later failure keeps its candles")
+  func failure() async throws {
+    let routes = CandleRoutes(), client = APIClient(baseURL: endpoint.baseURL, transport: routes)
+    session.toggle("WXYZ")
+    routes.fails.withLock { $0 = true }
+    await session.follow(reading("ABCD", live: false), from: client)
+    #expect(session.failures.keys.sorted() == ["WXYZ"])
+    routes.fails.withLock { $0 = false }
+    await session.follow(reading("ABCD", live: false), from: client)
+    #expect(session.failures.isEmpty)
+    routes.fails.withLock { $0 = true }
+    await session.follow(reading("ABCD", live: false), from: client)
+    #expect(session.failures.isEmpty)
+    session.toggle("WXYZ")
+    session.toggle("WXYZ")
+    await session.follow(reading("ABCD", live: false), from: client)
+    #expect(session.failures.count == 1)
+    session.close()
+    #expect(session.failures.isEmpty)
   }
 }

@@ -5896,6 +5896,23 @@
         }
       }
     },
+    "kit.comparison.unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ could not be read: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer %1$@: %2$@"
+          }
+        }
+      }
+    },
     "kit.connection.answerSeconds" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -41,6 +41,9 @@ public struct ComparisonPanel: View {
           }
         }
         if !session.hasRoom { note(ComparisonWords.full) }
+        ForEach(session.picks) { pick in
+          if let cause = session.failures[pick.symbol] { note(ComparisonWords.unread(pick.symbol, cause)) }
+        }
       }
     }
   }
