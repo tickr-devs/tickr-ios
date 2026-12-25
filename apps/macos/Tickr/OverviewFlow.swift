@@ -80,27 +80,30 @@ struct FlowChips: View {
   }
 }
 
-/// Stands in for the chips until the first read of the day's flow, as tall as they are.
+/// Stands in for the chips until the first read of the day's flow: the same row of the same boxes
+/// (`ChipsMarquee`, `flowChipBox`), laid out with sample words, so it is as tall as they are.
 struct FlowChipsOutline: View {
-  /// Chips drawn side by side; they share the card's width.
-  static let count = 6
+  /// Chips drawn: more than the widest card shows.
+  static let count = 24
 
   var body: some View {
-    HStack(spacing: Tokens.Space.s) {
-      ForEach(0..<Self.count, id: \.self) { _ in
-        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-          SymbolText(SkeletonSample.symbol).font(Tokens.Typography.chip)
-          Text(verbatim: Percent.signed(points: SkeletonSample.change, fractionDigits: FlowChip.changeDigits))
-            .font(Tokens.Typography.annotation)
-        }
-        .skeleton(true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .flowChipBox()
+    ChipsMarquee(
+      items: Array(0..<Self.count), moving: false, leastChipWidth: Tokens.Size.flowChip, hint: { _ in L10n.Common.loading },
+      help: { _ in String() }, opens: { _ in true }, open: { _ in }, chip: { _ in chip })
+      .allowsHitTesting(false)
+  }
+
+  private var chip: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      SymbolText(SkeletonSample.symbol).font(Tokens.Typography.chip)
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
+        Text(ScreenerSource.gainers.chipTitle)
+        Text(verbatim: Percent.signed(points: SkeletonSample.change, fractionDigits: FlowChip.changeDigits))
       }
+      .font(Tokens.Typography.annotation)
     }
-    // In a narrow card the last ones are cut at its edge, as the scrolling chips are.
-    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-    .clipped()
+    .skeleton(true)
+    .flowChipBox()
   }
 }
 
