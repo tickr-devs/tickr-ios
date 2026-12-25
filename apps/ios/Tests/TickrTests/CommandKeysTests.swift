@@ -2,6 +2,7 @@ import Foundation
 import Synchronization
 import Testing
 @testable import Tickr
+import TickrDesign
 import TickrKit
 
 /// The bot's API that answers the status and the settings and loses the answer of all else: commands
@@ -99,5 +100,38 @@ private final class LosingBot: APITransport {
     bot.link.withLock { $0 = (dropsAtSend: false, down: false) }
     await model.refresh()
     #expect(model.canCommand && model.canStartBot && !model.linkLost)
+  }
+}
+
+/// The owner closes Face ID or the passcode after a hold: nothing is sent, and the card says so.
+@MainActor
+@Suite(.container) struct OwnerDeclinedTests {
+  private func model(_ bot: LosingBot) throws -> AppModel {
+    Container.shared.apiClient.register { APIClient(baseURL: $0.baseURL, token: $0.token, transport: bot) }
+    let model = AppModel()
+    model.connection = Connection(address: try #require(URL(string: "http://bot.test")))
+    return model
+  }
+
+  @Test("A command the owner did not confirm is said under its card and never sent")
+  func command() async throws {
+    let bot = try LosingBot()
+    let model = try model(bot)
+    await model.refresh()
+    let resume = OperatorCommand.entryStop(on: false)
+    await model.send(resume, confirmOwner: { .declined })
+    let said = String(localized: L10n.Notice.ownerDeclined(Board.commandTitle(for: resume)))
+    #expect(model.desk.note(.command(resume)) == said)
+    #expect(bot.keys.withLock { $0 }.isEmpty)
+  }
+
+  @Test("So is Start")
+  func start() async throws {
+    let bot = try LosingBot(status: "status-response-v1.operator-stopped.json")
+    let model = try model(bot)
+    await model.refresh()
+    await model.startBot(confirmOwner: { .declined })
+    #expect(model.desk.note(.start) == String(localized: L10n.Notice.ownerDeclined(String(localized: L10n.Control.startBot))))
+    #expect(bot.keys.withLock { $0 }.isEmpty)
   }
 }
