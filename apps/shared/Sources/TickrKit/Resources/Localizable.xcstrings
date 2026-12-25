@@ -9309,6 +9309,23 @@
         }
       }
     },
+    "kit.drawing.unreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The drawings of %@ on this device could not be read, so drawing is off. They are kept as they are."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los dibujos de %@ en este dispositivo no se han podido leer y la herramienta está desactivada. Se conservan como están."
+          }
+        }
+      }
+    },
     "kit.drawing.violet" : {
       "extractionState" : "manual",
       "localizations" : {

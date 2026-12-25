@@ -139,6 +139,22 @@ public struct DrawingBar: View {
   public static let openID = "chart.drawing.open"
 }
 
+/// Why the tools have no Draw: the symbol's drawings on this device could not be read. Nothing otherwise.
+public struct DrawingsUnreadable: View {
+  let session: DrawingSession
+
+  public init(_ session: DrawingSession) { self.session = session }
+
+  public var body: some View {
+    if let symbol = session.unreadable?.symbol {
+      Text(DrawingWords.unreadable(symbol))
+        .font(Tokens.Typography.callout)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+}
+
 /// SF Symbols of the drawing tool.
 public enum DrawingSymbols {
   /// The tool that opens it.
