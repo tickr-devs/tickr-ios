@@ -48,11 +48,19 @@ public final class ComparisonSession {
   private enum Read: Equatable {
     case day(DayBars)
     case range(ChartV1)
+
+    /// Why market data has no candles of the symbol; nil when there are some.
+    var emptyCause: String? {
+      switch self {
+      case .day(.marketData(let chart)), .range(let chart): chart.bars.isEmpty ? chart.causeText : nil
+      case .day(.capture): nil
+      }
+    }
   }
 
   public private(set) var picks: [Pick] = []
   private var reads: [String: Read] = [:]
-  /// Why a compared symbol has no candles yet: its read's cause, by symbol.
+  /// Why a compared symbol has no candles: its read's cause, by symbol.
   public private(set) var failures: [String: String] = [:]
   /// The interval, range and day `reads` are of.
   @ObservationIgnored private var readOf: Reading?
@@ -125,7 +133,7 @@ public final class ComparisonSession {
   private func keep(_ answer: Result<Read?, any Error>, of symbol: String) {
     switch answer {
     case .success(let read):
-      failures[symbol] = nil
+      failures[symbol] = read?.emptyCause
       if let read, read != reads[symbol] { reads[symbol] = read }
     case .failure(let error):
       if reads[symbol] == nil { failures[symbol] = ErrorText.cause(error) }

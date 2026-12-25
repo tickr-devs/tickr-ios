@@ -82,4 +82,76 @@ struct ComparisonSessionTests {
     session.close()
     #expect(session.failures.isEmpty)
   }
+
+  @Test("A range is read page by page back to the chart's first candle, and again when the range changes")
+  func pages() async throws {
+    let routes = PagedRoutes(), client = APIClient(baseURL: endpoint.baseURL, transport: routes)
+    session.toggle("WXYZ")
+    func reading(_ range: ChartRange, first: String) throws -> ComparisonSession.Reading? {
+      session.reading(beside: "ABCD", ComparisonSession.Reading(
+        endpoint: endpoint, day: day, live: true, interval: .d1, range: range, first: try WireTime(first).date))
+    }
+    let candles = [PagedRoutes.older, PagedRoutes.newest].compactMap { try? WireTime($0).date }.map { start in
+      Candle(start: start, end: start.addingTimeInterval(86_400), open: 5, high: 5, low: 5, close: 5, volume: 1)
+    }
+    func prices() -> [Double?]? { session.comparison("ABCD", over: candles, .d1)?.lines(candles.indices).first?.prices }
+    await session.follow(try reading(.oneYear, first: PagedRoutes.newest), from: client)
+    #expect(routes.asked.withLock { $0 } == [nil] && prices() == [nil, 5])
+    await session.follow(try reading(.oneYear, first: PagedRoutes.older), from: client)
+    #expect(routes.asked.withLock { $0 } == [nil, nil, PagedRoutes.before] && prices() == [5, 10])
+    // A failed older page keeps what was read.
+    routes.fails.withLock { $0 = true }
+    await session.follow(try reading(.oneYear, first: PagedRoutes.older), from: client)
+    #expect(prices() == [5, 10] && session.failures.isEmpty)
+    // Candles of another range are never shown for this one.
+    await session.follow(try reading(.threeMonths, first: PagedRoutes.older), from: client)
+    #expect(prices() == [nil, nil] && session.failures.count == 1)
+  }
+
+  @Test("Market data without candles gives its cause")
+  func empty() async throws {
+    let routes = PagedRoutes(cause: "symbol not covered")
+    session.toggle("WXYZ")
+    let reading = session.reading(beside: "ABCD", ComparisonSession.Reading(
+      endpoint: endpoint, day: day, live: true, interval: .d1, range: .oneYear, first: nil))
+    await session.follow(reading, from: APIClient(baseURL: endpoint.baseURL, transport: routes))
+    #expect(session.failures["WXYZ"]?.contains("symbol not covered") == true)
+  }
+}
+
+/// Two pages of daily candles, the older one asked by `before`; or none, with a cause.
+private final class PagedRoutes: APITransport {
+  static let older = "2025-01-02T05:00:00.000Z"
+  static let newest = "2025-01-06T05:00:00.000Z"
+  static let before = "2025-01-06"
+
+  /// The `before` of every read, in order.
+  let asked = Mutex<[String?]>([])
+  let fails = Mutex(false)
+  private let cause: String?
+
+  init(cause: String? = nil) { self.cause = cause }
+
+  func response(to request: URLRequest) async throws -> (Data, URLResponse) {
+    if fails.withLock({ $0 }) { throw URLError(.cannotConnectToHost) }
+    let url = try #require(request.url)
+    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    let before = query.first { $0.name == "before" }?.value
+    asked.withLock { $0.append(before) }
+    let range = query.first { $0.name == "range" }?.value ?? ""
+    let start = before == nil ? Self.newest : Self.older, close = before == nil ? 20 : 10
+    let bar = """
+      {"start": "\(start)", "open": "\(close)", "high": "\(close)", "low": "\(close)", "close": "\(close)",
+       "volume": "100", "extended": false}
+      """
+    let json = """
+      {"symbol": "WXYZ", "interval": "1d", "range": "\(range)", "source": "massive", "cached_at": null,
+       "cause": \(cause.map { "\"\($0)\"" } ?? "null"), "bars": [\(cause == nil ? bar : "")],
+       "before": \(before.map { "\"\($0)\"" } ?? "null"),
+       "next_before": \(before == nil && cause == nil ? "\"\(Self.before)\"" : "null"), "api_version": 1}
+      """
+    let response = try #require(HTTPURLResponse(
+      url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"]))
+    return (Data(json.utf8), response)
+  }
 }
