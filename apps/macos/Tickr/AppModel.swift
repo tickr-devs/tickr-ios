@@ -1781,7 +1781,10 @@ public final class AppModel {
     } catch {
       guard asked == link else { return }
       if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      desk.failed(.start, String(localized: CommandPress.start.note(ErrorText.text(error))))
+      // Start has no key and no receipt to find out by whether it arrived.
+      desk.failed(.start, CommandSend.startMayHaveArrived(error)
+        ? String(localized: L10n.Bot.outcomeNotKnown).sentence
+        : String(localized: CommandPress.start.note(ErrorText.text(error))))
     }
     await refreshStatus()
   }
