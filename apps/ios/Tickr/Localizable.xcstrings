@@ -5106,13 +5106,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld ✓"
+            "value" : "%1$lld/%2$lld ✓"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld ✓"
+            "value" : "%1$lld/%2$lld ✓"
           }
         }
       }
@@ -5657,13 +5657,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop ✓ %@"
+            "value" : "stop ✓ %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop ✓ %@"
+            "value" : "stop ✓ %@"
           }
         }
       }
@@ -7230,6 +7230,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: aún sin confirmar (%@). Comprobando; pulsarlo de nuevo no lo pondrá en cola dos veces."
+          }
+        }
+      }
+    },
+    "notice.ownerDeclined" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ not sent: the owner was not confirmed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no enviado: no se confirmó al propietario."
           }
         }
       }

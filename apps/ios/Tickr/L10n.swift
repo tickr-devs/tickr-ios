@@ -197,6 +197,12 @@ enum L10n {
         defaultValue: "\(command) not sent: owner not confirmed (\(cause)).",
         bundle: L10n.bundle)
     }
+    /// The owner's check was closed or failed.
+    static func ownerDeclined(_ command: String) -> LocalizedStringResource {
+      LocalizedStringResource("notice.ownerDeclined",
+        defaultValue: "\(command) not sent: the owner was not confirmed.",
+        bundle: L10n.bundle)
+    }
     static func becameLive(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.becameLive",
         defaultValue: "\(command) not sent: the bot now trades real money. Hold it again to confirm.",
@@ -378,7 +384,7 @@ enum L10n {
       LocalizedStringResource("home.sharesAt", defaultValue: "\(quantity) sh @ \(price)", bundle: L10n.bundle)
     }
     static func stopVerified(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("home.stopVerified", defaultValue: "stop ✓ \(price)", bundle: L10n.bundle)
+      LocalizedStringResource("home.stopVerified", defaultValue: "stop ✓\u{00A0}\(price)", bundle: L10n.bundle)
     }
     static var stopPending: LocalizedStringResource {
       LocalizedStringResource("home.stopPending", defaultValue: "stop pending", bundle: L10n.bundle)
@@ -428,7 +434,7 @@ enum L10n {
     }
     /// Verified broker stops of all open positions, under the stop stage: "2/3 ✓".
     static func stopsVerified(_ verified: Int, _ total: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.stopsVerified", defaultValue: "\(verified)/\(total) ✓", bundle: L10n.bundle)
+      LocalizedStringResource("flow.stopsVerified", defaultValue: "\(verified)/\(total)\u{00A0}✓", bundle: L10n.bundle)
     }
     /// The Stop stage while some stop is not verified: "0/1", without the check mark.
     static func stopsCount(_ verified: Int, _ total: Int) -> LocalizedStringResource {

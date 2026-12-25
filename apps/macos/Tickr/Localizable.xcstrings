@@ -602,13 +602,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "not sent: Face ID or the passcode did not confirm the owner"
+            "value" : "not sent: the owner was not confirmed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no enviado: Face ID o el código no confirmaron al propietario"
+            "value" : "no enviado: no se confirmó al propietario"
           }
         }
       }
@@ -3505,13 +3505,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop %@ ✓"
+            "value" : "stop %@ ✓"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop %@ ✓"
+            "value" : "stop %@ ✓"
           }
         }
       }
@@ -3522,13 +3522,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop %@ ?"
+            "value" : "stop %@ ?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop %@ ?"
+            "value" : "stop %@ ?"
           }
         }
       }
@@ -15128,13 +15128,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ @ %2$@ → %3$@ · stop %4$@ ✓ · 1 R %5$@"
+            "value" : "%1$@ @ %2$@ → %3$@ · stop %4$@ ✓ · 1 R %5$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ @ %2$@ → %3$@ · stop %4$@ ✓ · 1 R %5$@"
+            "value" : "%1$@ @ %2$@ → %3$@ · stop %4$@ ✓ · 1 R %5$@"
           }
         }
       }

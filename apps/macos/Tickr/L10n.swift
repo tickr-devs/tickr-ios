@@ -281,7 +281,7 @@ enum L10n {
     }
     static var ownerNotConfirmed: LocalizedStringResource {
       LocalizedStringResource("bot.ownerNotConfirmed",
-        defaultValue: "not sent: Face ID or the passcode did not confirm the owner",
+        defaultValue: "not sent: the owner was not confirmed",
         bundle: L10n.bundle)
     }
     static var becameLive: LocalizedStringResource {
@@ -1439,10 +1439,10 @@ enum L10n {
     }
     /// A position's stop in the rail; ✓ once the broker confirmed it.
     static func railStop(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.railStop", defaultValue: "stop \(price) ✓", bundle: L10n.bundle)
+      LocalizedStringResource("chart.railStop", defaultValue: "stop \(price)\u{00A0}✓", bundle: L10n.bundle)
     }
     static func railStopUnverified(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.railStopUnverified", defaultValue: "stop \(price) ?", bundle: L10n.bundle)
+      LocalizedStringResource("chart.railStopUnverified", defaultValue: "stop \(price)\u{00A0}?", bundle: L10n.bundle)
     }
     /// Since when the symbol waits for its entry.
     static func railSince(_ time: String) -> LocalizedStringResource {
@@ -2036,7 +2036,7 @@ enum L10n {
     static func fillLineVerified(_ quantity: String, _ entry: String, _ exit: String, _ stop: String, _ oneR: String)
       -> LocalizedStringResource {
       LocalizedStringResource("trades.fillLineVerified",
-        defaultValue: "\(quantity) @ \(entry) → \(exit) · stop \(stop) ✓ · 1 R \(oneR)", bundle: L10n.bundle)
+        defaultValue: "\(quantity) @ \(entry) → \(exit) · stop \(stop)\u{00A0}✓ · 1 R \(oneR)", bundle: L10n.bundle)
     }
     /// An open position in the trades table: "10 @ 12.34 · stop 11.90".
     static func openLine(_ quantity: String, _ entry: String, _ stop: String) -> LocalizedStringResource {

@@ -280,6 +280,9 @@ final class AppModel {
   /// the calm weekend headline).
   var restsBySchedule: Bool { botRun?.calm == true }
 
+  /// The bot is silent when it should answer, so nothing it last read is known to hold now.
+  var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
+
   /// What every screen says about the link to the bot: last known data under a banner, or an
   /// empty state when nothing was read (TickrKit `ConnectionState`).
   var connectionState: ConnectionState {
@@ -1077,7 +1080,7 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return desk.dropped(press)
+      case .declined: return failed(press, L10n.Notice.ownerDeclined(title))
       case .unavailable(let cause):
         failed(press, L10n.Notice.notConfirmed(title, cause))
         return
@@ -1193,7 +1196,7 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return desk.dropped(.start)
+      case .declined: return failed(.start, L10n.Notice.ownerDeclined(title))
       case .unavailable(let cause):
         failed(.start, L10n.Notice.notConfirmed(title, cause))
         return
