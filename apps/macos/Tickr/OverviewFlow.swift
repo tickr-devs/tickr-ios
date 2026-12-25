@@ -7,6 +7,13 @@ import TickrKit
 
 /// Values of the pipeline stages that combine the live status with the day's flow.
 enum FlowStages {
+  /// A stage's value: its count, else `words` from the live status, once the day's flow has
+  /// answered or failed. While it is `awaited` a stage without a count shows a dash: the words can
+  /// take two lines and the count that replaces them takes one, which moved the cards below.
+  static func value(count: String?, words: String?, awaited: Bool) -> String? {
+    count ?? (awaited ? nil : words)
+  }
+
   /// The reconcile stage: its value, or nil with why (a missing value never reads as fine).
   struct Reconcile: Equatable {
     let value: String?
@@ -73,6 +80,44 @@ struct FlowChips: View {
   }
 }
 
+/// Stands in for the chips until the first read of the day's flow, as tall as they are.
+struct FlowChipsOutline: View {
+  /// Chips drawn side by side; they share the card's width.
+  static let count = 6
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.s) {
+      ForEach(0..<Self.count, id: \.self) { _ in
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          SymbolText(SkeletonSample.symbol).font(Tokens.Typography.chip)
+          Text(verbatim: Percent.signed(points: SkeletonSample.change, fractionDigits: FlowChip.changeDigits))
+            .font(Tokens.Typography.annotation)
+        }
+        .skeleton(true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .flowChipBox()
+      }
+    }
+    // In a narrow card the last ones are cut at its edge, as the scrolling chips are.
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+    .clipped()
+  }
+}
+
+private extension View {
+  /// The sunken, outlined box of a chip, the same around its text and around its skeleton.
+  func flowChipBox() -> some View {
+    padding(.horizontal, Tokens.Space.m)
+      .padding(.vertical, Tokens.Space.s)
+      .frame(minWidth: Tokens.Size.flowChip, alignment: .leading)
+      .background(Palette.surfaceSunken, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
+      .overlay {
+        RoundedRectangle(cornerRadius: Tokens.Radius.medium)
+          .strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin)
+      }
+  }
+}
+
 private struct FlowChip: View {
   let chip: FlowChipV1
 
@@ -83,13 +128,7 @@ private struct FlowChip: View {
         .foregroundStyle(Palette.textPrimary)
       line
     }
-    .padding(.horizontal, Tokens.Space.m)
-    .padding(.vertical, Tokens.Space.s)
-    .frame(minWidth: Tokens.Size.flowChip, alignment: .leading)
-    .background(Palette.surfaceSunken, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
-    .overlay {
-      RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin)
-    }
+    .flowChipBox()
     .accessibilityElement(children: .combine)
   }
 

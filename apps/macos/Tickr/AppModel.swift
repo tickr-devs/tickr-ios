@@ -599,7 +599,9 @@ public final class AppModel {
   /// yet, so the cards show a skeleton, never a zero.
   public var dayPending: Bool { shownDayState == .loading }
   /// The same for the picked day's flow.
-  public var flowPending: Bool { !isLive && flow == nil && flowError == nil }
+  public var flowPending: Bool { !isLive && flowAwaited }
+  /// No read of the shown day's flow has answered or failed yet, on the live day too.
+  var flowAwaited: Bool { flow == nil && flowError == nil }
 
   /// The shown day's trades and positions are known: on the live day only from a status. Without
   /// one the counts, results and slots are unknown, never zero.
