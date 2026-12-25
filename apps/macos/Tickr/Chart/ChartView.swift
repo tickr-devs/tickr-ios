@@ -254,10 +254,10 @@ struct ChartView: View {
 
   /// "Live" claims fresh bars, on the usual screen and the whole one: never while a read failed,
   /// the link to the bot is down, or the bot is stopped, silent or has no status, with or without
-  /// a position open.
+  /// a position open; nor before the first bar was read.
   private var barsAreLive: Bool {
-    isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
-      && !model.pricesStand
+    chart.barsAreLive(isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
+      && !model.pricesStand)
   }
 
   /// The open position on the shown symbol; in a replay what the bot held at its minute.
@@ -416,8 +416,10 @@ struct ChartView: View {
 
   /// The shown symbol's live bid (GET /quotes) while today is shown, whatever the period; nil
   /// otherwise or without a live quote, and then the last closed candle stands for the price.
-  private var livePrice: Double? {
-    guard isLive, let symbol, let live = model.livePrice(symbol) else { return nil }
+  private var livePrice: Double? { replayed ? nil : Self.livePrice(of: symbol, in: model) }
+
+  private static func livePrice(of symbol: String?, in model: AppModel) -> Double? {
+    guard model.isLive, let symbol, let live = model.livePrice(symbol) else { return nil }
     return NSDecimalNumber(decimal: live.bid).doubleValue
   }
 
@@ -1025,6 +1027,7 @@ struct ChartView: View {
         // Only the shown live day and intraday ranges reaching today still change.
         live: isLive && (showsDay || interval.isIntraday),
         livePrice: livePrice,
+        currentPrice: { [model, symbol, replayed] in replayed ? nil : Self.livePrice(of: symbol, in: model) },
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
         viewport: $viewport, pointer: pointer, drawings: chart.drawings, comparison: comparison, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself

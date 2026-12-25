@@ -80,7 +80,6 @@ public struct FullChartSide: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     .scrollEdgeHints()
-    .scrollStripFill(Palette.surface)
   }
 }
 

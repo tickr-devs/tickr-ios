@@ -308,6 +308,9 @@ final class ChartModel {
   /// all the time, or a longer period with the bot's live bid or newest minutes. A longer period
   /// without them stands still.
   var followsLive: Bool { isToday && (range == .oneDay || livePrice != nil || liveMinutes != nil) }
+  /// Whether the chart may say "Live": the price follows the market and a candle of it is drawn.
+  /// Not while the bars load, nor on a day without a candle yet.
+  var barsAreLive: Bool { followsLive && drawnCandles != nil }
   /// The header's price: the live bid where the bot's quotes have one, whatever the period, else
   /// `close`, the last drawn candle's.
   func headerPrice(close: Double) -> Double { livePrice ?? close }

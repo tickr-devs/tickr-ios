@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 import TickrDesign
 @testable import TickrKit
@@ -198,5 +199,26 @@ struct ChartMarkersTests {
     #expect(CandleChart.extremeTags(candles, in: 0..<1).map(\.value) == [12.40, 12.10])
     let flat = [Candle(start: start, end: start.addingTimeInterval(60), open: 5, high: 5, low: 5, close: 5, volume: 1)]
     #expect(CandleChart.extremeTags(flat, in: flat.indices).count == 1)
+  }
+
+  @Test("The price's tag follows the bid by itself; other tags stay")
+  @MainActor
+  func priceTagFollowsTheBid() {
+    let price = AxisTag(value: 22.16, text: "22.16", color: .clear, isPrice: true)
+    #expect(price.following(22.26).value == 22.26)
+    #expect(price.following(22.26).text == Money.price(22.26 as Double))
+    #expect(price.following(nil).value == 22.16)
+    #expect(AxisTag(value: 21, text: "21.00", color: .clear).following(22.26).value == 21)
+  }
+
+  @Test("The chart is drawn again once the price's tag nears a label on screen, whatever the scale's span")
+  @MainActor
+  func tagLeavesItsRoom() {
+    // Two cents: 20 points on a minute chart of 40 cents, under a point on a chart of ten dollars.
+    #expect(CandleChart.tagLeft(22.16, now: 22.18, span: 0.4, height: 400))
+    #expect(!CandleChart.tagLeft(22.16, now: 22.18, span: 10, height: 400))
+    // Eight points still have room.
+    #expect(!CandleChart.tagLeft(22.16, now: 22.168, span: 0.4, height: 400))
+    #expect(!CandleChart.tagLeft(22.16, now: 22.18, span: 0, height: 400))
   }
 }

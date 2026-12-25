@@ -1,7 +1,6 @@
 import Charts
 import SwiftUI
 import TickrDesign
-import TickrKit
 
 /// The price pane's trade and decision plates, drawn over the chart where `MarkPlateLayout` puts
 /// them (none covers another), instead of each mark's own annotation, which Swift Charts places
@@ -70,22 +69,19 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  /// A price line's label ("POS 31 @ 31.19"), drawn where its line begins on screen (`start`; nil
-  /// for a line across the whole plot) at its price, or just `above` the line, kept inside the
-  /// plot; the marks' plates go around it.
+  /// A price line's label ("POS 31 @ 31.19"), kept inside the plot; the marks' plates go around
+  /// it. It stands on its line where the line begins (`since`), or, without a beginning, at the
+  /// left edge of the plot on screen, centred on its price.
   public struct Level {
     let price: Double
     let label: LocalizedStringResource
     let color: Color
     let textColor: Color
-    let start: Date?
-    let above: Bool
+    let since: Date?
 
-    public init(
-      price: Double, label: LocalizedStringResource, color: Color, textColor: Color, start: Date? = nil,
-      above: Bool = false
-    ) {
+    public init(price: Double, label: LocalizedStringResource, color: Color, textColor: Color, since: Date? = nil) {
       self.price = price
+      self.since = since
       self.label = label
       self.color = color
       self.textColor = textColor
@@ -123,13 +119,17 @@ public struct ChartMarkPlates: View {
   /// A mark glyph's side, in points; nil for the glyph drawn at the plate's text size (the Mac
   /// chart's marks).
   let glyphSide: CGFloat?
+  /// The button over the plot (`coversPlates`), in `space`: the labels and plates keep clear of it.
+  let cover: CGRect?
+  /// The coordinate space `cover` is in: the view that holds both the chart and the button names it.
+  public nonisolated static let space = "chart.plates"
   /// The text size the plates are drawn at: a chart caps it below the system's setting, and the
   /// plates are measured at the size they are drawn at.
   @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(
     plates: [Plate], columns: [Column], glyphs: [Glyph], levels: [Level] = [], spots: [Spot] = [],
-    proxy: ChartProxy, glyphSide: CGFloat? = nil
+    proxy: ChartProxy, glyphSide: CGFloat? = nil, cover: CGRect? = nil
   ) {
     self.plates = plates
     self.columns = columns
@@ -138,6 +138,7 @@ public struct ChartMarkPlates: View {
     self.spots = spots
     self.proxy = proxy
     self.glyphSide = glyphSide
+    self.cover = cover
   }
 
   public var body: some View {
@@ -147,7 +148,9 @@ public struct ChartMarkPlates: View {
         // The part of the plot on screen: the price pane's plot is as wide as the whole day.
         let frame = plot.intersection(CGRect(origin: .zero, size: geometry.size))
         if !frame.isNull {
-          let lines = levelRects(origin: plot.origin, in: frame)
+          let origin = geometry.frame(in: .named(Self.space)).origin
+          let button = cover.map { $0.offsetBy(dx: -origin.x, dy: -origin.y) }
+          let lines = levelRects(origin: plot.origin, in: frame, before: button)
           ForEach(levels.indices, id: \.self) { index in
             if let rect = lines[index] {
               let level = levels[index]
@@ -159,7 +162,7 @@ public struct ChartMarkPlates: View {
             items(origin: plot.origin),
             avoiding: .init(candles: candleRects(origin: plot.origin), glyphs: glyphRects(origin: plot.origin)),
             in: frame, offset: markOffset(glyphSide), gap: Tokens.Space.xxs,
-            reserved: lines.compactMap { $0 } + spotRects(origin: plot.origin, in: frame))
+            reserved: (lines + [button]).compactMap { $0 } + spotRects(origin: plot.origin, in: frame))
           ForEach(plates.indices, id: \.self) { index in
             if let centre = centres[index] {
               let plate = plates[index]
@@ -183,35 +186,20 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  /// Each level's label where its line begins in `frame`, or right after a mark it would hide there,
-  /// centred on its price or above it, kept inside `frame` and clear of the other levels' labels (an
-  /// entry and its stop a few cents apart); nil for a price off the scale, for a line that begins
-  /// past `frame`, and for the last levels where the plot is too short for all.
-  private func levelRects(origin: CGPoint, in frame: CGRect) -> [CGRect?] {
-    let sizes = levels.map { size($0.label) }
-    let starts = levels.map { level -> CGFloat? in
-      guard let start = level.start else { return frame.minX }
-      return proxy.position(forX: start).map { max(origin.x + $0, frame.minX) }.flatMap { $0 < frame.maxX ? $0 : nil }
-    }
-    let centres = levels.indices.map { index -> CGFloat? in
-      guard starts[index] != nil, let y = proxy.position(forY: levels[index].price) else { return nil }
-      return origin.y + y - (levels[index].above ? sizes[index].height / 2 + Tokens.Space.xxs : 0)
-    }
-    let drawn = levels.indices.filter { centres[$0] != nil }
-    let half = Double(drawn.map { sizes[$0].height }.max() ?? 0) / 2
-    let placed = PriceTagPlacement.positions(of: drawn.map { Double(centres[$0] ?? 0) },
-      in: Double(frame.minY)...Double(frame.maxY), halfHeight: half)
+  /// Each level's label as `MarkPlateLayout.lineLabels` places it, or right after a mark it would
+  /// hide there (the position's own entry stands on its line); nil for one not drawn.
+  private func levelRects(origin: CGPoint, in frame: CGRect, before button: CGRect?) -> [CGRect?] {
     let marks = glyphRects(origin: origin)
-    var rects = [CGRect?](repeating: nil, count: levels.count)
-    for (index, middle) in zip(drawn, placed) {
-      guard let middle, let start = starts[index] else { continue }
-      let left = max(min(start, frame.maxX - sizes[index].width), frame.minX)
-      let label = CGRect(x: left, y: CGFloat(middle) - sizes[index].height / 2,
-        width: sizes[index].width, height: sizes[index].height)
-      // The position's own entry mark stands on its line: the label starts after it.
-      rects[index] = MarkPlateLayout.moved(label, past: marks, in: frame, gap: Tokens.Space.xxs)
+    return MarkPlateLayout.lineLabels(levels.map { level in
+      MarkPlateLayout.LineLabel(
+        line: proxy.position(forY: level.price).map { origin.y + $0 },
+        start: level.since.flatMap { proxy.position(forX: $0) }.map { origin.x + $0 },
+        size: size(level.label))
+    }, in: frame, before: button, gap: Tokens.Space.xxs).map { label in
+      guard let label else { return nil }
+      let moved = MarkPlateLayout.moved(label, past: marks, in: frame, gap: Tokens.Space.xxs)
+      return button.map { $0.intersects(moved) } == true ? label : moved
     }
-    return rects
   }
 
   private func candleRects(origin: CGPoint) -> [CGRect] {
@@ -265,5 +253,17 @@ public struct ChartMarkPlates: View {
     return CGSize(
       width: TextMeasure.width(text, font: font) + Tokens.Space.xs + Tokens.Space.xs,
       height: TextMeasure.lineHeight(font) + Tokens.Space.xxs + Tokens.Space.xxs)
+  }
+}
+
+extension View {
+  /// Reports this button's frame while it lies over a chart, for `ChartMarkPlates`' `cover`.
+  public func coversPlates(_ cover: Binding<CGRect?>) -> some View {
+    onGeometryChange(for: CGRect.self) { proxy in
+      proxy.frame(in: .named(ChartMarkPlates.space))
+    } action: { frame in
+      cover.wrappedValue = frame
+    }
+    .onDisappear { cover.wrappedValue = nil }
   }
 }

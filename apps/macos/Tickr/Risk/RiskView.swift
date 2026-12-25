@@ -976,31 +976,35 @@ private struct AccountCard: View {
         balance(L10n.Risk.cash, b.cashUsd, font: Self.figureFont)
         balance(L10n.Risk.buyingPower, b.buyingPowerUsd, font: Self.figureFont, color: Palette.accentText)
         balance(L10n.Risk.dayResult, b.dayPlUsd, font: Self.figureFont, signed: true)
-        let more = moreBalances(b)
-        FooterDetail(L10n.Risk.moreBalances, count: more.count, endsCard: false) {
-          ForEach(more.indices, id: \.self) { FigureRow(more[$0].label, value: more[$0].value, color: more[$0].color) }
-        }
       } else {
         balance(L10n.Risk.equity, nil, font: Self.equityFont)
         balance(L10n.Risk.buyingPower, nil, font: Self.figureFont)
         Footnote(L10n.Risk.balanceNote)
       }
       let unrealized = account.positions.compactMap { $0.unrealizedPlUsd?.value }
-      FooterDetail(L10n.Risk.brokerPositions,
-        summary: ([String(account.positions.count)] + (unrealized.isEmpty ? [] : [Money.signedUSD(unrealized.reduce(0, +))]))
-          .joined(separator: Format.itemSeparator), endsCard: false) {
-        if account.positions.isEmpty {
-          empty
+      // Links one under another, each with its hairline: no room between them.
+      VStack(alignment: .leading, spacing: .zero) {
+        if let more = account.balances.map(moreBalances) {
+          FooterDetail(L10n.Risk.moreBalances, count: more.count, endsCard: false) {
+            ForEach(more.indices, id: \.self) { FigureRow(more[$0].label, value: more[$0].value, color: more[$0].color) }
+          }
         }
-        ForEach(account.positions, id: \.self) { positionRow($0) }
+        FooterDetail(L10n.Risk.brokerPositions,
+          summary: ([String(account.positions.count)] + (unrealized.isEmpty ? [] : [Money.signedUSD(unrealized.reduce(0, +))]))
+            .joined(separator: Format.itemSeparator), endsCard: false) {
+          if account.positions.isEmpty {
+            empty
+          }
+          ForEach(account.positions, id: \.self) { positionRow($0) }
+        }
       }
       SectionHeader(Text(L10n.Risk.brokerOrders)) { EmptyView() }
         .padding(.top, Tokens.Space.xs)
       if account.orders.isEmpty {
         empty
       }
-      CappedList(account.orders, id: \.self, title: L10n.Risk.brokerOrders, limit: Tokens.Lists.brokerRows,
-        endsCard: false) { _, order in orderRow(order) }
+      CappedList(account.orders, id: \.self, title: L10n.Risk.brokerOrders, order: .asSent,
+        limit: Tokens.Lists.brokerRows, endsCard: false) { _, order in orderRow(order) }
       SectionHeader(Text(L10n.Risk.fillsToday)) { EmptyView() }
         .padding(.top, Tokens.Space.xs)
       if account.fills.isEmpty {

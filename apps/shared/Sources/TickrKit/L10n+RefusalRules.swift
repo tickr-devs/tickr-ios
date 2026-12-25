@@ -34,4 +34,15 @@ extension L10n {
       LocalizedStringResource("kit.refusedRule.limit", defaultValue: "Limit \(limit), up to \(worst)", bundle: bundle)
     }
   }
+
+  /// A pause after a loss: when the losing trade closed and when entries may resume.
+  static func refusedCooldown(_ loss: String, _ until: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.refusedRule.cooldown", defaultValue: "loss at \(loss) · no entry before \(until)",
+      bundle: bundle)
+  }
+
+  /// "22 blocked by 5 rules": the refused entries of a day and how many rules refused them.
+  static func refusedTally(_ blocked: Int, rules: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.refusedRule.tally", defaultValue: "\(blocked) blocked by \(rules) rules", bundle: bundle)
+  }
 }

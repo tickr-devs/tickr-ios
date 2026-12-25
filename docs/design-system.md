@@ -289,7 +289,7 @@ Which component shows which fact, on both apps:
 | Trading gate open / closed | `Badge` (`profitText` open, `warning` closed; the cause in the caption under it): iOS Settings. Beside a status headline the badge says whether the bot may enter now (`EntryGate`, the headline's row above) | Main ("ENTRIES OPEN") |
 | A strategy version ("v3") | `Badge(verbatim:color:keepingCase: true)` / `Badge(keepingCase:)`: a version keeps its own case, never "V3" | MacLab, IOSHome |
 | Planned, not built yet | `Badge(_:tone: .highlight, planned: true)` | every board's `.bl` |
-| Whose rule refused an entry | `RefusedRuleLine`: `Badge(keepingCase:tone:)` "Your limit" `info` (a limit of Trading rules) or "Bot rule" `neutral`, then the rule's value beside its limit in `annotation` ("Quote 8.4 s old, limit 5 s" of one entry; "Limit 2%, up to 3.1% today" or "Cap $1,000, up to $1,240 today" of a count); no badge for the person's own pause and for a cause the app does not know. `RefusedSymbolsList`: the symbols one rule refused, with their times and "×5" | PBlocked |
+| Whose rule refused an entry | `RefusedRuleLine`: `Badge(keepingCase:tone:)` "Your limit" `info` (a limit of Trading rules) or "Bot rule" `neutral`, then the rule's value beside its limit in `annotation` ("Quote 8.4 s old, limit 5 s" of one entry; "Limit 2%, up to 3.1% today" or "Cap $1,000, up to $1,240 today" of a count); no badge for the person's own pause and for a cause the app does not know. `RefusedSymbolsList`: the symbols one rule refused, with their times and "×5". `RefusedTally`: "22 blocked by 5 rules ›" over the signals not taken, to the Lab's count | PBlocked |
 | A day's clean-day verdict | `Badge` (`profitText` "Clean day · broker and records agree", `warningText` "Needs a look · N ›"); a not-clean badge is a button (`NeedsLookButton`) that opens every cause with its facts and occurrences, a popover from the badge on the Mac and a sheet on the iPhone and iPad, never codes or journal rows. Mac Trades and Overview headers (`CleanBadge`), iOS Home's recorded day; only the own-trades line (`OwnTradesLine`, "Your own trades in the account: SOFI, UK.") runs under it | MacTrades, Main, IOSHome |
 | A segmented switch, its chosen segment a raised thumb that slides (Mac Settings theme, Chart range and type, Lab replay span, Activity panes, Watching closely sort) | `SegmentSwitch`; `fit:` sizes segments to their titles (Mac Chart); a `DesignGlyph` may lead a segment (the chart type: candles / line, both apps, a row of its own on iPhone) | Controls, Activity (`.u-seg`) |
 | A chip (Chart symbols, ranges' intervals, studies, LIVE, zoom; Lab version and day pickers; a symbol's screeners) | `ChipFace`: `.buttonStyle(.chip(selected:tone:))`, `.toggleStyle(.chip)`, `.chipFace(selected:tone:)` on a `Menu` label, `.chipFace(selected: false, small: true)` for data | Controls (`.u-chip`, `.u-chip.sm`) |
@@ -622,39 +622,28 @@ appearing in the UI tests (#711). Each scene's root applies it too, but that alo
 views (bars on Overview and Trades, 2026-11-19). The `scrollbars` rule of `check_swift_rules.py`
 rejects indicators set by hand and any of these scrolls without its modifier.
 
-In their place every vertical scroll view, form and list shows `scrollEdgeHints()` (variant B
-of the mockups, `Tokens.Scroll`): an edge with more content beyond it fades
-the content out over `fade` (72 pt iPhone, 56 pt Mac; above a bar such as the iPhone's tab bar,
-the content under the bar is hidden while more is below), and while more is below, a `surface`
-capsule with `Symbols.scrollMore` shows; a click or tap scrolls 80% of the visible height. On
-the iPhone and iPad the capsule stands in an opaque strip of its own under the content
-(`Tokens.Scroll.stripHeight`, a hairline on top), so no line of text is ever under it (the
-capsule over the content covered a line on every screen at the largest text sizes). The strip is
-there whenever the content scrolls at all and only the capsule in it fades at the end: a strip
-that left at the end would give the content its height back, move the end and bring the strip
-back. Content that fits has no strip. The strip takes the ground of the scroll view
-(`scrollStripFill(_:)`, the screens' background by default): a sheet or popover on the surface
-is presented with `presentationSurface()`, which sets both, and a panel on the surface outside a
-presentation sets the fill itself. A screen fitted to the visible height that keeps room for the
-capsule under its content (the iPhone's whole-screen chart) uses `scrollEdgeHints(strip: false)`:
-the capsule on the bottom edge over the content. On the Mac the capsule stays on the bottom
-edge, where the fade clears the content under it. At the top and the end the hints fade away in
-0.2 s (none with Reduce Motion).
-A scroll view at its end stays at its end when content grows under it while nobody scrolls
-(the first bars widening the Positions tiles brought the chevron back); at the
-top, growth leaves the top in view and the chevron appears. A screen that drives its scroll position itself passes it: `scrollEdgeHints(position:)`. A `Form`
-or `List` gets `scrollEdgeFades()`, the fades without the chevron: a scroll position cannot move a
-form (checked on the iPhone simulator), and a chevron that does nothing would be a dead control.
+Every vertical scroll view, form and list has `scrollEdgeHints()`: content passing under a bar
+dissolves in the system's soft scroll edge, as in the system's own apps. Only a bar gets it: the
+navigation bar on top, the tab bar at the bottom, where the content runs on to the screen's edge. An
+edge without a bar (the bottom of a sheet, of a pushed screen, of a screen beside the sidebar) shows
+the content plainly up to the edge, and the first and the last row at rest stand clear of the bars.
+Nothing else says that there is more: no arrow, and no strip, which took 44 pt from every screen. No
+mask over a scroll view and no state that follows the scroll: both cost frames.
+`scrollEdgeFades()` is the same for a `Form` or `List`.
 The same rule rejects a file with fewer `scrollEdgeHints` calls than vertical scroll views, or
 fewer `scrollEdgeFades` calls than forms and lists.
 
 ## Sheets
 
 A sheet is as tall as its content (the bot actions opened at half height,
-scrolled, and the chevron sat on Cancel): its root applies TickrDesign's `sheetFitsContent()`.
+and scrolled): its root applies TickrDesign's `sheetFitsContent()`.
 The sheet's scroll view (with `scrollEdgeHints()` or `scrollEdgeFades()`) reports how far its
 content runs past its visible height, and the sheet takes its own height plus that as its one
 detent. Only content taller than the screen stops at full height and scrolls, with the edge hints.
+A title, close button or search above the rows is the scroll view's `sheetHead`, a bar the rows
+dissolve under, never a view stacked above the scroll view, which cuts them off on a straight line.
+It stands on the sheet's surface, which fades out just above the first row: the
+system draws no scroll edge in a sheet opened from inside a scroll view.
 A list in such a sheet lays its rows out with `FittedRows`, never a bare `LazyVStack`: a lazy stack
 guesses the height of rows it has not made, and the sheet stood short of its last row.
 Its background is the surface through `presentationSurface()`, never a `presentationBackground` of
@@ -735,7 +724,7 @@ still reads it. Every control takes a `Tone`.
 | `MiniRing` | A share in a small space | `Size.miniRing`, `Stroke.gauge` track and fill, figure inside |
 | `.grows(with:step:)` | A bar showing a value (refusal counts, risk room limits) | Grows in from its leading edge on appear (`Motion.fill`, `stagger` apart), then moves to its new length only when its value changes |
 | `.drawsIn(on:)` | A line or chart (sparklines, Trades' R curve, the Lab's day curves) | Draws in from the left on appear and once per change of its data (`Motion.draw`) |
-| `CountingText` | A figure (Trades' performance figures, Risk's balances) | Counts up from zero on appear and on to each new value (`Motion.fill`) |
+| `CountingText` | A figure (Trades' performance figures, Risk's balances) | Counts up from zero on appear and on to each new value (`Motion.fill`). Inside a layout that picks a size (`RingFigure`, `SizedToFit`): `CountingFigure` around it |
 | `.arrivalFlash` / `.onArrival` | A row the bot just added (journal line, not-taken signal) | One `Opacity.flash` tint fading out (`Motion.flash`); none for the first rows shown or a whole new list |
 | `ValueRow` | "◷ label … value" rows | Symbol in a `Size.rowSymbol` column, `callout` label in `textTertiary`, `bodyMono` value |
 | `SectionHeader` | A section's heading with a count and an accessory | Glowing tone tick (`labelSize` tall), uppercase `label`, count capsule |

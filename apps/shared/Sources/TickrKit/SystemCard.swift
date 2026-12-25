@@ -7,10 +7,13 @@ import Foundation
 public enum SystemCard {
   public enum Health: Sendable, Hashable { case good, attention, danger, idle, unknown }
 
-  /// The Webull link: judged only while the bot runs (an old read is expected otherwise).
-  public static func link(_ system: SystemV1) -> Health {
+  /// The Webull link: judged only while the bot runs (an old read is expected otherwise). A bot that is
+  /// `silent` when it should answer (`StatusResponseV1.silentUnexpectedly`: this document has no schedule
+  /// to tell by) leaves the link unknown: its last read says nothing of now.
+  public static func link(_ system: SystemV1, silent: Bool) -> Health {
     switch system.brokerLink.state {
     case .unknown: return .unknown
+    case _ where silent: return .unknown
     case _ where !system.botRunning: return .idle
     case .fresh: return .good
     case .aging, .stale: return .attention
@@ -46,14 +49,14 @@ public enum SystemCard {
   }
 
   /// Every row's health.
-  public static func all(_ system: SystemV1) -> [Health] {
-    [link(system), morningCheck(system), training(system)]
+  public static func all(_ system: SystemV1, silent: Bool) -> [Health] {
+    [link(system, silent: silent), morningCheck(system), training(system)]
   }
 
   /// Rows that need a look (attention, danger, or a state that cannot be judged), for the card's
   /// pill: "All good" only when every row says so or is idle.
-  public static func needingALook(_ system: SystemV1) -> Int {
-    all(system).filter { $0 == .attention || $0 == .danger || $0 == .unknown }.count
+  public static func needingALook(_ system: SystemV1, silent: Bool) -> Int {
+    all(system, silent: silent).filter { $0 == .attention || $0 == .danger || $0 == .unknown }.count
   }
 
   /// The New York date the document was served on.

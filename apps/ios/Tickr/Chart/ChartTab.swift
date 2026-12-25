@@ -44,6 +44,10 @@ struct ChartTab: View {
   /// The chart fills the screen: an iPhone in landscape with a chart to show.
   private var full: Bool { compactHeight && showsBoard && app.connection.url != nil }
 
+  private var headerScrolls: Bool {
+    Self.headerScrolls(at: typeSize, full: full, showsBoard: showsBoard, connected: app.connection.url != nil)
+  }
+
   /// The whole-screen chart's side column is open.
   private var sideOpen: Bool { sideChoice ?? sideFits }
 
@@ -59,6 +63,13 @@ struct ChartTab: View {
             ConnectionPrompt()
             BotDownPill()
           }
+          if headerScrolls {
+            // Content of the page here, so on the cards' surface.
+            dayBar
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .tickrCard()
+              .containerCornerOffset(.leading, sizeToFit: true)
+          }
           if let url = app.connection.url {
             content(url)
           }
@@ -72,8 +83,7 @@ struct ChartTab: View {
       }
       // The whole-screen chart is fitted to the height, so nothing moves under a drag.
       .scrollBounceBehavior(full ? .basedOnSize : .automatic)
-      // A strip's height would come out of the whole-screen chart, which never needs it: it fits.
-      .scrollEdgeHints(strip: !full)
+      .scrollEdgeHints()
       .scrollContentBackground(.hidden)
     }
     .safeAreaInset(edge: .trailing, spacing: .zero) {
@@ -98,15 +108,14 @@ struct ChartTab: View {
     .tabRoot(.chart, barHidden: full)
     .onChange(of: lines) { _, chosen in chosen.keep(in: .standard) }
     .toolbarVisibility(.hidden, for: .navigationBar)
-    // The symbol and the day stay on top as the screen's own bar, right under the status bar.
+    // The symbol and the day stay on top as the screen's own bar, right under the status bar
+    // (at an accessibility text size they scroll with the page: `headerScrolls`).
     .safeAreaBar(edge: .top) {
       if full {
         FullChartTopLine(chart: chart, url: app.connection.url) { Self.turn(to: .portrait) }
           .dynamicTypeSize(...CandleChart.largestText)
-      } else if app.connection.url != nil, showsBoard {
-        DayBar(chart: chart, url: app.connection.url)
-          .padding(.horizontal, Tokens.Space.m)
-          .padding(.vertical, Tokens.Space.s)
+      } else if app.connection.url != nil, showsBoard, !headerScrolls {
+        dayBar
           // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
           // through the symbol and its price.
           .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.large))
@@ -179,6 +188,13 @@ struct ChartTab: View {
       secondActive = false
       secondViewport = ChartViewport()
     }
+  }
+
+  /// The symbol, its price and the day.
+  private var dayBar: some View {
+    DayBar(chart: chart, url: app.connection.url)
+      .padding(.horizontal, Tokens.Space.m)
+      .padding(.vertical, Tokens.Space.s)
   }
 
   /// One layout from the first read on (no jerky loaders): the bar, the symbol
@@ -458,7 +474,7 @@ private struct DayBar: View {
     return ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
       // It keeps its place while no candle is drawn or the price stands still: nothing on screen is
       // live then, nor in a replay.
-      if chart.replay.isOpen || chart.drawnCandles == nil || !chart.followsLive {
+      if chart.replay.isOpen || !chart.barsAreLive {
         ChartLiveMark(chart: chart).hidden()
       } else {
         ChartLiveMark(chart: chart)
@@ -1039,5 +1055,13 @@ private struct DayTrades: View {
     result()
       .font(Tokens.Typography.bodyMono.bold())
       .fixedSize()
+  }
+}
+
+extension ChartTab {
+  /// Whether the symbol and the day scroll away with the page. At an accessibility text size they
+  /// stand five lines tall: kept on top they took about 40 % of an iPhone's screen from the chart.
+  static func headerScrolls(at size: DynamicTypeSize, full: Bool, showsBoard: Bool, connected: Bool) -> Bool {
+    size.isAccessibilitySize && !full && showsBoard && connected
   }
 }

@@ -164,20 +164,15 @@ public struct ChoicePanel<Content: View>: View {
   }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      ChoiceHeader(title: title, close: close, back: back)
-      ScrollView {
-        content
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.bottom, Tokens.Space.l)
-      }
-      .scrollBounceBehavior(.basedOnSize)
-      // Tells a fitted sheet its content's height (`sheetFitsContent`).
-      .scrollEdgeHints()
-      // The chevron's strip on the panel's surface.
-      .scrollStripFill(Palette.surface)
+    ScrollView {
+      content
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding([.horizontal, .bottom], Tokens.Space.l)
     }
-    .padding([.horizontal, .top], Tokens.Space.l)
+    .scrollBounceBehavior(.basedOnSize)
+    // Tells a fitted sheet its content's height (`sheetFitsContent`).
+    .scrollEdgeHints()
+    .sheetHead { ChoiceHeader(title: title, close: close, back: back) }
     .frame(width: popover ? Tokens.Size.popover : nil)
     .frame(maxHeight: popover ? ChoiceLook.popoverHeight : nil)
     .background(Palette.surface)

@@ -32,7 +32,7 @@ struct ChartRail: View {
         ChartExplainCard(
           symbol: symbol, plot: plot, pointer: pointer, decisions: decisions, error: error, showsDay: showsDay)
         if let position {
-          PositionCard(row: position)
+          PositionCard(row: position, status: model.status)
         }
       }
     }
@@ -217,8 +217,11 @@ private struct SymbolList: View {
 /// "Open position" (mockup MacChart): the R it stands at now, big, then its entry and its stop as
 /// the chart draws them.
 private struct PositionCard: View {
-  @Environment(AppModel.self) private var model
   let row: PositionRow
+  /// The status the position was read from, never the model's latest: a sold position's card fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1?
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
@@ -262,12 +265,12 @@ private struct PositionCard: View {
   /// tone (`StopState.tone`): green VERIFIED, amber pending, red missing or unknown.
   @ViewBuilder private var stop: some View {
     if let price = row.stop {
-      let state = model.status?.coverState(row.position) ?? row.position.stop.state
+      let state = status?.coverState(row.position) ?? row.position.stop.state
       HStack(spacing: Tokens.Space.xs) {
         Text(verbatim: Format.price(price)).foregroundStyle(Palette.lossText)
-        Badge(verbatim: model.status?.coverTitle(row.position) ?? Board.stopStateTitle(state), color: state.tone.text)
+        Badge(verbatim: status?.coverTitle(row.position) ?? Board.stopStateTitle(state), color: state.tone.text)
       }
-    } else if let status = model.status, status.isClosing(row.position.symbol) {
+    } else if let status, status.isClosing(row.position.symbol) {
       // The bot took the stop off for the sale.
       Text(verbatim: status.coverTitle(row.position)).foregroundStyle(Palette.warningText)
     } else {

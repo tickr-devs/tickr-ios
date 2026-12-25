@@ -88,6 +88,24 @@ struct RefusalRuleTests {
     #expect(cooldown.value(today: true) == nil)
   }
 
+  @Test("A refusal with an end says when entries may resume, once")
+  func end() throws {
+    func value(_ code: String, _ params: String = "", since: String = "null") throws -> String? {
+      let refusal = try Wire.decoder().decode(RefusalV1.self, from: Data("""
+        {"code": "\(code)", "message": "m", "params": {\(params)}, "since": \(since), "until": "2026-11-13T15:30:00.000Z"}
+        """.utf8))
+      return RefusalCause(code + RefusalCause.separator + refusal.message, refusal: refusal).value
+    }
+    #expect(try value("QUOTE_MISSING") == "until 10:30")
+    #expect(RefusalCause("QUOTE_MISSING: m").value == nil)
+    #expect(try value("POSITION_LIMIT_REACHED", #""open": "20", "limit": "20""#) == "20 open, limit 20 · until 10:30")
+    // A sentence that names the end says it once; one that cannot be written leaves it to "until".
+    let sentence = try #require(try value("SYMBOL_COOLDOWN", #""symbol": "WXYZ", "until": "10:30""#))
+    #expect(sentence.contains("WXYZ") && !sentence.contains("until 10:30"))
+    #expect(try value("SYMBOL_COOLDOWN", #""until": "10:30""#) == "until 10:30")
+    #expect(try value("SYMBOL_COOLDOWN", since: "\"2026-11-13T15:00:00.000Z\"") == "loss at 10:00 · no entry before 10:30")
+  }
+
   @Test("Without the bot's values, or for a cause the app does not know, a count has no value")
   func noValue() throws {
     #expect(try only([try refused(20, "MNOP", "SPREAD_TOO_WIDE")]).value(today: true) == nil)
@@ -117,6 +135,17 @@ struct RefusalRuleTests {
     #expect(count.symbols.map(\.count) == [2, 1, 1])
     #expect(count.symbols.map(\.times) == ["11:20\u{2013}11:23", "11:22", "11:21"])
     #expect(String(localized: count.symbols[0].repeats) == "×2")
+  }
+
+  @Test("The day's tally counts every refused entry and the rules behind them; none without one")
+  func tally() throws {
+    let tally = try #require(RefusalCount.tally([
+      try refused(20, "WXYZ", "QUOTE_MISSING"), try refused(21, "QRST", "QUOTE_MISSING"),
+      try refused(22, "WXYZ", "SPREAD_TOO_WIDE"),
+    ]))
+    #expect(tally.key == "kit.refusedRule.tally")
+    #expect(String(localized: tally).contains("3") && String(localized: tally).contains("2"))
+    #expect(RefusalCount.tally([]) == nil)
   }
 
   @Test("An amount in a sentence is grouped, with its cents only where it has any")
