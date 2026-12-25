@@ -9,6 +9,11 @@ public enum ComparisonWords {
     LocalizedStringResource("kit.comparison.notRecorded",
       defaultValue: "No candles were recorded for this symbol on this day.", bundle: bundle)
   }
+  /// Why it has none when market data answers without candles and without a cause.
+  static var noCandles: LocalizedStringResource {
+    LocalizedStringResource("kit.comparison.noCandles",
+      defaultValue: "Market data has no candles for this symbol and range.", bundle: bundle)
+  }
 
   /// The tool's cell.
   public static var title: LocalizedStringResource {

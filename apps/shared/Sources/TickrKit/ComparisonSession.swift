@@ -52,7 +52,8 @@ public final class ComparisonSession {
     /// Why there are no candles of the symbol; nil when there are some.
     var emptyCause: String? {
       switch self {
-      case .day(.marketData(let chart)), .range(let chart): chart.bars.isEmpty ? chart.causeText : nil
+      case .day(.marketData(let chart)), .range(let chart):
+        chart.bars.isEmpty ? chart.causeText ?? String(localized: ComparisonWords.noCandles) : nil
       case .day(.capture(let captured)):
         captured.bars.isEmpty ? String(localized: ComparisonWords.notRecorded) : nil
       }
@@ -157,7 +158,11 @@ public final class ComparisonSession {
   private func keep(_ answer: Result<Read?, any Error>, of symbol: String, _ interval: Timeframe) {
     switch answer {
     case .success(let read):
-      failures[symbol] = read?.emptyCause
+      let cause = read?.emptyCause
+      // Today falls back to the bot's capture while market data refuses: an empty one says nothing
+      // about the candles read before it.
+      if cause != nil, reads[symbol]?.candles.isEmpty == false { return }
+      failures[symbol] = cause
       if let read, read != reads[symbol]?.read { reads[symbol] = Kept(read, interval) }
     case .failure(let error):
       if reads[symbol] == nil { failures[symbol] = ErrorText.cause(error) }
