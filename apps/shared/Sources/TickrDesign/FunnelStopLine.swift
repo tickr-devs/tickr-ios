@@ -101,8 +101,9 @@ struct FunnelStopHeadline: View {
 /// headline, then a chip per kind of stop, a problem's first, then `trailing` (the card's time).
 /// In a narrow card the whole line wraps under the title (`CardHeaderLayout`) and its parts wrap
 /// across rows; no text is cut. While `live`, the longest line one open position can have decides
-/// where the line stands and how tall it is (`KeptLinePlace`), so buying the only position, its
-/// stop's confirmation and its sale never move what is under it.
+/// where the line stands and how tall it is (`KeptLinePlace`), so with the same number bought, the
+/// stop's changes and the sale of the only position never move what is under it. A buy can: the day's
+/// first one brings the line, and a longer number bought makes every line wider.
 public struct FunnelStopTitleLine<Trailing: View>: View {
   let stops: FunnelStops
   let live: Bool

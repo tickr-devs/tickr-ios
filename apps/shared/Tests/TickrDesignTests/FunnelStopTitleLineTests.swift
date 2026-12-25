@@ -4,7 +4,8 @@ import Testing
 @testable import TickrKit
 
 #if canImport(AppKit)
-/// The stop line in a card's title row keeps its place from the buy of the only position to its sale.
+/// The stop line in a card's title row keeps its place through the stop's changes and the sale of the only
+/// position, with the same number bought.
 @MainActor
 @Suite struct FunnelStopTitleLineTests {
   /// Widths of a card's title row, in points: from one where the longest line wraps under the title to
@@ -19,7 +20,7 @@ import Testing
     return [none, selling] + none.withOneOpen
   }
 
-  @Test("Buying and selling the only position leaves the row as tall as it was", arguments: widths)
+  @Test("The only position's stop changes and its sale leave the row as tall as it was", arguments: widths)
   func rowKeepsItsHeight(width: CGFloat) throws {
     let heights = try Self.lines().map { Self.height($0, live: true, width: width) }
     #expect(Set(heights).count == 1, "\(heights)")

@@ -79,7 +79,7 @@ public struct FunnelStops: Hashable, Sendable {
   }
 
   /// The same buys with one position open, once for each kind its stop can be: the lines between
-  /// which buying it, its stop's confirmation and its sale change.
+  /// which its stop's changes and its sale move.
   public var withOneOpen: [FunnelStops] { Kind.allCases.compactMap { FunnelStops([$0], bought: bought) } }
 
   /// The worst problem, when an open position's stop does not protect it.
