@@ -102,7 +102,7 @@ struct StageDetailsTests {
     // The refusals come before the limits: the limits are the footer, newest refusal first.
     let refused = try #require(group(detail, L10n.stageRefusedSignals))
     #expect(refused.rows.map(\.symbol) == ["ZNTH", "ABCD"])
-    #expect(refused.rows.last?.text?.hasPrefix("10:02") == true)
+    #expect(refused.rows.last?.text?.hasPrefix("10:03") == true)
     #expect(detail.footer.first?.label == String(localized: L10n.stagePlannedLoss))
     // A recorded day: the day's counts and refusals, nothing from the live status.
     let recorded = StageDetail.make(.risk, from: fixtures.recorded)
@@ -217,7 +217,7 @@ struct StageDetailsTests {
     return try Wire.decoder().decode(SkippedV1.self, from: JSONSerialization.data(withJSONObject: raw))
   }
 
-  @Test("Identical refusals in a row on one symbol are one row with their times and count")
+  @Test("Identical refusals in a row on one symbol are one row with the decisions' times and count")
   func refusalRuns() throws {
     let fixtures = try Fixtures()
     let sources = StageSources(flow: fixtures.flow, skipped: try repeated([2, 3, 4, 5, 6]), watching: nil,
@@ -225,7 +225,8 @@ struct StageDetailsTests {
     let detail = StageDetail.make(.risk, from: sources)
     let rows = try #require(group(detail, L10n.stageRefusedSignals)?.rows)
     #expect(rows.count == 1)
-    #expect(rows[0].text?.hasPrefix(String(localized: L10n.stageRun("10:02", "10:06", 5))) == true)
+    // The bars start at 10:02 to 10:06; the bot decides as each closes.
+    #expect(rows[0].text?.hasPrefix(String(localized: L10n.stageRun("10:03", "10:07", 5))) == true)
     #expect(value(detail, L10n.stageRefused) == "5")
   }
 

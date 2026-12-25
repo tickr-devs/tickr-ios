@@ -213,11 +213,11 @@ extension StageDetail {
     return (facts, [group(L10n.stageRefusedSignals, rows)])
   }
 
-  /// "11:45" for one signal; "11:45–11:49 · 5×" for a run of them.
+  /// When the bot decided: "11:45" for one signal; "11:45–11:49 · 5×" for a run of them.
   static func times(_ group: SkippedGroup) -> String {
-    let first = FlowBoard.newYorkMinute(group.first.at.date)
+    let first = FlowBoard.newYorkMinute(group.first.decidedAt)
     guard group.count > 1 else { return first }
-    return String(localized: L10n.stageRun(first, FlowBoard.newYorkMinute(group.latest.at.date), group.count))
+    return String(localized: L10n.stageRun(first, FlowBoard.newYorkMinute(group.latest.decidedAt), group.count))
   }
 
   /// The risk limits and how much of them is in use: the planned loss per trade, the daily room
