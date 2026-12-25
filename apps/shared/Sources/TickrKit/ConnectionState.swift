@@ -98,6 +98,8 @@ public struct ReadFailures: Equatable, Sendable {
   public private(set) var failingSince: Date?
   /// Seconds the last answered read took.
   public private(set) var answerSeconds: Double?
+  /// A send has been lost since the last answered read (`lostSend`).
+  private var sendLost = false
 
   public init() {}
 
@@ -106,6 +108,7 @@ public struct ReadFailures: Equatable, Sendable {
     shown = nil
     inRow = 0
     failingSince = nil
+    sendLost = false
     answerSeconds = seconds
   }
 
@@ -127,9 +130,13 @@ public struct ReadFailures: Equatable, Sendable {
     failingSince.map { now.timeIntervalSince($0) >= Self.quietAfterSeconds } ?? false
   }
 
-  /// Whether commands rest although no failure shows yet: the last read got no answer, and neither did
-  /// the last command (`keys`). One failed read alone is taken for a hiccup; both together are the link.
-  public func restsCommands(_ keys: CommandKeys) -> Bool { inRow > 0 && !keys.unknown.isEmpty }
+  /// A command, or Start, came back without a usable answer (`CommandSendOutcome.unknown`). Until a
+  /// read answers, a failed one is then no hiccup.
+  public mutating func lostSend() { sendLost = true }
+
+  /// Whether commands rest although no failure shows yet: a send and a read after the last answered
+  /// read both failed. One failed read alone is taken for a hiccup; both together are the link.
+  public var restsCommands: Bool { inRow > 0 && sendLost }
 
   /// Whether the last answer took longer than `slowSeconds`.
   public var slow: Bool { (answerSeconds ?? 0) > Self.slowSeconds }

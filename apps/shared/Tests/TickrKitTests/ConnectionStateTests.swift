@@ -26,14 +26,18 @@ struct ConnectionStateTests {
 
   @Test("Commands rest once a command and the read after it both got no answer, until a read answers")
   func lostCommandRests() {
-    var keys = CommandKeys()
     var reads = ReadFailures()
     reads.failed(unreachable, hadAnswer: true, at: now)
-    #expect(reads.shown == nil && !reads.restsCommands(keys), "one failed read alone is a hiccup")
-    keys.lost(.emergency, key: host, at: now)
-    #expect(reads.restsCommands(keys))
+    #expect(reads.shown == nil && !reads.restsCommands, "one failed read alone is a hiccup")
+    reads.lostSend()
+    #expect(reads.shown == nil && reads.restsCommands)
     reads.answered()
-    #expect(!reads.restsCommands(keys), "the link is back: the same press goes out under its first key")
+    #expect(!reads.restsCommands, "the link is back")
+    reads.lostSend()
+    #expect(!reads.restsCommands, "no read has failed since")
+    reads.answered()
+    reads.failed(unreachable, hadAnswer: true, at: now)
+    #expect(!reads.restsCommands, "a read answered after the lost send: this one is a hiccup")
   }
 
   @Test("A link with no address is not configured, whatever was read")
