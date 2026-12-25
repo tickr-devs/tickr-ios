@@ -245,6 +245,9 @@ struct CandleChart: View {
   /// Fingers pinch the chart. The system clears it also when it ends the pinch itself, without
   /// `onEnded`, so the next pinch starts from the window shown.
   @GestureState private var isPinched = false
+  // Trial of the frames branch: what draws the right stretch after a fast pinch.
+  @State private var pinchesEnded = 0
+  private var trial: String { UserDefaults.standard.string(forKey: "pinchTrial") ?? "none" }
   /// Start of the newest candle the chart has taken in. A candle after it, a new minute bar that
   /// just arrived, is left out until it has grown in over the chart (the board's `grow`).
   @State private var grownThrough: Date?
@@ -267,6 +270,7 @@ struct CandleChart: View {
       // a card only a pane of words is higher at a large text size, by `paneGrowth`.
       GeometryReader { proxy in
         sized(proxy.size).panes
+          .id(pinchesEnded)
           .onGeometryChange(for: CGFloat.self, of: { [panesHeight] in max($0.size.height - panesHeight, 0) },
             action: { paneGrowth = $0 })
       }
@@ -297,7 +301,13 @@ struct CandleChart: View {
     // chart keeps the person's window (`ChartViewport.take`).
     .onChange(of: series.timeframe) { place() }
     .onChange(of: framed) { _, framed in pinching?.stand(framed: framed) }
-    .onChange(of: isPinched) { _, pinched in if !pinched { pinching = nil } }
+    .onChange(of: isPinched) { _, pinched in
+      if !pinched {
+        pinching = nil
+        if trial == "anew" { pinchesEnded += 1 }
+        if trial == "nudge" { Task { viewport.scroll = viewport.scroll.addingTimeInterval(1) } }
+      }
+    }
     .onChange(of: series.candles.first?.start) { place() }
     // A replay opened or ended on the very day shown.
     .onChange(of: replaySlots == nil) { place() }

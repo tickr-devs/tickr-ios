@@ -394,3 +394,277 @@ final class ScreenTourUITests: XCTestCase {
     return screenshot.pngRepresentation
   }
 }
+
+/// Local check of the chart's tools, with frames.
+@MainActor
+final class ChartToolsUITests: XCTestCase {
+  private var app = XCUIApplication()
+  private var pad: Bool { !app.buttons["tab.chart"].exists }
+
+  override func setUp() async throws {
+    continueAfterFailure = true
+    XCUIDevice.shared.orientation = .portrait
+    let api = ProcessInfo.processInfo.environment["TOUR_API"] ?? "http://127.0.0.1:8791/ok"
+    app.launchArguments = ["-apiBaseURL", api, "-AppleLanguages", "(en)", "-askForNotifications", "NO", "-showTour", "NO"]
+    app.launch()
+    sleep(6)
+    openChart()
+  }
+
+  private func openChart() {
+    if app.buttons["tab.chart"].waitForExistence(timeout: 15) {
+      app.buttons["tab.chart"].tap()
+    } else {
+      if !app.buttons["sidebar-chart"].exists, app.buttons["Show Sidebar"].exists { app.buttons["Show Sidebar"].firstMatch.tap(); sleep(2) }
+      app.buttons["sidebar-chart"].firstMatch.tap()
+      sleep(1)
+      let hide = app.buttons.matching(NSPredicate(format: "label == 'Hide Sidebar'"))
+      if let button = (0..<hide.count).map({ hide.element(boundBy: $0) }).first(where: { $0.isHittable }) { button.tap() }
+    }
+    sleep(6)
+    let connected = app.buttons["Chart tools"].firstMatch
+    _ = connected.waitForExistence(timeout: 30)
+  }
+
+  /// Asks the check server to set the simulator's look, and waits for its answer.
+  private func setLook(_ look: String) {
+    var input: InputStream?
+    var output: OutputStream?
+    Stream.getStreamsToHost(withName: "127.0.0.1", port: 8791, inputStream: &input, outputStream: &output)
+    guard let input, let output else { return XCTFail("no check server") }
+    input.open()
+    output.open()
+    let request = Array("GET /look/\(look) HTTP/1.0\r\n\r\n".utf8)
+    _ = output.write(request, maxLength: request.count)
+    var answer = [UInt8](repeating: 0, count: 256)
+    let count = input.read(&answer, maxLength: answer.count)
+    if count <= 0 || !String(decoding: answer.prefix(max(count, 0)), as: UTF8.self).contains(" 200 ") { XCTFail("no \(look) look") }
+    input.close()
+    output.close()
+  }
+
+  /// The screen in the dark and the light look.
+  private func shot(_ name: String) {
+    for look in ["dark", "light"] {
+      setLook(look)
+      usleep(900_000)
+      let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      attachment.name = "\(look)-\(name)"
+      attachment.lifetime = .keepAlways
+      add(attachment)
+    }
+  }
+
+  /// The screen as it is: a change of the look would draw the chart anew.
+  private func shotOnce(_ name: String) {
+    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    attachment.name = "light-\(name)"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+
+  private func tree(_ name: String) {
+    let attachment = XCTAttachment(string: app.debugDescription)
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+
+  private func at(_ x: Double, _ y: Double) -> XCUICoordinate {
+    app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+  }
+
+  /// A point of the price plot: shares of its width and height, wherever this device shows it.
+  private func plot(_ x: Double, _ y: Double) -> XCUICoordinate {
+    if pad { return at(0.06 + 0.44 * x, 0.3 + 0.26 * y) }
+    return at(0.05 + 0.78 * x, 0.32 + 0.24 * y)
+  }
+
+  @discardableResult
+  private func tap(_ name: String) -> Bool {
+    let buttons = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", name, name))
+    guard buttons.firstMatch.waitForExistence(timeout: 8) else {
+      XCTFail("no \(name)")
+      tree("tree-no-\(name)")
+      return false
+    }
+    let hit = (0..<buttons.count).map { buttons.element(boundBy: $0) }.first { $0.isHittable } ?? buttons.firstMatch
+    hit.tap()
+    sleep(2)
+    return true
+  }
+
+  private func turn(_ orientation: UIDeviceOrientation) {
+    XCUIDevice.shared.orientation = orientation
+    sleep(3)
+  }
+
+  /// Another symbol, by its chip or its row.
+  private func choose(_ symbols: [String]) {
+    for symbol in symbols {
+      let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", symbol))
+      if let row = (0..<rows.count).map({ rows.element(boundBy: $0) }).first(where: { $0.isHittable }) {
+        row.tap()
+        sleep(4)
+        return
+      }
+    }
+    XCTFail("none of \(symbols)")
+    tree("tree-no-symbol")
+  }
+
+  /// Opens the list of kinds where the bar has only the chosen one's name.
+  private func openKinds() {
+    for name in ["Trend line", "Level", "Area", "Fibonacci", "Choose a tool"] where app.buttons[name].exists {
+      tap(name)
+      return
+    }
+  }
+
+  private func tools(_ id: String) {
+    tap("Chart tools")
+    tap(id)
+    sleep(1)
+  }
+
+  func testReplay() {
+    shot("r01-usual")
+    tree("r01-tree")
+    tap("Chart tools")
+    shot("r02-tools")
+    tap("chart.replay.open")
+    sleep(3)
+    shot("r03-playing")
+    choose(["FYRE", "BXVR"])
+    tap("Pause")
+    tap("To the next trade")
+    shot("r04-bought")
+    tap("To the next trade")
+    shot("r05-sold")
+    if pad { shot("r06-upright"); turn(.landscapeLeft); shot("r20-sideways"); turn(.portrait) } else { turn(.landscapeLeft); shot("r06-turned"); turn(.portrait) }
+    tap("chart.replay.day")
+    shot("r07-days")
+    let close = app.buttons["card-sheet.close"].firstMatch
+    if close.exists, close.isHittable { close.tap() } else { at(0.5, 0.95).tap() }
+    sleep(2)
+    tap("chart.replay.done")
+    shot("r08-done")
+  }
+
+  func testSymbolAfterTurn() {
+    for _ in 0..<2 { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.195))
+      .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.195))) }
+    choose(["ORVN", "PLMZ", "JNTR", "GLDX"])
+    shot("s01-chosen")
+    turn(.landscapeLeft)
+    turn(.portrait)
+    shot("s02-after-turn")
+  }
+
+  func testReplayWholeScreenFromZoom() {
+    tools("chart.replay.open")
+    sleep(2)
+    tap("Pause")
+    app.windows.firstMatch.pinch(withScale: 1.6, velocity: 1)
+    sleep(2)
+    shot("z01-zoomed")
+    if pad { tap("Full screen chart") } else { turn(.landscapeLeft) }
+    shot("z02-whole")
+    app.windows.firstMatch.pinch(withScale: 1.2, velocity: 1)
+    sleep(2)
+    shot("z03-pinched-again")
+  }
+
+  func testDrawing() {
+    tools("chart.drawing.open")
+    shot("d01-open")
+    plot(0.2, 0.7).press(forDuration: 0.05, thenDragTo: plot(0.7, 0.3))
+    sleep(1)
+    shot("d02-trend-selected")
+    plot(0.5, 0.97).tap()
+    sleep(1)
+    shot("d03-let-go")
+    for (kind, from, to) in [("Level", (0.5, 0.2), (0.5, 0.2)), ("Area", (0.55, 0.55), (0.85, 0.85)), ("Fibonacci", (0.1, 0.1), (0.4, 0.6))] {
+      if !pad { openKinds() }
+      if kind == "Level" { shot("d04-kinds") }
+      guard tap(kind) else { continue }
+      if kind == "Level" { plot(from.0, from.1).tap() } else {
+        plot(from.0, from.1).press(forDuration: 0.05, thenDragTo: plot(to.0, to.1))
+      }
+      sleep(1)
+      shot("d05-\(kind)")
+      plot(0.5, 0.97).tap()
+      sleep(1)
+    }
+    if pad { shot("d06-upright"); turn(.landscapeLeft); shot("d20-sideways"); turn(.portrait) } else { turn(.landscapeLeft); shot("d06-turned"); turn(.portrait) }
+    app.windows.firstMatch.pinch(withScale: 1.5, velocity: 1)
+    sleep(2)
+    shot("d07-pinched")
+    tap("chart.drawing.done")
+    shot("d08-done")
+    app.terminate()
+    app.launch()
+    sleep(5)
+    openChart()
+    shot("d09-after-relaunch")
+  }
+
+  /// A fast pinch on the plain chart, then the same window drawn anew by a turn.
+  func testFastPinch() {
+    let usual = app.launchArguments
+    for trial in ["none", "nudge", "anew"] {
+      app.terminate()
+      app.launchArguments = usual + ["-pinchTrial", trial]
+      app.launch()
+      sleep(5)
+      openChart()
+      app.windows.firstMatch.pinch(withScale: 3, velocity: 6)
+      sleep(2)
+      shotOnce("p-\(trial)-1-pinched")
+      turn(.landscapeLeft)
+      turn(.portrait)
+      shotOnce("p-\(trial)-2-turned")
+    }
+    app.launchArguments = usual
+  }
+
+  func testComparison() {
+    tools("chart.comparison.open")
+    shot("c01-choice")
+    tree("c01-tree")
+    let hint = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Each line starts'")).firstMatch
+    let chips = app.buttons.matching(NSPredicate(format: "label MATCHES '^[A-Z]{1,5}$'"))
+    var taken = 0
+    if hint.waitForExistence(timeout: 5) {
+      for index in 0..<chips.count where taken < 2 {
+        let chip = chips.element(boundBy: index)
+        if chip.frame.minY >= hint.frame.maxY, chip.isHittable, chip.frame.minX >= hint.frame.minX - 30 {
+          chip.tap()
+          taken += 1
+          sleep(2)
+        }
+      }
+    }
+    XCTAssertEqual(taken, 2, "two symbols to compare")
+    shot("c02-chosen")
+    let close = app.buttons["card-sheet.close"].firstMatch
+    if close.exists, close.isHittable { close.tap() } else { at(0.5, 0.97).tap() }
+    sleep(2)
+    shot("c03-compared")
+    if pad { shot("c04-upright"); turn(.landscapeLeft); shot("c20-sideways"); turn(.portrait) } else { turn(.landscapeLeft); shot("c04-turned"); turn(.portrait) }
+  }
+
+  func testTwoCharts() {
+    tools("chart.two.open")
+    sleep(3)
+    shot("t01-two")
+    tap("chart.two.symbol")
+    shot("t02-symbols")
+    let close = app.buttons["card-sheet.close"].firstMatch
+    if close.exists, close.isHittable { close.tap() } else { at(0.5, 0.97).tap() }
+    sleep(2)
+    if pad { shot("t03-upright"); turn(.landscapeLeft); shot("t20-sideways"); turn(.portrait) } else { turn(.landscapeLeft); shot("t03-turned"); turn(.portrait) }
+    tap("chart.two.close")
+    shot("t04-closed")
+  }
+}
