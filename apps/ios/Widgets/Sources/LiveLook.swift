@@ -164,7 +164,7 @@ struct LiveDayResult: View {
 /// line's trailing edge: a free timer text takes every point offered, and squeezed it wraps.
 struct LiveAge: View {
   let word: LocalizedStringResource
-  /// The word before the clock time on the dimmed Lock Screen ("Updated 2:34 PM"), where "ago"
+  /// The word before the clock time on the dimmed Lock Screen ("Updated 14:34"), where "ago"
   /// words no longer fit; nil shows the clock mark instead.
   let dimmedWord: LocalizedStringResource?
   let time: Date

@@ -69,7 +69,7 @@ enum L10n {
   static var updatedWord: LocalizedStringResource {
     LocalizedStringResource("live.updatedWord", defaultValue: "Updated", bundle: bundle)
   }
-  /// The word before the status's clock time on the dimmed Lock Screen: "Updated 2:34 PM"
+  /// The word before the status's clock time on the dimmed Lock Screen: "Updated 14:34"
   /// ("Actualizado 14:34").
   static var updatedAtWord: LocalizedStringResource {
     LocalizedStringResource("live.updatedAtWord", defaultValue: "Updated", bundle: bundle)

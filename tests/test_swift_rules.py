@@ -534,9 +534,13 @@ def test_clock_rule_flags_a_time_the_device_formats(tmp_path):
         "Text(verbatim: ClockText.minutes(time))\n"
         "Text(time.formatted(ChartFormat.time))\n"
         "Text(count, format: .number)\n"
+        "Text(share, format: .percent.precision(.fractionLength(1)))\n"
+        "Text(cost, format: .currency(code: code))\n"
+        "Text(time, format: .dateTime.hour().minute())\n"
+        "Text(first, format: Self.monthStyle)\n"
     )
     found = load().clock_violations(write(tmp_path, source))
-    assert [line for line, _ in found] == [1, 2, 3, 4]
+    assert [line for line, _ in found] == [1, 2, 3, 4, 11, 12]
 
 
 def test_result_rule_flags_a_hand_picked_result_colour(tmp_path):

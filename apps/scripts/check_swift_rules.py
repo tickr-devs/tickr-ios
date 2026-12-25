@@ -62,8 +62,8 @@ breath   A skeleton stands still under its running bar (loader E): no
          sweeping shimmer band over the blocks anywhere, TickrDesign included (no identifier
          holding "shimmer").
 clock    A clock time is written by `ClockText` (New York, 24-hour): no `Text(_, style: .time)` or
-         `.date`, which follow the device, and no `Text(_, format:)` with a date style of the
-         charts: SwiftUI puts the device's time zone over the style's own.
+         `.date`, which follow the device, and no `Text(_, format:)` with any style but a
+         number's (`.number`, `.percent`, `.currency`), named styles too: SwiftUI puts the device's time zone over the style's own.
 truncation  No text is ever cut (docs/design-system.md "Text is never
          cut"): no `.lineLimit`, `.truncationMode`, `.minimumScaleFactor` or
          `.allowsTightening`. A text that does not fit wraps or its layout adapts; one that must
@@ -507,7 +507,7 @@ def truncation_violations(path: Path) -> list[tuple[int, str]]:
 
 
 # A date drawn by `Text` itself: in the device's time zone, whatever its format style names.
-DEVICE_CLOCK = re.compile(r"\bstyle:\s*\.(?:time|date)\b|\bText\([^\"]*\bformat:\s*(?:ChartFormat\.|Date\.)")
+DEVICE_CLOCK = re.compile(r"\bstyle:\s*\.(?:time|date)\b|\bText\([^\"]*\bformat:(?!\s*\.(?:number|percent|currency)\b)")
 
 
 def clock_violations(path: Path) -> list[tuple[int, str]]:
