@@ -602,7 +602,11 @@ public final class AppModel {
   /// yet, so the cards show a skeleton, never a zero.
   public var dayPending: Bool { shownDayState == .loading }
   /// The same for the picked day's flow.
-  public var flowPending: Bool { !isLive && flow == nil && flowError == nil }
+  public var flowPending: Bool { !isLive && flowAwaited }
+  /// The bot has not answered for the shown day's flow yet, on the live day too: neither with the
+  /// flow nor with a failure of its own. A read lost with the link is no answer: the next one is
+  /// awaited, and the card keeps its height meanwhile.
+  var flowAwaited: Bool { flow == nil && flowError == nil }
 
   /// The shown day's trades and positions are known: on the live day only from a status. Without
   /// one the counts, results and slots are unknown, never zero.
@@ -1777,7 +1781,10 @@ public final class AppModel {
     } catch {
       guard asked == link else { return }
       if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      desk.failed(.start, String(localized: CommandPress.start.note(ErrorText.text(error))))
+      // Start has no key and no receipt to find out by whether it arrived.
+      desk.failed(.start, CommandSend.startMayHaveArrived(error)
+        ? String(localized: L10n.Bot.outcomeNotKnown).sentence
+        : String(localized: CommandPress.start.note(ErrorText.text(error))))
     }
     await refreshStatus()
   }

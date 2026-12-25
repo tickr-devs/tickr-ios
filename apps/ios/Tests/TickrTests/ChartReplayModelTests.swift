@@ -1,7 +1,11 @@
 import Foundation
+import Observation
+import SwiftUI
 import Testing
 @testable import Tickr
+import TickrDesign
 import TickrKit
+import UIKit
 
 /// Answers the chart's and the replay's reads from the contract's fixtures; anything else is refused.
 private struct ReplayDayStub: APITransport {
@@ -56,5 +60,94 @@ private struct ReplayDayStub: APITransport {
     await chart.playDay(day, from: Self.address)
     await chart.show(symbol: "WXYZ", from: Self.address)
     #expect(chart.replay.day == day && chart.replay.symbol == "WXYZ")
+  }
+}
+
+/// The Chart tab's row of symbols, drawn in a window: which part of it is on screen.
+@MainActor
+@Suite(.serialized) struct SymbolRowTests {
+  @MainActor @Observable final class Day {
+    var symbols = (0..<30).map { "S\($0)" }
+    var chosen: String? = "S15"
+    var offScreen = false
+  }
+
+  private struct Row: View {
+    let day: Day
+
+    var body: some View {
+      SymbolRow(symbols: day.symbols, chosen: day.chosen, range: .oneDay, offScreen: day.offScreen) { symbol in
+        Text(verbatim: symbol).frame(width: SymbolRowTests.chip, height: SymbolRowTests.chip)
+      }
+      .folded(day.offScreen)
+      .frame(maxHeight: .infinity, alignment: .top)
+      .ignoresSafeArea()
+    }
+  }
+
+  /// A chip's width and height, and the window upright and sideways, in points.
+  static let chip: CGFloat = 60
+  static let upright = CGSize(width: 390, height: 844)
+  static let sideways = CGSize(width: 844, height: 390)
+
+  @Test("The chosen chip is in view when the row opens, and again after the whole-screen chart")
+  func chosenAfterTurn() async throws {
+    let day = Day()
+    let window = try open(day)
+    defer { window.isHidden = true }
+    #expect(await settles(window) { shows(15, in: $0) })
+    day.offScreen = true
+    window.frame.size = Self.sideways
+    #expect(await settles(window) { $0.bounds.width == Self.sideways.width && $0.bounds.height == 0 })
+    day.offScreen = false
+    window.frame.size = Self.upright
+    #expect(await settles(window) {
+      $0.bounds.width == Self.upright.width && $0.bounds.height >= Self.chip && shows(15, in: $0)
+    })
+  }
+
+  @Test("A day without the chosen symbol shows its row from the first chip")
+  func dayWithoutTheSymbol() async throws {
+    let day = Day()
+    let window = try open(day)
+    defer { window.isHidden = true }
+    #expect(await settles(window) { shows(15, in: $0) })
+    day.symbols = (0..<10).map { "R\($0)" }
+    // The new row is there once it is shorter than the place of the old one's chosen chip.
+    #expect(await settles(window) { $0.contentSize.width < Self.start(of: 15) })
+    _ = await settles(window) { $0.contentOffset.x == 0 }
+    let row = try #require(scrollView(in: window))
+    #expect(row.contentOffset.x == 0)
+  }
+
+  private static func start(of index: Int) -> CGFloat { CGFloat(index) * (chip + Tokens.Space.s) }
+
+  private func open(_ day: Day) throws -> UIWindow {
+    let scene = try #require(UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first)
+    let window = UIWindow(windowScene: scene)
+    window.frame = CGRect(origin: .zero, size: Self.upright)
+    window.rootViewController = UIHostingController(rootView: Row(day: day))
+    window.isHidden = false
+    return window
+  }
+
+  /// Whether the whole chip at `index` is on screen.
+  private func shows(_ index: Int, in row: UIScrollView) -> Bool {
+    let start = Self.start(of: index)
+    return row.contentOffset.x <= start && start + Self.chip <= row.contentOffset.x + row.bounds.width
+  }
+
+  /// Waits until the row in `window` is as `state` says, two seconds at most.
+  private func settles(_ window: UIWindow, _ state: (UIScrollView) -> Bool) async -> Bool {
+    for _ in 0..<100 {
+      window.layoutIfNeeded()
+      if let row = scrollView(in: window), state(row) { return true }
+      try? await Task.sleep(for: .milliseconds(20))
+    }
+    return false
+  }
+
+  private func scrollView(in view: UIView) -> UIScrollView? {
+    (view as? UIScrollView) ?? view.subviews.lazy.compactMap { scrollView(in: $0) }.first
   }
 }
