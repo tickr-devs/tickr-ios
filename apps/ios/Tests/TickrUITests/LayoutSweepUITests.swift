@@ -1,255 +1,97 @@
 import XCTest
 
-/// Layout sweep: every tab, Risk, Settings, Home's funnel and day sheets and Activity's panes,
-/// scrolled to their end, then Home and Chart in landscape with the chart options sheet, in
-/// English and Spanish at the default and at large Dynamic Type sizes, for checking that nothing
-/// slides under the bars, overlaps or gets clipped. CI reads every picture for truncated text
-/// (apps/scripts/find_truncated_text.swift). Run on each iPhone size (CI: .github/workflows/layout-sweep.yml runs it
-/// on an iPhone SE, a standard and a Pro Max against `tickr demo`):
-///   xcodebuild test -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
-///     -destination 'platform=iOS Simulator,name=iPhone 17' \
-///     -only-testing:TickrUITests/LayoutSweepUITests -resultBundlePath sweep.xcresult
-///   xcrun xcresulttool export attachments --path sweep.xcresult --output-path sweep
-/// Skipped unless SWEEP_API is set (the demo's API, http://127.0.0.1:8776). Sends no command.
+/// Pictures of the Chart and Positions for a look at the layout; this branch is never merged.
 @MainActor
 final class LayoutSweepUITests: XCTestCase {
-  /// Languages of the sweep: English, and Spanish, whose texts are the longest.
-  private static let languages = ["en", "es"]
-  /// Dynamic Type sizes (UIContentSizeCategory raw values): the default, the largest standard one
-  /// and the largest accessibility size, where text is likeliest to be cut.
-  private static let textSizes = [
-    "UICTContentSizeCategoryL",
-    "UICTContentSizeCategoryXXXL",
-    "UICTContentSizeCategoryAccessibilityXXXL",
-  ]
-  /// Seconds a tab gets to load and finish its entrance animations.
-  private static let settle: UInt32 = 3
-  /// Seconds to wait for the tab bar.
-  private static let wait: TimeInterval = 15
-  /// Accessibility identifiers of the tab bar's buttons, in order (the app's `AccessibilityID`):
-  /// the app draws the design's own tab bar, so the tabs are found by identifier.
-  private static let tabs = ["tab.home", "tab.positions", "tab.chart", "tab.activity", "tab.lab"]
-  /// Screens pushed from Home (Risk, from the funnel sheet's Risk row; Settings), the way back from
-  /// them, and Activity's panes.
-  private static let homeScreens = ["home.risk", "home.settings"]
-  /// Settings, and the rows of its menu, each opening a screen of its own.
-  private static let settings = "home.settings"
-  private static let settingsPages = [
-    "settings.account", "settings.status", "settings.mode", "settings.notifications", "settings.history",
-    "settings.advanced", "settings.about",
-  ]
-  /// The sheet each pushed screen opens from, when it is not on Home itself.
-  private static let screenSheets = ["home.risk": "home.funnel"]
-  private static let back = "nav.back"
-  private static let activitySection = "activity.section"
-  /// Home's sheets: the funnel row and the day capsule (a button only where the day can change),
-  /// in the order the sweep opens them; and the X that closes every card sheet
-  /// (TickrDesign's `ListCap.closeID`).
-  private static let homeSheets = ["home.funnel", "home.daySwitch"]
-  private static let sheetClose = "card-sheet.close"
-  /// The whole-screen chart's symbol, which opens the day's symbols (`FullChartID`).
-  private static let chartSymbol = "chart.full.symbol"
-  /// Indices of Home, Chart and Activity in `tabs`.
-  private static let homeTab = 0
-  private static let chartTab = 2
-  private static let activityTab = 3
-  /// Where a tab is tapped, as shares of its size: its middle, right above its lower edge.
-  private static let lowEdge = CGVector(dx: 0.5, dy: 0.95)
-  /// Most extra pictures taken while scrolling one tab down.
-  private static let maxScrolls = 6
+  private let app = XCUIApplication()
+  private var env: [String: String] = [:]
 
   override func setUp() async throws {
     continueAfterFailure = true
+    for name in ["SWEEP_API", "SWEEP_NAME"] { env[name] = ProcessInfo.processInfo.environment[name] }
     XCUIDevice.shared.orientation = .portrait
-    guard ProcessInfo.processInfo.environment["SWEEP_API"] != nil else {
-      throw XCTSkip("SWEEP_API is not set: the layout sweep needs `tickr demo`")
+  }
+
+  private func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+    app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+  }
+
+  private func frame(_ name: String) {
+    let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    picture.name = "\(env["SWEEP_NAME"] ?? "")-\(name)"
+    picture.lifetime = .keepAlways
+    add(picture)
+    let window = app.windows.firstMatch.frame
+    print("WINDOW \(name) \(window)")
+    for text in app.staticTexts.allElementsBoundByIndex.prefix(40) where text.frame.width > 0 {
+      let box = text.frame.offsetBy(dx: -window.minX, dy: -window.minY)
+      print("TOP \(name) '\(text.label.prefix(30))' x \(box.minX)-\(box.maxX) y \(box.minY)-\(box.maxY)")
     }
   }
 
-  func testSweep() {
-    let api = ProcessInfo.processInfo.environment["SWEEP_API"] ?? ""
-    for language in Self.languages {
-      for size in Self.textSizes {
-        let app = XCUIApplication()
-        app.launchArguments = [
-          "-apiBaseURL", api, "-AppleLanguages", "(\(language))", "-UIPreferredContentSizeCategoryName", size,
-          // No notification question over the screens (NotificationPermission.asksKey).
-          "-askForNotifications", "NO",
-          // No first-run tour over the screens (Tour.showsKey).
-          "-showTour", "NO",
-        ]
-        app.launch()
-        let tabs = Self.tabs.map { app.buttons[$0] }
-        guard tabs[0].waitForExistence(timeout: Self.wait) else {
-          XCTFail("no tab bar (\(language), \(size))")
-          app.terminate()
-          continue
-        }
-        sleep(Self.settle)
-        let prefix = "\(language)-\(size.replacingOccurrences(of: "UICTContentSizeCategory", with: ""))"
-        for (index, tab) in tabs.enumerated() {
-          tapLowEdge(tab, prefix)
-          sleep(Self.settle)
-          capture(app, "\(prefix)-tab\(index)")
-          if index == Self.homeTab { home(app, prefix) }
-          if index == Self.activityTab { activity(app, prefix) }
-        }
-        landscape(app, prefix)
-        app.terminate()
-      }
-    }
+  private func launch() {
+    app.launchArguments = ["-apiBaseURL", env["SWEEP_API"] ?? "", "-askForNotifications", "NO", "-showTour", "NO",
+      "-demoDay", "NO", "-AppleLanguages", "(en)"]
+    app.launch()
+    sleep(8)
   }
 
-  /// The funnel and day sheets, each scrolled through and closed; then Risk and Settings, each
-  /// scrolled through, then back to Home.
-  private func home(_ app: XCUIApplication, _ prefix: String) {
-    for (index, id) in Self.homeSheets.enumerated() {
-      let button = app.buttons[id].firstMatch
-      guard reach(button, in: app) else { continue }
-      button.tap()
-      sleep(Self.settle)
-      capture(app, "\(prefix)-tab0-sheet\(index)")
-      closeSheet(app, id)
-    }
-    for (index, id) in Self.homeScreens.enumerated() {
-      if let sheet = Self.screenSheets[id] {
-        let opener = app.buttons[sheet].firstMatch
-        guard reach(opener, in: app) else { continue }
-        opener.tap()
-        sleep(Self.settle)
-      }
-      let button = app.buttons[id].firstMatch
-      guard reach(button, in: app) else { continue }
-      button.tap()
-      sleep(Self.settle)
-      capture(app, "\(prefix)-tab0-screen\(index)")
-      if id == Self.settings { settingsPages(app, "\(prefix)-tab0-screen\(index)") }
-      // The screen's own back button scrolls with it: back to the top first.
-      let back = app.buttons[Self.back].firstMatch
-      if reach(back, in: app) { back.tap() }
-      sleep(Self.settle)
-    }
+  private func open(_ tab: String) {
+    let button = app.descendants(matching: .any)["tab.\(tab)"].firstMatch
+    XCTAssertTrue(button.waitForExistence(timeout: 15), "no tab \(tab)")
+    button.tap()
+    sleep(5)
   }
 
-  /// Each screen of Settings' menu, scrolled through, then back to the menu. From the last row up:
-  /// the menu is at its end after its own pictures, and `reach` scrolls towards the top.
-  private func settingsPages(_ app: XCUIApplication, _ prefix: String) {
-    for (index, id) in Self.settingsPages.enumerated().reversed() {
-      let row = app.buttons[id].firstMatch
-      guard reach(row, in: app) else { continue }
-      row.tap()
-      sleep(Self.settle)
-      capture(app, "\(prefix)-page\(index)")
-      let back = app.buttons[Self.back].firstMatch
-      if reach(back, in: app) { back.tap() }
-      sleep(Self.settle)
-    }
+  func testWindowed() {
+    let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+    settings.launch()
+    sleep(3)
+    let row = settings.staticTexts["Multitasking & Gestures"].firstMatch
+    for _ in 0..<6 where !(row.exists && row.isHittable) { settings.swipeUp(); sleep(1) }
+    if row.exists { row.tap() }
+    sleep(2)
+    let mode = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Windowed Apps'")).firstMatch
+    if mode.exists { mode.tap() }
+    sleep(2)
+    let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    picture.name = "settings"
+    picture.lifetime = .keepAlways
+    add(picture)
+    if !mode.exists { print(settings.debugDescription) }
+    settings.terminate()
   }
 
-  /// Home and the whole-screen Chart in landscape, each scrolled through, and the chart's symbols;
-  /// then back to portrait.
-  private func landscape(_ app: XCUIApplication, _ prefix: String) {
-    XCUIDevice.shared.orientation = .landscapeLeft
-    defer {
-      XCUIDevice.shared.orientation = .portrait
-      sleep(Self.settle)
+  func testNarrow() {
+    launch()
+    let window = app.windows.firstMatch.frame
+    if window.width > 500 {
+      at(window.width - 6, window.height - 6).press(forDuration: 0.4,
+        thenDragTo: at(window.width * 0.5, window.height - 40), withVelocity: .slow, thenHoldForDuration: 0.4)
+      sleep(3)
     }
-    sleep(Self.settle)
-    for index in [Self.homeTab, Self.chartTab] {
-      let tab = app.buttons[Self.tabs[index]]
-      guard tab.waitForExistence(timeout: Self.wait) else {
-        XCTFail("no tab bar in landscape (\(prefix))")
-        return
-      }
-      // The whole-screen chart hides the tab bar: its symbol says that the tap opened it.
-      tapLowEdge(tab, prefix, opens: index == Self.chartTab ? app.buttons[Self.chartSymbol].firstMatch : nil)
-      sleep(Self.settle)
-      capture(app, "\(prefix)-landscape-tab\(index)")
-    }
-    let symbol = app.buttons[Self.chartSymbol].firstMatch
-    guard reach(symbol, in: app) else {
-      XCTFail("Chart has no symbol button in landscape (\(prefix))")
-      return
-    }
-    symbol.tap()
-    sleep(Self.settle)
-    capture(app, "\(prefix)-landscape-tab\(Self.chartTab)-symbols")
-    closeSheet(app, Self.chartSymbol)
+    XCTAssertEqual(app.windows.firstMatch.frame.width, 375, accuracy: 1, "the window did not become narrow")
+    open("chart")
+    frame("chart")
+    open("positions")
+    frame("positions")
   }
 
-  /// Taps a tab in its lowest part, which lies in the home indicator's strip: the whole height of the
-  /// bar takes touches there too. Fails if the tap does not choose the tab, or does not bring
-  /// `screen` where the tab opens one without the bar.
-  private func tapLowEdge(_ tab: XCUIElement, _ prefix: String, opens screen: XCUIElement? = nil) {
-    let name = tab.identifier
-    tab.coordinate(withNormalizedOffset: Self.lowEdge).tap()
-    let opened = if let screen {
-      screen.waitForExistence(timeout: Self.wait)
-    } else {
-      tab.wait(for: \.isSelected, toEqual: true, timeout: Self.wait)
-    }
-    XCTAssertTrue(opened, "\(name) took no touch at its lower edge (\(prefix))")
-  }
-
-  /// Closes the open card sheet with its X; fails if the X is missing or the sheet stays (the
-  /// next pictures would show the sheet, not the screen).
-  private func closeSheet(_ app: XCUIApplication, _ opener: String) {
-    let close = app.buttons[Self.sheetClose].firstMatch
-    guard close.waitForExistence(timeout: Self.wait), close.isHittable else {
-      XCTFail("the sheet of \(opener) has no close button")
-      return
-    }
-    close.tap()
-    XCTAssertTrue(close.waitForNonExistence(timeout: Self.wait), "the sheet of \(opener) stayed open")
-    sleep(Self.settle)
-  }
-
-  /// Scrolls back up until `element` is on the screen; false when it never is.
-  private func reach(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
-    for _ in 0...Self.maxScrolls where !onScreen(element, in: app) {
-      app.swipeDown()
-    }
-    return onScreen(element, in: app)
-  }
-
-  /// Whether `element` exists inside the window (a scrolled-away one has no point to tap).
-  private func onScreen(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
-    guard element.exists else { return false }
-    let frame = element.frame
-    return !frame.isEmpty && app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
-  }
-
-  /// Each of Activity's panes, scrolled through.
-  private func activity(_ app: XCUIApplication, _ prefix: String) {
-    let panes = app.buttons.matching(identifier: Self.activitySection)
-    for index in 0..<panes.count {
-      let pane = panes.element(boundBy: index)
-      guard reach(pane, in: app) else { continue }
-      pane.tap()
-      sleep(Self.settle)
-      capture(app, "\(prefix)-tab3-section\(index)")
-    }
-  }
-
-  /// A picture of the screen, then more while it scrolls, until the picture stops changing.
-  private func capture(_ app: XCUIApplication, _ name: String) {
-    var last = shot(name)
-    for page in 1...Self.maxScrolls {
-      app.swipeUp()
-      sleep(1)
-      let next = XCUIScreen.main.screenshot().pngRepresentation
-      if next == last { break }
-      last = shot("\(name)-scroll\(page)")
-    }
-  }
-
-  @discardableResult
-  private func shot(_ name: String) -> Data {
-    let screenshot = XCUIScreen.main.screenshot()
-    let attachment = XCTAttachment(screenshot: screenshot)
-    attachment.name = name
-    attachment.lifetime = .keepAlways
-    add(attachment)
-    return screenshot.pngRepresentation
+  func testPhoneChart() {
+    launch()
+    open("chart")
+    frame("live")
+    let tools = app.buttons["Chart tools"].firstMatch
+    for _ in 0..<8 where !(tools.exists && tools.isHittable) { app.swipeUp(); sleep(1) }
+    XCTAssertTrue(tools.exists)
+    tools.tap()
+    sleep(3)
+    let replay = app.descendants(matching: .any)["chart.replay.open"].firstMatch
+    for _ in 0..<4 where !(replay.exists && replay.isHittable) { app.swipeUp(); sleep(1) }
+    replay.tap()
+    sleep(6)
+    for _ in 0..<8 { app.swipeDown() }
+    sleep(2)
+    frame("replay")
   }
 }
