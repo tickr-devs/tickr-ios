@@ -243,6 +243,12 @@ struct CandleChart: View {
     }
     .padding(framed ? Tokens.Space.l : .zero)
     .tickrCard(tint: framed ? nil : .clear, fill: framed ? Palette.surface : .clear)
+    // Turning the phone, the system moves every drawn layer from its old frame to the new one: the
+    // plots, their labels and the card each travelled on their own, over the bars that already stood
+    // in place. Drawn anew, they stand in their new frames from the first one. What the chart
+    // remembers (the zoom, the held candle) belongs to the view around, which stays.
+    .id(framed)
+    .transition(.identity)
     .animation(Tokens.Motion.standard, value: lines)
     .onAppear {
       place()

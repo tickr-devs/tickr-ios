@@ -221,7 +221,7 @@ struct ChartTab: View {
   /// right under them, its period row with the chart type and the chart tools under the chart
   /// (above it at an accessibility text size), then why the bot acted and the day's trades. On the
   /// whole screen only the chart is left of them, in the same place of the same column, so turning
-  /// the phone resizes the chart instead of building it again (which also keeps its zoom).
+  /// the phone keeps the chart and what it remembers, its zoom included.
   private func board(_ url: URL) -> some View {
     // What leaves the whole screen folds instead of going: turning back finds it built, and the
     // turn does not wait for it.
