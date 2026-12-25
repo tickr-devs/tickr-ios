@@ -1221,13 +1221,10 @@ final class AppModel {
           tone: .info)
       }
     } catch {
-      if case .unknown = CommandSend.outcome(of: error) {
-        reads.lostSend()
-        // The API may have passed it on, and Start has no key and no receipt to find out by.
-        failed(.start, L10n.Notice.outcomeNotKnown(title))
-      } else {
-        failed(.start, L10n.Notice.failed(title, ErrorText.text(error)))
-      }
+      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
+      // Start has no key and no receipt to find out by whether it arrived.
+      failed(.start, CommandSend.startMayHaveArrived(error)
+        ? L10n.Notice.outcomeNotKnown(title) : L10n.Notice.failed(title, ErrorText.text(error)))
     }
     await refresh()
   }

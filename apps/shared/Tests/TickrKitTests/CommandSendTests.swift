@@ -75,12 +75,6 @@ private final class OneAnswer: APITransport {
     guard case .refused = outcome else { Issue.record("\(outcome)"); return }
   }
 
-  @Test("A bot that no longer serves this build refused the command: nothing was queued")
-  func updateRequiredIsARefusal() {
-    let refusal = APIError.updateRequired
-    #expect(CommandSend.outcome(of: refusal) == .refused(ErrorText.text(refusal)))
-  }
-
   @Test func aLostAnswerOrAServerErrorIsUnknown() async throws {
     let dropped = await CommandSend.send(.stopBot, key: Self.key, client: try client(OneAnswer(failing: ())))
     guard case .unknown = dropped else { Issue.record("\(dropped)"); return }
@@ -88,6 +82,23 @@ private final class OneAnswer: APITransport {
     let internalError = await CommandSend.send(.stopBot, key: Self.key,
       client: try client(OneAnswer(500, try refusal("internal"))))
     guard case .unknown = internalError else { Issue.record("\(internalError)"); return }
+  }
+
+  @Test("A Start the bot refused, also with a 5xx, or that never left the device, started nothing", arguments: [
+    APIError.refused(status: 409, error: "conflict", cause: "running"),
+    .refused(status: 503, error: "unavailable", cause: "no start command"),
+    .limited(cause: "wait", retryAfter: 1), .notServed(demo: true), .updateRequired, .offline("no network"),
+  ])
+  func startNotDone(error: APIError) {
+    #expect(!CommandSend.startMayHaveArrived(error))
+  }
+
+  @Test("A Start whose answer was lost or cannot be read may have started the bot")
+  func startMayBeDone() {
+    for error in [APIError.unreachable("lost"), .contract("no body"), .unreadable("field")] {
+      #expect(CommandSend.startMayHaveArrived(error))
+    }
+    #expect(CommandSend.startMayHaveArrived(CancellationError()))
   }
 
   @Test func theReceiptSaysQueuedOrNotAndSendsTheKey() async throws {
