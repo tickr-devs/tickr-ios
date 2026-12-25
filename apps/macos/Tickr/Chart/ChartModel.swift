@@ -31,35 +31,6 @@ final class ChartModel {
   private(set) var decisionsError: String?
   /// The Chart shows a symbol; without one there are no decisions to ask the bot for.
   var hasSymbol = false
-  /// The replay of a finished day; while it is open the Chart shows its minute instead of the day.
-  let replay = ReplaySession()
-  /// The person's drawings on the shown symbol.
-  let drawings = DrawingSession()
-  /// The symbols compared with the shown one.
-  let comparison = ComparisonSession()
-  /// Counts the minutes the replay showed; its plots carry it as their revision.
-  @ObservationIgnored private var replayRevision = 0
-  /// The replay's last plot, reused while its minute and the timeframe stay the same.
-  @ObservationIgnored private var replayedPlot: ChartPlot?
-
-  init(liveOwner: String = ChartModel.liveOwner) {
-    owner = liveOwner
-    replay.drawn = { [weak self] in
-      self?.replayRevision += 1
-      self?.replayedPlot = nil
-    }
-  }
-
-  /// The replayed day's candles closed by the minute shown, in `timeframe`, with the lines they
-  /// alone give; nil until the day is read, or while no candle is closed.
-  func replayPlot(timeframe: Timeframe) -> ChartPlot? {
-    guard let bars = replay.frame?.bars, !bars.isEmpty else { return nil }
-    if let replayedPlot, replayedPlot.timeframe == timeframe { return replayedPlot }
-    let plot = ChartPlot(bars: bars, timeframe: timeframe, replaySlots: replay.slots(timeframe), revision: replayRevision)
-    replayedPlot = plot
-    return plot
-  }
-
   /// Counts the reads that brought different bars; a plot built from an older count is stale.
   @ObservationIgnored private(set) var revision = 0
   /// The last plot built, reused while the bars and the timeframe stay the same.
@@ -255,7 +226,7 @@ final class ChartModel {
     // a fresh /chart answer: the follower's first read brings them back.
     took(nil, follower: follower)
     guard let socket = client.liveSocket else { return }
-    await socket.follow(owner, { [client] in [client.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
+    await socket.follow(Self.liveOwner, { [client] in [client.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
       let read: ChartLiveResponseV1?
       do {
         read = try await client.chartLive(symbol: symbol)
@@ -274,13 +245,8 @@ final class ChartModel {
     took(nil, follower: liveFollower)
   }
 
-  /// The live socket's name for the chart's follower; the second chart has its own, or one would end
-  /// the other's.
-  @ObservationIgnored private let owner: String
-  /// The name of the screen's own chart, not a text a person reads.
+  /// The live socket's name for the chart's follower.
   static let liveOwner = "mac.chart-live"
-  /// The name of the second of two charts, not a text a person reads.
-  static let secondLiveOwner = "mac.chart-live.second"
   /// Counts the followers started; only the newest one's reads are kept.
   @ObservationIgnored private var liveFollower = 0
 
@@ -302,64 +268,5 @@ final class ChartModel {
     error = nil
     decisions = nil
     decisionsError = nil
-  }
-}
-
-/// What a chart's candles are read of.
-struct ChartReading: Equatable {
-  let endpoint: APIClient.Endpoint
-  let symbol: String?
-  let day: WireDate
-  let live: Bool
-  let range: ChartRange
-  let interval: Timeframe
-
-  /// The recorded day a range beyond one day ends on; nil on today.
-  var through: WireDate? { live ? nil : day }
-}
-
-extension ChartModel {
-  /// Reads the candles of `reading`, again and again while they still change, until cancelled.
-  func keepReading(_ reading: ChartReading) async {
-    guard let symbol = reading.symbol else { return }
-    let endpoint = reading.endpoint, day = reading.day, live = reading.live, interval = reading.interval
-    guard reading.range == .oneDay else {
-      // Market data over several sessions or months, ending on the shown day: only today's intraday
-      // candles (five sessions) still change.
-      repeat {
-        await loadRange(
-          endpoint: endpoint, symbol: symbol, interval: interval, range: reading.range, through: reading.through)
-        guard live, interval.isIntraday else { return }
-        try? await Task.sleep(for: .seconds(Pace.chartSeconds))
-      } while !Task.isCancelled
-      return
-    }
-    repeat {
-      // Today's session from market data, every session of it; a recorded day from the capture.
-      if live {
-        await loadToday(endpoint: endpoint, symbol: symbol, interval: interval, day: day)
-      } else {
-        await load(endpoint: endpoint, symbol: symbol, day: day)
-      }
-      await loadDecisions(endpoint: endpoint, symbol: symbol, day: day)
-      guard live else { return }
-      // Market data is read at the chart's own pace (the bot keeps it a while); the capture's at
-      // the bars' pace.
-      try? await Task.sleep(for: .seconds(dayChart != nil ? Pace.chartSeconds : Pace.barsSeconds))
-    } while !Task.isCancelled
-  }
-
-  /// Reads the page before the first candle when the zoomed `window` is within one screen of it.
-  /// Returns how far the shown candles moved (their drawn times move when older ones come in
-  /// front); nil while nothing was read.
-  func readOlder(_ reading: ChartReading, shown plot: ChartPlot?, in window: Viewport) async -> TimeInterval? {
-    guard reading.range != .oneDay, hasOlder, let symbol = reading.symbol, let plot, let position = window.position,
-      let shown = window.shown(total: plot.candles.count), let first = plot.candles.first,
-      position <= first.start.addingTimeInterval(shown * plot.timeframe.seconds)
-    else { return nil }
-    let before = plot.series
-    await loadOlder(endpoint: reading.endpoint, symbol: symbol, interval: reading.interval, range: reading.range)
-    guard let after = self.plot(timeframe: reading.interval, range: reading.range, through: reading.through) else { return nil }
-    return ChartPaging.shift(after.series, after: before)
   }
 }

@@ -519,64 +519,14 @@ trades and events; without any of them nothing plays) and runs the clock while t
 days that can be replayed. While the day is read, or could not be, the row holds Done alone
 (`ReplayWaitingBar`). The chart opens on the last 40 candles and follows the newest, with 5% of the
 window free after it (`ChartViewport.replayRoom`), so a sale on the newest candle shows its mark; nothing live
-is drawn. A position's label on its line starts after the entry's mark instead of hiding it. On every platform `ChartMarkPlates` places it, so no trade's plate covers it.
+is drawn.
 The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types).
-
-On the Mac, the iPad and the unfolded Duo the bar takes the whole controls row, the day stands in the header after
-the price, and the chart opens on the last 90 candles (`Viewport.replay`). The rail shows what the bot held and had
-done by the minute (`ChartFacts`, the whole-screen chart's side column) and the symbols it traded that day.
 
 | Token | pt | Use |
 |---|---|---|
 | `railLeast` / `railHeight` | 60 / 34 | Least width of the day's bar, and the height of its touch area |
 | `knob` | 18 | The knob |
 | `markWidth` / `markHeight` / `markRise` | 3 / 6 / 7 | A purchase's or sale's tick, and how far above the bar's middle it stands |
-
-## Drawings on the chart (`Tokens.Drawing`)
-
-`DrawingLayer` (TickrDesign) draws a person's lines over the candles in `cyan`, `warning`,
-`highlight`, `orange` and `info`, in that order for new ones; `DrawingBar` takes the chart's period
-row while the tool is open: every kind in a row on a wide chart, the chosen one on the iPhone. A drawing whose time is not on the chart is not drawn.
-Touches on a drawing, and every touch while a kind to draw is chosen, are the drawing's; all others
-scroll and zoom the chart. A level's price stands on the scale in the level's colour.
-
-| Token | Value | Use |
-|---|---|---|
-| `line` / `selectedLine` | 1.7 / 2.4 pt | A drawing's line, and the selected one's |
-| `fill` | 0.12 | Opacity of an area's or a channel's inside |
-| `handle` / `ink` | 12 / 22 pt | A selected drawing's handle, a colour's circle in the bar |
-| `retracementDigits` | 1 | Decimals of a retracement's percent |
-| `kindColumns` | 3 | Kinds across in the narrow bar's choice |
-
-## Comparison of symbols (`Tokens.Comparison`)
-
-`ComparisonPanel` (TickrDesign), a page of the chart tools, chooses up to four other symbols. Each
-is a line over the candles by its change from the first candle on screen (`ComparisonLook`:
-`highlight`, `orange`, `info`, `warning` by place); the price scale and its tags then read in percent,
-and the price's averages and bands are not drawn. A symbol whose candles are not read yet, or that
-has none here, stands in the legend with "—".
-
-| Token | Value | Use |
-|---|---|---|
-| `line` | 1.8 pt | A compared symbol's line |
-| `dot` | 9 pt | The line's colour on the symbol's chip |
-| `chip` | 84 pt | Least width of a symbol's chip in the panel's grid |
-| `symbolsShown` | 12 | Chips before "Show all" |
-
-## Two charts (`Tokens.TwoCharts`)
-
-The second chart shows the first one's day with its own symbol, period and chart type: under it on an
-upright iPhone, beside it on the whole screen, the iPad and the Mac, where the side column gives its
-width. `ChartHalfHeader` (TickrDesign) over each names it; the active one stands on `selection`, and the
-period row, the chart type and the zoom act on it. `ChartSync` (TickrKit) shows the moment pointed at in
-one also in the other. The studies' panes are not drawn while two are open; they stay chosen. The
-drawing, the replay and the comparison close the second chart.
-
-| Token | Value | Use |
-|---|---|---|
-| `header` | 32 pt | Least height of the line over each chart |
-| `close` | 40 pt | Width of the × at its end |
-| `stacked` | 246 pt | Height of each of two charts one over the other, grown with the text |
 
 ## Components
 

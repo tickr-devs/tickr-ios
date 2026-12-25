@@ -34,15 +34,6 @@ struct ChartPlotTests {
     #expect(plot.sessions?.segments.map(\.session) == [.regular])
   }
 
-  @Test("A replayed day counts all its candles for the zoom, and draws those played")
-  func replayCountsTheDay() throws {
-    let bars = try [0, 1, 2].map(bar)
-    let played = ChartPlot(bars: bars, timeframe: .m1, replaySlots: 200, revision: 0)
-    #expect(played.slots == 200 && played.candles.count == 3)
-    #expect(Viewport.replay.shown(total: played.slots) == Viewport.replayVisible)
-    #expect(try plot().slots == 4)
-  }
-
   @Test("The pointed candle is the one whose drawn slot holds the time")
   func indexAtTime() throws {
     let plot = try plot()
