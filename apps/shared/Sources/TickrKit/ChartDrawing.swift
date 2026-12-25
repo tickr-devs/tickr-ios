@@ -3,12 +3,12 @@ import Foundation
 /// A shape a person drew over the candles. Its ends are kept as time and price, so it stays on its
 /// candles at any zoom and candle length.
 public struct ChartDrawing: Codable, Hashable, Identifiable, Sendable {
-  public enum Kind: String, Codable, CaseIterable, Sendable {
+  public enum Kind: String, KnownDecodable, Codable, CaseIterable, Sendable {
     case trend, level, ray, channel, area, fibonacci
   }
 
   /// The colour, by its place in the design's list of drawing colours.
-  public enum Ink: String, Codable, CaseIterable, Sendable {
+  public enum Ink: String, KnownDecodable, Codable, CaseIterable, Sendable {
     case cyan, amber, violet, orange, blue
   }
 

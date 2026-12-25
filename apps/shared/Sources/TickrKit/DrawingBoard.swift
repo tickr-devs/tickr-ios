@@ -4,7 +4,7 @@ import Foundation
 /// a line across ten minutes says nothing on a chart of months.
 public struct DrawingBoard: Equatable, Sendable {
   /// Which candles a drawing belongs to.
-  public enum Scale: String, CaseIterable, Codable, Sendable {
+  public enum Scale: String, CaseIterable, Sendable {
     case minutes, days
   }
 
@@ -211,16 +211,11 @@ extension DrawingBoard.Sheet: Codable {
     case minutes, days
   }
 
-  /// A drawing this app cannot read (a newer app's kind) is left out, the others stay.
+  /// A drawing of a kind or colour newer than this app is left out, the others stay.
   public init(from decoder: any Decoder) throws {
     let values = try decoder.container(keyedBy: CodingKeys.self)
-    minutes = try values.decode([Readable].self, forKey: .minutes).compactMap(\.drawing)
-    days = try values.decode([Readable].self, forKey: .days).compactMap(\.drawing)
-  }
-
-  private struct Readable: Decodable {
-    let drawing: ChartDrawing?
-    init(from decoder: any Decoder) throws { drawing = try? ChartDrawing(from: decoder) }
+    minutes = try values.decodeEachKnown(ChartDrawing.self, forKey: .minutes)
+    days = try values.decodeEachKnown(ChartDrawing.self, forKey: .days)
   }
 }
 
