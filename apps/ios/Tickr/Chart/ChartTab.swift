@@ -755,9 +755,10 @@ private struct ChartControls: View {
     .fixedSize()
   }
 
-  /// Opens the drawing tool; nil while there are no candles to draw on.
+  /// Opens the drawing tool; nil while there are no candles to draw on or the symbol's
+  /// drawings cannot be read.
   private var openDrawing: (@MainActor () -> Void)? {
-    guard chart.drawnSeries != nil else { return nil }
+    guard chart.drawnSeries != nil, chart.drawings.unreadable == nil else { return nil }
     return {
       showsTools = false
       // One tool at a time.
@@ -890,6 +891,7 @@ private struct ChartToolsPanel: View {
               .accessibilityIdentifier(ReplayID.open)
             }
           }
+          DrawingsUnreadable(chart.drawings)
           ActionRow(ChartText.indicators, detail: ChartText.indicatorsOn(indicatorsOn), symbol: Symbols.next) {
             withAnimation(Tokens.Motion.quick) { showsIndicators = true }
           }

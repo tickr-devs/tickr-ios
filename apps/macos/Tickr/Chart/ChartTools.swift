@@ -10,6 +10,8 @@ struct ChartToolsPanel: View {
   let popover: Bool
   /// The trades and the order lines belong to one day: off over longer periods.
   let showsDay: Bool
+  /// The symbol's drawings: words show when they cannot be read.
+  let drawings: DrawingSession
   /// The symbols compared, those offered, and the chart's own.
   let comparison: ComparisonSession
   let symbols: [String]
@@ -106,6 +108,7 @@ struct ChartToolsPanel: View {
               .accessibilityIdentifier(ReplayID.open)
             }
           }
+          DrawingsUnreadable(drawings)
           ActionRow(L10n.Chart.indicators, detail: L10n.Chart.indicatorsOn(indicatorsOn), symbol: Symbols.next) {
             withAnimation(Tokens.Motion.quick) { showsIndicators = true }
           }
