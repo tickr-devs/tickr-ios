@@ -19,10 +19,11 @@ import Testing
     #expect(headline(stops) == "8 bought · none open now")
   }
 
-  @Test("The line a last sale makes shorter: the same buys, one position open")
-  func beforeTheLastSale() throws {
+  @Test("The lines one position can have: the same buys, its stop of every kind")
+  func withOneOpen() throws {
     let flat = try #require(FunnelStops([], bought: 8))
-    #expect(flat.withOneProtected == FunnelStops([.broker], bought: 8))
+    #expect(flat.withOneOpen == FunnelStops.Kind.allCases.compactMap { FunnelStops([$0], bought: 8) })
+    #expect(flat.withOneOpen.count == FunnelStops.Kind.allCases.count)
   }
 
   @Test("Only the open positions' stops are counted")
