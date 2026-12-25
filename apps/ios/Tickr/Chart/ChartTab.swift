@@ -582,7 +582,14 @@ private struct SymbolChips: View {
 
   private func reveal(_ proxy: ScrollViewProxy, animated: Bool) {
     guard let symbol = chart.symbol else { return }
-    withAnimation(animated ? Tokens.Motion.quick : nil) { proxy.scrollTo(symbol, anchor: .center) }
+    withAnimation(animated ? Tokens.Motion.quick : nil) {
+      if chart.symbols.contains(symbol) {
+        proxy.scrollTo(symbol, anchor: .center)
+      } else if let first = chart.symbols.first {
+        // A replayed day can lack the symbol: its shorter row would keep the place of the row before.
+        proxy.scrollTo(first, anchor: .leading)
+      }
+    }
   }
 
   private var chips: some View {
