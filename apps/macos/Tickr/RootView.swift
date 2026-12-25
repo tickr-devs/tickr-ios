@@ -896,8 +896,10 @@ struct PositionsAlarm: View {
         .font(Tokens.Typography.symbol)
         .foregroundStyle(Palette.loss)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        // Its own colour: a text without one takes the glass's, which follows what lies behind it.
         title
           .font(Tokens.Typography.callout.weight(.semibold))
+          .foregroundStyle(Palette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
         detail?
           .font(Tokens.Typography.caption)
@@ -937,7 +939,7 @@ struct SoldToast: View {
   var body: some View {
     HStack(spacing: Tokens.Space.m) {
       Image(systemName: Symbols.passed).foregroundStyle(Palette.profitText)
-      Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold))
+      Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
@@ -957,7 +959,7 @@ struct CommandToast: View {
     HStack(spacing: Tokens.Space.m) {
       Image(systemName: symbol).foregroundStyle(color)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(verbatim: headline).font(Tokens.Typography.callout.weight(.semibold))
+        Text(verbatim: headline).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
         if let detail {
           Text(verbatim: detail).font(Tokens.Typography.caption).foregroundStyle(Palette.textTertiary)
         }

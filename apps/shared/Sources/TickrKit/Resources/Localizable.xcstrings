@@ -5794,6 +5794,40 @@
         }
       }
     },
+    "kit.comparison.noCandles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Market data has no candles for this symbol and range."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los datos de mercado no tienen velas para este símbolo y rango."
+          }
+        }
+      }
+    },
+    "kit.comparison.notRecorded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No candles were recorded for this symbol on this day."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se registraron velas de este símbolo en este día."
+          }
+        }
+      }
+    },
     "kit.connection.answerSeconds" : {
       "extractionState" : "manual",
       "localizations" : {
