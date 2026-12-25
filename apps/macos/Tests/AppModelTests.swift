@@ -53,6 +53,10 @@ final class RouteProtocol: URLProtocol {
     var paths: [String] = []
     /// Paths whose request gets no answer: the connection drops.
     var failing: Set<String> = []
+    /// Nothing gets an answer: the link is down.
+    var down = false
+    /// The link goes down as the next command is sent.
+    var downAfterSend = false
     /// Bodies of one host only, by host then path; checked before `bodies`.
     var byHost: [String: [String: Data]] = [:]
     /// Paths answered with this HTTP status instead of the usual one (an error body in `bodies`).
@@ -84,7 +88,10 @@ final class RouteProtocol: URLProtocol {
     Self.routes.withLock { $0.paths.append(path) }
     if request.httpMethod == "POST" {
       let key = request.value(forHTTPHeaderField: "Idempotency-Key")
-      Self.routes.withLock { $0.idempotencyKeys.append(key) }
+      Self.routes.withLock {
+        $0.idempotencyKeys.append(key)
+        $0.down = $0.down || $0.downAfterSend
+      }
     }
     let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
     if let symbol = query.first(where: { $0.name == "symbol" })?.value {
@@ -94,7 +101,7 @@ final class RouteProtocol: URLProtocol {
     if let before { Self.routes.withLock { $0.befores.append(before) } }
     let host = url.host()
     let (failing, hostBody) = Self.routes.withLock { routes in
-      (routes.failing.contains(path), host.flatMap { routes.byHost[$0]?[path] })
+      (routes.down || routes.failing.contains(path), host.flatMap { routes.byHost[$0]?[path] })
     }
     if failing {
       client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
@@ -631,6 +638,36 @@ struct AppModelTests {
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
     #expect(keys.count == 3 && Set(keys).count == 2)
+  }
+
+  @Test("A send lost with the link rests every command and Start at the first failed read, until a read answers",
+    arguments: [true, false])
+  func lostSendRestsCommands(start: Bool) async throws {
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: "stopped")
+      $0.downAfterSend = true
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    #expect(model.commandsEnabled && model.canStartBot)
+    if start { await model.startBot() } else { await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position") }
+    #expect(model.fetchError == nil, "one failed read shows nothing yet")
+    #expect(!model.commandsEnabled && !model.canStartBot && model.linkRest == .noLink)
+    RouteProtocol.routes.withLock { $0.down = false }
+    await model.refreshStatus()
+    #expect(model.commandsEnabled && model.canStartBot && !model.linkLost)
+  }
+
+  @Test("A lost send whose next read answered leaves the link up: one failed read later is a hiccup")
+  func answeredReadEndsTheLostSend() async throws {
+    RouteProtocol.routes.withLock { $0.failing = ["/commands/flatten", "/commands/receipt"] }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    #expect(model.commandsEnabled, "the read after it answered")
+    RouteProtocol.routes.withLock { $0.down = true }
+    await model.refreshStatus()
+    #expect(model.commandsEnabled && model.linkRest == nil)
   }
 
   @Test("A lost send's key outlives the other layout's first join: the next press there is no new command")

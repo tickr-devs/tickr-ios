@@ -537,7 +537,7 @@ private struct LiveFlowCard: View {
       // The day's buys and their stops in the title row, before the time (board PFlowStopTitle,
       // variant C); in a narrow card the whole line goes under the title.
       if !model.dayPending && !model.flowPending, let stops = stopLine {
-        FunnelStopTitleLine(stops) { time }
+        FunnelStopTitleLine(stops, live: model.isLive) { time }
       } else {
         time
       }
@@ -554,11 +554,15 @@ private struct LiveFlowCard: View {
             FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
           }
         }
-        let marks = self.marks
-        let counts = FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
-        Pipeline(stages: stages(counts), marks: marks, counts: counts, moving: model.isLive,
+        // A silent bot: no counts, no colours, as on the iPhone. The stages keep their height.
+        let silent = model.isLive && model.botSilent
+        let marks = silent ? [] : self.marks
+        let counts = silent ? FunnelCounts(flow: nil, symbols: nil)
+          : FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
+        Pipeline(stages: silent ? stages(counts).map(\.unknown) : stages(counts), marks: marks, counts: counts,
+          moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
-            status: model.isLive ? model.status : nil, settings: model.settings))
+            status: model.isLive && !silent ? model.status : nil, settings: model.settings))
       }
       .staleDimmed(stale)
       // A failed /flow read: the strip dates what the stages still show, or says there is none.
@@ -730,9 +734,10 @@ private struct Pipeline: View {
   struct Stage: Identifiable {
     let id: StageID
     let name: LocalizedStringResource
-    /// nil = the API does not report this stage yet.
+    /// nil = the API does not report this stage yet, or the bot is silent (`unknown`).
     let value: String?
-    /// Why the value is missing, shown as its tooltip; nil = the API does not report it.
+    /// Why the value is missing (a failed read, a silent bot), shown as its tooltip; nil = the API
+    /// does not report it.
     var note: String?
     /// The small line under the value: how many the stage dropped and how many wait there
     /// ("−7 · 5 wait"), or the day's buys ("8 buys").
@@ -742,6 +747,13 @@ private struct Pipeline: View {
     /// Fill colour of the stage (ring, glow) and the colour of its name.
     let color: Color
     let text: Color
+
+    /// The stage while the bot is silent and nothing about it is known to hold: its name and glyph,
+    /// grey, with no value.
+    var unknown: Stage {
+      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), glyph: glyph,
+        color: Palette.textQuaternary, text: Palette.textQuaternary)
+    }
   }
 
   let stages: [Stage]
