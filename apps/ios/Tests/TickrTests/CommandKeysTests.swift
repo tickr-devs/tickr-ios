@@ -6,17 +6,22 @@ import TickrDesign
 import TickrKit
 
 /// The bot's API that answers the status and the settings and loses the answer of all else: commands
-/// and their receipts too.
+/// and their receipts too. With `refusing` it refuses every command instead.
 private final class LosingBot: APITransport {
   static let keyHeader = "idempotency-key"
   static let okStatus = 200
+  static let conflictStatus = 409
   let answers: [String: Data]
   /// The idempotency key of each command sent.
   let keys = Mutex<[String?]>([])
   /// The link goes down as the next command is sent; then nothing gets an answer.
   let link = Mutex((dropsAtSend: false, down: false))
 
-  init(status: String = "status-response-v1.json", botState: BotState? = nil) throws {
+  /// The body every command is refused with; nil loses their answers.
+  let refusal: Data?
+
+  init(status: String = "status-response-v1.json", botState: BotState? = nil, refusing: Bool = false) throws {
+    refusal = refusing ? try Data(contentsOf: fixturesDir.appending(path: "error-v1.json")) : nil
     var response = try fixtureObject(status)
     if let botState {
       var shown = try #require(response["status"] as? [String: Any])
@@ -36,8 +41,10 @@ private final class LosingBot: APITransport {
       link.withLock { $0.down = $0.down || $0.dropsAtSend }
     }
     let down = link.withLock { $0.down }
-    guard !down, let body = answers[url.path()] else { throw URLError(.networkConnectionLost) }
-    let response = try #require(HTTPURLResponse(url: url, statusCode: Self.okStatus, httpVersion: "HTTP/1.1",
+    let refused = request.httpMethod == "POST" ? refusal : nil
+    guard !down, let body = refused ?? answers[url.path()] else { throw URLError(.networkConnectionLost) }
+    let status = refused == nil ? Self.okStatus : Self.conflictStatus
+    let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
       headerFields: ["Content-Type": "application/json"]))
     return (body, response)
   }
@@ -100,6 +107,26 @@ private final class LosingBot: APITransport {
     bot.link.withLock { $0 = (dropsAtSend: false, down: false) }
     await model.refresh()
     #expect(model.canCommand && model.canStartBot && !model.linkLost)
+  }
+}
+
+/// What Start's card says when the send brought no start.
+@MainActor
+@Suite(.container) struct StartNotDoneTests {
+  @Test("A Start whose answer was lost says its outcome is not known; only a refused one says it was not sent",
+    arguments: [true, false])
+  func outcome(refused: Bool) async throws {
+    let bot = try LosingBot(botState: .stopped, refusing: refused)
+    Container.shared.apiClient.register { APIClient(baseURL: $0.baseURL, token: $0.token, transport: bot) }
+    let model = AppModel()
+    model.connection = Connection(address: try #require(URL(string: "http://bot.test")))
+    await model.refresh()
+    await model.startBot()
+    #expect(bot.keys.withLock { $0.count } == 1)
+    let note = try #require(model.desk.note(.start))
+    let title = String(localized: L10n.Control.startBot)
+    let unknown = String(localized: L10n.Notice.outcomeNotKnown(title))
+    #expect(refused ? note.hasPrefix(String(localized: L10n.Notice.failed(title, String()))) : note == unknown)
   }
 }
 

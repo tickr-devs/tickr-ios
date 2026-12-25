@@ -75,6 +75,12 @@ private final class OneAnswer: APITransport {
     guard case .refused = outcome else { Issue.record("\(outcome)"); return }
   }
 
+  @Test("A bot that no longer serves this build refused the command: nothing was queued")
+  func updateRequiredIsARefusal() {
+    let refusal = APIError.updateRequired
+    #expect(CommandSend.outcome(of: refusal) == .refused(ErrorText.text(refusal)))
+  }
+
   @Test func aLostAnswerOrAServerErrorIsUnknown() async throws {
     let dropped = await CommandSend.send(.stopBot, key: Self.key, client: try client(OneAnswer(failing: ())))
     guard case .unknown = dropped else { Issue.record("\(dropped)"); return }
