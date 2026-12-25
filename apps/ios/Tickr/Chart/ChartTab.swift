@@ -1035,7 +1035,7 @@ private struct DayTrades: View {
   }
 
   private func clock(_ time: Date) -> some View {
-    Text(time, format: ChartFormat.time)
+    Text(verbatim: ClockText.minutes(time))
       .font(Tokens.Typography.captionMono)
       .foregroundStyle(Palette.textTertiary)
       .fixedSize()
