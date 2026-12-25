@@ -221,8 +221,6 @@ public enum Tokens {
     public static let stage: CGFloat = 52
     /// The line glyph inside a live-flow stage (`DesignGlyph`), as on the Overview board.
     public static let stageGlyph: CGFloat = 22
-    /// Height every symbol takes over a choice cell's name (`ChoiceSymbol`), at the default text size.
-    public static let choiceSymbol: CGFloat = 24
     /// Width of the day result set beside Overview's header.
     public static let dayResultWidth: CGFloat = 300
     /// Narrowest a column of a card grid gets before the grid stacks into fewer columns.
