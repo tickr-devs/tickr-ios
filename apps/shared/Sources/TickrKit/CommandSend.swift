@@ -198,6 +198,8 @@ public enum CommandSend {
     }
     // Over a budget: the bot refused the request before reading it, so nothing was queued.
     if case .limited(let cause, _) = error as? APIError { return .refused(cause) }
+    // The bot no longer serves this build: it took nothing from it.
+    if case .updateRequired = error as? APIError { return .refused(ErrorText.text(error)) }
     return .unknown(ErrorText.text(error))
   }
 

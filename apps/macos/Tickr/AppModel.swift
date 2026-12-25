@@ -1776,8 +1776,13 @@ public final class AppModel {
       followStart()
     } catch {
       guard asked == link else { return }
-      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      desk.failed(.start, String(localized: CommandPress.start.note(ErrorText.text(error))))
+      if case .unknown = CommandSend.outcome(of: error) {
+        reads.lostSend()
+        // The API may have passed it on, and Start has no key and no receipt to find out by.
+        desk.failed(.start, String(localized: L10n.Bot.outcomeNotKnown).sentence)
+      } else {
+        desk.failed(.start, String(localized: CommandPress.start.note(ErrorText.text(error))))
+      }
     }
     await refreshStatus()
   }

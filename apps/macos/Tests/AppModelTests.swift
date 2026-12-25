@@ -658,6 +658,23 @@ struct AppModelTests {
     #expect(model.commandsEnabled && model.canStartBot && !model.linkLost)
   }
 
+  @Test("A Start whose answer was lost says its outcome is not known; only a refused one says it was not sent",
+    arguments: [true, false])
+  func startNotDone(refused: Bool) async throws {
+    let refusal = try Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: "stopped")
+      $0.bodies["/commands/start-bot"] = refusal
+      if refused { $0.statuses["/commands/start-bot"] = 409 } else { $0.failing = ["/commands/start-bot"] }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    await model.startBot()
+    let note = try #require(model.desk.note(.start))
+    #expect((note == String(localized: L10n.Bot.outcomeNotKnown).sentence) == !refused)
+    #expect(note.hasPrefix(String(localized: CommandPress.start.note(String()))) == refused)
+  }
+
   @Test("A lost send whose next read answered leaves the link up: one failed read later is a hiccup")
   func answeredReadEndsTheLostSend() async throws {
     RouteProtocol.routes.withLock { $0.failing = ["/commands/flatten", "/commands/receipt"] }
