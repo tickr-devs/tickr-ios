@@ -4536,6 +4536,23 @@
         }
       }
     },
+    "kit.card.stopFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taking the stop off first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero se quita el stop"
+          }
+        }
+      }
+    },
     "kit.card.stopLine" : {
       "extractionState" : "manual",
       "localizations" : {

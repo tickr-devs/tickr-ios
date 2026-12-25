@@ -60,6 +60,19 @@ import TickrKit
     return desk.outcomes(in: response.status, sold: sold).map(\.title)
   }
 
+  @Test("A close sent from this app waits for the bot, then for its stop, and only then sells")
+  func whatTheCloseDoes() throws {
+    let close = OperatorCommand.flattenSymbol("ABCD")
+    let desk = desk(close)
+    func line(_ response: StatusResponseV1) -> String {
+      desk.read(response)
+      return desk.close(of: "ABCD", sending: nil, response).line.key
+    }
+    #expect(try line(status(open: true)) == ButtonText.waiting.key)
+    #expect(try line(status(open: true, step: "cancelling_stop", outcome: "done", second: 1)) == CommandCardText.stopFirst.key)
+    #expect(try line(status(open: true, step: "selling", outcome: "done", second: 2)) == CommandCardText.selling.key)
+  }
+
   @Test("A close is said to be done once its position is gone, never while it sells", arguments: everyClose)
   func doneWhenSold(command: OperatorCommand) throws {
     let desk = desk(command)

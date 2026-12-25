@@ -137,7 +137,11 @@ public enum CommandCardText {
   public static var stopDoneLine: LocalizedStringResource {
     LocalizedStringResource("kit.card.stopDoneLine", defaultValue: "No new trades until you start it", bundle: L10n.bundle)
   }
-  /// A close the bot took.
+  /// A close the bot took, while its broker stop is still being cancelled: nothing is sold yet.
+  public static var stopFirst: LocalizedStringResource {
+    LocalizedStringResource("kit.card.stopFirst", defaultValue: "Taking the stop off first", bundle: L10n.bundle)
+  }
+  /// A close the bot took, once it sells.
   public static var selling: LocalizedStringResource {
     LocalizedStringResource("kit.card.selling", defaultValue: "Selling at market", bundle: L10n.bundle)
   }
