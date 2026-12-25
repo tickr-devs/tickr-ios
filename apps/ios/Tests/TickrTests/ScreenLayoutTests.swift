@@ -336,6 +336,14 @@ import TickrScreens
     #expect(!ChartTab.headerScrolls(at: .accessibility5, full: false, showsBoard: false, connected: true))
     #expect(!ChartTab.headerScrolls(at: .accessibility5, full: false, showsBoard: true, connected: false))
   }
+
+  @Test func theBarStandsOnlyOverAChart() {
+    #expect(ChartTab.hasDayBar(at: .large, full: false, showsBoard: true, connected: true))
+    #expect(!ChartTab.hasDayBar(at: .accessibility1, full: false, showsBoard: true, connected: true))
+    #expect(!ChartTab.hasDayBar(at: .large, full: true, showsBoard: true, connected: true))
+    #expect(!ChartTab.hasDayBar(at: .large, full: false, showsBoard: false, connected: true), "a failed read, or no days")
+    #expect(!ChartTab.hasDayBar(at: .large, full: false, showsBoard: true, connected: false))
+  }
 }
 
 /// The Chart tab builds a new `CandleChart` on every status read; `HeldChart` draws it again only
