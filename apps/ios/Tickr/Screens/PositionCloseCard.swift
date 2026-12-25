@@ -24,8 +24,9 @@ struct PositionCloseCard: View {
         }
       } else {
         closeCard(card)
-          // Another position is another card: a hold begun on one never ends on the other.
-          .id(card.symbol)
+          // Another position is another card, and so is the same symbol bought again: a hold begun
+          // on one never ends on the other.
+          .id(model.desk.tradeID(card))
           .transition(.identity)
       }
     }
@@ -38,7 +39,7 @@ struct PositionCloseCard: View {
     let sent = CommandPress.command(close)
     return FollowedCard(sent) {
       ActionCard(Text(CommandCardText.closeTitle(card.symbol)), done: Text(CommandCardText.closeDone(card.symbol)),
-        consequence: Text(CommandCardText.closeLine(position.quantity.text, stop: position.stop.state)),
+        consequence: Text(CommandCardText.closeLine(position.quantity.grouped, stop: position.stop.state)),
         symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: card.phase,
         doneLine: Text(CommandCardText.closeDoneLine), busy: Text(sent.busyTitle), busyLine: Text(card.line)) {
         Task { await BotControl.send(close, model: model) }

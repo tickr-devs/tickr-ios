@@ -9921,6 +9921,40 @@
         }
       }
     },
+    "kit.exit.shutdown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bot stopped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bot detenido"
+          }
+        }
+      }
+    },
+    "kit.exit.soldByHand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sold by hand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vendida a mano"
+          }
+        }
+      }
+    },
     "kit.exit.stoppedOut" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13826,6 +13860,47 @@
         }
       }
     },
+    "kit.headline.manyWithoutStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld position has no verified stop. "
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld positions have no verified stop. "
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posición no tiene un stop verificado. "
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posiciones no tienen un stop verificado. "
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "kit.headline.noBrokerAccount" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14112,6 +14187,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "stop verificado"
+          }
+        }
+      }
+    },
+    "kit.headline.twoWithoutStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions %@ and %@ have no verified stop. "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las posiciones %@ y %@ no tienen un stop verificado. "
           }
         }
       }
@@ -14898,6 +14990,23 @@
         }
       }
     },
+    "kit.list.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in all"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en total"
+          }
+        }
+      }
+    },
     "kit.list.allLatestFirst" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14911,6 +15020,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld en total · más recientes primero"
+          }
+        }
+      }
+    },
+    "kit.list.allMostFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in all · most frequent first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en total · más frecuentes primero"
           }
         }
       }
@@ -18464,6 +18590,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se ejecutó cada paso"
+          }
+        }
+      }
+    },
+    "kit.prose.fast_mover_rules_not_recorded" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). fast_mover_rules_not_recorded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The fast mover thresholds of that day were not recorded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se registraron los umbrales de movimientos rápidos de ese día"
           }
         }
       }
@@ -22324,6 +22468,24 @@
         }
       }
     },
+    "kit.refusal.BEFORE_FIRST_ENTRY" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. BEFORE_FIRST_ENTRY",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new entries before {time}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin nuevas entradas antes de las {time}"
+          }
+        }
+      }
+    },
     "kit.refusal.BROKER_READ_STALE" : {
       "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. BROKER_READ_STALE",
       "extractionState" : "manual",
@@ -22349,13 +22511,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Order value {value} USD over the free buying power {free} USD (buying power {buying_power}, open trades {committed})"
+            "value" : "Order value ${value} over the free buying power ${free} (buying power ${buying_power}, open trades ${committed})"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valor de la orden {value} USD por encima del poder de compra libre {free} USD (poder de compra {buying_power}, operaciones abiertas {committed})"
+            "value" : "Valor de la orden ${value} por encima del poder de compra libre ${free} (poder de compra ${buying_power}, operaciones abiertas ${committed})"
           }
         }
       }
@@ -22439,13 +22601,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Room {room} USD is under the minimum {min_room} USD (limit {ceiling}, realized {realized}, reserved {reserved})"
+            "value" : "Room ${room}, minimum ${min_room}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El margen de {room} USD está por debajo del mínimo de {min_room} USD (límite {ceiling}, realizado {realized}, reservado {reserved})"
+            "value" : "Margen ${room}, mínimo ${min_room}"
           }
         }
       }
@@ -22457,13 +22619,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Realized {realized} + reserved {reserved} + this trade {new} = {total} USD, over the daily limit of {ceiling} USD"
+            "value" : "Realized ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the daily limit of ${ceiling}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Realizado {realized} + reservado {reserved} + esta operación {new} = {total} USD, por encima del límite diario de {ceiling} USD"
+            "value" : "Realizado ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, por encima del límite diario de ${ceiling}"
           }
         }
       }
@@ -22637,13 +22799,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Value {notional} USD over the cap of {cap} USD"
+            "value" : "Value ${notional}, cap ${cap}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valor de {notional} USD por encima del tope de {cap} USD"
+            "value" : "Valor ${notional}, tope ${cap}"
           }
         }
       }
@@ -22745,13 +22907,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Planned loss {planned_loss} USD over the limit of {limit} USD"
+            "value" : "Planned loss ${planned_loss}, limit ${limit}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pérdida planeada de {planned_loss} USD por encima del límite de {limit} USD"
+            "value" : "Pérdida planeada ${planned_loss}, límite ${limit}"
           }
         }
       }
@@ -22788,6 +22950,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask {ask} fuera del rango de entrada {entry_low}–{limit}"
+          }
+        }
+      }
+    },
+    "kit.refusal.PRICE_OUTSIDE_WINDOW.low" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. PRICE_OUTSIDE_WINDOW low",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask {ask} under the lowest entry price {entry_low}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask {ask} por debajo del precio mínimo de entrada {entry_low}"
           }
         }
       }
@@ -22900,6 +23080,24 @@
         }
       }
     },
+    "kit.refusal.SPREAD_TOO_WIDE" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. SPREAD_TOO_WIDE",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spread {spread}%, limit {limit}%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spread {spread}%, límite {limit}%"
+          }
+        }
+      }
+    },
     "kit.refusal.STOP_OUT_STREAK" : {
       "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. STOP_OUT_STREAK",
       "extractionState" : "manual",
@@ -22914,6 +23112,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{count} {count#stop ejecutado|stops ejecutados seguidos} hoy, límite {limit}; sin nuevas entradas hoy"
+          }
+        }
+      }
+    },
+    "kit.refusal.STRATEGY_NOT_EXTENDED" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. STRATEGY_NOT_EXTENDED",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{strategy} may not enter outside regular hours"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{strategy} no puede entrar fuera del horario regular"
           }
         }
       }
@@ -22943,13 +23159,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This week {realized} + reserved {reserved} + this trade {new} = {total} USD, over the weekly limit of {ceiling} USD"
+            "value" : "This week ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the weekly limit of ${ceiling}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta semana {realized} + reservado {reserved} + esta operación {new} = {total} USD, por encima del límite semanal de {ceiling} USD"
+            "value" : "Esta semana ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, por encima del límite semanal de ${ceiling}"
           }
         }
       }
@@ -23006,6 +23222,294 @@
         }
       }
     },
+    "kit.refusedRule.bot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot rule"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regla del bot"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.cap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cap %1$@, up to %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tope %1$@, hasta %2$@"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.capToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cap %1$@, up to %2$@ today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tope %1$@, hasta %2$@ hoy"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.cooldown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "loss at %1$@ · no entry before %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pérdida a las %1$@ · sin entradas antes de %2$@"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit %1$@, up to %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite %1$@, hasta %2$@"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.limitToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit %1$@, up to %2$@ today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite %1$@, hasta %2$@ hoy"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.percent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%%"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.repeats" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "×%lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "×%lld"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.tally" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@a1@ by %#@a2@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg blocked"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg blocked"
+                    }
+                  }
+                }
+              }
+            },
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rule"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rules"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@a1@ por %#@a2@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloqueada"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloqueadas"
+                    }
+                  }
+                }
+              }
+            },
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg regla"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg reglas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kit.refusedRule.yours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your limit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu límite"
+          }
+        }
+      }
+    },
+    "kit.replay.botBy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot by %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot hasta las %@"
+          }
+        }
+      }
+    },
     "kit.replay.chooseDay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23023,6 +23527,23 @@
         }
       }
     },
+    "kit.replay.closedTrades" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed trades"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operaciones cerradas"
+          }
+        }
+      }
+    },
     "kit.replay.done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23036,6 +23557,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listo"
+          }
+        }
+      }
+    },
+    "kit.replay.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This day can't be replayed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este día no se puede reproducir"
           }
         }
       }
@@ -23091,6 +23629,57 @@
         }
       }
     },
+    "kit.replay.noBars" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another symbol or another day."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige otro símbolo u otro día."
+          }
+        }
+      }
+    },
+    "kit.replay.noPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna"
+          }
+        }
+      }
+    },
+    "kit.replay.noTradesYet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No trades yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay operaciones"
+          }
+        }
+      }
+    },
     "kit.replay.pause" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23121,6 +23710,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reproducir"
+          }
+        }
+      }
+    },
+    "kit.replay.positionAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position at %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición a las %@"
+          }
+        }
+      }
+    },
+    "kit.replay.result" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultado"
           }
         }
       }
@@ -23176,6 +23799,23 @@
         }
       }
     },
+    "kit.replay.stopAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stop %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stop %@"
+          }
+        }
+      }
+    },
     "kit.replay.time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23223,6 +23863,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repetición · %@"
+          }
+        }
+      }
+    },
+    "kit.replay.tryAnother" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another day, or try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige otro día o inténtalo más tarde."
           }
         }
       }
@@ -24004,23 +24661,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otra comprobación"
-          }
-        }
-      }
-    },
-    "kit.scroll.more" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scroll down"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desplázate hacia abajo"
           }
         }
       }

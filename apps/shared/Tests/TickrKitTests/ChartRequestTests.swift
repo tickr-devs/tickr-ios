@@ -63,4 +63,14 @@ final class ChartRoutes: URLProtocol {
       "/chart?symbol=ABCD&interval=5m&range=1d&before=2026-11-16",
     ])
   }
+
+  @Test("A range through a recorded day asks for the page that ends on it; through no day, the latest")
+  func throughADay() async throws {
+    _ = try await client.chart(symbol: "ABCD", interval: .mo1, range: .fiveYears, through: try WireDate("2026-11-30"))
+    _ = try await client.chart(symbol: "ABCD", interval: .mo1, range: .fiveYears, through: nil)
+    #expect(ChartRoutes.asked.withLock { $0 } == [
+      "/chart?symbol=ABCD&interval=1mo&range=5y&before=2026-12-01",
+      "/chart?symbol=ABCD&interval=1mo&range=5y",
+    ])
+  }
 }

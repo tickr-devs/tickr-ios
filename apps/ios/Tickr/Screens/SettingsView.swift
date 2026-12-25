@@ -29,6 +29,14 @@ struct SettingsView: View {
   static let advancedID = "settings.advanced"
   static let aboutID = "settings.about"
 
+  /// What the rows with a value of the bot's say when all is well: the place of a missing value.
+  static var usualMode: Text { Text(BotEnvironment.sandbox.title) }
+  static var usualAlerts: Text {
+    let kinds = AlertKindCode.allCases.count
+    return Text(L10n.Settings.alertsOn(kinds, kinds))
+  }
+  static var usualAdvanced: Text { Text(SystemText.allGood) }
+
   /// Order in which the cards rise in (`cardRise(step:)`), as on the design.
   private enum Order: Int { case account = 1, bot, app }
 
@@ -79,16 +87,17 @@ struct SettingsView: View {
         color: status.tone == .neutral ? Palette.textTertiary : status.tone.text) { StatusScreen() }
       let mode = self.mode
       row(L10n.Settings.mode, Self.modeSymbol, .info, id: Self.modeID, value: mode?.text,
-        color: mode?.color ?? Palette.textTertiary) { TradingModeScreen() }
+        usual: Self.usualMode, color: mode?.color ?? Palette.textTertiary) { TradingModeScreen() }
         .rowTour(.settings)
       let alerts = self.alerts
       row(L10n.Notifications.row, Self.notificationsSymbol, .warning, id: Self.notificationsID,
-        value: alerts?.text, color: alerts?.color ?? Palette.textTertiary) { NotificationsView().pushedScreen() }
+        value: alerts?.text, usual: Self.usualAlerts,
+        color: alerts?.color ?? Palette.textTertiary) { NotificationsView().pushedScreen() }
         .rowTour(.alerts)
       row(L10n.Settings.historyBackups, Self.historySymbol, .highlight, id: Self.historyID) { HistoryScreen() }
       let advanced = self.advanced
       row(L10n.Settings.advanced, Self.advancedSymbol, .neutral, id: Self.advancedID, value: advanced?.text,
-        color: advanced?.color ?? Palette.textTertiary) { AdvancedScreen() }
+        usual: Self.usualAdvanced, color: advanced?.color ?? Palette.textTertiary) { AdvancedScreen() }
     }
   }
 
@@ -105,11 +114,7 @@ struct SettingsView: View {
         dismiss()
         tour.replay()
       } label: {
-        SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
-          Image(systemName: Symbols.next)
-            .font(Tokens.Typography.chevron)
-            .foregroundStyle(Palette.textQuaternary)
-        }
+        ReplayTourRow()
       }
       .foregroundStyle(Palette.textPrimary)
       row(L10n.Settings.about, Self.aboutSymbol, .accent, id: Self.aboutID,
@@ -119,14 +124,15 @@ struct SettingsView: View {
     }
   }
 
-  /// One row: its screen's name, and at its end how that screen stands.
+  /// One row: its screen's name, and at its end how that screen stands. `usual` keeps the place of a
+  /// value the bot has not given (`KeptValue`).
   private func row<Destination: View>(
     _ title: LocalizedStringResource, _ symbol: String, _ tone: Tone, id: String, value: Text? = nil,
-    color: Color = Palette.textTertiary, @ViewBuilder destination: @escaping () -> Destination
+    usual: Text? = nil, color: Color = Palette.textTertiary, @ViewBuilder destination: @escaping () -> Destination
   ) -> some View {
     NavigationLink(destination: destination) {
       SettingsRow(title, systemImage: symbol, tone: tone) {
-        value?.foregroundStyle(color)
+        KeptValue(value: value, usual: usual).foregroundStyle(color)
       }
     }
     .accessibilityIdentifier(id)
@@ -156,17 +162,47 @@ struct SettingsView: View {
   /// A configuration the bot cannot load comes first, then what the System screen would show.
   private var advanced: (text: Text, color: Color)? {
     if model.config?.valid == false { return (Text(L10n.Settings.configInvalid), Palette.lossText) }
-    return SystemRowValue.make(model.system)
+    return SystemRowValue.make(model.system, silent: model.botSilent)
+  }
+}
+
+/// "Show the tour again": a button in a list of links, so it draws the chevron they have. The chevron
+/// stands beside the whole row, not in it as its value: the largest text sizes put a value under the
+/// name, while the links' own chevrons stay at the end.
+struct ReplayTourRow: View {
+  var body: some View {
+    HStack(spacing: Tokens.Space.s) {
+      SettingsRow(TourWords.replay, systemImage: SettingsView.helpSymbol, tone: .highlight) { EmptyView() }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      Chevron().foregroundStyle(Palette.textQuaternary)
+    }
+  }
+}
+
+/// A menu row's value, or the empty place of its usual one while there is none. At the largest text
+/// sizes a value stands under its row's name: without the place the row would change its height each
+/// time the demo day, which answers fewer reads, is switched, and the switch would leave the finger.
+struct KeptValue: View {
+  let value: Text?
+  /// What the row says when all is well; nil for a row that never has a value.
+  let usual: Text?
+
+  var body: some View {
+    if let value {
+      value
+    } else {
+      usual?.hidden()
+    }
   }
 }
 
 /// The System screen in a word, for the rows that lead to it.
 enum SystemRowValue {
-  static func make(_ system: SystemV1?) -> (text: Text, color: Color)? {
+  static func make(_ system: SystemV1?, silent: Bool) -> (text: Text, color: Color)? {
     guard let system else { return nil }
-    let count = SystemCard.needingALook(system)
+    let count = SystemCard.needingALook(system, silent: silent)
     guard count > 0 else { return (Text(SystemText.allGood), Palette.textTertiary) }
-    let danger = SystemCard.all(system).contains(.danger)
+    let danger = SystemCard.all(system, silent: silent).contains(.danger)
     return (Text(SystemText.needALook(count)), danger ? Palette.lossText : Palette.warningText)
   }
 }

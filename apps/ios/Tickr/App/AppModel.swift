@@ -154,6 +154,7 @@ final class AppModel {
         journalFocus = nil
         journalReveal = false
       }
+      if selectedTab != .lab { refusalsReveal = false }
     }
   }
   /// The event a tap on Home's ticker opened Activity at: its pane shows it, its line marked.
@@ -161,6 +162,8 @@ final class AppModel {
   /// Whether the tap's request to bring that line into view is not yet met: met once, so the
   /// pane does not scroll back to it each time it reappears.
   private(set) var journalReveal = false
+  /// Whether the Lab was opened at its count of refused entries and has not yet brought it into view.
+  private(set) var refusalsReveal = false
   /// Centre of Home's wordmark on screen (global coordinates), where the opening animation lands;
   /// the sign-in's wordmark while the phone has no sign-in. Observed: the flight re-aims when it
   /// changes (`LaunchHandoff`).
@@ -276,6 +279,9 @@ final class AppModel {
   /// "Entries blocked: The bot is stopped." and a FENCE "shutting down" event under
   /// the calm weekend headline).
   var restsBySchedule: Bool { botRun?.calm == true }
+
+  /// The bot is silent when it should answer, so nothing it last read is known to hold now.
+  var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
 
   /// What every screen says about the link to the bot: last known data under a banner, or an
   /// empty state when nothing was read (TickrKit `ConnectionState`).
@@ -436,6 +442,20 @@ final class AppModel {
   /// The ticker's line was brought into view.
   func journalRevealed() {
     journalReveal = false
+  }
+
+  /// "22 blocked by 5 rules": the Lab opens at the count of those refusals, on the day they are of.
+  /// `resting`: the last session Activity lists in place of a closed day's status, which the Lab
+  /// would show instead: asked for by name, it becomes the shown day.
+  func showRefusals(resting: WireDate? = nil) {
+    if let resting { selectedDay = resting }
+    selectedTab = .lab
+    refusalsReveal = true
+  }
+
+  /// The Lab brought the count into view.
+  func refusalsRevealed() {
+    refusalsReveal = false
   }
 
   /// Another day is shown: what was read of the day before goes at once (the screens show the

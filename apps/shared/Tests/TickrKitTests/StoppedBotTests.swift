@@ -88,6 +88,17 @@ struct StoppedBotTests {
     #expect(Self.headline(response).severity == .alarm)
   }
 
+  @Test("Whether the silence is one to look at follows the run, not the last word",
+    arguments: [("stopped", true, true), ("running", true, true), ("running", false, false)])
+  func silentWhenItShouldAnswer(state: String, runDue: Bool, unexpected: Bool) throws {
+    let response = try Self.response(Self.leftOpen, state: state, runStartedAt: "2026-11-16T15:30:00.000Z", flat: true)
+    let start = try #require(response.schedule?.runStartedAt?.date)
+    let run: BotRun = runDue ? .silent(start: start) : .off(start: start, end: Self.later, weekend: false)
+    #expect(response.silent)
+    #expect(response.silentUnexpectedly(run: run) == unexpected)
+    #expect(response.silentUnexpectedly(run: nil))
+  }
+
   /// The status written at `written` with a position open, read between two runs, at `served`: the
   /// latest run was due Tuesday Nov 17 at 04:00 in New York, the next one Wednesday. `lastDay` is
   /// the day the bot names until Wednesday 04:00 (tickr-bot 1a63b22b, tests/api/test_schedule.py,

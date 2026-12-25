@@ -419,9 +419,8 @@ enum Format {
       CodeVersion.short(code)))
   }
 
-  static func quantity(_ value: Decimal) -> String {
-    NSDecimalNumber(decimal: value).stringValue
-  }
+  /// A share count, exact, with thousands grouped ("1,250"), as the phone shows it.
+  static func quantity(_ value: Decimal) -> String { ShareCount.text(value) }
 }
 
 extension StreamHealth {
@@ -501,6 +500,12 @@ extension AppModel {
     symbolsTab = nil
     journalFocus = event
     journalReveal = true
+  }
+
+  /// "22 blocked by 5 rules": the Lab opens on the same day at the count of those refusals.
+  func showRefusals() {
+    section = .lab
+    refusalsReveal = true
   }
 }
 

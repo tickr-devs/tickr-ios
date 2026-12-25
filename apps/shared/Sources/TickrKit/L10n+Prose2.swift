@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A cause the API writes itself (`<field>_codes`). module_listed_twice (values: strategy)
+  static var proseReasonModuleListedTwice: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.module_listed_twice",
+      defaultValue: "The strategy module list names {strategy} twice", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). no_module (values: strategy)
   static var proseReasonNoModule: LocalizedStringResource {
     LocalizedStringResource("kit.prose.no_module",
@@ -381,10 +386,5 @@ extension L10n {
   static var proseReasonStatusFromFuture: LocalizedStringResource {
     LocalizedStringResource("kit.prose.status_from_future",
       defaultValue: "The bot's status is dated in the future", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). account_file_invalid (values: detail)
-  static var proseReasonAccountFileInvalid: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.account_file_invalid",
-      defaultValue: "The bot's account file is invalid: {detail}", bundle: bundle)
   }
 }
