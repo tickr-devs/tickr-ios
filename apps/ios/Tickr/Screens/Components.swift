@@ -608,6 +608,9 @@ extension AppTab {
 /// bar floats at the design's distance from the screen's edge rather than from the safe area.
 extension EnvironmentValues {
   @Entry var screenBottomInset: CGFloat = 0
+  /// The room the system's window buttons take in the top leading corner of an iPad window, under
+  /// its safe area, in points; zero without them (`RootView`).
+  @Entry var windowButtons: CGSize = .zero
   /// Where each tab's bar's top edge is while it is on screen, kept by the app's root so that the
   /// command notice (`NoticeOverlay`) floats above the bar.
   @Entry var tabBarTops: Binding<[AppTab: CGFloat]> = .constant([:])

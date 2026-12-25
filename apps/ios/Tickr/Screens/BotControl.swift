@@ -121,8 +121,9 @@ struct BotControl: ViewModifier {
   static let sheetRadius: CGFloat = 28
 
   /// Symbols of the actions and of the bot's state (Pause draws `Symbols.pause`); `flattenSymbol`
-  /// is the Positions tab's Close position and Close all.
-  static let resumeSymbol = "play.fill"
+  /// is the Positions tab's Close position and Close all. `BotSheetHeading`, which is no view, reads
+  /// those that are `nonisolated`.
+  nonisolated static let resumeSymbol = "play.fill"
   static let flattenSymbol = "rectangle.portrait.and.arrow.right"
   static let stopSymbol = "stop.circle"
   static let unknownSymbol = "questionmark"
