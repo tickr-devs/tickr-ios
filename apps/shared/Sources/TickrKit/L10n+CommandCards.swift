@@ -50,7 +50,8 @@ public enum CommandCardText {
   /// is not known, so nothing is said about them.
   public static func startLine(open count: Int?) -> LocalizedStringResource {
     guard let count, count > 0 else {
-      return LocalizedStringResource("kit.card.startLine", defaultValue: "Checks first. Then the bot may buy", bundle: L10n.bundle)
+      return LocalizedStringResource("kit.card.startLine", defaultValue: "Checks first. Then the bot may buy",
+        bundle: L10n.bundle)
     }
     return LocalizedStringResource("kit.card.startLineOpen",
       defaultValue: "Checks first. Then the bot looks after the \(count) positions and may buy", bundle: L10n.bundle)
