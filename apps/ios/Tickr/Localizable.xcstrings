@@ -7234,6 +7234,23 @@
         }
       }
     },
+    "notice.ownerDeclined" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ not sent: the owner was not confirmed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no enviado: no se confirmó al propietario."
+          }
+        }
+      }
+    },
     "notice.queued" : {
       "extractionState" : "manual",
       "localizations" : {
