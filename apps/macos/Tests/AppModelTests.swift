@@ -659,13 +659,15 @@ struct AppModelTests {
   }
 
   @Test("A Start whose answer was lost says its outcome is not known; only a refused one says it was not sent",
-    arguments: [true, false])
-  func startNotDone(refused: Bool) async throws {
+    arguments: [nil, 409, 503])
+  func startNotDone(status: Int?) async throws {
+    let refused = status != nil
     let refusal = try Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))
     RouteProtocol.routes.withLock {
       $0.bodies["/status"] = try? Self.status(botState: "stopped")
       $0.bodies["/commands/start-bot"] = refusal
-      if refused { $0.statuses["/commands/start-bot"] = 409 } else { $0.failing = ["/commands/start-bot"] }
+      $0.statuses["/commands/start-bot"] = status
+      if !refused { $0.failing = ["/commands/start-bot"] }
     }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     await model.refreshStatus()
