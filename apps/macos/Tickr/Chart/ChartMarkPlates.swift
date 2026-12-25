@@ -85,8 +85,6 @@ public struct ChartMarkPlates: View {
       self.label = label
       self.color = color
       self.textColor = textColor
-      self.start = start
-      self.above = above
     }
   }
 
