@@ -58,6 +58,12 @@ public enum DrawingWords {
   public static var blue: LocalizedStringResource {
     LocalizedStringResource("kit.drawing.blue", defaultValue: "Blue", bundle: bundle)
   }
+  /// In the tools, in place of Draw: the symbol's drawings on this device could not be read.
+  public static func unreadable(_ symbol: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.drawing.unreadable",
+      defaultValue: "The drawings of \(symbol) on this device could not be read, so drawing is off. They are kept as they are.",
+      bundle: bundle)
+  }
   /// "61.8%  12.34": a retracement and its price.
   public static func retracement(_ percent: String, _ price: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.drawing.retracement", defaultValue: "\(percent)  \(price)", bundle: bundle)
