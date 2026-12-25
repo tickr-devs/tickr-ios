@@ -614,6 +614,8 @@ struct SymbolRow<Chip: View>: View {
   /// Off the screen while the chart takes the whole of it.
   let offScreen: Bool
   @ViewBuilder let chip: (String) -> Chip
+  /// Sent to the row's start, which a new list has before its chips are laid out.
+  @State private var position = ScrollPosition()
 
   var body: some View {
     // The chosen symbol stays in view: when the chart opens, and when the symbol or the range
@@ -636,9 +638,9 @@ struct SymbolRow<Chip: View>: View {
     withAnimation(animated ? Tokens.Motion.quick : nil) {
       if symbols.contains(chosen) {
         proxy.scrollTo(chosen, anchor: .center)
-      } else if let first = symbols.first {
+      } else {
         // A replayed day can lack the symbol: its shorter row would keep the place of the row before.
-        proxy.scrollTo(first, anchor: .leading)
+        position.scrollTo(edge: .leading)
       }
     }
   }
@@ -650,6 +652,7 @@ struct SymbolRow<Chip: View>: View {
         ForEach(symbols, id: \.self) { chip($0) }
       }
     }
+    .scrollPosition($position)
     .withoutScrollIndicators()
   }
 }

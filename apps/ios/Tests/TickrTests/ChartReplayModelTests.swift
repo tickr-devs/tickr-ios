@@ -113,7 +113,11 @@ private struct ReplayDayStub: APITransport {
     defer { window.isHidden = true }
     #expect(await settles(window) { shows(15, in: $0) })
     day.symbols = (0..<10).map { "R\($0)" }
-    #expect(await settles(window) { $0.contentSize.width < Self.start(of: 10) && $0.contentOffset.x == 0 })
+    // The new row is there once it is shorter than the place of the old one's chosen chip.
+    #expect(await settles(window) { $0.contentSize.width < Self.start(of: 15) })
+    _ = await settles(window) { $0.contentOffset.x == 0 }
+    let row = try #require(scrollView(in: window))
+    #expect(row.contentOffset.x == 0)
   }
 
   private static func start(of index: Int) -> CGFloat { CGFloat(index) * (chip + Tokens.Space.s) }
