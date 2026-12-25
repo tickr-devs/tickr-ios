@@ -34,12 +34,10 @@ public struct ReplayDayButton: View {
 }
 
 /// "Replay · Mon, Dec 21 ▾", on one line where it fits, else its words wrap whole.
-public struct ReplayDayLabel: View {
+struct ReplayDayLabel: View {
   let day: WireDate
 
-  public init(day: WireDate) { self.day = day }
-
-  public var body: some View {
+  var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
       Image(systemName: ReplaySymbols.open)
       Text(ReplayWords.titled(DayText.day(day.noonInNewYork)))

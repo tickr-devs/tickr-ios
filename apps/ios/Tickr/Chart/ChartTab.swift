@@ -546,12 +546,11 @@ private struct DayBar: View {
     }
   }
 
-  /// "● Live", or in a replay its day. Whichever shows, the room is the same, so the chart under the
-  /// bar never moves: at the largest text sizes, where the replay's words may wrap, both have the
-  /// height those words take.
+  /// "● Live", or in a replay its day, in the same room, so the chart under the bar stays when a replay
+  /// opens. At large text sizes, where the replay's words may wrap, they take the height they need and
+  /// "● Live" its own: a row kept free for them stood empty under it.
   private var mark: some View {
-    let tall = typeSize.stacksRows
-    return ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
+    ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
       // It keeps its place while no candle is drawn or the price stands still: nothing on screen is
       // live then, nor in a replay.
       if chart.replay.isOpen || !chart.barsAreLive {
@@ -559,12 +558,9 @@ private struct DayBar: View {
       } else {
         ChartLiveMark(chart: chart)
       }
-      if tall, !chart.replay.isOpen, let day = chart.dayToReplay {
-        ReplayDayLabel(day: day).hidden()
-      }
       if chart.replay.isOpen {
         ChartReplayMark(chart: chart, url: url)
-          .frame(height: tall ? nil : .zero)
+          .frame(height: typeSize.stacksRows ? nil : .zero)
       }
     }
   }
