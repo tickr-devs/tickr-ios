@@ -71,8 +71,7 @@ public struct DrawingBar: View {
               choosing = false
               board.choose(kind)
             } drawing: {
-              Image(systemName: kind.symbol)
-                .font(Tokens.Typography.headerSymbol)
+              ChoiceSymbol(Image(systemName: kind.symbol))
             }
           }
         }

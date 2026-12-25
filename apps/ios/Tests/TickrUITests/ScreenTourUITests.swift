@@ -415,20 +415,28 @@ final class ChartToolsUITests: XCTestCase {
     if app.buttons["tab.chart"].waitForExistence(timeout: 15) {
       app.buttons["tab.chart"].tap()
     } else {
-      if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft; sleep(3) }
-      let row = app.buttons.matching(NSPredicate(format: "label == 'Chart' OR label BEGINSWITH 'Chart,'")).firstMatch
-      let show = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
-      if !row.exists, show.exists { show.tap(); sleep(2) }
-      if row.exists { row.tap() } else { app.staticTexts["Chart"].firstMatch.tap() }
+      if !app.buttons["sidebar-chart"].exists, app.buttons["Show Sidebar"].exists { app.buttons["Show Sidebar"].firstMatch.tap(); sleep(2) }
+      app.buttons["sidebar-chart"].firstMatch.tap()
+      sleep(1)
+      let hide = app.buttons.matching(NSPredicate(format: "label == 'Hide Sidebar'"))
+      if let button = (0..<hide.count).map({ hide.element(boundBy: $0) }).first(where: { $0.isHittable }) { button.tap() }
     }
     sleep(6)
+    let connected = app.buttons["Chart tools"].firstMatch
+    _ = connected.waitForExistence(timeout: 30)
   }
 
+  /// The screen in the dark and the light look.
   private func shot(_ name: String) {
-    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    attachment.name = name
-    attachment.lifetime = .keepAlways
-    add(attachment)
+    for (look, appearance) in [("dark", XCUIDevice.Appearance.dark), ("light", .light)] {
+      XCUIDevice.shared.appearance = appearance
+      usleep(900_000)
+      let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      attachment.name = "\(look)-\(name)"
+      attachment.lifetime = .keepAlways
+      add(attachment)
+    }
+    XCUIDevice.shared.appearance = .dark
   }
 
   private func tree(_ name: String) {
@@ -444,7 +452,7 @@ final class ChartToolsUITests: XCTestCase {
 
   /// A point of the price plot: shares of its width and height, wherever this device shows it.
   private func plot(_ x: Double, _ y: Double) -> XCUICoordinate {
-    if pad { return at(0.24 + 0.44 * x, 0.26 + 0.3 * y) }
+    if pad { return at(0.06 + 0.44 * x, 0.3 + 0.26 * y) }
     return at(0.05 + 0.78 * x, 0.32 + 0.24 * y)
   }
 
@@ -467,6 +475,28 @@ final class ChartToolsUITests: XCTestCase {
     sleep(3)
   }
 
+  /// Another symbol, by its chip or its row.
+  private func choose(_ symbols: [String]) {
+    for symbol in symbols {
+      let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", symbol))
+      if let row = (0..<rows.count).map({ rows.element(boundBy: $0) }).first(where: { $0.isHittable }) {
+        row.tap()
+        sleep(4)
+        return
+      }
+    }
+    XCTFail("none of \(symbols)")
+    tree("tree-no-symbol")
+  }
+
+  /// Opens the list of kinds where the bar has only the chosen one's name.
+  private func openKinds() {
+    for name in ["Trend line", "Level", "Area", "Fibonacci", "Choose a tool"] where app.buttons[name].exists {
+      tap(name)
+      return
+    }
+  }
+
   private func tools(_ id: String) {
     tap("Chart tools")
     tap(id)
@@ -481,12 +511,13 @@ final class ChartToolsUITests: XCTestCase {
     tap("chart.replay.open")
     sleep(3)
     shot("r03-playing")
+    choose(["FYRE", "BXVR"])
     tap("Pause")
     tap("To the next trade")
     shot("r04-bought")
     tap("To the next trade")
     shot("r05-sold")
-    if pad { turn(.portrait); shot("r06-upright"); turn(.landscapeLeft) } else { turn(.landscapeLeft); shot("r06-turned"); turn(.portrait) }
+    if pad { shot("r06-upright"); turn(.landscapeLeft); shot("r20-sideways"); turn(.portrait) } else { turn(.landscapeLeft); shot("r06-turned"); turn(.portrait) }
     tap("chart.replay.day")
     shot("r07-days")
     let close = app.buttons["card-sheet.close"].firstMatch
@@ -494,6 +525,16 @@ final class ChartToolsUITests: XCTestCase {
     sleep(2)
     tap("chart.replay.done")
     shot("r08-done")
+  }
+
+  func testSymbolAfterTurn() {
+    for _ in 0..<2 { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.195))
+      .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.195))) }
+    choose(["ORVN", "PLMZ", "JNTR", "GLDX"])
+    shot("s01-chosen")
+    turn(.landscapeLeft)
+    turn(.portrait)
+    shot("s02-after-turn")
   }
 
   func testReplayWholeScreenFromZoom() {
@@ -513,7 +554,6 @@ final class ChartToolsUITests: XCTestCase {
   func testDrawing() {
     tools("chart.drawing.open")
     shot("d01-open")
-    if app.buttons["Trend line"].exists { tap("Trend line") }
     plot(0.2, 0.7).press(forDuration: 0.05, thenDragTo: plot(0.7, 0.3))
     sleep(1)
     shot("d02-trend-selected")
@@ -521,7 +561,7 @@ final class ChartToolsUITests: XCTestCase {
     sleep(1)
     shot("d03-let-go")
     for (kind, from, to) in [("Level", (0.5, 0.2), (0.5, 0.2)), ("Area", (0.55, 0.55), (0.85, 0.85)), ("Fibonacci", (0.1, 0.1), (0.4, 0.6))] {
-      if app.buttons["Choose a tool"].exists { tap("Choose a tool") }
+      if !pad { openKinds() }
       if kind == "Level" { shot("d04-kinds") }
       guard tap(kind) else { continue }
       if kind == "Level" { plot(from.0, from.1).tap() } else {
@@ -532,7 +572,7 @@ final class ChartToolsUITests: XCTestCase {
       plot(0.95, 0.98).tap()
       sleep(1)
     }
-    if pad { turn(.portrait); shot("d06-upright"); turn(.landscapeLeft) } else { turn(.landscapeLeft); shot("d06-turned"); turn(.portrait) }
+    if pad { shot("d06-upright"); turn(.landscapeLeft); shot("d20-sideways"); turn(.portrait) } else { turn(.landscapeLeft); shot("d06-turned"); turn(.portrait) }
     app.windows.firstMatch.pinch(withScale: 1.5, velocity: 1)
     sleep(2)
     shot("d07-pinched")
@@ -568,7 +608,7 @@ final class ChartToolsUITests: XCTestCase {
     if close.exists, close.isHittable { close.tap() } else { at(0.5, 0.97).tap() }
     sleep(2)
     shot("c03-compared")
-    if pad { turn(.portrait); shot("c04-upright"); turn(.landscapeLeft) } else { turn(.landscapeLeft); shot("c04-turned"); turn(.portrait) }
+    if pad { shot("c04-upright"); turn(.landscapeLeft); shot("c20-sideways"); turn(.portrait) } else { turn(.landscapeLeft); shot("c04-turned"); turn(.portrait) }
   }
 
   func testTwoCharts() {
@@ -580,7 +620,7 @@ final class ChartToolsUITests: XCTestCase {
     let close = app.buttons["card-sheet.close"].firstMatch
     if close.exists, close.isHittable { close.tap() } else { at(0.5, 0.97).tap() }
     sleep(2)
-    if pad { turn(.portrait); shot("t03-upright"); turn(.landscapeLeft) } else { turn(.landscapeLeft); shot("t03-turned"); turn(.portrait) }
+    if pad { shot("t03-upright"); turn(.landscapeLeft); shot("t20-sideways"); turn(.portrait) } else { turn(.landscapeLeft); shot("t03-turned"); turn(.portrait) }
     tap("chart.two.close")
     shot("t04-closed")
   }

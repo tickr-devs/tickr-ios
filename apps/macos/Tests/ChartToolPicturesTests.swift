@@ -44,7 +44,8 @@ struct ChartToolPicturesTests {
       window.contentViewController = nil
       window.close()
     }
-    try await Task.sleep(for: .seconds(8))
+    for _ in 0..<60 where chart.drawings.plane == nil { try await Task.sleep(for: .seconds(1)) }
+    try await Task.sleep(for: .seconds(4))
     try shot(window, folder, "m01-usual")
     let symbol = try #require(chart.drawings.symbol)
 

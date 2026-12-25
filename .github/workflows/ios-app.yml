@@ -46,24 +46,36 @@ jobs:
         run: |
           uv sync --frozen
           uv run --no-sync tickr demo --build-fixture
-          uv run --no-sync tickr demo > "$RUNNER_TEMP/demo.log" 2>&1 &
+          cat > "$RUNNER_TEMP/serve.sh" <<'SH'
+          # Starts the demo and the check server anew.
+          for port in 8776 8791; do lsof -ti "tcp:$port" -sTCP:LISTEN | xargs kill -9 2>/dev/null || true; done
+          mkdir -p "$RUNNER_TEMP/frames"
+          cd "$GITHUB_WORKSPACE/bot"
+          nohup uv run --no-sync tickr demo >> "$RUNNER_TEMP/frames/demo.log" 2>&1 &
           for _ in $(seq 60); do curl -sf http://127.0.0.1:8776/status > /dev/null && break; sleep 1; done
-          uv run --no-sync python ../tools-check/replay_server.py > "$RUNNER_TEMP/check.log" 2>&1 &
+          nohup uv run --no-sync python ../tools-check/replay_server.py >> "$RUNNER_TEMP/frames/check.log" 2>&1 &
           for _ in $(seq 60); do curl -sf http://127.0.0.1:8791/ok/days > /dev/null && exit 0; sleep 1; done
-          tail -n 40 "$RUNNER_TEMP/demo.log" "$RUNNER_TEMP/check.log"
+          tail -n 40 "$RUNNER_TEMP/frames/demo.log" "$RUNNER_TEMP/frames/check.log"
           exit 1
+          SH
+          bash "$RUNNER_TEMP/serve.sh"
+      - name: Mac pictures
+        if: always()
+        working-directory: apps/macos
+        run: TICKR_TOOL_PICTURES="$RUNNER_TEMP/frames/mac" swift test --filter ChartToolPicturesTests 2>&1 | tail -n 60
       - name: Frames on the simulators
         if: always()
         env:
           TEST_RUNNER_TOUR_API: http://127.0.0.1:8791/ok
         run: |
           mkdir -p "$RUNNER_TEMP/frames"
+          { xcrun simctl help; xcrun simctl ui 2>&1 || true; } > "$RUNNER_TEMP/frames/simctl.txt" 2>&1 || true
           xcrun simctl list devices available > "$RUNNER_TEMP/frames/devices.txt"
           python3 - > "$RUNNER_TEMP/picked.txt" <<'PY'
           import json, re, subprocess
           data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))["devices"]
           runtimes = sorted((r for r in data if ".iOS-" in r), key=lambda r: [int(x) for x in re.findall(r"\d+", r.split("iOS-")[1])], reverse=True)
-          for name, pattern in (("iphone", r"^iPhone Air|^iPhone \d+ Pro$"), ("ipad", r"iPad Pro 11|iPad Air 11|^iPad"), ("duo", r"Duo|Fold|Ultra")):
+          for name, pattern in (("iphone", r"^iPhone Air|^iPhone \d+ Pro$"), ("ipad", r"iPad Pro 11|iPad Air 11"), ("duo", r"Duo|Fold|Ultra")):
               found = next((d for r in runtimes for d in data[r] if re.search(pattern, d["name"])), None)
               if found: print(name, found["udid"])
           PY
@@ -72,23 +84,19 @@ jobs:
           while read -r name id; do
             xcrun simctl boot "$id" || true
             xcrun simctl bootstatus "$id" -b > /dev/null
-            for look in dark light; do
-              xcrun simctl ui "$id" appearance "$look"
-              only=(-only-testing:TickrUITests/ChartToolsUITests)
-              result="$RUNNER_TEMP/$name-$look.xcresult"
-              xcodebuild test -workspace Tickr.xcworkspace -scheme "Tickr iOS Screen Tour" -destination "id=$id" \
-                -parallel-testing-enabled NO "${only[@]}" -resultBundlePath "$result" CODE_SIGNING_ALLOWED=NO \
-                < /dev/null > "$RUNNER_TEMP/ui.log" 2>&1 || status=1
-              grep -E "error:|Test Case.*(passed|failed)" "$RUNNER_TEMP/ui.log" | sort -u | tail -n 40 || true
-              [ -d "$result" ] && xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/frames/$name-$look" || true
-            done
+            bash "$RUNNER_TEMP/serve.sh" < /dev/null
+            only=(-only-testing:TickrUITests/ChartToolsUITests)
+            [ "$name" = iphone ] && only=(-only-testing:TickrUITests/ChartToolsUITests/testDrawing -only-testing:TickrUITests/ChartToolsUITests/testReplay -only-testing:TickrUITests/ChartToolsUITests/testSymbolAfterTurn)
+            result="$RUNNER_TEMP/$name.xcresult"
+            xcodebuild test -workspace Tickr.xcworkspace -scheme "Tickr iOS Screen Tour" -destination "id=$id" \
+              -parallel-testing-enabled NO "${only[@]}" -resultBundlePath "$result" CODE_SIGNING_ALLOWED=NO \
+              < /dev/null > "$RUNNER_TEMP/ui.log" 2>&1 || status=1
+            grep -E "error:|Test Case.*(passed|failed)" "$RUNNER_TEMP/ui.log" | sort -u | tail -n 40 || true
+            [ -d "$result" ] && xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/frames/$name" || true
+            find "$RUNNER_TEMP/frames/$name" -name "*.mp4" -delete || true
             xcrun simctl shutdown "$id" || true
           done < "$RUNNER_TEMP/picked.txt"
           exit $status
-      - name: Mac pictures
-        if: always()
-        working-directory: apps/macos
-        run: TICKR_TOOL_PICTURES="$RUNNER_TEMP/frames/mac" swift test --filter ChartToolPicturesTests 2>&1 | tail -n 60
       - name: Keep the frames
         if: always()
         uses: actions/upload-artifact@v7

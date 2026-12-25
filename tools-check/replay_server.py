@@ -17,7 +17,14 @@ def up(path):
 
 def ts(t): return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
+KEPT = [0.0, None]
+
 def past():
+    """`read_past`, at most once a minute."""
+    if time.monotonic() - KEPT[0] > 60 or KEPT[1] is None: KEPT[:] = [time.monotonic(), read_past()]
+    return KEPT[1]
+
+def read_past():
     """The weekday before the demo's newest day, and the symbols of that day."""
     days = json.loads(up("/days")[1])["days"]
     newest = max(d["day"] for d in days)

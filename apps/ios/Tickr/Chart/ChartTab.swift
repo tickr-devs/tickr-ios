@@ -866,27 +866,23 @@ private struct ChartToolsPanel: View {
           cells {
             if let draw {
               ChoiceCell(DrawingWords.title, action: draw) {
-                Image(systemName: DrawingSymbols.open)
-                  .font(Tokens.Typography.headerSymbol)
+                ChoiceSymbol(Image(systemName: DrawingSymbols.open))
               }
               .accessibilityIdentifier(DrawingBar.openID)
             }
             ChoiceCell(ComparisonWords.title, chosen: chart.comparison.isOpen, action: compare) {
-              Image(systemName: ComparisonLook.symbol)
-                .font(Tokens.Typography.headerSymbol)
+              ChoiceSymbol(Image(systemName: ComparisonLook.symbol))
             }
             .accessibilityIdentifier(ComparisonPanel.openID)
             if let two {
               ChoiceCell(TwoChartsWords.title, chosen: chart.second != nil, action: two) {
-                TwoChartsSymbols.open
-                  .font(Tokens.Typography.headerSymbol)
+                ChoiceSymbol(TwoChartsSymbols.open)
               }
               .accessibilityIdentifier(TwoChartsID.open)
             }
             if let replay {
               ChoiceCell(ReplayWords.title, action: replay) {
-                Image(systemName: ReplaySymbols.open)
-                  .font(Tokens.Typography.headerSymbol)
+                ChoiceSymbol(Image(systemName: ReplaySymbols.open))
               }
               .accessibilityIdentifier(ReplayID.open)
             }
