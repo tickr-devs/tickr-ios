@@ -1439,10 +1439,10 @@ enum L10n {
     }
     /// A position's stop in the rail; ✓ once the broker confirmed it.
     static func railStop(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.railStop", defaultValue: "stop \(price) ✓", bundle: L10n.bundle)
+      LocalizedStringResource("chart.railStop", defaultValue: "stop \(price)\u{00A0}✓", bundle: L10n.bundle)
     }
     static func railStopUnverified(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.railStopUnverified", defaultValue: "stop \(price) ?", bundle: L10n.bundle)
+      LocalizedStringResource("chart.railStopUnverified", defaultValue: "stop \(price)\u{00A0}?", bundle: L10n.bundle)
     }
     /// Since when the symbol waits for its entry.
     static func railSince(_ time: String) -> LocalizedStringResource {
@@ -2036,7 +2036,7 @@ enum L10n {
     static func fillLineVerified(_ quantity: String, _ entry: String, _ exit: String, _ stop: String, _ oneR: String)
       -> LocalizedStringResource {
       LocalizedStringResource("trades.fillLineVerified",
-        defaultValue: "\(quantity) @ \(entry) → \(exit) · stop \(stop) ✓ · 1 R \(oneR)", bundle: L10n.bundle)
+        defaultValue: "\(quantity) @ \(entry) → \(exit) · stop \(stop)\u{00A0}✓ · 1 R \(oneR)", bundle: L10n.bundle)
     }
     /// An open position in the trades table: "10 @ 12.34 · stop 11.90".
     static func openLine(_ quantity: String, _ entry: String, _ stop: String) -> LocalizedStringResource {
@@ -2055,7 +2055,7 @@ enum L10n {
 
   /// A refused entry in words: the rule behind its code, and the detail of a pause after a loss.
   enum Cause {
-    /// Title of a refusal whose code this app has no words for; the bot's detail follows it.
+    /// Title of a refusal whose code this app has no words for, without the bot's text.
     static var other: LocalizedStringResource {
       LocalizedStringResource("cause.other", defaultValue: "Other reason", bundle: L10n.bundle)
     }
@@ -2169,11 +2169,6 @@ enum L10n {
       case .engineRefused: LocalizedStringResource("cause.engineRefused",
         defaultValue: "Refused when opening the trade", bundle: L10n.bundle)
       }
-    }
-    /// Detail of a pause after a loss: when the losing trade closed and when entries may resume.
-    static func cooldownDetail(_ loss: String, _ until: String) -> LocalizedStringResource {
-      LocalizedStringResource("cause.cooldownDetail", defaultValue: "loss at \(loss) · no entry before \(until)",
-        bundle: L10n.bundle)
     }
   }
 

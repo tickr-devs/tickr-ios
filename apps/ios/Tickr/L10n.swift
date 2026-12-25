@@ -384,7 +384,7 @@ enum L10n {
       LocalizedStringResource("home.sharesAt", defaultValue: "\(quantity) sh @ \(price)", bundle: L10n.bundle)
     }
     static func stopVerified(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("home.stopVerified", defaultValue: "stop ✓ \(price)", bundle: L10n.bundle)
+      LocalizedStringResource("home.stopVerified", defaultValue: "stop ✓\u{00A0}\(price)", bundle: L10n.bundle)
     }
     static var stopPending: LocalizedStringResource {
       LocalizedStringResource("home.stopPending", defaultValue: "stop pending", bundle: L10n.bundle)
@@ -434,7 +434,7 @@ enum L10n {
     }
     /// Verified broker stops of all open positions, under the stop stage: "2/3 ✓".
     static func stopsVerified(_ verified: Int, _ total: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.stopsVerified", defaultValue: "\(verified)/\(total) ✓", bundle: L10n.bundle)
+      LocalizedStringResource("flow.stopsVerified", defaultValue: "\(verified)/\(total)\u{00A0}✓", bundle: L10n.bundle)
     }
     /// The Stop stage while some stop is not verified: "0/1", without the check mark.
     static func stopsCount(_ verified: Int, _ total: Int) -> LocalizedStringResource {
@@ -979,9 +979,6 @@ enum L10n {
     static var other: LocalizedStringResource {
       LocalizedStringResource("cause.other", defaultValue: "Other reason", bundle: L10n.bundle)
     }
-    static func until(_ time: String) -> LocalizedStringResource {
-      LocalizedStringResource("cause.until", defaultValue: "until \(time)", bundle: L10n.bundle)
-    }
     /// What the rule behind `code` is.
     static func title(_ code: RefusalCode) -> LocalizedStringResource {
       switch code {
@@ -1092,11 +1089,6 @@ enum L10n {
       case .engineRefused: LocalizedStringResource("cause.engineRefused",
         defaultValue: "Refused when opening the trade", bundle: L10n.bundle)
       }
-    }
-    /// Detail of a pause after a loss: when the losing trade closed and when entries may resume.
-    static func cooldownDetail(_ loss: String, _ until: String) -> LocalizedStringResource {
-      LocalizedStringResource("cause.cooldownDetail", defaultValue: "loss at \(loss) · no entry before \(until)",
-        bundle: L10n.bundle)
     }
   }
 

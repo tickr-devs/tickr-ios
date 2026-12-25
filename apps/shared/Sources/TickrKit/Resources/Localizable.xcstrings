@@ -23273,6 +23273,23 @@
         }
       }
     },
+    "kit.refusedRule.cooldown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "loss at %1$@ · no entry before %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pérdida a las %1$@ · sin entradas antes de %2$@"
+          }
+        }
+      }
+    },
     "kit.refusedRule.limit" : {
       "extractionState" : "manual",
       "localizations" : {
