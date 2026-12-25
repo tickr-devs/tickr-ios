@@ -36,8 +36,8 @@ final class LayoutSweepUITests: XCTestCase {
 
   private func say(_ text: String) { print("SAY \(String(format: "%.2f", Date().timeIntervalSince(began))) \(text)") }
 
-  private func launch() {
-    app.launchArguments = ["-apiBaseURL", "http://127.0.0.1:8811/\(session)/open", "-askForNotifications", "NO",
+  private func launch(at address: String? = nil, _ more: [String] = []) {
+    app.launchArguments = more + ["-apiBaseURL", address ?? "http://127.0.0.1:8811/\(session)/open", "-askForNotifications", "NO",
       "-showTour", "NO", "-demoDay", "NO", "-AppleLanguages", "(\(language))"]
     app.launch()
     began = Date()
@@ -162,5 +162,24 @@ final class LayoutSweepUITests: XCTestCase {
       place([start])
     }
     frame("5-back")
+  }
+
+  /// iPad upright: the open position's label beside the exits of the demo's own day.
+  func testPositionLabel() {
+    launch(at: "http://127.0.0.1:8776", ["-chart.symbol", "MVLD"])
+    tap("sidebar-chart")
+    sleep(6)
+    frame("1-usual")
+    let expand = app.buttons["Full screen chart"]
+    let whole = expand.exists ? expand : app.buttons
+      .matching(NSPredicate(format: "label CONTAINS[c] 'whole screen' OR label CONTAINS[c] 'full screen'")).firstMatch
+    guard whole.waitForExistence(timeout: 10) else {
+      print(app.debugDescription)
+      return XCTFail("no whole screen button")
+    }
+    whole.tap()
+    sleep(5)
+    frame("2-full")
+    print(app.debugDescription)
   }
 }

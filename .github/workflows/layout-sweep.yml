@@ -1,14 +1,31 @@
 name: layout-sweep
 on:
   workflow_dispatch:
+    inputs:
+      app_ref:
+        description: Commit whose app code is built; empty builds this branch
+        default: ""
+      sets:
+        description: Which pictures to take, words from "strip sheet label mac"
+        default: "strip sheet mac"
 permissions:
   contents: read
 jobs:
   ios:
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label')
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - name: Take the app code of another commit
+        if: inputs.app_ref != ''
+        env:
+          APP_REF: ${{ inputs.app_ref }}
+        run: |
+          cp -R .github/frames "$RUNNER_TEMP/frames"; cp apps/ios/Tests/TickrUITests/LayoutSweepUITests.swift "$RUNNER_TEMP/"
+          git fetch -q --depth 1 origin "$APP_REF"; git checkout -q FETCH_HEAD
+          mkdir -p .github/frames; cp "$RUNNER_TEMP/frames/"* .github/frames/
+          cp "$RUNNER_TEMP/LayoutSweepUITests.swift" apps/ios/Tests/TickrUITests/
       - name: Select Xcode
         run: apps/scripts/select-xcode.sh
       # uv installs exactly what uv.lock pins. Action pinned by commit: it has no major tag.
@@ -49,18 +66,25 @@ jobs:
             -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO \
             > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|failed" "$RUNNER_TEMP/build.log" | tail -n 60; exit 1; }
       - name: iPad
+        if: contains(inputs.sets, 'strip')
         run: |
           bash .github/frames/shoot.sh "iPad Pro 13" testStrip en light strip-light
           bash .github/frames/shoot.sh "iPad Pro 13" testStrip en dark strip-dark
           bash .github/frames/shoot.sh "iPad Pro 13" testStoppedAndPaused en light stopped-paused
           xcrun simctl shutdown all
       - name: iPhone
+        if: contains(inputs.sets, 'sheet')
         run: |
           bash .github/frames/shoot.sh "^iPhone \\d+$" testSheetHeading en light sheet-light
           bash .github/frames/shoot.sh "^iPhone \\d+$" testSheetHeading en dark sheet-dark
           bash .github/frames/shoot.sh "^iPhone \\d+$" testSheetHeading es light sheet-es
           bash .github/frames/shoot.sh "^iPhone \\d+$" testStartLost en light start-light
           bash .github/frames/shoot.sh "^iPhone \\d+$" testStartLost en dark start-dark
+      - name: Position label on the iPad's chart
+        if: contains(inputs.sets, 'label')
+        run: |
+          bash .github/frames/shoot.sh "iPad Pro 13" testPositionLabel en light label-light
+          bash .github/frames/shoot.sh "iPad Pro 13" testPositionLabel en dark label-dark
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
@@ -68,10 +92,20 @@ jobs:
           name: frames-ios
           path: ${{ runner.temp }}/out
   mac:
+    if: contains(inputs.sets, 'mac')
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - name: Take the app code of another commit
+        if: inputs.app_ref != ''
+        env:
+          APP_REF: ${{ inputs.app_ref }}
+        run: |
+          cp -R .github/frames "$RUNNER_TEMP/frames"; cp apps/ios/Tests/TickrUITests/LayoutSweepUITests.swift "$RUNNER_TEMP/"
+          git fetch -q --depth 1 origin "$APP_REF"; git checkout -q FETCH_HEAD
+          mkdir -p .github/frames; cp "$RUNNER_TEMP/frames/"* .github/frames/
+          cp "$RUNNER_TEMP/LayoutSweepUITests.swift" apps/ios/Tests/TickrUITests/
       - name: Select Xcode
         run: apps/scripts/select-xcode.sh
       # uv installs exactly what uv.lock pins. Action pinned by commit: it has no major tag.
