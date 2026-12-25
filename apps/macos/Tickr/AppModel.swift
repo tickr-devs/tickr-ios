@@ -428,6 +428,8 @@ public final class AppModel {
   /// The bot rests by its schedule (off until its next session, or about to start): nothing it
   /// reads changes then.
   public var restsBySchedule: Bool { botRun?.calm == true }
+  /// The bot is silent when it should answer, so nothing it last read is known to hold now.
+  public var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
@@ -1789,6 +1791,8 @@ public final class AppModel {
     if action.needsConfirmation && (!held || choosing) {
       // Stop bot asks by what is open now: a choice with positions, the plain question without.
       let stop = action == .stopBot ? StopQuestion.asked(positions: status?.positions ?? []) : .confirm
+      // The question already stands there: asked anew, its sheet would close and open again.
+      if let open = confirming, open.action == action, open.place == place, open.stop == stop { return }
       confirming = PendingConfirmation(action: action, place: place, stop: stop)
     } else {
       Task { await send(action.command, title: action.title) }

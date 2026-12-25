@@ -77,7 +77,7 @@ struct FullChartTopLine: View {
         // An alarm takes its place.
         if chart.replay.isOpen {
           ChartReplayMark(chart: chart, url: url)
-        } else if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand, !app.alarmsEverywhere,
+        } else if chart.isToday, chart.barsAreLive, !app.pricesStand, !app.alarmsEverywhere,
           readContext?.connectionDown != true {
           FullChartLive(event: chart.series?.candles.last?.start, botClockOffset: app.botClockOffset)
         }

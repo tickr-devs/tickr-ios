@@ -16,6 +16,11 @@ struct SymbolsView: View {
   @State private var order: SymbolsOrder?
   /// The symbol the detail shows; nil shows the first line's.
   @State private var selected: String?
+  /// The screen's width, nil until it is laid out; the detail's own height.
+  @State private var screenWidth: CGFloat?
+  @State private var detailHeight: CGFloat?
+  /// The widths of the columns sized by their content, nil until they are laid out.
+  @State private var room: SymbolsColumnRoom?
 
   /// Width of the detail beside the table, in points (the design's).
   static let detailWidth: CGFloat = 300
@@ -29,21 +34,46 @@ struct SymbolsView: View {
   private var tab: SymbolsTab { model.symbolsTab ?? .stage(.screeners) }
   private var shownOrder: SymbolsOrder { order ?? SymbolsOrder.standard(tab) }
 
+  /// Whether the detail stands beside the table, as on the board: where the table keeps room for
+  /// every column. Narrower (an unfolded iPhone, an upright iPad with its sidebar), the detail
+  /// stands under the table, as the Trades screen's columns do: beside it the outcome had room for
+  /// one letter a line, and the reasons and times were gone.
+  private var beside: Bool {
+    guard let screenWidth, let room else { return true }
+    return Self.showsDetailBeside(screen: screenWidth, fastMovers: tab == .fastMovers, room: room)
+  }
+
+  /// Whether a screen of `screen` points holds the table with every column readable and the
+  /// detail beside it.
+  static func showsDetailBeside(screen: CGFloat, fastMovers: Bool, room: SymbolsColumnRoom) -> Bool {
+    screen - Tokens.Space.l * CardArrangement.paddedEdges - detailWidth - Tokens.Space.m
+      >= SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room)
+  }
+
   var body: some View {
+    let beside = beside
+    let columns = beside ? AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Space.m))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.m))
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      header
+      header(beside: beside)
       tabs
-      HStack(alignment: .top, spacing: Tokens.Space.m) {
-        table.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        ScrollView(.vertical) { detail }
-          .scrollEdgeHints()
-          .scrollBounceBehavior(.basedOnSize)
-          .frame(width: Self.detailWidth)
+      columns {
+        fittedTable.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        ScrollView(.vertical) {
+          detail.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detailHeight = $0 }
+        }
+        .scrollEdgeHints()
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: beside ? Self.detailWidth : nil)
+        // Under the table: as tall as its content, and no more than half of the room.
+        .frame(maxHeight: beside ? nil : detailHeight)
       }
       .frame(maxHeight: .infinity, alignment: .top)
     }
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
+    .background { SymbolsColumnRoom.Probe(room: $room) }
     .accessibilityIdentifier(Self.id)
     // Esc goes back to the Overview, as the back capsule does.
     #if os(macOS)
@@ -57,31 +87,51 @@ struct SymbolsView: View {
 
   // MARK: header
 
-  private var header: some View {
-    HStack(alignment: .center, spacing: Tokens.Space.m) {
-      Button(action: close) { BackCapsule(L10n.Symbols.back) }
-        .buttonStyle(.backCapsule)
-      Text(L10n.Symbols.title)
-        .font(Tokens.Typography.heading)
-        .foregroundStyle(Palette.textPrimary)
-        .accessibilityAddTraits(.isHeader)
-      Text(verbatim: context)
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textQuaternary)
-        .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: 0)
-      if case .stage = tab {
-        SegmentSwitch(options: SymbolsFilter.allCases.map { ($0, Text(SymbolsText.filterCount($0, filterCount($0)))) },
-          selection: $filter)
-          .fixedSize()
-          .accessibilityLabel(Text(L10n.Symbols.show))
-      } else if let rule = fastRule {
-        FastRuleButton(rule: rule)
+  /// One line beside the detail; two where the screen is narrower, so the filter and the search
+  /// never push the screen past its edge.
+  @ViewBuilder private func header(beside: Bool) -> some View {
+    if beside {
+      HStack(alignment: .center, spacing: Tokens.Space.m) {
+        titles
+        Spacer(minLength: 0)
+        controls
       }
-      TextField(text: $places.symbolsSearch, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
-        .textFieldStyle(.roundedBorder)
-        .frame(width: Self.searchWidth)
+    } else {
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        HStack(alignment: .center, spacing: Tokens.Space.m) { titles }
+        HStack(alignment: .center, spacing: Tokens.Space.m) {
+          controls
+          Spacer(minLength: 0)
+        }
+      }
     }
+  }
+
+  @ViewBuilder private var titles: some View {
+    Button(action: close) { BackCapsule(L10n.Symbols.back) }
+      .buttonStyle(.backCapsule)
+    Text(L10n.Symbols.title)
+      .font(Tokens.Typography.heading)
+      .foregroundStyle(Palette.textPrimary)
+      .accessibilityAddTraits(.isHeader)
+    Text(verbatim: context)
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textQuaternary)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  @ViewBuilder private var controls: some View {
+    if case .stage = tab {
+      SegmentSwitch(options: SymbolsFilter.allCases.map { ($0, Text(SymbolsText.filterCount($0, filterCount($0)))) },
+        selection: $filter)
+        .fixedSize()
+        .accessibilityLabel(Text(L10n.Symbols.show))
+    } else if let rule = fastRule {
+      FastRuleButton(rule: rule)
+    }
+    TextField(text: $places.symbolsSearch, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
+      .textFieldStyle(.roundedBorder)
+      .frame(width: Self.searchWidth)
   }
 
   /// "Mon Nov 16 · 10:48 ET · From the screeners": the day, the end of the latest discovery pass
@@ -114,7 +164,32 @@ struct SymbolsView: View {
 
   // MARK: tabs
 
+  /// The tabs in one line; where they do not fit (an unfolded iPhone with its sidebar open) they
+  /// scroll sideways, as on the iPhone screens, instead of cutting the stages' names.
   private var tabs: some View {
+    ViewThatFits(in: .horizontal) {
+      tabLine
+      ScrollViewReader { proxy in
+        ScrollView(.horizontal) { tabLine }
+          .withoutScrollIndicators()
+          .onAppear { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
+          .onChange(of: tab) { _, tab in
+            withAnimation(Tokens.Motion.quick) { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
+          }
+      }
+    }
+    .frame(height: UnderlineTab.macHeight)
+    .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Text(L10n.Symbols.stages))
+  }
+
+  /// A tab's id: the line's own ids also cover the divider before the fast movers.
+  private struct TabButton: Hashable {
+    let tab: SymbolsTab
+  }
+
+  private var tabLine: some View {
     HStack(spacing: 0) {
       ForEach(SymbolsTab.all) { item in
         if item == .fastMovers {
@@ -134,6 +209,7 @@ struct SymbolsView: View {
             systemImage: item == .fastMovers ? SymbolsTab.fastMoversSymbol : nil)
         }
         .buttonStyle(.plain)
+        .id(TabButton(tab: item))
         if case .stage(let stage) = item, stage != SymbolStage.allCases.last {
           Image(systemName: Symbols.next)
             .font(Tokens.Typography.chevron)
@@ -142,10 +218,6 @@ struct SymbolsView: View {
         }
       }
     }
-    .frame(height: UnderlineTab.macHeight)
-    .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Text(L10n.Symbols.stages))
   }
 
   private func count(_ item: SymbolsTab) -> String {
@@ -159,6 +231,18 @@ struct SymbolsView: View {
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: held,
       query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
+  }
+
+  /// The table across the screen's width; narrower than its columns need, it scrolls sideways at
+  /// that width, as the table of Trades does, and no column is cut or runs to the screen's edge.
+  @ViewBuilder private var fittedTable: some View {
+    let least = room.map { SymbolsGrid.leastWidth(fastMovers: tab == .fastMovers, room: $0) }
+    if !beside, let least, let screenWidth, screenWidth - Tokens.Space.l * CardArrangement.paddedEdges < least {
+      ScrollView(.horizontal) { table.frame(width: least) }
+        .withoutScrollIndicators()
+    } else {
+      table
+    }
   }
 
   private var table: some View {
@@ -377,7 +461,7 @@ private enum SymbolsSkeleton {
 /// One line of the table in the design's column grid (mockup v101): every tab and every kind of
 /// line uses the same columns, an empty cell reads "—" and nothing moves into another column.
 /// Zebra rows, a blue bar on the selected one; a long reason makes the row taller, never cut.
-private struct SymbolsGrid: View {
+struct SymbolsGrid: View {
   @Environment(AppModel.self) private var model
   let line: SymbolsLine
   let fastMovers: Bool
@@ -410,6 +494,15 @@ private struct SymbolsGrid: View {
     case .stage: stageWidth
     case .screener, .outcome, .time: nil
     }
+  }
+
+  /// The narrowest table with every column readable, in points: the design's columns, and the clock
+  /// and the outcome as wide as `room` measured them.
+  static func leastWidth(fastMovers: Bool, room: SymbolsColumnRoom) -> CGFloat {
+    let columns = SymbolsColumn.table(fastMovers: fastMovers).map { column in
+      width(column) ?? (column == .time ? room.time : room.outcome)
+    }
+    return columns.reduce(0, +) + Tokens.Space.xs * CardArrangement.paddedEdges
   }
 
   /// Heights of the title row and the least height of a line, in points (the design's).
@@ -540,6 +633,43 @@ private struct SymbolsGrid: View {
 
   private var dash: some View {
     Text(verbatim: Format.missing).foregroundStyle(Palette.textQuaternary)
+  }
+}
+
+/// The least widths of the table's two columns sized by their content, in points, measured as drawn:
+/// the clock, and the widest outcome badge of the shown language with room for its reason. Both grow
+/// with the text size, and the badge with the language.
+struct SymbolsColumnRoom: Equatable {
+  var time: CGFloat
+  var outcome: CGFloat
+
+  /// Draws nothing; keeps `room` at the columns' widths.
+  struct Probe: View {
+    @Binding var room: SymbolsColumnRoom?
+    @ScaledMetric(relativeTo: .caption) private var reason = Self.reasonLeast
+    /// Room for a reason's words beside the badge at the standard text size, in points: under it a
+    /// reason broke into single letters.
+    static let reasonLeast: CGFloat = 56
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Color.clear.modifier(SymbolsGrid.Cell(column: .time))
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            room = SymbolsColumnRoom(time: width, outcome: room?.outcome ?? 0)
+          }
+        HStack(spacing: Tokens.Space.s) {
+          SymbolsOutcomeBadge.slot(.waiting)
+          Color.clear.frame(width: reason)
+        }
+        .padding(.horizontal, Tokens.Space.s)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+          room = SymbolsColumnRoom(time: room?.time ?? 0, outcome: width)
+        }
+      }
+      .fixedSize()
+      .hidden()
+      .accessibilityHidden(true)
+    }
   }
 }
 

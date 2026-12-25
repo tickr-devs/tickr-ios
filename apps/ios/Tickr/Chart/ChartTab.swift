@@ -554,7 +554,7 @@ private struct DayBar: View {
     return ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
       // It keeps its place while no candle is drawn or the price stands still: nothing on screen is
       // live then, nor in a replay.
-      if chart.replay.isOpen || chart.drawnCandles == nil || !chart.followsLive {
+      if chart.replay.isOpen || !chart.barsAreLive {
         ChartLiveMark(chart: chart).hidden()
       } else {
         ChartLiveMark(chart: chart)

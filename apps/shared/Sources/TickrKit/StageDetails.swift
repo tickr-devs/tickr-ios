@@ -203,7 +203,7 @@ extension StageDetail {
     if let status = sources.status {
       let block = status.entryBlock
       facts.append(fact(L10n.stageEntries, block.map(ApiText.entryBlock) ?? String(localized: L10n.stageEntriesAllowed),
-        block == nil ? .green : block?.attention == true ? .red : .amber))
+        block == nil ? .green : block?.attention == true && !status.entryBlockRaisesNoAlarm ? .red : .amber))
     }
     let rows = SkippedGroup.make(refused).map { group in
       Row(id: group.id, symbol: group.first.symbol,

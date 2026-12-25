@@ -309,4 +309,14 @@ struct MarkPlateLayoutTests {
     #expect(try #require(labels[0]).minX == frame.minX)
     #expect(try #require(labels[1]).maxX == frame.maxX)
   }
+
+  @Test("A label that would run under the button over the plot ends before it; one clear of it stays")
+  func lineLabelBesideTheButton() throws {
+    let button = CGRect(x: 360, y: 260, width: 30, height: 30)
+    let labels = MarkPlateLayout.lineLabels([
+      .init(line: 280, start: 320, size: size), .init(line: 100, start: 320, size: size),
+    ], in: frame, before: button, gap: gap)
+    #expect(try #require(labels[0]).maxX == button.minX - gap)
+    #expect(try #require(labels[1]).maxX == frame.maxX)
+  }
 }

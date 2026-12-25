@@ -811,6 +811,33 @@ struct AppModelTests {
     #expect(Self.sentCount() == 0)
   }
 
+  @Test("A press whose question already stands leaves it as it is; one of another command, place or answer asks anew")
+  func theSameQuestionStands() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    model.press(.stopBot, in: .window, held: true)
+    let asked = try #require(model.confirming)
+    model.press(.stopBot, in: .window, held: true)
+    #expect(model.confirming?.id == asked.id, "its sheet stays open")
+    model.press(.stopBot, in: .settings, held: true)
+    let elsewhere = try #require(model.confirming)
+    #expect(elsewhere.id != asked.id && elsewhere.place == .settings)
+    model.press(.closeAll, in: .settings)
+    #expect(model.confirming?.action == .closeAll)
+    // Asked with nothing open, then a position is bought: the next press offers the choice.
+    let open = RouteProtocol.routes.withLock { $0.bodies["/status"] }
+    let none = try Self.status(botState: "running") { $0["positions"] = [[String: Any]]() }
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = none }
+    await model.refreshStatus()
+    model.press(.stopBot, in: .window)
+    #expect(model.confirming?.stop == .confirm)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = open }
+    await model.refreshStatus()
+    model.press(.stopBot, in: .window)
+    #expect(model.confirming?.stop == .choose(symbols: ["ABCD", "EFGH"]))
+    #expect(Self.sentCount() == 0)
+  }
+
   @Test("Stop bot with positions open asks to choose; only an answer with a mode sends, once")
   func stopBotWithPositionsAsksToChoose() async throws {
     RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
@@ -1298,6 +1325,15 @@ struct AppModelTests {
     let first = try #require(chart.newestBar)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     #expect(chart.newestBar == first)
+  }
+
+  @Test("The chart says LIVE only once a bar was read, and only while the prices are fresh")
+  func liveAfterTheFirstBar() async throws {
+    let chart = ChartModel()
+    #expect(!chart.barsAreLive(true))
+    await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD",
+      day: try WireDate("2026-11-16"))
+    #expect(chart.barsAreLive(true) && !chart.barsAreLive(false))
   }
 
   /// Paths asked of the network since the last `forgetPaths`.
