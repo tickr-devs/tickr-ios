@@ -734,9 +734,10 @@ private struct Pipeline: View {
   struct Stage: Identifiable {
     let id: StageID
     let name: LocalizedStringResource
-    /// nil = the API does not report this stage yet.
+    /// nil = the API does not report this stage yet, or the bot is silent (`unknown`).
     let value: String?
-    /// Why the value is missing, shown as its tooltip; nil = the API does not report it.
+    /// Why the value is missing (a failed read, a silent bot), shown as its tooltip; nil = the API
+    /// does not report it.
     var note: String?
     /// The small line under the value: how many the stage dropped and how many wait there
     /// ("−7 · 5 wait"), or the day's buys ("8 buys").
@@ -747,9 +748,11 @@ private struct Pipeline: View {
     let color: Color
     let text: Color
 
-    /// The stage while nothing about it is known to hold: its name and glyph, grey, with no value.
+    /// The stage while the bot is silent and nothing about it is known to hold: its name and glyph,
+    /// grey, with no value.
     var unknown: Stage {
-      Stage(id: id, name: name, value: nil, glyph: glyph, color: Palette.textQuaternary, text: Palette.textQuaternary)
+      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), glyph: glyph,
+        color: Palette.textQuaternary, text: Palette.textQuaternary)
     }
   }
 
