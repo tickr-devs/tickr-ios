@@ -543,12 +543,13 @@ private struct LiveFlowCard: View {
       }
     } content: {
       // The screeners' chips scrolling across the top, then the stages (mockup Main: no separate
-      // latest-event line, the journal has every event). A picked day still being read shows a
-      // skeleton in their place, never "nothing recorded yet".
+      // latest-event line, the journal has every event). A day still being read, today's too, shows
+      // a skeleton in their place, never "nothing recorded yet".
       let stale = model.flowStale
       Group {
-        if model.dayPending || model.flowPending {
-          Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
+        if model.dayPending || model.flowAwaited {
+          // As tall as the chips: they come in without moving the buttons below the card.
+          Skeleton(L10n.Common.loading) { FlowChipsOutline() }
         } else {
           if let chips = model.flow?.chips, !chips.isEmpty {
             FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
@@ -559,7 +560,8 @@ private struct LiveFlowCard: View {
         let marks = silent ? [] : self.marks
         let counts = silent ? FunnelCounts(flow: nil, symbols: nil)
           : FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
-        Pipeline(stages: silent ? stages(counts).map(\.unknown) : stages(counts), marks: marks, counts: counts,
+        let stages = self.stages(counts).map { silent ? $0.unknown : $0.noted(awaited: model.flowAwaited) }
+        Pipeline(stages: stages, marks: marks, counts: counts,
           moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
             status: model.isLive && !silent ? model.status : nil, settings: model.settings))
@@ -598,6 +600,11 @@ private struct LiveFlowCard: View {
       closing: Set((status?.positions ?? []).map(\.symbol).filter { status?.isClosing($0) ?? false }))
   }
 
+  /// A stage's count, else the status's words for it (`FlowStages.value`).
+  private func value(_ stage: SymbolStage, _ counts: FunnelCounts, words: String?) -> String? {
+    FlowStages.value(count: counts.number(stage), words: words, awaited: model.flowAwaited)
+  }
+
   private func stages(_ counts: FunnelCounts) -> [Pipeline.Stage] {
     let status = model.isLive ? model.status : nil
     let positions = status.map(Board.positions) ?? []
@@ -622,25 +629,24 @@ private struct LiveFlowCard: View {
         drop: counts.note(.bars),
         glyph: .bars, color: PipelineStage.bars.fill, text: PipelineStage.bars.text),
       .init(id: .strategy, name: PipelineStage.strategy.title,
-        value: counts.number(.strategy) ?? status.map { Format.strategy($0.strategy) }, drop: counts.note(.strategy),
+        value: value(.strategy, counts, words: status.map { Format.strategy($0.strategy) }), drop: counts.note(.strategy),
         glyph: .strategy, color: PipelineStage.strategy.fill, text: PipelineStage.strategy.text),
       // The day's count, as in the design; only an entry block that needs the operator outranks
       // it. A calm pause ("not now") shows only when there is no count yet.
       .init(id: .risk, name: PipelineStage.risk.title,
         value: (status?.entryBlock?.attention == true ? String(localized: L10n.Flow.blocked) : nil)
-          ?? counts.number(.risk)
-          ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
-          ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil),
+          ?? value(.risk, counts, words: status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
+            ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil)),
         drop: counts.note(.risk),
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
       .init(id: .order, name: PipelineStage.order.title,
-        value: counts.number(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
+        value: value(.order, counts, words: status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) }),
         drop: counts.note(.order),
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
       .init(id: .stop, name: PipelineStage.stop.title,
-        value: unprotected.map { $0.stop.state.title } ?? counts.number(.stop)
-          ?? positions.first.map { $0.stop.state.title }
-          ?? status.map { _ in String(localized: L10n.Common.noPosition) },
+        value: unprotected.map { $0.stop.state.title }
+          ?? value(.stop, counts, words: positions.first.map { $0.stop.state.title }
+            ?? status.map { _ in String(localized: L10n.Common.noPosition) }),
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
       .init(id: .reconcile, name: PipelineStage.reconcile.title, value: reconcile.value, note: reconcile.note,
         glyph: .reconcile, color: reconcile.tone?.fill ?? PipelineStage.reconcile.fill,
@@ -753,6 +759,13 @@ private struct Pipeline: View {
     var unknown: Stage {
       Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), glyph: glyph,
         color: Palette.textQuaternary, text: Palette.textQuaternary)
+    }
+
+    /// The stage with why its value is missing while the day's flow is `awaited` (`FlowStages.note`).
+    func noted(awaited: Bool) -> Stage {
+      var stage = self
+      stage.note = FlowStages.note(note, awaited: awaited)
+      return stage
     }
   }
 
