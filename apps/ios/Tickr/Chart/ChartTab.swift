@@ -17,6 +17,7 @@ struct ChartTab: View {
   @Environment(AppModel.self) private var app
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.windowButtons) private var windowButtons
   @State private var chart = Container.shared.chartModel()
   @State private var places = Container.shared.openPlaces()
   @State private var lines = CandleChart.Lines(kept: .standard)
@@ -40,6 +41,10 @@ struct ChartTab: View {
     Self.headerScrolls(at: typeSize, full: full, showsBoard: showsBoard, connected: app.connection.url != nil)
   }
 
+  private var hasDayBar: Bool {
+    Self.hasDayBar(at: typeSize, full: full, showsBoard: showsBoard, connected: app.connection.url != nil)
+  }
+
   /// The whole-screen chart's side column is open.
   private var sideOpen: Bool { sideChoice ?? sideFits }
 
@@ -60,7 +65,6 @@ struct ChartTab: View {
             dayBar
               .frame(maxWidth: .infinity, alignment: .leading)
               .tickrCard()
-              .containerCornerOffset(.leading, sizeToFit: true)
           }
           if let url = app.connection.url {
             content(url)
@@ -69,6 +73,8 @@ struct ChartTab: View {
         // The design's gap between the top bar and the symbol chips: without it the chips sat
         // right under the bar's glass. On the whole screen the chart takes every point.
         .padding(.top, full ? .zero : Tokens.Space.m)
+        // A page without a bar starts under an iPad window's buttons, at its whole width.
+        .padding(.top, full || hasDayBar ? .zero : windowButtons.height)
         .padding(.horizontal, full ? Tokens.Space.s : Tokens.Space.l)
         .padding(.bottom, full ? .zero : Tokens.Space.xl)
         .frame(height: full ? room.size.height : nil, alignment: .top)
@@ -105,7 +111,7 @@ struct ChartTab: View {
       if full {
         FullChartTopLine(chart: chart, url: app.connection.url) { Self.turn(to: .portrait) }
           .dynamicTypeSize(...CandleChart.largestText)
-      } else if app.connection.url != nil, showsBoard, !headerScrolls {
+      } else if hasDayBar {
         dayBar
           // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
           // through the symbol and its price.
@@ -544,12 +550,11 @@ private struct DayBar: View {
     }
   }
 
-  /// "● Live", or in a replay its day. Whichever shows, the room is the same, so the chart under the
-  /// bar never moves: at the largest text sizes, where the replay's words may wrap, both have the
-  /// height those words take.
+  /// "● Live", or in a replay its day, in the same room, so the chart under the bar stays when a replay
+  /// opens. At large text sizes, where the replay's words may wrap, they take the height they need and
+  /// "● Live" its own: a row kept free for them stood empty under it.
   private var mark: some View {
-    let tall = typeSize.stacksRows
-    return ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
+    ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
       // It keeps its place while no candle is drawn or the price stands still: nothing on screen is
       // live then, nor in a replay.
       if chart.replay.isOpen || !chart.barsAreLive {
@@ -557,12 +562,9 @@ private struct DayBar: View {
       } else {
         ChartLiveMark(chart: chart)
       }
-      if tall, !chart.replay.isOpen, let day = chart.dayToReplay {
-        ReplayDayLabel(day: day).hidden()
-      }
       if chart.replay.isOpen {
         ChartReplayMark(chart: chart, url: url)
-          .frame(height: tall ? nil : .zero)
+          .frame(height: typeSize.stacksRows ? nil : .zero)
       }
     }
   }
@@ -1125,5 +1127,11 @@ extension ChartTab {
   /// stand five lines tall: kept on top they took about 40 % of an iPhone's screen from the chart.
   static func headerScrolls(at size: DynamicTypeSize, full: Bool, showsBoard: Bool, connected: Bool) -> Bool {
     size.isAccessibilitySize && !full && showsBoard && connected
+  }
+
+  /// Whether the symbol and the day stand on top as the screen's own bar. Without it (and off the
+  /// whole screen) the page starts at the top itself.
+  static func hasDayBar(at size: DynamicTypeSize, full: Bool, showsBoard: Bool, connected: Bool) -> Bool {
+    !size.isAccessibilitySize && !full && showsBoard && connected
   }
 }
