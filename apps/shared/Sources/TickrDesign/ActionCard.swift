@@ -40,6 +40,9 @@ public struct ActionCard: View {
   public enum AfterHold: Hashable, Sendable {
     /// Another command: it waits where that hold was, until the finger paused (`HoldGuard.allows`).
     case waits
+    /// A command that undoes what that hold asked (Start, where Stop stood): it waits as `waits` does, but
+    /// pressing on never gets through, only a pause does (`Tokens.Hold.repeatSeconds`).
+    case waitsForAPause
     /// An answer to the question that hold opened: it waits only for a finger that lands where the
     /// hold had landed (`Tokens.Hold.samePlace`).
     case waitsAtTheFinger
@@ -259,7 +262,7 @@ private struct ActionCardHold: View {
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
       refused: $misplaced, accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0, holding: true) },
-      keyed: { place.keyed() },
+      keyed: { place.keyed() }, keyTouched: { place.keyTouched() },
       ignored: { byPlace in
         refuse()
         if byPlace { miss(MissedPress(place, held: true)) }

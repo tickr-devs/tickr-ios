@@ -9,8 +9,11 @@ import TickrKit
 public struct HoldRefusalNotice: View {
   @State private var refusals = Container.shared.holdRefusals()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// The finger on the screen's notices (iPhone and iPad); nil on the Mac, where a click on the
+  /// notice dismisses it.
+  private let touch: Binding<NoticeTouch>?
 
-  public init() {}
+  public init(_ touch: Binding<NoticeTouch>? = nil) { self.touch = touch }
 
   public var body: some View {
     ZStack {
@@ -18,7 +21,8 @@ public struct HoldRefusalNotice: View {
         face(refusal)
           .id(refusal.id)
           .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
-          .task(id: refusal.id) {
+          .task(id: NoticeTimer(notice: refusal.id.uuidString, touching: touches(refusal))) {
+            guard !touches(refusal) else { return }
             try? await Task.sleep(for: .seconds(Tokens.Hold.refuseNoticeSeconds))
             if !Task.isCancelled { refusals.dismiss(refusal) }
           }
@@ -29,6 +33,10 @@ public struct HoldRefusalNotice: View {
     .onChange(of: refusals.shown) { _, new in
       if let new { AccessibilityNotification.Announcement(String(localized: ButtonText.refused(new.cause))).post() }
     }
+  }
+
+  private func touches(_ refusal: HoldRefusal) -> Bool {
+    touch?.wrappedValue.held == refusal.id.uuidString
   }
 
   private func face(_ refusal: HoldRefusal) -> some View {
@@ -46,6 +54,7 @@ public struct HoldRefusalNotice: View {
     .padding(.vertical, Tokens.Space.m)
     .glassEffect(.regular, in: Capsule())
     .overlay(Capsule().strokeBorder(Palette.warning.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
+    .floatingNotice(touch, id: refusal.id.uuidString)
     .padding(.horizontal, Tokens.Space.xl)
     .onTapGesture { refusals.dismiss(refusal) }
     .accessibilityElement(children: .combine)
