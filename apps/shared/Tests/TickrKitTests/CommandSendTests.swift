@@ -93,6 +93,13 @@ private final class OneAnswer: APITransport {
     #expect(!CommandSend.startMayHaveArrived(error))
   }
 
+  @Test("A Start this device had no token for was never sent", arguments: [
+    BotSessionError.signInAgain, .noAnswer("lost"), .keyUnusable, .unavailable(status: 429, retryAfter: 1),
+  ])
+  func startWithoutAToken(error: BotSessionError) {
+    #expect(!CommandSend.startMayHaveArrived(error))
+  }
+
   @Test("A Start whose answer was lost or cannot be read may have started the bot")
   func startMayBeDone() {
     for error in [APIError.unreachable("lost"), .contract("no body"), .unreadable("field")] {
