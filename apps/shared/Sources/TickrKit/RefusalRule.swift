@@ -77,4 +77,26 @@ struct RuleSpan: Hashable, Sendable {
 extension RefusalCause {
   /// Whose rule this is; nil for the person's own pause and for a cause this app does not know.
   public var owner: RuleOwner? { known?.owner }
+
+  /// The refusal's own value that names its end: a sentence with it says the end already.
+  static let endParam = "until"
+
+  /// The rule's value in words, then when entries may resume where the bot sent an end the value does
+  /// not say; nil where the title says it all or the bot sent neither.
+  public var value: String? {
+    let namesEnd = cooldown != nil || (detailText != nil && params[Self.endParam] != nil)
+    let end = namesEnd ? nil : until.map { String(localized: L10n.dayReasonUntil(ClockText.minutes($0))) }
+    let line = Board.joined(detailText, end)
+    return line.isEmpty ? nil : line
+  }
+
+  /// The value alone: the sentence for a pause after a loss, else the one for this rule.
+  private var detailText: String? {
+    guard !titleSaysAll else { return nil }
+    if let cooldown {
+      return String(localized: L10n.refusedCooldown(
+        ClockText.minutes(cooldown.loss), ClockText.minutes(cooldown.until)))
+    }
+    return phrase
+  }
 }
