@@ -195,8 +195,10 @@ struct BotSheetHeading: Equatable {
       return BotSheetHeading(title: L10n.Control.unknown, symbol: BotControl.unknownSymbol, tone: .neutral)
     }
     if let unheard = BotStateSaid.unheard(status, run: run, fresh: fresh) {
-      return BotSheetHeading(title: L10n.Control.state(unheard.title), symbol: BotControl.unknownSymbol,
-        tone: unheard.tone)
+      // A start's own words name the bot, as the heading already does: its state word stands there.
+      let starting = if case .starting = run { true } else { false }
+      let said = starting ? String(localized: BotState.starting.title) : unheard.title
+      return BotSheetHeading(title: L10n.Control.state(said), symbol: BotControl.unknownSymbol, tone: unheard.tone)
     }
     let state = String(localized: status.botState.title)
     let live = status.botState == .running
