@@ -1,0 +1,22 @@
+#!/bin/bash
+# shoot.sh <device pattern> <test> <language> <look> <name>: one test, its pictures and a film.
+udid=$(xcrun simctl list devices available -j | python3 -c '
+import json,re,sys
+d=json.load(sys.stdin)["devices"]
+v=lambda r:[int(x) for x in re.findall(r"\d+",r.split("SimRuntime.")[1])]
+print(next(x["udid"] for r in sorted((r for r in d if ".iOS-" in r),key=v,reverse=True) for x in d[r] if re.search(sys.argv[1],x["name"])))' "$1")
+[ -n "$udid" ] || { echo "no simulator fits $1"; exit 0; }
+xcrun simctl bootstatus "$udid" -b > /dev/null
+xcrun simctl ui "$udid" appearance "$4"
+out="$RUNNER_TEMP/out/$5"; mkdir -p "$out"
+xcrun simctl io "$udid" recordVideo --codec h264 --force "$out/film.mp4" > /dev/null 2>&1 &
+film=$!
+TEST_RUNNER_FRAMES_SESSION="$5" TEST_RUNNER_FRAMES_LANGUAGE="$3" xcodebuild test-without-building \
+  -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" -derivedDataPath "$RUNNER_TEMP/dd" -destination "id=$udid" \
+  -only-testing:"TickrUITests/LayoutSweepUITests/$2" -resultBundlePath "$RUNNER_TEMP/$5.xcresult" CODE_SIGNING_ALLOWED=NO > "$out/test.log" 2>&1
+echo "== $5: $?"
+kill -INT $film; wait $film
+grep -E "^(AT|SAY)|error:" "$out/test.log"
+curl -s "http://127.0.0.1:8811/$5/__log" | tee "$out/bot-log.json"; echo
+xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$5.xcresult" --output-path "$out/pictures"
+exit 0
