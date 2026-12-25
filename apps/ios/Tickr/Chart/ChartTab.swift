@@ -606,6 +606,54 @@ private struct DayBar: View {
   }
 }
 
+/// The symbols' chips in a row that scrolls sideways and keeps the chosen one in view.
+struct SymbolRow<Chip: View>: View {
+  let symbols: [String]
+  let chosen: String?
+  let range: ChartRange
+  /// Off the screen while the chart takes the whole of it.
+  let offScreen: Bool
+  @ViewBuilder let chip: (String) -> Chip
+
+  var body: some View {
+    // The chosen symbol stays in view: when the chart opens, and when the symbol or the range
+    // changes (the row was left scrolled to its start, the chosen chip off screen).
+    ScrollViewReader { proxy in
+      chips
+        .onAppear { reveal(proxy, animated: false) }
+        .onChange(of: chosen) { reveal(proxy, animated: true) }
+        .onChange(of: range) { reveal(proxy, animated: false) }
+        .onChange(of: symbols) { reveal(proxy, animated: false) }
+        // Turned back from the whole-screen chart the row stands at its start again: revealed once
+        // it has its height, and again at the width the turn ends on.
+        .onChange(of: offScreen) { if !offScreen { reveal(proxy, animated: false) } }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in reveal(proxy, animated: false) }
+    }
+  }
+
+  private func reveal(_ proxy: ScrollViewProxy, animated: Bool) {
+    guard let chosen else { return }
+    withAnimation(animated ? Tokens.Motion.quick : nil) {
+      if symbols.contains(chosen) {
+        proxy.scrollTo(chosen, anchor: .center)
+      } else if let first = symbols.first {
+        // A replayed day can lack the symbol: its shorter row would keep the place of the row before.
+        proxy.scrollTo(first, anchor: .leading)
+      }
+    }
+  }
+
+  private var chips: some View {
+    // A day lists well over a thousand symbols with bars: only the chips in view are built (lazy).
+    ScrollView(.horizontal) {
+      LazyHStack(spacing: Tokens.Space.s) {
+        ForEach(symbols, id: \.self) { chip($0) }
+      }
+    }
+    .withoutScrollIndicators()
+  }
+}
+
 /// One chip per symbol with captured bars that day, open positions first: a pulsing dot marks an
 /// open position, a plain dot a symbol the bot traded.
 private struct SymbolChips: View {
@@ -636,23 +684,6 @@ private struct SymbolChips: View {
     }
   }
 
-  private var chipRow: some View {
-    // The chosen symbol stays in view: when the chart opens, and when the symbol or the range
-    // changes (the row was left scrolled to its start, the chosen chip off screen).
-    ScrollViewReader { proxy in
-      chips
-        .onAppear { reveal(proxy, animated: false) }
-        .onChange(of: chart.symbol) { reveal(proxy, animated: true) }
-        .onChange(of: chart.range) { reveal(proxy, animated: false) }
-        .onChange(of: chart.symbols) { reveal(proxy, animated: false) }
-        // Turned back from the whole-screen chart the row stands at its start again: revealed once
-        // it has its height, and again at the width the turn ends on.
-        .onChange(of: offScreen) { if !offScreen { reveal(proxy, animated: false) } }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in reveal(proxy, animated: false) }
-    }
-    .sensoryFeedback(.selection, trigger: chart.symbol)
-  }
-
   /// The open position on `symbol` as the status reports it: its quantity and its stop.
   private func positionEvent(_ symbol: String) -> AnyHashable? {
     guard let position = app.status?.positions.first(where: { $0.symbol == symbol }) else { return nil }
@@ -660,31 +691,14 @@ private struct SymbolChips: View {
       AnyHashable(position.stop.price)])
   }
 
-  private func reveal(_ proxy: ScrollViewProxy, animated: Bool) {
-    guard let symbol = chart.symbol else { return }
-    withAnimation(animated ? Tokens.Motion.quick : nil) {
-      if chart.symbols.contains(symbol) {
-        proxy.scrollTo(symbol, anchor: .center)
-      } else if let first = chart.symbols.first {
-        // A replayed day can lack the symbol: its shorter row would keep the place of the row before.
-        proxy.scrollTo(first, anchor: .leading)
-      }
-    }
-  }
-
-  private var chips: some View {
-    // A day lists well over a thousand symbols with bars: only the chips in view are built (lazy),
-    // and the open and traded sets are made once per update, not searched per chip.
+  private var chipRow: some View {
+    // The open and traded sets are made once per update, not searched per chip.
     let open = Set(chart.openSymbols)
     let traded = Set(chart.listedDay?.trades.map(\.symbol) ?? [])
-    return ScrollView(.horizontal) {
-      LazyHStack(spacing: Tokens.Space.s) {
-        ForEach(chart.symbols, id: \.self) { symbol in
-          chip(symbol, open: open.contains(symbol), traded: traded.contains(symbol))
-        }
-      }
+    return SymbolRow(symbols: chart.symbols, chosen: chart.symbol, range: chart.range, offScreen: offScreen) { symbol in
+      chip(symbol, open: open.contains(symbol), traded: traded.contains(symbol))
     }
-    .withoutScrollIndicators()
+    .sensoryFeedback(.selection, trigger: chart.symbol)
   }
 
   private func chip(_ symbol: String, open: Bool, traded: Bool) -> some View {
