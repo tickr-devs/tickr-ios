@@ -501,6 +501,12 @@ extension AppModel {
     journalFocus = event
     journalReveal = true
   }
+
+  /// "22 blocked by 5 rules": the Lab opens on the same day at the count of those refusals.
+  func showRefusals() {
+    section = .lab
+    refusalsReveal = true
+  }
 }
 
 /// The design's event strip under the title bar: the ticker across the screen's whole width on a

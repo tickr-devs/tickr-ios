@@ -162,7 +162,7 @@ struct SettingsView: View {
   /// A configuration the bot cannot load comes first, then what the System screen would show.
   private var advanced: (text: Text, color: Color)? {
     if model.config?.valid == false { return (Text(L10n.Settings.configInvalid), Palette.lossText) }
-    return SystemRowValue.make(model.system)
+    return SystemRowValue.make(model.system, silent: model.botSilent)
   }
 }
 
@@ -198,11 +198,11 @@ struct KeptValue: View {
 
 /// The System screen in a word, for the rows that lead to it.
 enum SystemRowValue {
-  static func make(_ system: SystemV1?) -> (text: Text, color: Color)? {
+  static func make(_ system: SystemV1?, silent: Bool) -> (text: Text, color: Color)? {
     guard let system else { return nil }
-    let count = SystemCard.needingALook(system)
+    let count = SystemCard.needingALook(system, silent: silent)
     guard count > 0 else { return (Text(SystemText.allGood), Palette.textTertiary) }
-    let danger = SystemCard.all(system).contains(.danger)
+    let danger = SystemCard.all(system, silent: silent).contains(.danger)
     return (Text(SystemText.needALook(count)), danger ? Palette.lossText : Palette.warningText)
   }
 }

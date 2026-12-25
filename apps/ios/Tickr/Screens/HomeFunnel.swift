@@ -183,16 +183,13 @@ extension FunnelCard {
     // With a flow every count comes from it; the status's stand in only when /flow failed, and
     // never for a recorded day.
     let fromStatus = flow == nil && !recorded
-    let allowed = recorded || status.entriesAllowed
-    let blocked = !recorded && !status.entriesAllowed && !status.entriesCalm
-    let riskTone: Tone? = allowed ? nil : blocked ? .loss : .neutral
     return [
       plain(.screeners, counts.count(.screeners)),
       plain(.universe, counts.count(.universe)),
       plain(.quote, counts.count(.quote)),
       plain(.bars, counts.count(.bars)),
       plain(.strategy, counts.count(.strategy), value: fromStatus ? status.strategy.version : nil),
-      plain(.risk, counts.count(.risk), tone: riskTone,
+      plain(.risk, counts.count(.risk), tone: recorded ? nil : status.riskTone,
         value: fromStatus && status.entriesAllowed ? RiskFormat.amount(status.dailyRoomUsd?.value) : nil),
       plain(.order, counts.count(.order) ?? bought),
       FunnelStage(stage: .stop, color: stopTone.fill, text: stopTone.text,
