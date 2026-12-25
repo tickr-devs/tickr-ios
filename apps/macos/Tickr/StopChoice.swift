@@ -120,7 +120,7 @@ struct OverviewStartButton: View {
         busyLine: Text(card.line), afterHold: .waitsForAPause) {
         Task { await model.startBot() }
       }
-      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
+      .commandOff(card.phase == .ready && !model.canStartBot, model.linkLost ? .noLink : nil)
       .accessibilityIdentifier(Self.id)
     }
   }
