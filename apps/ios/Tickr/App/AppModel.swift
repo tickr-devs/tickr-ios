@@ -323,8 +323,8 @@ final class AppModel {
   /// Commands are offered, and sent, only while the status is fresh and no command is in flight.
   var canCommand: Bool { isFresh && !sending && !linkLost }
 
-  /// The bot cannot be reached, by the reads or by a command and a read that both got no answer.
-  var linkLost: Bool { fetchError != nil || reads.restsCommands(keys) }
+  /// The bot cannot be reached, by the reads or by a send and a read that both failed.
+  var linkLost: Bool { fetchError != nil || reads.restsCommands }
 
   func start() {
     guard pollTask == nil else { return }
@@ -1108,6 +1108,7 @@ final class AppModel {
       failed(press, L10n.Notice.failed(title, cause))
     case .unknown(let cause):
       keys.lost(command, key: key, at: sentAt)
+      reads.lostSend()
       failed(press, L10n.Notice.outcomeUnknown(title, cause))
     }
     await refresh()
@@ -1174,7 +1175,7 @@ final class AppModel {
   /// Start makes sense when the Mac answers and no current status says the bot is alive (a stale
   /// or missing status proves nothing; the API checks again and launchd never restarts a running job).
   var canStartBot: Bool {
-    guard isConfigured, fetchError == nil, response != nil, !botStarting, !sending else { return false }
+    guard isConfigured, !linkLost, response != nil, !botStarting, !sending else { return false }
     guard desk.phase(.start, sending: false) == .ready else { return false }
     guard let status, response?.stale == false else { return true }
     return status.botState == .stopped
@@ -1217,6 +1218,7 @@ final class AppModel {
           tone: .info)
       }
     } catch {
+      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
       failed(.start, L10n.Notice.failed(title, ErrorText.text(error)))
     }
     await refresh()

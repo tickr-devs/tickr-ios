@@ -192,7 +192,7 @@ public enum CommandSend {
 
   /// What a failed send says: a 4xx refusal queued nothing; anything else (no answer, a timeout, a
   /// cancelled request, a 5xx, an answer this app cannot read) leaves the outcome unknown.
-  static func outcome(of error: Error) -> CommandSendOutcome {
+  public static func outcome(of error: Error) -> CommandSendOutcome {
     if case .refused(let status, _, let cause) = error as? APIError, status < serverErrorFloor {
       return .refused(cause)
     }

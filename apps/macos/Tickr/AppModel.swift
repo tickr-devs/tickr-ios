@@ -496,8 +496,8 @@ public final class AppModel {
   /// Commands make sense only for the live day with a status the app can trust.
   public var commandsEnabled: Bool { isCurrent && !sending && !linkLost }
 
-  /// The bot cannot be reached, by the reads or by a command and a read that both got no answer.
-  var linkLost: Bool { fetchError != nil || reads.restsCommands(keys) }
+  /// The bot cannot be reached, by the reads or by a send and a read that both failed.
+  var linkLost: Bool { fetchError != nil || reads.restsCommands }
 
   public var positions: [PositionRow] {
     guard isLive, let status else { return [] }
@@ -1727,7 +1727,7 @@ public final class AppModel {
   /// Start makes sense when the API answers and no current status says the bot is alive (a stale
   /// or missing status proves nothing; the API checks again and launchd never restarts a running job).
   public var canStartBot: Bool {
-    guard fetchError == nil, response != nil, !botStarting, !sending else { return false }
+    guard !linkLost, response != nil, !botStarting, !sending else { return false }
     guard desk.phase(.start, sending: false) == .ready else { return false }
     guard let status, response?.stale == false else { return true }
     return status.botState == .stopped
@@ -1768,6 +1768,7 @@ public final class AppModel {
       followStart()
     } catch {
       guard asked == link else { return }
+      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
       desk.failed(.start, String(localized: CommandPress.start.note(ErrorText.text(error))))
     }
     await refreshStatus()
@@ -1979,6 +1980,7 @@ public final class AppModel {
         cause: String(localized: L10n.Bot.notSent(cause)), warning: nil), of: command)
     case .unknown(let cause):
       keys.lost(command, key: key, at: sentAt)
+      reads.lostSend()
       lostTitles[key] = title
       show(SentCommand(id: key, kind: command.kind, title: title, outcome: nil, cause: cause, warning: nil,
         unknown: true), of: command)

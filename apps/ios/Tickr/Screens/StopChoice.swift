@@ -139,7 +139,7 @@ struct StartBotCard: View {
           }
         }
       }
-      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
+      .commandOff(card.phase == .ready && !model.canStartBot, model.linkLost ? .noLink : nil)
     }
   }
 }
