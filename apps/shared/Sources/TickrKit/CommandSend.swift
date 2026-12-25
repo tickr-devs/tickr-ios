@@ -203,9 +203,10 @@ public enum CommandSend {
 
   /// Whether a failed Start may still have started the bot: its answer was lost or cannot be read.
   /// Start is not queued, so any refusal, a 5xx too, is the bot's own word on it with the cause,
-  /// and without a network the request never left this device.
+  /// and without a network or a token (`BotSessionError`) the request never left this device.
   public static func startMayHaveArrived(_ error: Error) -> Bool {
-    switch error as? APIError {
+    if error is BotSessionError { return false }
+    return switch error as? APIError {
     case .refused, .limited, .notServed, .updateRequired, .offline: false
     case .unreachable, .contract, .unreadable, nil: true
     }
