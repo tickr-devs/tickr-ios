@@ -7,14 +7,20 @@ import Testing
 private final class CandleRoutes: APITransport {
   let asked = Mutex<[String]>([])
   let fails = Mutex(false)
+  private let nothingRecorded: Bool
+
+  init(nothingRecorded: Bool = false) { self.nothingRecorded = nothingRecorded }
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let url = try #require(request.url)
     asked.withLock { $0.append(url.path()) }
     if fails.withLock({ $0 }) { throw URLError(.cannotConnectToHost) }
+    let recorded = nothingRecorded
+      ? Data(#"{"environment": "sandbox", "symbol": "WXYZ", "day": "2026-11-16", "api_version": 1, "bars": []}"#.utf8)
+      : try fixture("bars-v1.json")
     let response = try #require(HTTPURLResponse(
       url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"]))
-    return (try fixture(url.path() == "/chart" ? "chart-v1.json" : "bars-v1.json"), response)
+    return (url.path() == "/chart" ? try fixture("chart-v1.json") : recorded, response)
   }
 }
 
@@ -99,13 +105,66 @@ struct ComparisonSessionTests {
     #expect(routes.asked.withLock { $0 } == [nil] && prices() == [nil, 5])
     await session.follow(try reading(.oneYear, first: PagedRoutes.older), from: client)
     #expect(routes.asked.withLock { $0 } == [nil, nil, PagedRoutes.before] && prices() == [5, 10])
-    // A failed older page keeps what was read.
-    routes.fails.withLock { $0 = true }
+    // A read that fails later keeps the candles.
+    routes.fails.withLock { $0 = .everything }
     await session.follow(try reading(.oneYear, first: PagedRoutes.older), from: client)
     #expect(prices() == [5, 10] && session.failures.isEmpty)
     // Candles of another range are never shown for this one.
     await session.follow(try reading(.threeMonths, first: PagedRoutes.older), from: client)
     #expect(prices() == [nil, nil] && session.failures.count == 1)
+  }
+
+  @Test("An older page that fails leaves the newer candles; the next read asks for it again")
+  func olderPageFails() async throws {
+    let routes = PagedRoutes(), client = APIClient(baseURL: endpoint.baseURL, transport: routes)
+    session.toggle("WXYZ")
+    let newest = try WireTime(PagedRoutes.newest).date
+    let candles = [Candle(start: newest, end: newest.addingTimeInterval(86_400), open: 5, high: 5, low: 5, close: 5, volume: 1)]
+    let reading = session.reading(beside: "ABCD", ComparisonSession.Reading(
+      endpoint: endpoint, day: day, live: true, interval: .d1, range: .oneYear, first: try WireTime(PagedRoutes.older).date))
+    routes.fails.withLock { $0 = .olderPages }
+    await session.follow(reading, from: client)
+    #expect(session.comparison("ABCD", over: candles, .d1)?.lines(candles.indices).first?.prices == [5])
+    #expect(session.failures.isEmpty)
+    routes.fails.withLock { $0 = .nothing }
+    await session.follow(reading, from: client)
+    #expect(routes.asked.withLock { $0 } == [nil, PagedRoutes.before, nil, PagedRoutes.before])
+  }
+
+  @Test("A recorded day's range ends on that day")
+  func recordedRange() async throws {
+    let routes = PagedRoutes()
+    session.toggle("WXYZ")
+    let reading = session.reading(beside: "ABCD", ComparisonSession.Reading(
+      endpoint: endpoint, day: day, live: false, interval: .d1, range: .oneYear, first: nil))
+    await session.follow(reading, from: APIClient(baseURL: endpoint.baseURL, transport: routes))
+    #expect(routes.asked.withLock { $0 } == ["2026-11-17"])
+  }
+
+  @Test("Today is read from market data, again and again until the chart leaves")
+  func today() async throws {
+    let routes = CandleRoutes(), session = ComparisonSession(reload: .milliseconds(1))
+    session.toggle("WXYZ")
+    let reading = session.reading(beside: "ABCD", ComparisonSession.Reading(
+      endpoint: endpoint, day: day, live: true, interval: .m5, range: .oneDay, first: nil))
+    let client = APIClient(baseURL: endpoint.baseURL, transport: routes)
+    let follows = Task { await session.follow(reading, from: client) }
+    while routes.asked.withLock({ $0.count }) < 3 { try await Task.sleep(for: .milliseconds(1)) }
+    follows.cancel()
+    await follows.value
+    #expect(routes.asked.withLock { Set($0) } == ["/chart"])
+    let chart = try Wire.decoder().decode(ChartV1.self, from: fixture("chart-v1.json"))
+    let candles = Candles.chart(chart.bars, interval: .m5)
+    let line = try #require(session.comparison("ABCD", over: candles, .m5)?.lines(candles.indices).first)
+    #expect(zip(line.prices, candles).allSatisfy { price, candle in price.map { abs($0 - candle.close) < 1e-9 } == true })
+  }
+
+  @Test("A day without recorded candles says so")
+  func nothingRecorded() async {
+    let routes = CandleRoutes(nothingRecorded: true)
+    session.toggle("WXYZ")
+    await session.follow(reading("ABCD", live: false), from: APIClient(baseURL: endpoint.baseURL, transport: routes))
+    #expect(session.failures["WXYZ"] == String(localized: ComparisonWords.notRecorded))
   }
 
   @Test("Market data without candles gives its cause")
@@ -125,19 +184,22 @@ private final class PagedRoutes: APITransport {
   static let newest = "2025-01-06T05:00:00.000Z"
   static let before = "2025-01-06"
 
+  enum Failing { case nothing, olderPages, everything }
+
   /// The `before` of every read, in order.
   let asked = Mutex<[String?]>([])
-  let fails = Mutex(false)
+  let fails = Mutex(Failing.nothing)
   private let cause: String?
 
   init(cause: String? = nil) { self.cause = cause }
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
-    if fails.withLock({ $0 }) { throw URLError(.cannotConnectToHost) }
     let url = try #require(request.url)
     let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
     let before = query.first { $0.name == "before" }?.value
     asked.withLock { $0.append(before) }
+    let failing = fails.withLock { $0 }
+    if failing == .everything || failing == .olderPages && before != nil { throw URLError(.cannotConnectToHost) }
     let range = query.first { $0.name == "range" }?.value ?? ""
     let start = before == nil ? Self.newest : Self.older, close = before == nil ? 20 : 10
     let bar = """

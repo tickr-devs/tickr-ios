@@ -4,6 +4,12 @@ import Foundation
 public enum ComparisonWords {
   static var bundle: LocalizedStringResource.BundleDescription { L10n.bundle }
 
+  /// Why a compared symbol has no candles on a day the bot kept none of it.
+  static var notRecorded: LocalizedStringResource {
+    LocalizedStringResource("kit.comparison.notRecorded",
+      defaultValue: "No candles were recorded for this symbol on this day.", bundle: bundle)
+  }
+
   /// The tool's cell.
   public static var title: LocalizedStringResource {
     LocalizedStringResource("kit.comparison.title", defaultValue: "Compare", bundle: bundle)

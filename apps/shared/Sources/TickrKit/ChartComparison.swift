@@ -51,8 +51,8 @@ public struct ChartComparison: Equatable, Sendable {
   public struct Line: Equatable, Sendable, Identifiable {
     public let symbol: String
     public let place: Int
-    /// Its place on the shown symbol's price scale at each candle; nil before its first trade, and
-    /// everywhere when it did not trade on screen.
+    /// Its place on the shown symbol's price scale at each candle; nil before its first trade. A
+    /// symbol that traded only before the screen keeps its last price, a flat line at 0%.
     public let prices: [Double?]
 
     public var id: String { symbol }

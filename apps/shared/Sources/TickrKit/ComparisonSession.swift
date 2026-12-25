@@ -41,25 +41,46 @@ public final class ComparisonSession {
     }
   }
 
-  /// Seconds between reads of candles that still change: the bot keeps market data a while.
-  static let reloadSeconds = 60.0
+  /// Between reads of candles that still change: the bot keeps market data a while.
+  public static let reload = Duration.seconds(60)
 
   /// The candles read of one symbol; the pages of a range, so older ones stay under a fresh one.
   private enum Read: Equatable {
     case day(DayBars)
     case range(ChartV1)
 
-    /// Why market data has no candles of the symbol; nil when there are some.
+    /// Why there are no candles of the symbol; nil when there are some.
     var emptyCause: String? {
       switch self {
       case .day(.marketData(let chart)), .range(let chart): chart.bars.isEmpty ? chart.causeText : nil
-      case .day(.capture): nil
+      case .day(.capture(let captured)):
+        captured.bars.isEmpty ? String(localized: ComparisonWords.notRecorded) : nil
+      }
+    }
+
+    func candles(_ interval: Timeframe) -> [Candle] {
+      switch self {
+      case .day(.capture(let captured)): Candles.make(captured.bars, timeframe: interval)
+      case .day(.marketData(let chart)), .range(let chart): Candles.chart(chart.bars, interval: interval)
       }
     }
   }
 
+  /// A read with its candles, built once: the chart asks for the comparison at every step of a scroll.
+  private struct Kept {
+    let read: Read
+    let interval: Timeframe
+    let candles: [Candle]
+
+    init(_ read: Read, _ interval: Timeframe) {
+      self.read = read
+      self.interval = interval
+      candles = read.candles(interval)
+    }
+  }
+
   public private(set) var picks: [Pick] = []
-  private var reads: [String: Read] = [:]
+  private var reads: [String: Kept] = [:]
   /// Why a compared symbol has no candles: its read's cause, by symbol.
   public private(set) var failures: [String: String] = [:]
   /// The interval, range and day `reads` are of.
@@ -67,7 +88,10 @@ public final class ComparisonSession {
   /// The last comparison built, reused while its candles stay the same.
   @ObservationIgnored private var built: (candles: [Candle], others: [ChartComparison.Other], comparison: ChartComparison)?
 
-  public init() {}
+  @ObservationIgnored private let reload: Duration
+
+  /// Tests give a shorter `reload`.
+  public init(reload: Duration = ComparisonSession.reload) { self.reload = reload }
 
   /// Symbols are compared: the chart's scale reads in percent.
   public var isOpen: Bool { !picks.isEmpty }
@@ -116,25 +140,25 @@ public final class ComparisonSession {
       for symbol in reading.symbols {
         let answer: Result<Read?, any Error>
         do {
-          answer = .success(try await Self.read(symbol, reading, reads[symbol], from: client))
+          answer = .success(try await Self.read(symbol, reading, reads[symbol]?.read, from: client))
         } catch {
           answer = .failure(error)
         }
         // A symbol taken off while it was read is not compared any more.
         guard !Task.isCancelled else { return }
         guard picks.contains(where: { $0.symbol == symbol }) else { continue }
-        keep(answer, of: symbol)
+        keep(answer, of: symbol, reading.interval)
       }
       guard changes else { return }
-      try? await Task.sleep(for: .seconds(Self.reloadSeconds))
+      try? await Task.sleep(for: reload)
     } while !Task.isCancelled
   }
 
-  private func keep(_ answer: Result<Read?, any Error>, of symbol: String) {
+  private func keep(_ answer: Result<Read?, any Error>, of symbol: String, _ interval: Timeframe) {
     switch answer {
     case .success(let read):
       failures[symbol] = read?.emptyCause
-      if let read, read != reads[symbol] { reads[symbol] = read }
+      if let read, read != reads[symbol]?.read { reads[symbol] = Kept(read, interval) }
     case .failure(let error):
       if reads[symbol] == nil { failures[symbol] = ErrorText.cause(error) }
     }
@@ -152,7 +176,9 @@ public final class ComparisonSession {
       symbol: symbol, interval: reading.interval, range: reading.range, through: reading.live ? nil : reading.day)
     if case .range(let older) = last { chart = chart.prepending(older) ?? chart }
     while let first = reading.first, let start = chart.bars.first?.start.date, start > first, let before = chart.nextBefore {
-      let older = try await client.chart(symbol: symbol, interval: reading.interval, range: reading.range, before: before)
+      // As on the chart, an older page that cannot be read leaves the candles read so far.
+      guard let older = try? await client.chart(
+        symbol: symbol, interval: reading.interval, range: reading.range, before: before) else { break }
       guard let joined = chart.prepending(older), joined.nextBefore != before else { break }
       chart = joined
     }
@@ -173,11 +199,7 @@ public final class ComparisonSession {
 
   /// The candles read of `symbol` in `interval`; none while they are read or in another interval.
   private func candles(_ symbol: String, _ interval: Timeframe) -> [Candle] {
-    switch reads[symbol] {
-    case .day(.capture(let captured)): ChartSeries(bars: captured.bars, timeframe: interval).candles
-    case .day(.marketData(let chart)), .range(let chart):
-      chart.interval == interval ? Candles.chart(chart.bars, interval: interval) : []
-    case nil: []
-    }
+    guard let kept = reads[symbol], kept.interval == interval else { return [] }
+    return kept.candles
   }
 }

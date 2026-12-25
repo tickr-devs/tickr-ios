@@ -36,6 +36,8 @@ struct ChartComparisonTests {
     let lines = Self.comparison([100, nil, 150, nil], [nil, 50, 100, 50]).lines(0..<4)
     #expect(lines[0].prices == [10, 10, 15, 15])
     #expect(lines[1].prices == [nil, 10, 20, 10] && lines.map(\.place) == [0, 1])
+    // Traded before the screen, not on it: a flat line at 0%.
+    #expect(Self.comparison([100, nil, nil, nil]).lines(1..<4).first?.prices == [11, 11, 11, 11])
   }
 
   @Test("A symbol without a trade has no line, a window without candles has none at all")

@@ -5862,6 +5862,23 @@
         }
       }
     },
+    "kit.comparison.notRecorded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No candles were recorded for this symbol on this day."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se registraron velas de este símbolo en este día."
+          }
+        }
+      }
+    },
     "kit.comparison.symbol" : {
       "extractionState" : "manual",
       "localizations" : {
