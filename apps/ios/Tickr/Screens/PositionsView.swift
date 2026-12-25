@@ -636,15 +636,15 @@ private struct ProtectionCard: View {
       // When the bot last read the broker; amber while that read is not current.
       FooterDetail(L10n.Positions.howProtected,
         summary: String(localized: L10n.Positions.checkedAt(brokerReadAt.map(Format.clock) ?? Format.missing)),
-        summaryColor: reconciled && brokerReadAt != nil ? Palette.textQuaternary : Palette.warningText,
-        endsCard: false) {
+        summaryColor: reconciled && brokerReadAt != nil ? Palette.textQuaternary : Palette.warningText) {
         ProtectionSteps(position: position, stop: cover.state, stopTitle: cover.title, brokerReadAt: brokerReadAt,
           reconciled: reconciled)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, Tokens.Space.l)
-    .padding(.vertical, Tokens.Space.m)
+    .padding(.top, Tokens.Space.m)
+    // The bottom inset the card's last link reaches across to its edge.
+    .padding([.horizontal, .bottom], Tokens.Space.l)
     .tickrCard(tint: tint)
     .animation(Tokens.Motion.standard, value: closing)
     .animation(Tokens.Motion.standard, value: soldElsewhere)

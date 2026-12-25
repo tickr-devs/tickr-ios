@@ -5,7 +5,7 @@ import TickrDesign
 import TickrKit
 import UIKit
 
-/// Home's amounts at the largest text size inside a card of the narrowest iPhone: an amount wider
+/// Home's, Activity's and the Lab's amounts at the largest text size inside a card of the narrowest iPhone: an amount wider
 /// than its room is cut at the screen's edge, or breaks before its cents.
 @MainActor
 @Suite struct LargestAmountsFitTests {
@@ -54,6 +54,19 @@ import UIKit
       let stacked = size(CardLabel(L10n.Home.today), text: text).height + Tokens.Space.xxs
         + size(figure, text: text, width: .greatestFiniteMagnitude).height
       #expect(line.height <= stacked + 1, "\(written)")
+    }
+  }
+
+  @Test("Activity's and the Lab's result of the day stay on one line inside their card", arguments: [
+    DynamicTypeSize.accessibility1, .accessibility5,
+  ], [Tokens.Typography.titleMonoBold, Tokens.Typography.metric])
+  func dayResultInCard(text: DynamicTypeSize, font: Font) {
+    for amount in Self.amounts {
+      let written = Money.signedUSD(amount)
+      let figure = size(WholeFigure(written, font: font) { Text(verbatim: written).font(font) }, text: text)
+      let oneLine = size(Text(verbatim: written).font(font), text: text, width: .greatestFiniteMagnitude).height
+      #expect(figure.width <= Self.room, "\(written)")
+      #expect(figure.height <= oneLine + 1, "\(written)")
     }
   }
 

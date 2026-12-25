@@ -34,9 +34,18 @@ extension StatusV1 {
   /// has to confirm the one of a new purchase), while every position is looked after or waits so.
   /// Past the bot's limit, or once a stop was refused, the wait is an alarm.
   public var fencesRaiseNoAlarm: Bool {
-    let calm: Set<FenceKind> = [.entryStop, .stopsRefused, .closing, .unprotected]
-    return !fences.isEmpty && fences.allSatisfy { $0.kindCase.map(calm.contains) == true }
+    !fences.isEmpty && fences.allSatisfy { $0.kindCase.map(Self.calmFences.contains) == true }
       && positions.allSatisfy { isCovered($0) || awaitsItsStop($0) }
+  }
+
+  private static let calmFences: Set<FenceKind> = [.entryStop, .stopsRefused, .closing, .unprotected]
+
+  /// Whether buying is held up by such fences alone, as in every close: amber, never a red block.
+  /// A closed gate and any other cause (a bot that does not run, a reached limit) stay an alarm
+  /// even while those fences are on.
+  public var entryBlockRaisesNoAlarm: Bool {
+    guard tradingGate.open, let entryBlock, let kind = FenceKind(rawValue: entryBlock.cause) else { return false }
+    return Self.calmFences.contains(kind) && fencesRaiseNoAlarm
   }
 
   /// Whether the broker still has to confirm the stop of `position`, as after every purchase. Only
