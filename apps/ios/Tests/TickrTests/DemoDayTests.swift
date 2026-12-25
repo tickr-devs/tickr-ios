@@ -392,6 +392,23 @@ struct LiveBidStub: APITransport {
     #expect(!chart.followsLive)
   }
 
+  @Test("The chart says Live only once a candle of today is drawn")
+  func liveAfterTheFirstBar() async throws {
+    let noted = try WireTime("2026-11-16T15:00:02.123Z").date
+    Container.shared.now.register { { noted } }
+    // The app's own model already runs in the test host, on the real clock.
+    let app = AppModel()
+    Container.shared.appModel.register { app }
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.choose(period: .minutes(.m5))
+    chart.selectedDay = Container.shared.appModel().today
+    #expect(chart.followsLive && !chart.barsAreLive, "Live over a chart without candles")
+    try answer(ChartAnswers.okStatus, "chart-v1.json")
+    await chart.reloadBars(Self.address)
+    #expect(chart.drawnCandles != nil && chart.barsAreLive)
+  }
+
   @Test("With a live bid the price stands at it and follows the market on every period of today")
   func liveBidOnEveryPeriod() async throws {
     let noted = try WireTime("2026-11-16T15:00:02.123Z").date
@@ -545,6 +562,27 @@ struct LiveBidStub: APITransport {
     let shown = try #require(chart.rangeChart)
     #expect(shown.bars.count == Self.newestStarts.count, "an outdated older page joined")
     #expect(shown.nextBefore == (try WireDate(Self.movedNext)))
+  }
+
+  @Test("A recorded day's range is the page that ends on it, and the latest one goes with today")
+  func rangeOfARecordedDay() async throws {
+    let chart = await weekly()
+    chart.selectedDay = try WireDate("2025-01-05")
+    #expect(chart.rangeChart == nil && chart.series == nil, "today's range stood under a recorded day")
+    answerOlder()
+    await chart.loadRange(Self.address)
+    #expect(chart.rangeChart?.bars.count == Self.olderStarts.count)
+    #expect(chart.series != nil)
+  }
+
+  @Test("A range read before the days are known stays when the chosen day turns out to be today")
+  func rangeStaysWhenTheDayIsToday() async {
+    let chart = await weekly()
+    let read = chart.rangeChart
+    #expect(chart.selectedDay == nil && read != nil)
+    chart.selectedDay = Container.shared.appModel().today
+    #expect(chart.selectedDay != nil && chart.rangeChart == read, "nothing reads it again: the chart stayed empty")
+    #expect(chart.series != nil)
   }
 
   @Test("Choosing the minutes of one day drops the paging")

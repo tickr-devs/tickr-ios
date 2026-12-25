@@ -77,6 +77,10 @@ final class ChartModel {
   /// the LIVE pill's dot pulses for (not each read, which brings the same candle most of the time).
   var newestBar: WireTime? { dayChart?.bars.last?.start ?? bars?.bars.last?.start }
 
+  /// Whether the chart may say "Live" while the bot sends fresh prices (`fresh`): only once a bar
+  /// of the shown day was read.
+  func barsAreLive(_ fresh: Bool) -> Bool { fresh && newestBar != nil }
+
   /// Whether the candles read last are `symbol`'s: another symbol's never stand under its name.
   func holds(_ symbol: String) -> Bool {
     (dayChart?.symbol ?? bars?.symbol ?? rangeChart?.symbol) == symbol
@@ -92,18 +96,21 @@ final class ChartModel {
   /// Why the read for a range beyond one day brought no candles, when the bot said.
   var rangeCause: String? { rangeChart?.causeText }
 
-  /// Reads the candles of `symbol` in `interval` over `range` (GET /chart). A cancelled read
-  /// changes nothing; a refusal (503 while market data is off) shows its cause.
-  func loadRange(endpoint: APIClient.Endpoint, symbol: String, interval: Timeframe, range: ChartRange) async {
+  /// Reads the candles of `symbol` in `interval` over `range` (GET /chart), ending on the recorded
+  /// day `through` (nil: today). A cancelled read changes nothing; a refusal (503 while market data
+  /// is off) shows its cause.
+  func loadRange(
+    endpoint: APIClient.Endpoint, symbol: String, interval: Timeframe, range: ChartRange, through day: WireDate? = nil
+  ) async {
     let client = Container.shared.apiClient(endpoint)
     loading = true
     defer { loading = false }
     do {
-      let fresh = try await client.chart(symbol: symbol, interval: interval, range: range)
+      let fresh = try await client.chart(symbol: symbol, interval: interval, range: range, through: day)
       // The warm-up only shapes the lines' first values: without it the chart still shows.
       var warmup: ChartV1?
       if let longer = range.warmup(for: interval) {
-        warmup = try? await client.chart(symbol: symbol, interval: interval, range: longer)
+        warmup = try? await client.chart(symbol: symbol, interval: interval, range: longer, through: day)
       }
       guard !Task.isCancelled else { return }
       // Older pages read while scrolling back stay under the fresh newest page.

@@ -67,6 +67,16 @@ import TickrKit
     #expect(glyph.tone == .warning)
   }
 
+  @Test("The risk stage is red only for a block that is an alarm, amber while a close or a pause holds up buying")
+  func riskStageTone() throws {
+    #expect(try status(block: nil).riskTone == nil)
+    #expect(try status(block: "own_trade_open", attention: false).riskTone == .neutral)
+    #expect(try status(block: "closing", fence: "closing:t1").riskTone == .warning)
+    #expect(try status(block: "entry_stop", entryStop: true, fence: "entry-stop").riskTone == .warning)
+    #expect(try status(block: "daily_ceiling", fence: "closing:t1").riskTone == .loss)
+    #expect(try status(block: "closing", gateOpen: false, fence: "closing:t1").riskTone == .loss)
+  }
+
   /// The bot's own stop after refused broker stops offers Resume, whatever cause the entry block
   /// names, and so does the operator's pause; Pause otherwise.
   @Test func refusedStopsOfferResume() throws {

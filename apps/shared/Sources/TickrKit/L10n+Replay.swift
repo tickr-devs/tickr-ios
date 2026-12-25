@@ -46,6 +46,44 @@ public enum ReplayWords {
   public static func speedValue(_ speed: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.replay.speedValue", defaultValue: "Day minutes per second: \(speed)", bundle: bundle)
   }
+  /// Why the bot has nothing of the day to play.
+  public static var failed: LocalizedStringResource {
+    LocalizedStringResource("kit.replay.failed", defaultValue: "This day can't be replayed", bundle: bundle)
+  }
+  public static var tryAnother: LocalizedStringResource {
+    LocalizedStringResource("kit.replay.tryAnother", defaultValue: "Choose another day, or try again later.", bundle: bundle)
+  }
+  /// The symbol has no candles on the day.
+  public static var noBars: LocalizedStringResource {
+    LocalizedStringResource("kit.replay.noBars", defaultValue: "Choose another symbol or another day.", bundle: bundle)
+  }
+
+  /// No purchase up to the minute shown; the rest of the day is not told.
+  public static var noTradesYet: LocalizedStringResource {
+    LocalizedStringResource("kit.replay.noTradesYet", defaultValue: "No trades yet", bundle: bundle)
+  }
+
+  /// Titles of the whole-screen chart's side column: what the bot held and had done by "10:31".
+  public static func positionAt(_ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.replay.positionAt", defaultValue: "Position at \(time)", bundle: bundle)
+  }
+  public static func botBy(_ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.replay.botBy", defaultValue: "Bot by \(time)", bundle: bundle)
+  }
+  public static var noPosition: LocalizedStringResource {
+    LocalizedStringResource("kit.replay.noPosition", defaultValue: "None", bundle: bundle)
+  }
+  public static var result: LocalizedStringResource {
+    LocalizedStringResource("kit.replay.result", defaultValue: "Result", bundle: bundle)
+  }
+  public static var closedTrades: LocalizedStringResource {
+    LocalizedStringResource("kit.replay.closedTrades", defaultValue: "Closed trades", bundle: bundle)
+  }
+  /// Where the stop stood: "stop 11.90".
+  public static func stopAt(_ price: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.replay.stopAt", defaultValue: "stop \(price)", bundle: bundle)
+  }
+
   public static var done: LocalizedStringResource {
     LocalizedStringResource("kit.replay.done", defaultValue: "Done", bundle: bundle)
   }

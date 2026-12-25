@@ -212,9 +212,6 @@ public final class CommandDesk {
     notes = [:]
   }
 
-  /// `press` was let go before anything was sent (the owner's check was declined).
-  public func dropped(_ press: CommandPress) { leaveRoom(press) }
-
   private func leaveRoom(_ press: CommandPress) {
     if room?.press == press { room = nil }
   }

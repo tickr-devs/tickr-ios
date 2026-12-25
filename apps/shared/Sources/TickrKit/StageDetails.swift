@@ -203,7 +203,7 @@ extension StageDetail {
     if let status = sources.status {
       let block = status.entryBlock
       facts.append(fact(L10n.stageEntries, block.map(ApiText.entryBlock) ?? String(localized: L10n.stageEntriesAllowed),
-        block == nil ? .green : block?.attention == true ? .red : .amber))
+        block == nil ? .green : block?.attention == true && !status.entryBlockRaisesNoAlarm ? .red : .amber))
     }
     let rows = SkippedGroup.make(refused).map { group in
       Row(id: group.id, symbol: group.first.symbol,
@@ -246,7 +246,7 @@ extension StageDetail {
       facts.append(fact(L10n.stageMaxPositions, String(risk.maxOpenPositions)))
     }
     if let size = sources.watching?.latestSize {
-      facts.append(fact(L10n.stageLatestSize, String(localized: L10n.stageSize(size.symbol, size.quantity.text)), .amber))
+      facts.append(fact(L10n.stageLatestSize, String(localized: L10n.stageSize(size.symbol, size.quantity.grouped)), .amber))
     }
     return facts
   }
@@ -260,13 +260,13 @@ extension StageDetail {
     facts.append(fact(L10n.stageOpen, String(status.positions.count)))
     let closed = status.tradesToday.enumerated().map { index, trade in
       Row(id: "\(trade.symbol) \(index)", symbol: trade.symbol,
-        text: String(localized: L10n.stageTrade(trade.quantity.text, trade.entryPrice.text, trade.exitPrice.text,
+        text: String(localized: L10n.stageTrade(trade.quantity.grouped, trade.entryPrice.text, trade.exitPrice.text,
           Board.signed(trade.resultUsd))),
         tone: Board.exitTone(trade.exitReason, result: trade.resultUsd.value))
     }
     let open = status.positions.map { position in
       Row(id: position.symbol, symbol: position.symbol,
-        text: String(localized: L10n.stagePosition(position.quantity.text, position.entryPrice.text)), tone: .teal)
+        text: String(localized: L10n.stagePosition(position.quantity.grouped, position.entryPrice.text)), tone: .teal)
     }
     return (facts, [group(L10n.stageClosedTrades, closed), group(L10n.stageOpenPositions, open)])
   }

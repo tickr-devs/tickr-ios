@@ -251,8 +251,11 @@ public final class AppModel {
         symbolsTab = nil
         clearJournalFocus()
       }
+      if section != .lab { refusalsReveal = false }
     }
   }
+  /// Whether the Lab was opened at its count of refused entries and has not yet brought it into view.
+  var refusalsReveal = false
   /// The event a click on the event strip opened the Overview's journal at, its line marked.
   var journalFocus: Board.Event?
   /// Whether the click's request to bring that line into view (or open the journal's sheet on it)
@@ -287,6 +290,9 @@ public final class AppModel {
 
   // History.
   public private(set) var days: [DaySummary] = []
+  /// Whether the day list was read since the app points at this address: until then an empty list
+  /// says nothing about the bot's record.
+  public private(set) var daysRead = false
   public private(set) var historyError: String?
   /// nil = today (live). Otherwise a recorded day from `days`. With the demo day on, always nil:
   /// the demo day is the demo API's today, and no other day can be picked.
@@ -372,6 +378,8 @@ public final class AppModel {
   /// What a close that sold everything sold at and made ("ABCD sold at 12.55 · +$2.10"), shown
   /// for `Tokens.Hold.noticeSeconds` once its position left the list.
   public private(set) var soldNotice: SoldNotice?
+  /// When the toasts leave.
+  @ObservationIgnored let toastTimers = ToastTimers()
   /// The bot command waiting for the operator's yes, and where it was asked (`BotControls`).
   /// Held here, not in the view that asked: SwiftUI drops a view's own state whenever it rebuilds
   /// the view (Overview's cards change columns at a width breakpoint), and the question went with it.
@@ -425,6 +433,8 @@ public final class AppModel {
   /// The bot rests by its schedule (off until its next session, or about to start): nothing it
   /// reads changes then.
   public var restsBySchedule: Bool { botRun?.calm == true }
+  /// The bot is silent when it should answer, so nothing it last read is known to hold now.
+  public var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
@@ -496,7 +506,10 @@ public final class AppModel {
   }
 
   /// Commands make sense only for the live day with a status the app can trust.
-  public var commandsEnabled: Bool { isCurrent && !sending }
+  public var commandsEnabled: Bool { isCurrent && !sending && !linkLost }
+
+  /// The bot cannot be reached, by the reads or by a send and a read that both failed.
+  var linkLost: Bool { fetchError != nil || reads.restsCommands }
 
   public var positions: [PositionRow] {
     guard isLive, let status else { return [] }
@@ -929,6 +942,8 @@ public final class AppModel {
     settings = nil
     quotes.clear()
     days = []
+    daysRead = false
+    historyError = nil
     dayDocument = nil
     todayDocument = nil
     barsBySymbol = [:]
@@ -1065,6 +1080,7 @@ public final class AppModel {
     }
     // A stale status or a failed read turns commands off: an open question goes with them.
     withdrawIfCommandsOff()
+    followOpenPositions()
     if response?.needsSettings(settings, readFor: settingsReadFor) ?? (settings == nil) { await refreshSettings() }
     return current && asked == link
   }
@@ -1100,6 +1116,7 @@ public final class AppModel {
       let read = try await client.days().days
       guard asked == link else { return }
       days = read
+      daysRead = true
       let document = try await client.day(today)
       guard asked == link else { return }
       todayDocument = document
@@ -1747,7 +1764,7 @@ public final class AppModel {
   /// Start makes sense when the API answers and no current status says the bot is alive (a stale
   /// or missing status proves nothing; the API checks again and launchd never restarts a running job).
   public var canStartBot: Bool {
-    guard fetchError == nil, response != nil, !botStarting, !sending else { return false }
+    guard !linkLost, response != nil, !botStarting, !sending else { return false }
     guard desk.phase(.start, sending: false) == .ready else { return false }
     guard let status, response?.stale == false else { return true }
     return status.botState == .stopped
@@ -1788,6 +1805,7 @@ public final class AppModel {
       followStart()
     } catch {
       guard asked == link else { return }
+      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
       desk.failed(.start, String(localized: CommandPress.start.note(ErrorText.text(error))))
     }
     await refreshStatus()
@@ -1806,13 +1824,15 @@ public final class AppModel {
     if action.needsConfirmation && (!held || choosing) {
       // Stop bot asks by what is open now: a choice with positions, the plain question without.
       let stop = action == .stopBot ? StopQuestion.asked(positions: status?.positions ?? []) : .confirm
+      // The question already stands there: asked anew, its sheet would close and open again.
+      if let open = confirming, open.action == action, open.place == place, open.stop == stop { return }
       confirming = PendingConfirmation(action: action, place: place, stop: stop)
     } else {
       Task { await send(action.command, title: action.title) }
     }
   }
 
-  /// The operator's yes to `question`. Only the question still open is accepted: it is closed in
+  /// The operator's yes to `question`. Only the question still open, as last asked, is accepted: it is closed in
   /// the same step, and its own command (never another) goes to `send`, which checks again that
   /// commands are on. A withdrawn, replaced or already answered question sends nothing, so one
   /// question sends at most once. Returns the send, or nil when nothing is sent.
@@ -1912,7 +1932,7 @@ public final class AppModel {
 
   /// Closes `question` unanswered (Cancel or Escape); a newer question stays.
   func withdraw(_ question: PendingConfirmation) {
-    if confirming == question { confirming = nil }
+    if confirming?.id == question.id { confirming = nil }
   }
 
   /// Closes the question asked in `place`, if one is open: its window or panel closed, so it can
@@ -1925,6 +1945,15 @@ public final class AppModel {
   /// day, a command being sent): it was asked in a state that no longer holds.
   private func withdrawIfCommandsOff() {
     if !commandsEnabled { confirming = nil }
+  }
+
+  /// Keeps Stop's open choice to the positions open now: a symbol bought while it stands is named
+  /// before it can be sold, and an answer to the earlier list no longer counts (`accept`). With the
+  /// last position gone nothing is left to choose, and the question closes.
+  private func followOpenPositions() {
+    guard let question = confirming, question.stop != .confirm else { return }
+    let stop = StopQuestion.asked(positions: status?.positions ?? [])
+    if stop == .confirm { confirming = nil } else if stop != question.stop { confirming?.stop = stop }
   }
 
   /// Sends `command` once. Right before the send the status is read again (not the last poll),
@@ -1999,6 +2028,7 @@ public final class AppModel {
         cause: String(localized: L10n.Bot.notSent(cause)), warning: nil), of: command)
     case .unknown(let cause):
       keys.lost(command, key: key, at: sentAt)
+      reads.lostSend()
       lostTitles[key] = title
       show(SentCommand(id: key, kind: command.kind, title: title, outcome: nil, cause: cause, warning: nil,
         unknown: true), of: command)
@@ -2089,10 +2119,7 @@ public final class AppModel {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
         Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
       soldNotice = notice
-      Task {
-        try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
-        if soldNotice?.id == notice.id { soldNotice = nil }
-      }
+      toastTimers.start(notice.id.uuidString) { [weak self] in self?.dismissToast(notice.id.uuidString) }
     }
     return Set(trades.map(\.symbol))
   }
@@ -2109,13 +2136,17 @@ public final class AppModel {
     if !desk.shows(press) || sent.warning != nil { show(sent) }
   }
 
+  /// The toast `id` goes: its time is up, or a tap or a swipe down on it (iPad). Any other stays.
+  func dismissToast(_ id: String) {
+    toastTimers.stop(id)
+    if toast?.id == id { toast = nil }
+    if soldNotice?.id.uuidString == id { soldNotice = nil }
+  }
+
   private func show(_ command: SentCommand) {
     toast = command
-    let id = command.id
-    Task {
-      try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
-      if toast?.id == id && toast?.outcome == command.outcome { toast = nil }
-    }
+    // The same command's outcome starts its time again.
+    toastTimers.start(command.id) { [weak self] in self?.dismissToast(command.id) }
   }
 
   /// Nil for a cancelled read: callers keep the error they had (`describe(error) ?? old`), so a read

@@ -84,21 +84,19 @@ final class SettingsWindowUITests: XCTestCase {
     XCTAssertEqual(first?.width ?? 0, Self.width, accuracy: 1, "window width \(String(describing: first))")
   }
 
-  /// The tabs whose panes may be taller than the window, how far a scroll moves them (points of
-  /// the wheel), and the label of the chevron a pane with more below it shows (kit.scroll.more).
+  /// The tabs whose panes may be taller than the window, and how far a scroll moves them (points of
+  /// the wheel).
   static let longTabs = tabs
   static let scrollDelta: CGFloat = -600
-  static let moreBelow = "Scroll down"
   /// Most wheel scrolls tried on one pane before giving up on its end.
   static let maxScrolls = 20
   /// How far, in points, the pane's last words may sit past its frame and still count as shown
-  /// (the bottom padding and the edge fade).
+  /// (the bottom padding).
   static let edgeSlack: CGFloat = 4
 
-  /// Every pane with more below it (its chevron shows) scrolls to its end with a mouse wheel:
-  /// the wheel over the pane moves its content until its last words are in view and the chevron
-  /// is gone. The log keeps, for each tab, whether it had more below, how far it moved and where
-  /// its last words are.
+  /// Every pane scrolls to its end with a mouse wheel: the wheel over the pane moves its content
+  /// until its last words are in view; a pane that fits shows them without moving. The log keeps,
+  /// for each tab, how far it moved and where its last words are.
   @MainActor
   func testLongPanesScroll() {
     let (app, window) = openSettings()
@@ -107,7 +105,6 @@ final class SettingsWindowUITests: XCTestCase {
     for tab in Self.longTabs {
       app.descendants(matching: .any)[Self.tabPrefix + tab].firstMatch.click()
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "draw")], timeout: Self.drawSeconds)
-      let more = window.buttons[Self.moreBelow].firstMatch.exists
       // The pointer rests over the pane first: a card it lights is in both pictures.
       let point = window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.6))
       point.hover()
@@ -134,10 +131,9 @@ final class SettingsWindowUITests: XCTestCase {
       let last = pane.staticTexts.allElementsBoundByIndex.map(\.frame).max { $0.maxY < $1.maxY }
       let shown = last.map { pane.frame.insetBy(dx: 0, dy: -Self.edgeSlack).contains($0) } ?? false
       let lastText = last.map { "\($0)" } ?? "none"
-      let moreAfter = window.buttons[Self.moreBelow].firstMatch.exists
-      notes.append("\(tab): more below \(more), moves \(moves), moved \(total), more after \(moreAfter), "
+      notes.append("\(tab): moves \(moves), moved \(total), "
         + "pane \(pane.frame), last text \(lastText) shown \(shown)")
-      if more && (moves == 0 || !shown || moreAfter) { stuck.append(tab) }
+      if !shown { stuck.append(tab) }
     }
     print("settings-scroll: \(notes.joined(separator: "; "))")
     XCTAssertEqual(stuck, [], "these panes did not scroll to their end: \(notes)")

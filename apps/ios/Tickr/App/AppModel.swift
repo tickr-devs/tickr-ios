@@ -156,6 +156,7 @@ final class AppModel {
         journalFocus = nil
         journalReveal = false
       }
+      if selectedTab != .lab { refusalsReveal = false }
     }
   }
   /// The event a tap on Home's ticker opened Activity at: its pane shows it, its line marked.
@@ -163,6 +164,8 @@ final class AppModel {
   /// Whether the tap's request to bring that line into view is not yet met: met once, so the
   /// pane does not scroll back to it each time it reappears.
   private(set) var journalReveal = false
+  /// Whether the Lab was opened at its count of refused entries and has not yet brought it into view.
+  private(set) var refusalsReveal = false
   /// Centre of Home's wordmark on screen (global coordinates), where the opening animation lands;
   /// the sign-in's wordmark while the phone has no sign-in. Observed: the flight re-aims when it
   /// changes (`LaunchHandoff`).
@@ -279,6 +282,9 @@ final class AppModel {
   /// the calm weekend headline).
   var restsBySchedule: Bool { botRun?.calm == true }
 
+  /// The bot is silent when it should answer, so nothing it last read is known to hold now.
+  var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
+
   /// What every screen says about the link to the bot: last known data under a banner, or an
   /// empty state when nothing was read (TickrKit `ConnectionState`).
   var connectionState: ConnectionState {
@@ -320,7 +326,10 @@ final class AppModel {
   }
 
   /// Commands are offered, and sent, only while the status is fresh and no command is in flight.
-  var canCommand: Bool { isFresh && !sending }
+  var canCommand: Bool { isFresh && !sending && !linkLost }
+
+  /// The bot cannot be reached, by the reads or by a send and a read that both failed.
+  var linkLost: Bool { fetchError != nil || reads.restsCommands }
 
   func start() {
     guard pollTask == nil else { return }
@@ -439,6 +448,20 @@ final class AppModel {
   /// The ticker's line was brought into view.
   func journalRevealed() {
     journalReveal = false
+  }
+
+  /// "22 blocked by 5 rules": the Lab opens at the count of those refusals, on the day they are of.
+  /// `resting`: the last session Activity lists in place of a closed day's status, which the Lab
+  /// would show instead: asked for by name, it becomes the shown day.
+  func showRefusals(resting: WireDate? = nil) {
+    if let resting { selectedDay = resting }
+    selectedTab = .lab
+    refusalsReveal = true
+  }
+
+  /// The Lab brought the count into view.
+  func refusalsRevealed() {
+    refusalsReveal = false
   }
 
   /// Another day is shown: what was read of the day before goes at once (the screens show the
@@ -1091,7 +1114,7 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return desk.dropped(press)
+      case .declined: return failed(press, L10n.Notice.ownerDeclined(title))
       case .unavailable(let cause):
         failed(press, L10n.Notice.notConfirmed(title, cause))
         return
@@ -1119,6 +1142,7 @@ final class AppModel {
       failed(press, L10n.Notice.failed(title, cause))
     case .unknown(let cause):
       keys.lost(command, key: key, at: sentAt)
+      reads.lostSend()
       failed(press, L10n.Notice.outcomeUnknown(title, cause))
     }
     await refresh()
@@ -1185,7 +1209,7 @@ final class AppModel {
   /// Start makes sense when the Mac answers and no current status says the bot is alive (a stale
   /// or missing status proves nothing; the API checks again and launchd never restarts a running job).
   var canStartBot: Bool {
-    guard isConfigured, fetchError == nil, response != nil, !botStarting, !sending else { return false }
+    guard isConfigured, !linkLost, response != nil, !botStarting, !sending else { return false }
     guard desk.phase(.start, sending: false) == .ready else { return false }
     guard let status, response?.stale == false else { return true }
     return status.botState == .stopped
@@ -1207,7 +1231,7 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return desk.dropped(.start)
+      case .declined: return failed(.start, L10n.Notice.ownerDeclined(title))
       case .unavailable(let cause):
         failed(.start, L10n.Notice.notConfirmed(title, cause))
         return
@@ -1228,6 +1252,7 @@ final class AppModel {
           tone: .info)
       }
     } catch {
+      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
       failed(.start, L10n.Notice.failed(title, ErrorText.text(error)))
     }
     await refresh()
