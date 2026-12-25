@@ -560,7 +560,8 @@ private struct LiveFlowCard: View {
         let marks = silent ? [] : self.marks
         let counts = silent ? FunnelCounts(flow: nil, symbols: nil)
           : FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
-        Pipeline(stages: stages(counts).map { silent ? $0.unknown : $0.noted(awaited: model.flowAwaited) }, marks: marks, counts: counts,
+        let stages = self.stages(counts).map { silent ? $0.unknown : $0.noted(awaited: model.flowAwaited) }
+        Pipeline(stages: stages, marks: marks, counts: counts,
           moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
             status: model.isLive && !silent ? model.status : nil, settings: model.settings))
