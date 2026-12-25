@@ -151,6 +151,7 @@ struct ChartView: View {
     }
     // The replay's clock runs while the chart is on screen.
     .task(id: chart.replay.pace) { await chart.replay.run() }
+    .task(id: compared) { await chart.comparison.follow(compared, from: Container.shared.apiClient(model.endpoint)) }
     .onChange(of: DrawnKey(symbol: symbol, interval: interval), initial: true) { _, shown in
       chart.drawings.show(shown.symbol, shown.interval)
     }
@@ -338,6 +339,14 @@ struct ChartView: View {
     }
   }
 
+  /// What the compared symbols' candles are read of; nil while none is compared or no candle is drawn.
+  private var compared: ComparisonSession.Reading? {
+    guard let plot else { return nil }
+    return chart.comparison.reading(beside: symbol, ComparisonSession.Reading(
+      endpoint: model.endpoint, day: model.shownDay, live: isLive, interval: interval, range: range,
+      first: plot.real.first?.start, linked: model.connectionState.failure == nil))
+  }
+
   /// The candles drawings belong to.
   private struct DrawnKey: Equatable {
     let symbol: String?
@@ -472,6 +481,7 @@ struct ChartView: View {
     return {
       showsTools = false
       pointer.unpin()
+      chart.comparison.close()
       chart.drawings.open()
     }
   }
@@ -479,6 +489,7 @@ struct ChartView: View {
   private func play(_ symbol: String, day: WireDate) {
     // One tool at a time.
     chart.drawings.close()
+    chart.comparison.close()
     reopen(Viewport.replay)
     let client = Container.shared.apiClient(model.endpoint)
     Task { await chart.replay.open(symbol, day: day, from: client) }
@@ -814,8 +825,8 @@ struct ChartView: View {
     chip(Self.toolsSymbol, title: L10n.Chart.tools, selected: showsTools) { showsTools = true }
       .tip(Text(L10n.Chart.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, showsDay: showsDay, drawings: chart.drawings, draw: openDrawing, replay: openReplay,
-          backToLive: backToLive) { showsTools = false }
+        ChartToolsPanel(popover: popover, showsDay: showsDay, drawings: chart.drawings, comparison: chart.comparison, symbols: symbols,
+          symbol: symbol, draw: openDrawing, replay: openReplay, backToLive: backToLive) { showsTools = false }
       }
   }
 
@@ -942,11 +953,14 @@ struct ChartView: View {
 
   @ViewBuilder private var content: some View {
     if let symbol, let plot {
+      let comparison = chart.comparison.comparison(symbol, over: plot.real, interval)
       CandleChart(
         plot: plot,
         lines: ChartLines(
-          kind: kind, vwap: showVWAP, fastEMA: showFastEMA, slowEMA: showSlowEMA,
-          movingAverages: showMovingAverages, bollinger: showBollinger, volume: showVolume,
+          // The averages and bands of the price give way to compared symbols' lines.
+          kind: kind, vwap: showVWAP && comparison == nil, fastEMA: showFastEMA && comparison == nil,
+          slowEMA: showSlowEMA && comparison == nil, movingAverages: showMovingAverages && comparison == nil,
+          bollinger: showBollinger && comparison == nil, volume: showVolume,
           macd: showMACD, rsi: showRSI, stochastic: showStochastic, obv: showOBV, atr: showATR,
           extremes: showExtremes),
         marks: marked ? ChartMarkers.marks(trades: trades, place: plot.drawnTime) : [],
@@ -963,7 +977,7 @@ struct ChartView: View {
         livePrice: livePrice,
         currentPrice: { [model, symbol, replayed] in replayed ? nil : Self.livePrice(of: symbol, in: model) },
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
-        viewport: $viewport, pointer: pointer, drawings: chart.drawings, closePane: { close($0) })
+        viewport: $viewport, pointer: pointer, drawings: chart.drawings, comparison: comparison, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself
         // only when what it draws changed.
         .equatable()

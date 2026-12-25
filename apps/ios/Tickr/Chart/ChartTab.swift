@@ -170,6 +170,10 @@ struct ChartTab: View {
     .task(id: liveMinutesKey) {
       if let url = app.connection.url { await chart.followLiveMinutes(url) } else { chart.forgetLiveMinutes() }
     }
+    .task(id: compared) {
+      guard let url = app.connection.url else { return }
+      await chart.comparison.follow(compared, from: Container.shared.apiClient(app.connection.endpoint(for: url)))
+    }
     // Scrolled back to within a screen of the first candle (never while fitted, which shows them
     // all): the page before it is read and put in front, beyond one day.
     .onChange(of: viewport.scroll) {
@@ -265,12 +269,14 @@ struct ChartTab: View {
     let replaySlots = chart.replaySlots, pace = chart.replay.pace
     let growsBars = !chart.replay.isOpen || (1...ReplayPlayer.openingSpeed).contains(pace)
     let closesAt = app.pricesStand ? nil : chart.formingClosesAt, botClockOffset = app.botClockOffset
+    let comparison = chart.comparison.comparison(chart.symbol, over: times.realCandles, chart.timeframe)
     let shown = app.selectedTab == .chart
     return LoadingSlot(drawn) { series in
       HeldChart(chart: CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
-        atr: atr, trades: trades, position: position, events: events, lines: lines,
+        atr: atr, trades: trades, position: position, events: events,
+        lines: comparison == nil ? lines : lines.compared,
         livePrice: livePrice, viewport: $viewport, replaySlots: replaySlots, growsBars: growsBars,
-        drawings: chart.drawings, closesAt: closesAt, botClockOffset: botClockOffset,
+        drawings: chart.drawings, comparison: comparison, closesAt: closesAt, botClockOffset: botClockOffset,
         framed: !full, expand: expand, closePane: { lines.remove($0) }), shown: shown)
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
@@ -424,6 +430,15 @@ struct ChartTab: View {
     let url: URL?
     let symbol: String?
     let takes: Bool
+  }
+
+  /// What the compared symbols' candles are read of; nil while none is compared or no candle is drawn.
+  private var compared: ComparisonSession.Reading? {
+    guard let url = app.connection.url, drawn != nil else { return nil }
+    return chart.comparison.reading(beside: chart.symbol, ComparisonSession.Reading(
+      endpoint: app.connection.endpoint(for: url), day: chart.selectedDay, live: chart.isToday,
+      interval: chart.timeframe, range: chart.range, first: chart.times.realCandles.first?.start,
+      linked: app.connectionState.failure == nil))
   }
 
   /// Changes whenever another symbol, range or interval beyond one day, or another recorded day the
@@ -832,9 +847,8 @@ private struct ChartControls: View {
       }
       .accessibilityLabel(Text(ChartText.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, lines: $lines, draw: openDrawing, replay: openReplay, backToLive: backToLive) {
-          showsTools = false
-        }
+        ChartToolsPanel(popover: popover, lines: $lines, chart: chart, draw: openDrawing, replay: openReplay,
+          backToLive: backToLive) { showsTools = false }
       }
     }
     .foregroundStyle(Palette.textPrimary)
@@ -848,6 +862,8 @@ private struct ChartControls: View {
     guard series != nil, chart.drawings.unreadable == nil else { return nil }
     return {
       showsTools = false
+      // One tool at a time.
+      chart.comparison.close()
       chart.drawings.open()
     }
   }
@@ -886,11 +902,14 @@ private struct ChartControls: View {
 }
 
 /// The chart tools (the design's sheet "Chart tools"): the tools that take the period row's place
-/// (drawing, the replay of a day), then Indicators, which opens the indicators in place, then switches for the order lines, the high and low marks and the volume, then Back to
-/// live on today's chart.
+/// (drawing, the replay of a day) and the comparison of symbols, which opens in place as Indicators
+/// under them, then switches for the order lines, the high and low marks and the volume, then Back
+/// to live on today's chart.
 private struct ChartToolsPanel: View {
   let popover: Bool
   @Binding var lines: CandleChart.Lines
+  /// Its symbols and the ones compared.
+  let chart: ChartModel
   /// Opens the drawing tool; nil leaves its cell out, as there are no candles to draw on.
   let draw: (@MainActor () -> Void)?
   /// Opens the replay; nil leaves its cell out, as there is no day to replay.
@@ -898,6 +917,7 @@ private struct ChartToolsPanel: View {
   let backToLive: (@MainActor () -> Void)?
   let close: @MainActor () -> Void
   @State private var showsIndicators = false
+  @State private var showsComparison = false
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -922,6 +942,11 @@ private struct ChartToolsPanel: View {
           }
         }
       }
+    } else if showsComparison {
+      ComparisonPanel(session: chart.comparison, symbols: chart.symbols, shown: chart.symbol, popover: popover,
+        close: close, back: (label: ChartText.toolsBack, action: {
+          withAnimation(Tokens.Motion.quick) { showsComparison = false }
+        }))
     } else {
       ChoicePanel(title: ChartText.tools, popover: popover, close: close) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
@@ -932,6 +957,10 @@ private struct ChartToolsPanel: View {
               }
               .accessibilityIdentifier(DrawingBar.openID)
             }
+            ChoiceCell(ComparisonWords.title, chosen: chart.comparison.isOpen, action: compare) {
+              ChoiceSymbol(Image(systemName: ComparisonLook.symbol))
+            }
+            .accessibilityIdentifier(ComparisonPanel.openID)
             if let replay {
               ChoiceCell(ReplayWords.title, action: replay) {
                 ChoiceSymbol(Image(systemName: ReplaySymbols.open))
@@ -953,6 +982,10 @@ private struct ChartToolsPanel: View {
         }
       }
     }
+  }
+
+  private func compare() {
+    withAnimation(Tokens.Motion.quick) { showsComparison = true }
   }
 
   /// The tools side by side, or one under another at accessibility text sizes.
