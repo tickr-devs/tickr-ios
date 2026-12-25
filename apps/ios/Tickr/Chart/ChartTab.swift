@@ -41,6 +41,10 @@ struct ChartTab: View {
     Self.headerScrolls(at: typeSize, full: full, showsBoard: showsBoard, connected: app.connection.url != nil)
   }
 
+  private var hasDayBar: Bool {
+    Self.hasDayBar(at: typeSize, full: full, showsBoard: showsBoard, connected: app.connection.url != nil)
+  }
+
   /// The whole-screen chart's side column is open.
   private var sideOpen: Bool { sideChoice ?? sideFits }
 
@@ -70,7 +74,7 @@ struct ChartTab: View {
         // right under the bar's glass. On the whole screen the chart takes every point.
         .padding(.top, full ? .zero : Tokens.Space.m)
         // A page without a bar starts under an iPad window's buttons, at its whole width.
-        .padding(.top, headerScrolls ? windowButtons.height : .zero)
+        .padding(.top, full || hasDayBar ? .zero : windowButtons.height)
         .padding(.horizontal, full ? Tokens.Space.s : Tokens.Space.l)
         .padding(.bottom, full ? .zero : Tokens.Space.xl)
         .frame(height: full ? room.size.height : nil, alignment: .top)
@@ -107,7 +111,7 @@ struct ChartTab: View {
       if full {
         FullChartTopLine(chart: chart, url: app.connection.url) { Self.turn(to: .portrait) }
           .dynamicTypeSize(...CandleChart.largestText)
-      } else if app.connection.url != nil, showsBoard, !headerScrolls {
+      } else if hasDayBar {
         dayBar
           // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
           // through the symbol and its price.
@@ -1127,5 +1131,11 @@ extension ChartTab {
   /// stand five lines tall: kept on top they took about 40 % of an iPhone's screen from the chart.
   static func headerScrolls(at size: DynamicTypeSize, full: Bool, showsBoard: Bool, connected: Bool) -> Bool {
     size.isAccessibilitySize && !full && showsBoard && connected
+  }
+
+  /// Whether the symbol and the day stand on top as the screen's own bar. Without it (and off the
+  /// whole screen) the page starts at the top itself.
+  static func hasDayBar(at size: DynamicTypeSize, full: Bool, showsBoard: Bool, connected: Bool) -> Bool {
+    !size.isAccessibilitySize && !full && showsBoard && connected
   }
 }
