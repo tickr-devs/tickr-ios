@@ -105,10 +105,34 @@ public struct ChartPlane: Equatable, Sendable {
     return ChartDrawing.Anchor(time: candle.start, price: near?.price ?? price(point.y))
   }
 
-  /// `anchor` moved by whole candles and by a price; nil when it would leave the candles.
-  func moved(_ anchor: ChartDrawing.Anchor, candles count: Int, price: Double) -> ChartDrawing.Anchor? {
-    guard let index = index(anchor.time), candles.indices.contains(index + count) else { return nil }
-    return ChartDrawing.Anchor(time: candles[index + count].start, price: anchor.price + price)
+  /// The anchor under `point` for an end that stood at `old`: while it stays on that candle it
+  /// keeps its time, which is finer than a longer candle's start.
+  func anchor(_ point: CGPoint, from old: ChartDrawing.Anchor) -> ChartDrawing.Anchor {
+    var anchor = anchor(point)
+    if index(anchor.time) == index(old.time) { anchor.time = old.time }
+    return anchor
+  }
+
+  /// `drawing` moved by a price and by whole candles, as many of `count` as both its ends have
+  /// room for, so it is never bent; nil when it has no place on the chart.
+  func moved(_ drawing: ChartDrawing, candles count: Int, price: Double) -> ChartDrawing? {
+    guard let start = index(drawing.start.time), let end = index(drawing.end.time) else { return nil }
+    let count = min(max(count, -min(start, end)), candles.count - 1 - max(start, end))
+    var drawing = drawing
+    drawing.start = ChartDrawing.Anchor(
+      time: time(drawing.start.time, on: start, movedTo: start + count), price: drawing.start.price + price)
+    drawing.end = ChartDrawing.Anchor(
+      time: time(drawing.end.time, on: end, movedTo: end + count), price: drawing.end.price + price)
+    return drawing
+  }
+
+  /// `time` of one candle carried to another, as far into it, so a drawing moved on long candles
+  /// keeps its shape on short ones.
+  private func time(_ time: Date, on index: Int, movedTo target: Int) -> Date {
+    guard target != index else { return time }
+    let last = candles[target].end.timeIntervalSinceReferenceDate.nextDown
+    return min(candles[target].start + time.timeIntervalSince(candles[index].start),
+      Date(timeIntervalSinceReferenceDate: last))
   }
 }
 
@@ -176,14 +200,16 @@ public extension ChartPlane {
     return filled && box(drawing)?.contains(point) == true ? .whole : nil
   }
 
-  /// Where the line from `start` through `end` leaves the plot's side.
+  /// Where the line from `start` through `end` leaves the plot's side; `end` itself while the two
+  /// are one point, which has no direction.
   private func edge(from start: CGPoint, through end: CGPoint) -> CGPoint {
+    guard end != start else { return end }
     guard end.x != start.x else { return CGPoint(x: end.x, y: end.y < start.y ? 0 : size.height) }
     let side = end.x > start.x ? max(size.width, end.x) : min(0, end.x)
     return CGPoint(x: side, y: start.y + (end.y - start.y) / (end.x - start.x) * (side - start.x))
   }
 
-  private static func distance(_ one: CGPoint, _ other: CGPoint) -> Double {
+  static func distance(_ one: CGPoint, _ other: CGPoint) -> Double {
     let across = one.x - other.x, down = one.y - other.y
     return (across * across + down * down).squareRoot()
   }

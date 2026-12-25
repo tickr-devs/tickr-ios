@@ -1,17 +1,23 @@
+import FactoryTesting
 import Foundation
 import Testing
 @testable import TickrKit
 
 /// The chart's drawings by symbol: each keeps its own, on the device once the finger is up.
 @MainActor
-@Suite struct DrawingSessionTests {
+@Suite(.container)
+struct DrawingSessionTests {
   static let size = CGSize(width: 100, height: 100)
 
+  private let defaults: UserDefaults
   private let store: DrawingStore
   private let plane: ChartPlane
 
   init() throws {
-    store = DrawingStore(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+    let name = "DrawingSessionTests.\(UUID().uuidString)"
+    defaults = try #require(UserDefaults(suiteName: name))
+    store = DrawingStore(defaults: defaults)
+    Container.shared.drawingStore.register { DrawingStore(defaults: UserDefaults(suiteName: name)!) }
     let start = Date(timeIntervalSince1970: 1_800_000_000)
     let candles = (0..<10).map { index in
       Candle(start: start.addingTimeInterval(Double(index) * 60), end: start.addingTimeInterval(Double(index + 1) * 60),
@@ -26,15 +32,16 @@ import Testing
   }
 
   @Test("A drawing is kept once the finger is up, and comes back with its symbol")
-  func keeps() {
-    let session = DrawingSession(store: store)
+  func keeps() throws {
+    let session = DrawingSession()
     session.show("ABCD", .m1)
     session.open()
     level(session, at: 90)
-    #expect(store.sheet(of: "ABCD") == DrawingBoard.Sheet())
+    #expect(try store.sheet(of: "ABCD") == DrawingBoard.Sheet())
     session.board.release(on: plane)
     let drawn = session.board.sheet
-    #expect(drawn.minutes.count == 1 && store.sheet(of: "ABCD") == drawn)
+    #expect(drawn.minutes.count == 1)
+    #expect(try store.sheet(of: "ABCD") == drawn)
     session.show("WXYZ", .m1)
     #expect(session.isOpen && session.board.isEmpty)
     session.show("ABCD", .m1)
@@ -42,8 +49,8 @@ import Testing
   }
 
   @Test("Undo and Delete reach the device; daily candles keep their own drawings")
-  func changes() {
-    let session = DrawingSession(store: store)
+  func changes() throws {
+    let session = DrawingSession()
     session.show("ABCD", .m1)
     session.open()
     level(session, at: 90)
@@ -53,14 +60,14 @@ import Testing
     session.show("ABCD", .m5)
     #expect(session.board.shown.count == 1)
     session.board.deleteAll()
-    #expect(store.sheet(of: "ABCD") == DrawingBoard.Sheet())
+    #expect(try store.sheet(of: "ABCD") == DrawingBoard.Sheet())
     session.board.undo()
-    #expect(store.sheet(of: "ABCD").minutes.count == 1)
+    #expect(try store.sheet(of: "ABCD").minutes.count == 1)
   }
 
   @Test("The tool opens only on a symbol, shows hidden drawings and lets go of everything on Done")
   func openAndClose() {
-    let session = DrawingSession(store: store)
+    let session = DrawingSession()
     session.open()
     #expect(!session.isOpen)
     session.show("ABCD", .m1)
@@ -75,7 +82,7 @@ import Testing
 
   @Test("A tap on a drawing leaves it chosen, a tap beside every drawing lets it go")
   func taps() {
-    let session = DrawingSession(store: store)
+    let session = DrawingSession()
     session.show("ABCD", .m1)
     session.open()
     session.plane = plane
@@ -95,5 +102,48 @@ import Testing
     #expect(board.tool == nil)
     let holds = board.touch(CGPoint(x: 50, y: 10), on: plane)
     #expect(!holds && board.isEmpty)
+  }
+
+  @Test("The tool closes when its symbol goes away")
+  func closesWithoutSymbol() {
+    let session = DrawingSession()
+    session.show("ABCD", .m1)
+    session.open()
+    session.show(nil, .m1)
+    #expect(!session.isOpen && session.symbol == nil)
+  }
+
+  @Test("A drawing the device cannot keep goes; the tool, the hidden mark and the earlier steps stay")
+  func notKept() throws {
+    let session = DrawingSession()
+    session.show("ABCD", .m1)
+    session.open()
+    level(session, at: 90)
+    session.board.release(on: plane)
+    let kept = session.board.sheet
+    level(session, at: .nan)
+    session.board.release(on: plane)
+    #expect(session.board.sheet == kept && session.isOpen)
+    #expect(try store.sheet(of: "ABCD") == kept)
+    session.board.undo()
+    #expect(session.board.isEmpty && !session.board.canUndo)
+  }
+
+  @Test("Stored drawings that cannot be read keep the tool closed and are not written over")
+  func unreadable() throws {
+    let key = DrawingStore.keyPrefix + "ABCD", stored = Data("{}".utf8)
+    defaults.set(stored, forKey: key)
+    let session = DrawingSession()
+    session.show("WXYZ", .m1)
+    session.open()
+    session.show("ABCD", .m1)
+    #expect(!session.isOpen && session.unreadable == .init(symbol: "ABCD"))
+    session.open()
+    #expect(!session.isOpen)
+    level(session, at: 90)
+    session.board.release(on: plane)
+    #expect(defaults.data(forKey: key) == stored)
+    session.show("WXYZ", .m1)
+    #expect(session.unreadable == nil)
   }
 }
