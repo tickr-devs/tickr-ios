@@ -21,6 +21,32 @@ struct FlowStagesTests {
     #expect(FlowStages.value(count: "20", words: "words", awaited: false) == "20")
   }
 
+  @Test("A missing value says its cause, or that the flow is loading, never that the bot does not report it")
+  func missingValueWhileAwaited() {
+    #expect(FlowStages.note(nil, awaited: true) == String(localized: L10n.Common.loading))
+    #expect(FlowStages.note("cause", awaited: true) == "cause")
+    #expect(FlowStages.note("cause", awaited: false) == "cause")
+    #expect(FlowStages.note(nil, awaited: false) == nil)
+  }
+
+  /// The height `row` takes in a card `width` points wide.
+  @MainActor private func height(_ row: some View, width: CGFloat = 800) -> CGFloat {
+    let view = NSHostingView(rootView: row.frame(width: width))
+    view.frame = CGRect(origin: .zero, size: view.fittingSize)
+    view.layoutSubtreeIfNeeded()
+    return view.fittingSize.height
+  }
+
+  @Test("The chips' outline is as tall as the chips, those of skipped symbols too", arguments: [true, false])
+  @MainActor func outlineIsAsTallAsTheChips(skipped: Bool) throws {
+    let chips = try fixture(FlowV1.self, "flow-v1.json").chips.filter { ($0.excludedCause != nil) == skipped }
+    try #require(!chips.isEmpty)
+    let row = FlowChips(chips: chips, moving: false).environment(AppModel(baseURL: APIClient.defaultBaseURL))
+    let outline = height(FlowChipsOutline())
+    #expect(outline > 0)
+    #expect(height(row) == outline)
+  }
+
   @Test("Live fences outrank a matching reconciliation")
   func fencesBeforeMatch() throws {
     let fences = try #require(try latest("flow-v1.json").fences)

@@ -248,14 +248,18 @@ extension AppModelTests {
     #expect(model.shownResult != 0)
   }
 
-  @Test("Today's flow is awaited until its first read answers or fails, so the chips' place is kept")
+  @Test("Today's flow is awaited until the bot answers for it, also while the link is lost, so the chips' place is kept")
   func todaysFlowAwaited() async throws {
     let model = try await Self.modelWithDays()
     let flow = try Data(contentsOf: fixturesDir.appendingPathComponent("flow-v1.json"))
     #expect(model.isLive && model.flowAwaited && !model.flowPending)
+    RouteProtocol.routes.withLock { $0.failing = ["/flow"] }
+    await model.refreshFlow()
+    #expect(model.flowError == nil && model.flowAwaited, "a read lost with the link is no answer")
+    RouteProtocol.routes.withLock { $0.failing = [] }
     RouteProtocol.routes.withLock { $0.bodies["/flow"] = nil }
     await model.refreshFlow()
-    #expect(model.flowError != nil && !model.flowAwaited, "a failed read is not awaited")
+    #expect(model.flowError != nil && !model.flowAwaited, "the bot's own failure is an answer")
     RouteProtocol.routes.withLock { $0.bodies["/flow"] = flow }
     await model.refreshFlow()
     #expect(model.flow != nil && !model.flowAwaited)

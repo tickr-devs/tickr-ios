@@ -7,11 +7,18 @@ import TickrKit
 
 /// Values of the pipeline stages that combine the live status with the day's flow.
 enum FlowStages {
-  /// A stage's value: its count, else `words` from the live status, once the day's flow has
-  /// answered or failed. While it is `awaited` a stage without a count shows a dash: the words can
-  /// take two lines and the count that replaces them takes one, which moved the cards below.
+  /// A stage's value: its count, else `words` from the live status, once the bot has answered for
+  /// the day's flow. While it is `awaited`, a lost link included, a stage without a count shows a
+  /// dash: the words can take two lines and the count that replaces them takes one, which moved
+  /// the cards below.
   static func value(count: String?, words: String?, awaited: Bool) -> String? {
     count ?? (awaited ? nil : words)
+  }
+
+  /// Why a stage has no value: its own `cause`, else that the day's flow is still `awaited`; nil
+  /// when the bot does not report it.
+  static func note(_ cause: String?, awaited: Bool) -> String? {
+    cause ?? (awaited ? String(localized: L10n.Common.loading) : nil)
   }
 
   /// The reconcile stage: its value, or nil with why (a missing value never reads as fine).
@@ -80,7 +87,7 @@ struct FlowChips: View {
   }
 }
 
-/// Stands in for the chips until the first read of the day's flow: the same row of the same boxes
+/// Stands in for the chips until the bot answers for the day's flow: the same row of the same boxes
 /// (`ChipsMarquee`, `flowChipBox`), laid out with sample words, so it is as tall as they are.
 struct FlowChipsOutline: View {
   /// Chips drawn: more than the widest card shows.
@@ -89,7 +96,7 @@ struct FlowChipsOutline: View {
   var body: some View {
     ChipsMarquee(
       items: Array(0..<Self.count), moving: false, leastChipWidth: Tokens.Size.flowChip, hint: { _ in L10n.Common.loading },
-      help: { _ in String() }, opens: { _ in true }, open: { _ in }, chip: { _ in chip })
+      help: { _ in String() }, opens: { _ in false }, open: { _ in }, chip: { _ in chip })
       .allowsHitTesting(false)
   }
 

@@ -126,8 +126,8 @@ struct BotControl: ViewModifier {
   nonisolated static let resumeSymbol = "play.fill"
   static let flattenSymbol = "rectangle.portrait.and.arrow.right"
   static let stopSymbol = "stop.circle"
-  static let unknownSymbol = "questionmark"
-  static let stoppedSymbol = "stop.fill"
+  nonisolated static let unknownSymbol = "questionmark"
+  nonisolated static let stoppedSymbol = "stop.fill"
 
   /// The commands this sheet sends that it closes after, once done; a close-and-stop keeps it
   /// open for its steps (`StopStepsPane`).
@@ -195,8 +195,10 @@ struct BotSheetHeading: Equatable {
       return BotSheetHeading(title: L10n.Control.unknown, symbol: BotControl.unknownSymbol, tone: .neutral)
     }
     if let unheard = BotStateSaid.unheard(status, run: run, fresh: fresh) {
-      return BotSheetHeading(title: L10n.Control.state(unheard.title), symbol: BotControl.unknownSymbol,
-        tone: unheard.tone)
+      // A start's own words name the bot, as the heading already does: its state word stands there.
+      let starting = if case .starting = run { true } else { false }
+      let said = starting ? String(localized: BotState.starting.title) : unheard.title
+      return BotSheetHeading(title: L10n.Control.state(said), symbol: BotControl.unknownSymbol, tone: unheard.tone)
     }
     let state = String(localized: status.botState.title)
     let live = status.botState == .running

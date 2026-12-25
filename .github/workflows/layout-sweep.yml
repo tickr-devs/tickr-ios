@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second')
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
@@ -96,6 +96,16 @@ jobs:
           bash .github/frames/shoot.sh "^iPhone \\d+$" testTourSteps en light tour-steps
           TICKR_CLASS=ScreenTourUITests bash .github/frames/shoot.sh "^iPhone \\d+$" testTour es light walk-es
           TICKR_CLASS=ScreenTourUITests bash .github/frames/shoot.sh "^iPhone \\d+$" testTour en dark walk-dark
+          xcrun simctl shutdown all
+      - name: Second part of the list on the iPhone
+        if: contains(inputs.sets, 'second')
+        run: |
+          xcrun simctl list devices available | grep -E "iOS|iPhone|iPad"
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testPhoneWalk en dark walk2-dark
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testPhoneWalk es light walk2-es
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSidewaysTools en light tools-light
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testLeaveOpenHeld en light leave-light
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testPhoneLargest en light largest2-light
           xcrun simctl shutdown all
       - name: Recheck list on the iPad
         if: contains(inputs.sets, 'pad')

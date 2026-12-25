@@ -342,4 +342,80 @@ final class LayoutSweepUITests: XCTestCase {
     }
     XCUIDevice.shared.orientation = .portrait
   }
+
+  /// iPhone: every tab, Settings' pages and a few sheets; nothing is held, no command is sent.
+  func testPhoneWalk() {
+    launch(at: Self.demo)
+    sleep(6)
+    pages("home", 2)
+    for tab in ["positions", "chart", "activity", "lab"] where go("tab.\(tab)") { pages(tab, 4) }
+    if go("tab.activity") {
+      let panes = app.buttons.matching(identifier: "activity.section")
+      for index in 1..<max(2, panes.count) where panes.element(boundBy: index).exists {
+        panes.element(boundBy: index).tap()
+        sleep(3)
+        frame("activity-pane\(index)")
+      }
+      if panes.firstMatch.exists { panes.firstMatch.tap(); sleep(2) }
+      if go("MVLD") {
+        frame("trade")
+        go("card-sheet.close")
+      }
+      print(app.debugDescription)
+    }
+    if go("tab.chart"), go(language == "es" ? "Herramientas del gráfico" : "Chart tools") {
+      frame("chart-tools")
+      go("card-sheet.close")
+      print(app.debugDescription)
+    }
+    if go("tab.home"), go("home.daySwitch") {
+      frame("day")
+      if go("22") || go(language == "es" ? "martes 22" : "Tuesday, December 22") { frame("day-picked") }
+      print(app.debugDescription)
+      if go(language == "es" ? "Mostrar este día" : "Show this day") {
+        frame("past-home")
+        if go("tab.chart") { pages("past-chart", 3) }
+        if go("tab.home") { go("home.daySwitch"); go(language == "es" ? "Hoy" : "Today"); go(language == "es" ? "Mostrar este día" : "Show this day") }
+      } else { go("card-sheet.close") }
+    }
+    guard go("tab.home"), go("home.settings") else { return }
+    for page in ["notifications", "history", "status"] where go("settings.\(page)") {
+      pages("settings-\(page)", 4)
+      go("nav.back")
+    }
+    if go("settings.advanced") {
+      for (name, words) in [("configuration", ["Configuration", "Configuración"]), ("jobs", ["Jobs on the server", "Tareas"]),
+        ("system", ["System", "Sistema"])] where go(words[language == "es" ? 1 : 0]) {
+        pages("settings-\(name)", 4)
+        go("nav.back")
+      }
+    }
+  }
+
+  /// iPhone sideways: the chart's tools, and the trading mode page upright.
+  func testSidewaysTools() {
+    launch(at: Self.demo)
+    sleep(6)
+    go("tab.chart")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    if go("Chart tools") { frame("tools") }
+    XCUIDevice.shared.orientation = .portrait
+  }
+
+  /// iPhone: "Leave open" held too long.
+  func testLeaveOpenHeld() {
+    launch()
+    openSettings()
+    tap("settings.botControl")
+    find("botControl.stop").press(forDuration: 2)
+    let leave = find("botControl.leaveOpen")
+    guard leave.waitForExistence(timeout: 8) else { return XCTFail("no question") }
+    sleep(3)
+    frame("1-question")
+    leave.press(forDuration: 1.5)
+    frame("2-held")
+    sleep(1)
+    frame("3-after")
+  }
 }

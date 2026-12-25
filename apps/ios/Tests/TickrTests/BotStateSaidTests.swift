@@ -67,6 +67,19 @@ import TickrKit
     #expect(heading.tone == row.tone && !heading.live)
   }
 
+  @Test("Off by its schedule, or just starting, is said calmly, and the bot is named once")
+  func calm() throws {
+    let status = try BotStateSaidTests.status()
+    let off = BotRun.off(start: .now, end: .now, weekend: false)
+    let until = try #require(off.shortText)
+    let resting = BotSheetHeading.of(status, run: off, fresh: false)
+    #expect(Self.text(resting) == String(localized: L10n.Control.state(until)))
+    #expect(resting.tone == .neutral && !resting.live)
+    let starting = BotSheetHeading.of(status, run: .starting(start: .now), fresh: false)
+    #expect(Self.text(starting) == String(localized: L10n.Control.state(String(localized: BotState.starting.title))))
+    #expect(starting.tone == .neutral && !starting.live)
+  }
+
   @Test("A stopped bot's last status holds; without any status the state is unknown")
   func stoppedAndUnknown() throws {
     let stopped = BotSheetHeading.of(try BotStateSaidTests.status("stopped"), run: nil, fresh: false)

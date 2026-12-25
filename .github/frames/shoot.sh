@@ -5,6 +5,10 @@ import json,re,sys
 d=json.load(sys.stdin)["devices"]
 v=lambda r:[int(x) for x in re.findall(r"\d+",r.split("SimRuntime.")[1])]
 print(next(x["udid"] for r in sorted((r for r in d if ".iOS-" in r),key=v,reverse=True) for x in d[r] if re.search(sys.argv[1],x["name"])))' "$1")
+curl -sf -m 10 http://127.0.0.1:8776/status > /dev/null || {
+  (cd bot && uv run --no-sync tickr demo >> "$RUNNER_TEMP/demo.log" 2>&1 &)
+  for _ in $(seq 60); do curl -sf -m 5 http://127.0.0.1:8776/status > /dev/null && break; sleep 1; done
+}
 [ -n "$udid" ] || { echo "no simulator fits $1"; exit 0; }
 xcrun simctl bootstatus "$udid" -b > /dev/null
 xcrun simctl ui "$udid" appearance "$4"
@@ -19,4 +23,5 @@ kill -INT $film; wait $film
 grep -E "^(AT|SAY)|error:" "$out/test.log"
 curl -s "http://127.0.0.1:8811/$5/__log" | tee "$out/bot-log.json"; echo
 xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$5.xcresult" --output-path "$out/pictures"
+find "$out/pictures" -name "*.mp4" -exec rm {} +
 exit 0
