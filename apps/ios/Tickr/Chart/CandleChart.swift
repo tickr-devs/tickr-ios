@@ -206,15 +206,11 @@ struct CandleChart: View {
       touched = time
     })
   }
-  /// How the chart stood when a pinch began.
-  private struct PinchStart {
-    /// The pinch scales this window, not the one it last set.
-    let viewport: ChartViewport
-    /// Whether the chart had its card: a turn to or from the whole screen changes it.
-    let framed: Bool
-  }
-  /// Forgotten also when the system ends the pinch, so the next one starts from the window shown.
-  @GestureState private var pinchStart: PinchStart?
+  /// The pinch under way, from the window it began at.
+  @State private var pinching: ChartPinch?
+  /// Fingers pinch the chart. The system clears it also when it ends the pinch itself, without
+  /// `onEnded`, so the next pinch starts from the window shown.
+  @GestureState private var isPinched = false
   /// Start of the newest candle the chart has taken in. A candle after it, a new minute bar that
   /// just arrived, is left out until it has grown in over the chart (the board's `grow`).
   @State private var grownThrough: Date?
@@ -266,6 +262,8 @@ struct CandleChart: View {
     // Another chart (interval, range, day) opens on the whole range; a new read of the same
     // chart keeps the person's window (`ChartViewport.take`).
     .onChange(of: series.timeframe) { place() }
+    .onChange(of: framed) { _, framed in pinching?.stand(framed: framed) }
+    .onChange(of: isPinched) { _, pinched in if !pinched { pinching = nil } }
     .onChange(of: series.candles.first?.start) { place() }
     // A replay opened or ended on the very day shown.
     .onChange(of: replaySlots == nil) { place() }
@@ -1624,17 +1622,14 @@ struct CandleChart: View {
   /// Pinch: spread to zoom in, pinch to zoom out down to the whole range, as the − and + do.
   private var pinch: some Gesture {
     MagnifyGesture()
+      .updating($isPinched) { _, pinched, _ in pinched = true }
       .onChanged { value in
-        let start = pinchStart ?? PinchStart(viewport: viewport, framed: framed)
-        // The chart turned under the fingers: they no longer lie on the times they began at, and a
-        // window set during the turn is not the one the chart then shows.
-        guard start.framed == framed else { return }
-        var zoomed = start.viewport
-        zoomed.zoom(to: zoomed.visible / value.magnification, keeping: value.startAnchor.x, series)
-        viewport = zoomed
-      }
-      .updating($pinchStart) { _, start, _ in
-        if start == nil { start = PinchStart(viewport: viewport, framed: framed) }
+        var pinch = pinching ?? ChartPinch(from: viewport, framed: framed)
+        pinch.stand(framed: framed)
+        pinching = pinch
+        if let zoomed = pinch.window(magnification: value.magnification, anchor: value.startAnchor.x, series) {
+          viewport = zoomed
+        }
       }
   }
 
