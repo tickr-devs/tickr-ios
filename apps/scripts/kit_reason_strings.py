@@ -9,7 +9,7 @@ run apps/scripts/format_xcstrings.py after it.
 `--check` writes nothing and fails when the committed files differ from this list
 (tests/test_api_codes.py runs it, and also checks this list against api/reasons.py).
 
-A sentence names its values as {param}; the app shows it only when the bot sent every one of
+A sentence names its values as {param}, an amount in dollars as ${param} ("$1,240"); the app shows it only when the bot sent every one of
 them, and the bot's English otherwise.
 """
 
@@ -541,6 +541,11 @@ GROUPS = [
                 "El horario regular es {open}–{close}, hora de Nueva York",
             ),
             (
+                "BEFORE_FIRST_ENTRY",
+                "No new entries before {time}",
+                "Sin nuevas entradas antes de las {time}",
+            ),
+            (
                 "AFTER_LAST_ENTRY",
                 "No new entries after {time}",
                 "Sin nuevas entradas después de las {time}",
@@ -587,6 +592,11 @@ GROUPS = [
                 "Decision from {strategy} {version}; the active strategy is {active}",
                 "Decisión de {strategy} {version}; la estrategia activa es {active}",
             ),
+            (
+                "STRATEGY_NOT_EXTENDED",
+                "{strategy} may not enter outside regular hours",
+                "{strategy} no puede entrar fuera del horario regular",
+            ),
             ("DECISION_INCOMPLETE", "An entry without {fields}", "Una entrada sin {fields}"),
             (
                 "DECISION_INVALID",
@@ -626,9 +636,20 @@ GROUPS = [
                 "Cotización de hace {age}\u00a0s, límite {limit}\u00a0s",
             ),
             (
+                "SPREAD_TOO_WIDE",
+                "Spread {spread}%, limit {limit}%",
+                "Spread {spread}%, límite {limit}%",
+            ),
+            (
                 "PRICE_OUTSIDE_WINDOW",
                 "Ask {ask} outside the entry range {entry_low}–{limit}",
                 "Ask {ask} fuera del rango de entrada {entry_low}–{limit}",
+            ),
+            (
+                "PRICE_OUTSIDE_WINDOW",
+                "Ask {ask} under the lowest entry price {entry_low}",
+                "Ask {ask} por debajo del precio mínimo de entrada {entry_low}",
+                "low",
             ),
             (
                 "QUANTITY_NOT_WHOLE",
@@ -642,35 +663,33 @@ GROUPS = [
             ),
             (
                 "NOTIONAL_OVER_CAP",
-                "Value {notional} USD over the cap of {cap} USD",
-                "Valor de {notional} USD por encima del tope de {cap} USD",
+                "Value ${notional}, cap ${cap}",
+                "Valor ${notional}, tope ${cap}",
             ),
             (
                 "PLANNED_LOSS_OVER_LIMIT",
-                "Planned loss {planned_loss} USD over the limit of {limit} USD",
-                "Pérdida planeada de {planned_loss} USD por encima del límite de {limit} USD",
+                "Planned loss ${planned_loss}, limit ${limit}",
+                "Pérdida planeada ${planned_loss}, límite ${limit}",
             ),
             (
                 "DAILY_CEILING",
-                "Room {room} USD is under the minimum {min_room} USD "
-                "(limit {ceiling}, realized {realized}, reserved {reserved})",
-                "El margen de {room} USD está por debajo del mínimo de {min_room} USD (límite "
-                "{ceiling}, realizado {realized}, reservado {reserved})",
+                "Room ${room}, minimum ${min_room}",
+                "Margen ${room}, mínimo ${min_room}",
             ),
             (
                 "DAILY_CEILING",
-                "Realized {realized} + reserved {reserved} + this trade {new} = {total} USD, "
-                "over the daily limit of {ceiling} USD",
-                "Realizado {realized} + reservado {reserved} + esta operación {new} = {total} "
-                "USD, por encima del límite diario de {ceiling} USD",
+                "Realized ${realized} + reserved ${reserved} + this trade ${new} = ${total}, "
+                "over the daily limit of ${ceiling}",
+                "Realizado ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, "
+                "por encima del límite diario de ${ceiling}",
                 "total",
             ),
             (
                 "WEEKLY_CEILING",
-                "This week {realized} + reserved {reserved} + this trade {new} = {total} USD, "
-                "over the weekly limit of {ceiling} USD",
-                "Esta semana {realized} + reservado {reserved} + esta operación {new} = {total} "
-                "USD, por encima del límite semanal de {ceiling} USD",
+                "This week ${realized} + reserved ${reserved} + this trade ${new} = ${total}, "
+                "over the weekly limit of ${ceiling}",
+                "Esta semana ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, "
+                "por encima del límite semanal de ${ceiling}",
             ),
             (
                 "EQUITY_UNKNOWN",
@@ -702,10 +721,10 @@ GROUPS = [
             ),
             (
                 "BUYING_POWER_SHORT",
-                "Order value {value} USD over the free buying power {free} USD "
-                "(buying power {buying_power}, open trades {committed})",
-                "Valor de la orden {value} USD por encima del poder de compra libre {free} USD "
-                "(poder de compra {buying_power}, operaciones abiertas {committed})",
+                "Order value ${value} over the free buying power ${free} "
+                "(buying power ${buying_power}, open trades ${committed})",
+                "Valor de la orden ${value} por encima del poder de compra libre ${free} "
+                "(poder de compra ${buying_power}, operaciones abiertas ${committed})",
             ),
         ],
         "Reasons",
@@ -926,6 +945,11 @@ GROUPS = [
                 "quote_age_not_recorded",
                 "Not recorded: decisions hold no quote time",
                 "Sin registrar: las decisiones no tienen hora de cotización",
+            ),
+            (
+                "fast_mover_rules_not_recorded",
+                "The fast mover thresholds of that day were not recorded",
+                "No se registraron los umbrales de movimientos rápidos de ese día",
             ),
             (
                 "yes_no_check",
@@ -2327,10 +2351,10 @@ def codes(enum):
 
 
 # Words after a value that is a count in some sentences and an amount in others ("Quantity
-# {quantity} is under 1", "{quantity} for an order", "{limit} USD"): they never agree with it.
+# {quantity} is under 1", "{quantity} for an order"): they never agree with it.
 VALUE_WORDS = {
-    "en": {"for", "is", "outside", "USD", "allowed"},
-    "es": {"para", "a", "está", "no", "es", "USD"},
+    "en": {"for", "is", "outside", "allowed"},
+    "es": {"para", "a", "está", "no", "es"},
 }
 
 

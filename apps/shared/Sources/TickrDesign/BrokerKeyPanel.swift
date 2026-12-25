@@ -67,14 +67,8 @@ public struct BrokerKeyPanel: View {
 
   private func face(_ row: BrokerKeyCard.Row) -> some View {
     SystemRow(row.title, symbol: Self.keySymbol, health: .unknown, tone: row.alarms ? .loss : .accent,
-      note: row.masked.map { Text(verbatim: $0) }) {
-      HStack(spacing: Tokens.Space.s) {
-        Badge(row.badge, tone: row.tone)
-        Image(systemName: Symbols.next)
-          .font(Tokens.Typography.caption)
-          .foregroundStyle(Palette.textQuaternary)
-          .accessibilityHidden(true)
-      }
+      note: row.masked.map { Text(verbatim: $0) }, opens: true) {
+      Badge(row.badge, tone: row.tone)
     }
     .contentShape(Rectangle())
   }

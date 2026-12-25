@@ -138,8 +138,8 @@ import TickrKit
     desk.pressed(press)
     #expect(desk.note(press) == nil)
     #expect(desk.keptNote(press) == "cause" && desk.keptNote(.start) == nil, "its room stays until the press ended")
-    desk.dropped(press)
-    #expect(desk.keptNote(press) == nil)
+    desk.failed(press, "another cause")
+    #expect(desk.note(press) == "another cause" && desk.keptNote(press) == nil)
   }
 
   @Test("What went wrong is said by the place itself when the press's card is not among those it shows")

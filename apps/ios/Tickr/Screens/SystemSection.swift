@@ -9,10 +9,10 @@ struct SystemSection: View {
 
   var body: some View {
     SettingsCard(L10n.Settings.rightNow) {
-      if let system = model.system { SystemPill(system) }
+      if let system = model.system { SystemPill(system, silent: model.botSilent) }
     } content: {
       if let system = model.system {
-        SystemPanel(system, now: model.botNow)
+        SystemPanel(system, silent: model.botSilent, now: model.botNow)
       } else if let error = model.systemError {
         ReadFailureNote(SystemText.readFailed, detail: error, standsAlone: true)
       } else {

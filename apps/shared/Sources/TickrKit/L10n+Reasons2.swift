@@ -73,6 +73,11 @@ extension L10n {
     LocalizedStringResource("kit.refusal.OUTSIDE_REGULAR_SESSION",
       defaultValue: "Regular hours are {open}–{close} New York time", bundle: bundle)
   }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. BEFORE_FIRST_ENTRY (values: time)
+  static var refusalReasonBeforeFirstEntry: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.BEFORE_FIRST_ENTRY",
+      defaultValue: "No new entries before {time}", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. AFTER_LAST_ENTRY (values: time)
   static var refusalReasonAfterLastEntry: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.AFTER_LAST_ENTRY",
@@ -123,6 +128,11 @@ extension L10n {
     LocalizedStringResource("kit.refusal.DECISION_NOT_ACTIVE",
       defaultValue: "Decision from {strategy} {version}; the active strategy is {active}", bundle: bundle)
   }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. STRATEGY_NOT_EXTENDED (values: strategy)
+  static var refusalReasonStrategyNotExtended: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.STRATEGY_NOT_EXTENDED",
+      defaultValue: "{strategy} may not enter outside regular hours", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_INCOMPLETE (values: fields)
   static var refusalReasonDecisionIncomplete: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.DECISION_INCOMPLETE",
@@ -163,10 +173,20 @@ extension L10n {
     LocalizedStringResource("kit.refusal.QUOTE_STALE",
       defaultValue: "Quote {age}\u{00A0}s old, limit {limit}\u{00A0}s", bundle: bundle)
   }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. SPREAD_TOO_WIDE (values: spread, limit)
+  static var refusalReasonSpreadTooWide: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.SPREAD_TOO_WIDE",
+      defaultValue: "Spread {spread}%, limit {limit}%", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. PRICE_OUTSIDE_WINDOW (values: ask, entry_low, limit)
   static var refusalReasonPriceOutsideWindow: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.PRICE_OUTSIDE_WINDOW",
       defaultValue: "Ask {ask} outside the entry range {entry_low}–{limit}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. PRICE_OUTSIDE_WINDOW low (values: ask, entry_low)
+  static var refusalReasonPriceOutsideWindowLow: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.PRICE_OUTSIDE_WINDOW.low",
+      defaultValue: "Ask {ask} under the lowest entry price {entry_low}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. QUANTITY_NOT_WHOLE (values: quantity)
   static var refusalReasonQuantityNotWhole: LocalizedStringResource {
@@ -181,30 +201,29 @@ extension L10n {
   /// A refused entry's detail (`refusal.params`), after the rule's title. NOTIONAL_OVER_CAP (values: notional, cap)
   static var refusalReasonNotionalOverCap: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.NOTIONAL_OVER_CAP",
-      defaultValue: "Value {notional} USD over the cap of {cap} USD", bundle: bundle)
+      defaultValue: "Value ${notional}, cap ${cap}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. PLANNED_LOSS_OVER_LIMIT (values: planned_loss, limit)
   static var refusalReasonPlannedLossOverLimit: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.PLANNED_LOSS_OVER_LIMIT",
-      defaultValue: "Planned loss {planned_loss} USD over the limit of {limit} USD", bundle: bundle)
+      defaultValue: "Planned loss ${planned_loss}, limit ${limit}", bundle: bundle)
   }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. DAILY_CEILING (values: room, min_room, ceiling, realized, reserved)
+  /// A refused entry's detail (`refusal.params`), after the rule's title. DAILY_CEILING (values: room, min_room)
   static var refusalReasonDailyCeiling: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.DAILY_CEILING",
-      // swiftlint:disable:next line_length
-      defaultValue: "Room {room} USD is under the minimum {min_room} USD (limit {ceiling}, realized {realized}, reserved {reserved})", bundle: bundle)
+      defaultValue: "Room ${room}, minimum ${min_room}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. DAILY_CEILING total (values: realized, reserved, new, total, ceiling)
   static var refusalReasonDailyCeilingTotal: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.DAILY_CEILING.total",
       // swiftlint:disable:next line_length
-      defaultValue: "Realized {realized} + reserved {reserved} + this trade {new} = {total} USD, over the daily limit of {ceiling} USD", bundle: bundle)
+      defaultValue: "Realized ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the daily limit of ${ceiling}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. WEEKLY_CEILING (values: realized, reserved, new, total, ceiling)
   static var refusalReasonWeeklyCeiling: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.WEEKLY_CEILING",
       // swiftlint:disable:next line_length
-      defaultValue: "This week {realized} + reserved {reserved} + this trade {new} = {total} USD, over the weekly limit of {ceiling} USD", bundle: bundle)
+      defaultValue: "This week ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the weekly limit of ${ceiling}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. EQUITY_UNKNOWN
   static var refusalReasonEquityUnknown: LocalizedStringResource {
@@ -235,6 +254,6 @@ extension L10n {
   static var refusalReasonBuyingPowerShort: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.BUYING_POWER_SHORT",
       // swiftlint:disable:next line_length
-      defaultValue: "Order value {value} USD over the free buying power {free} USD (buying power {buying_power}, open trades {committed})", bundle: bundle)
+      defaultValue: "Order value ${value} over the free buying power ${free} (buying power ${buying_power}, open trades ${committed})", bundle: bundle)
   }
 }

@@ -120,9 +120,7 @@ struct TradesView: View {
         .padding(.vertical, beside ? Self.verticalPadding : 0)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeights[part] = $0 }
     }
-    // A still area has no strip for the chevron: the strip takes height, and in an area exactly as
-    // tall as its content that alone leaves more below, so it would never go again.
-    .scrollEdgeHints(strip: beside)
+    .scrollEdgeHints()
     .scrollDisabled(!beside)
     .frame(height: beside ? screenSize.height : columnHeights[part] ?? 0)
   }
@@ -290,8 +288,12 @@ private struct DaysColumn: View {
   var body: some View {
     if model.days.isEmpty {
       Card(L10n.Trades.days) {
-        EmptyState(model.historyError == nil ? L10n.Trades.noDays : L10n.Trades.daysUnavailable,
-          symbol: model.historyError == nil ? EmptyState.nothingSymbol : EmptyState.unavailableSymbol)
+        if model.daysRead || model.historyError != nil {
+          EmptyState(model.historyError == nil ? L10n.Trades.noDays : L10n.Trades.daysUnavailable,
+            symbol: model.historyError == nil ? EmptyState.nothingSymbol : EmptyState.unavailableSymbol)
+        } else {
+          Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.manyRows) }
+        }
       }
     } else {
       MonthCalendar()
@@ -386,6 +388,9 @@ private struct TradesTable: View {
   #if os(iOS)
   /// The card's width for the table, in points: the table scrolls sideways only below its least.
   @State private var cardWidth = CGFloat.infinity
+  /// The height of the table's header and rows as iPadOS lays them out, in points; nil before the
+  /// first layout.
+  @State private var contentHeight: CGFloat?
   #endif
   @Binding var selection: DayTrade.ID?
   /// The row under the pointer, tinted as one.
@@ -439,6 +444,15 @@ private struct TradesTable: View {
   static let macCalloutSize: CGFloat = 12
   #endif
 
+  /// `typeGrowth` of the text on screen; 1 on the Mac, whose text the columns were measured in.
+  private var growth: CGFloat {
+    #if os(iOS)
+    Self.typeGrowth(typeSize)
+    #else
+    1
+    #endif
+  }
+
   /// Height of the "no trades" message in place of the table, in points.
   static let emptyHeight: CGFloat = 280
   /// Accessibility id of that message, for the UI tests.
@@ -447,16 +461,23 @@ private struct TradesTable: View {
   /// 2026-11-16, 3 and 9 rows): the first row starts `headerHeight` under the table's top (the
   /// 28-point header and the gap under it), rows are `rowHeight` apart, and `bottomInset` stays
   /// under the last row. The fewest rows the table is tall for. With 32 and 28 the table was 10
-  /// points plus one per row too short and scrolled inside its card.
+  /// points plus one per row too short and scrolled inside its card. On iPadOS they serve only
+  /// until the table's first layout (`tableHeight`).
   static let headerHeight: CGFloat = 33
   static let rowHeight: CGFloat = 29
   static let bottomInset: CGFloat = 10
   static let fewestRows = 2
 
   /// The table's height: every row of the day, so the screen scrolls as one and no row is cut
-  /// inside a box. Set from the trade count, because the screen scrolls and a table has no height
-  /// of its own; a fixed height left empty striped rows under a day of two trades.
+  /// inside a box. The screen scrolls and a table has no height of its own; a fixed height left
+  /// empty striped rows under a day of two trades. On the Mac it is worked out from the trade
+  /// count. On iPadOS it is the height the table's content reports (`contentHeight`), one row for
+  /// one trade; the count stands in for it until the first layout.
   private var tableHeight: CGFloat {
+    #if os(iOS)
+    // The rows of iPadOS are taller than the Mac's and grow with the text size.
+    if let contentHeight { return contentHeight }
+    #endif
     let count = CGFloat(max(rows.count, Self.fewestRows))
     return Self.headerHeight + count * Self.rowHeight + Self.bottomInset
   }
@@ -491,7 +512,7 @@ private struct TradesTable: View {
         // where the card is narrower than the columns need (an iPad in portrait), the table
         // scrolls sideways at an exact size rather than cut a column. A table left to size itself
         // inside the sideways scroll view drew nothing on an iPad (2026-11-26).
-        let least = Self.leastWidth * Self.typeGrowth(typeSize)
+        let least = Self.leastWidth * growth
         Group {
           if cardWidth >= least {
             table
@@ -528,6 +549,7 @@ private struct TradesTable: View {
 
   private var table: some View {
     let rows = rows
+    let growth = growth
     // Worked out once per render, in one pass over the rows (not a search per cell).
     let steps = RowEntrance.steps(rows.map(\.id), first: RowEntrance.tradesRows, risen: risen)
     return Table(rows, selection: $selection) {
@@ -544,13 +566,13 @@ private struct TradesTable: View {
           }
         }
       }
-      .width(min: Column.timeMin, ideal: Column.time)
+      .width(min: Column.timeMin * growth, ideal: Column.time * growth)
       TableColumn(Self.header(L10n.Trades.symbol)) { row in
         cell(row, step: steps[row.id]) {
           SymbolText(row.symbol).font(Tokens.Typography.calloutMono.weight(.semibold))
         }
       }
-      .width(min: Column.symbolMin, ideal: Column.symbol)
+      .width(min: Column.symbolMin * growth, ideal: Column.symbol * growth)
       TableColumn(Self.header(L10n.Trades.exit)) { row in
         cell(row, step: steps[row.id]) {
           switch row {
@@ -576,7 +598,7 @@ private struct TradesTable: View {
           }
         }
       }
-      .width(min: Column.reasonMin, ideal: Column.reason)
+      .width(min: Column.reasonMin * growth, ideal: Column.reason * growth)
       TableColumn(Self.header(L10n.Trades.result)) { row in
         cell(row, step: steps[row.id]) {
           switch row {
@@ -590,7 +612,7 @@ private struct TradesTable: View {
           }
         }
       }
-      .width(min: Column.moneyMin, ideal: Column.money)
+      .width(min: Column.moneyMin * growth, ideal: Column.money * growth)
     }
     .withoutScrollIndicators()
     // The rows stand on the card: the table's own background is another colour (black on a dark
@@ -607,6 +629,14 @@ private struct TradesTable: View {
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)
     // iPadOS fills the selected row with the tint: at full strength it hid the row's own colours.
     .tint(Palette.info.opacity(Tokens.Opacity.selectedRow))
+    // The table shows every row, so a drag on it moves the page, not the table.
+    .scrollDisabled(true)
+    // As tall as every row: in the Mac's row height a trade was cut or left out with no sign of it.
+    .onScrollGeometryChange(for: CGFloat.self) {
+      $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom
+    } action: { _, height in
+      if height > 0 { contentHeight = height.rounded(.up) }
+    }
     #endif
   }
 
@@ -1119,8 +1149,9 @@ private struct NotTakenCard: View {
     }, content: {
       if let signals = model.skipped?.signals, !signals.isEmpty {
         let groups = SkippedGroup.make(signals)
+        RefusedTally(signals) { model.showRefusals() }
         // The latest runs (newest first), then "Show all N ›": refusals add up all day.
-        // Two-line rows, capped at three as on the board (MacTrades v139), however tall the card.
+        // Capped at three as on the board (MacTrades v139), however tall the card.
         CappedList(groups, id: \.id, title: L10n.Trades.notTaken, limit: Self.rows, fills: false) { index, group in
           VStack(alignment: .leading, spacing: Tokens.Space.s) {
             if index > 0 { Divider() }
@@ -1142,16 +1173,13 @@ private struct NotTakenCard: View {
   }
 }
 
-/// One run of skipped signals in two lines (MacTrades v139): the symbol, the rule that refused it
-/// and what it would have made, then when (with the repeats) and the rule's detail. A click opens
-/// the what-if levels and the price after under it; the context menu opens the Chart on its symbol.
+/// One run of skipped signals: the symbol, when (with the repeats) and what it would have made;
+/// the cause; then whose rule it was and its value. A click opens the what-if levels and the price
+/// after under it; the context menu opens the Chart on its symbol.
 private struct SkippedRow: View {
   let group: SkippedGroup
   let showOnChart: (String) -> Void
   @State private var open = false
-
-  /// Width of the symbol column, in points: a five-letter symbol in 13-point mono.
-  static let symbolWidth: CGFloat = 56
 
   /// "16:27" or, for repeats, "16:27–16:29 · ×3"; repeats within one minute (or on one bar)
   /// read "16:27 · ×3", never "16:27–16:27".
@@ -1163,36 +1191,42 @@ private struct SkippedRow: View {
     return String(localized: L10n.Trades.repeatRange(first, last, group.count))
   }
 
+  /// The cause; "Other reason" for one this app has no words for, never the bot's code or its text.
+  private var title: LocalizedStringResource {
+    guard group.latest.admission == .refused else { return L10n.Trades.notEvaluated }
+    return group.cause?.known.map(L10n.Cause.title) ?? L10n.Cause.other
+  }
+
   var body: some View {
     let signal = group.latest
     // The what-if is the setup's first signal: a repeat would not have been a second trade.
     let setup = group.first
-    let cause = group.cause.map(CauseWords.init)
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       Button { withAnimation(Tokens.Motion.standard) { open.toggle() } } label: {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
-          SymbolText(signal.symbol)
-            .font(Tokens.Typography.calloutMono.weight(.semibold))
-            .frame(width: Self.symbolWidth, alignment: .leading)
-          VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-            Text(cause?.title ?? (signal.admission == .refused ? L10n.Cause.other : L10n.Trades.notEvaluated))
-              .font(Tokens.Typography.callout.weight(.semibold))
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            SymbolText(signal.symbol)
+              .font(Tokens.Typography.calloutMono.weight(.semibold))
               .foregroundStyle(Palette.textPrimary)
-            Text(verbatim: ([when] + [cause?.detail].compactMap { $0 }).joined(separator: Format.itemSeparator))
+            Text(verbatim: when)
               .font(Tokens.Typography.captionMono)
               .foregroundStyle(Palette.textTertiary)
-              .plainTip(cause?.help ?? when)
-          }
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          HStack(spacing: Tokens.Space.xs) {
+              .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Tokens.Space.s)
             Text(verbatim: setup.whatIf.resultR.map { Risk.text($0.value) } ?? Format.missing)
               .font(Tokens.Typography.captionMono.bold())
               .foregroundStyle(setup.whatIf.resultR.map { Palette.result($0.value) } ?? Palette.textQuaternary)
+              .fixedSize()
             ExpandChevron(open: open)
           }
-          .fixedSize()
+          Text(title)
+            .font(Tokens.Typography.callout.weight(.semibold))
+            .foregroundStyle(Palette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+          RefusedRuleLine(owner: group.cause?.owner, value: group.cause?.value)
         }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
@@ -1215,46 +1249,8 @@ private struct SkippedRow: View {
         .font(Tokens.Typography.captionMono)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.leading, Self.symbolWidth + Tokens.Space.m)
         .transition(.opacity)
       }
-    }
-  }
-}
-
-/// A refusal in words: the rule's title, and the bot's detail with its times in New York.
-private struct CauseWords {
-  /// The rule; nil for prose the bot wrote without a code (its detail says it all).
-  let title: LocalizedStringResource?
-  /// The rule's detail in the person's language where the app has a sentence for it, else as the
-  /// bot wrote it with its times made readable; nil when there is none.
-  let detail: String?
-  /// The detail as the bot wrote it, times made readable: the tooltip of a sentence the app wrote.
-  var help: String?
-
-  init(_ cause: RefusalCause) {
-    let readable = cause.readable(time: Format.marketMinute)
-    if let code = cause.known {
-      title = L10n.Cause.title(code)
-    } else if cause.hasCode {
-      // A code this app has no words for is never shown; its detail follows.
-      title = L10n.Cause.other
-    } else {
-      title = nil
-    }
-    if cause.titleSaysAll {
-      detail = nil
-    } else if let cooldown = cause.cooldown {
-      detail = String(localized: L10n.Cause.cooldownDetail(Format.marketMinute(cooldown.loss),
-        Format.marketMinute(cooldown.until)))
-    } else if !cause.hasCode {
-      // Prose the bot wrote without a code: as written, times made readable.
-      detail = cause.detail.isEmpty ? cause.code : cause.code + RefusalCause.separator + readable
-    } else if cause.known != nil, let phrase = cause.phrase {
-      detail = phrase
-      help = readable
-    } else {
-      detail = cause.detail.isEmpty ? nil : readable
     }
   }
 }

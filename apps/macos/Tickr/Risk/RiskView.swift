@@ -976,31 +976,35 @@ private struct AccountCard: View {
         balance(L10n.Risk.cash, b.cashUsd, font: Self.figureFont)
         balance(L10n.Risk.buyingPower, b.buyingPowerUsd, font: Self.figureFont, color: Palette.accentText)
         balance(L10n.Risk.dayResult, b.dayPlUsd, font: Self.figureFont, signed: true)
-        let more = moreBalances(b)
-        FooterDetail(L10n.Risk.moreBalances, count: more.count, endsCard: false) {
-          ForEach(more.indices, id: \.self) { FigureRow(more[$0].label, value: more[$0].value, color: more[$0].color) }
-        }
       } else {
         balance(L10n.Risk.equity, nil, font: Self.equityFont)
         balance(L10n.Risk.buyingPower, nil, font: Self.figureFont)
         Footnote(L10n.Risk.balanceNote)
       }
       let unrealized = account.positions.compactMap { $0.unrealizedPlUsd?.value }
-      FooterDetail(L10n.Risk.brokerPositions,
-        summary: ([String(account.positions.count)] + (unrealized.isEmpty ? [] : [Money.signedUSD(unrealized.reduce(0, +))]))
-          .joined(separator: Format.itemSeparator), endsCard: false) {
-        if account.positions.isEmpty {
-          empty
+      // Links one under another, each with its hairline: no room between them.
+      VStack(alignment: .leading, spacing: .zero) {
+        if let more = account.balances.map(moreBalances) {
+          FooterDetail(L10n.Risk.moreBalances, count: more.count, endsCard: false) {
+            ForEach(more.indices, id: \.self) { FigureRow(more[$0].label, value: more[$0].value, color: more[$0].color) }
+          }
         }
-        ForEach(account.positions, id: \.self) { positionRow($0) }
+        FooterDetail(L10n.Risk.brokerPositions,
+          summary: ([String(account.positions.count)] + (unrealized.isEmpty ? [] : [Money.signedUSD(unrealized.reduce(0, +))]))
+            .joined(separator: Format.itemSeparator), endsCard: false) {
+          if account.positions.isEmpty {
+            empty
+          }
+          ForEach(account.positions, id: \.self) { positionRow($0) }
+        }
       }
       SectionHeader(Text(L10n.Risk.brokerOrders)) { EmptyView() }
         .padding(.top, Tokens.Space.xs)
       if account.orders.isEmpty {
         empty
       }
-      CappedList(account.orders, id: \.self, title: L10n.Risk.brokerOrders, limit: Tokens.Lists.brokerRows,
-        endsCard: false) { _, order in orderRow(order) }
+      CappedList(account.orders, id: \.self, title: L10n.Risk.brokerOrders, order: .asSent,
+        limit: Tokens.Lists.brokerRows, endsCard: false) { _, order in orderRow(order) }
       SectionHeader(Text(L10n.Risk.fillsToday)) { EmptyView() }
         .padding(.top, Tokens.Space.xs)
       if account.fills.isEmpty {
@@ -1052,7 +1056,7 @@ private struct AccountCard: View {
     brokerRow {
       SymbolText(position.symbol).fontWeight(.bold)
     } trailing: {
-      Text(verbatim: position.quantity.text)
+      Text(verbatim: position.quantity.grouped)
       Text(verbatim: position.avgPrice.map { Money.price($0.value) } ?? Format.missing)
         .foregroundStyle(Palette.textTertiary)
       Text(verbatim: position.lastPrice.map { Money.price($0.value) } ?? Format.missing)
@@ -1067,7 +1071,7 @@ private struct AccountCard: View {
       SymbolText(order.symbol).fontWeight(.bold)
       Text(verbatim: ApiText.orderSide(order.side))
       Text(verbatim: ApiText.orderType(order.type))
-      Text(verbatim: order.quantity.text)
+      Text(verbatim: order.quantity.grouped)
     } trailing: {
       if let price = order.stopPrice ?? order.limitPrice {
         Text(verbatim: Money.price(price.value))
@@ -1088,7 +1092,7 @@ private struct AccountCard: View {
       SymbolText(fill.symbol).fontWeight(.bold)
       Text(verbatim: ApiText.orderSide(fill.side))
       Text(verbatim: ApiText.orderType(fill.type))
-      Text(verbatim: fill.quantity.text)
+      Text(verbatim: fill.quantity.grouped)
     } trailing: {
       Text(verbatim: (fill.exactPrice ?? fill.price).map { Money.price($0.value) } ?? Format.missing)
       Text(verbatim: fill.feesUsd.map { Money.usd($0.value) } ?? Format.missing)
