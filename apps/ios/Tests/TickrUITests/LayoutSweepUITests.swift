@@ -11,17 +11,18 @@ import XCTest
 ///     -only-testing:TickrUITests/LayoutSweepUITests -resultBundlePath sweep.xcresult
 ///   xcrun xcresulttool export attachments --path sweep.xcresult --output-path sweep
 /// Skipped unless SWEEP_API is set (the demo's API, http://127.0.0.1:8776). SWEEP_LANGUAGE keeps the
-/// sweep to one language ("en" or "es"). Sends no command.
+/// sweep to one language ("en" or "es"), SWEEP_TEXT to the "standard" or the "largest" text sizes.
+/// Sends no command.
 @MainActor
 final class LayoutSweepUITests: XCTestCase {
   /// Languages of the sweep: English, and Spanish, whose texts are the longest.
   private static let languages = ["en", "es"]
-  /// Dynamic Type sizes (UIContentSizeCategory raw values): the default, the largest standard one
-  /// and the largest accessibility size, where text is likeliest to be cut.
-  private static let textSizes = [
-    "UICTContentSizeCategoryL",
-    "UICTContentSizeCategoryXXXL",
-    "UICTContentSizeCategoryAccessibilityXXXL",
+  /// Dynamic Type sizes (UIContentSizeCategory raw values), by their name in SWEEP_TEXT: the default
+  /// and the largest standard one, then the largest accessibility size, where text is likeliest to
+  /// be cut.
+  private static let textSizes: KeyValuePairs = [
+    "standard": ["UICTContentSizeCategoryL", "UICTContentSizeCategoryXXXL"],
+    "largest": ["UICTContentSizeCategoryAccessibilityXXXL"],
   ]
   /// Seconds a tab gets to load and finish its entrance animations.
   private static let settle: UInt32 = 3
@@ -78,8 +79,11 @@ final class LayoutSweepUITests: XCTestCase {
   func testSweep() {
     let api = ProcessInfo.processInfo.environment["SWEEP_API"] ?? ""
     let only = ProcessInfo.processInfo.environment["SWEEP_LANGUAGE"]
+    let text = ProcessInfo.processInfo.environment["SWEEP_TEXT"]
+    let sizes = Self.textSizes.filter { text == nil || text == $0.key }.flatMap(\.value)
+    XCTAssertFalse(sizes.isEmpty, "SWEEP_TEXT names no text sizes: \(text ?? "")")
     for language in Self.languages where only == nil || only == language {
-      for size in Self.textSizes {
+      for size in sizes {
         let app = XCUIApplication()
         app.launchArguments = [
           "-apiBaseURL", api, "-AppleLanguages", "(\(language))", "-UIPreferredContentSizeCategoryName", size,

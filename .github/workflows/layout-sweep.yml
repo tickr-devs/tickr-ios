@@ -4,9 +4,9 @@ name: layout-sweep
 # jobs fail on a truncated text in any picture (apps/scripts/find_truncated_text.swift; the code
 # rule `truncation` of check_swift_rules.py keeps the cutting modifiers out on every PR). Costly
 # on macOS runners, so it runs only when asked: the `layout-sweep` label on a pull request, a
-# manual run, or weekly on main, at night (Monday 08:47 UTC, before the US working day, so its four
-# macOS jobs do not take the account's five macOS slots from pull requests). A failure on main
-# opens an issue (ci-alert.yml). The pictures are kept as the run's artifacts.
+# manual run, or weekly on main, at night (Monday 08:47 UTC, before the US working day, its iPhone
+# runs one after another, so that it holds two of the account's five macOS slots at most). A failure
+# on main opens an issue (ci-alert.yml). The pictures are kept as the run's artifacts.
 on:
   pull_request:
     types: [labeled, synchronize, reopened]
@@ -56,17 +56,47 @@ jobs:
           name: macos-layout-sweep
           path: ${{ runner.temp }}/layout-sweep
           if-no-files-found: ignore
+  # The demo day the iOS sweeps are served, built once on Linux (tickr-bot docs/demo.md): on each
+  # macOS runner it took over six of the sweep's 45 minutes.
+  demo-fixture:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'layout-sweep')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      bot: ${{ steps.bot.outputs.commit }}
+    steps:
+      # uv installs exactly what uv.lock pins. Action pinned by commit: it has no major tag.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+      # The bot lives in tickr-bot (public): its main serves the demo the apps are swept against.
+      - id: bot
+        uses: actions/checkout@v7
+        with:
+          repository: tickr-devs/tickr-bot
+      - name: Install the bot
+        run: uv sync --frozen
+      - name: Build the demo fixture
+        run: uv run --no-sync tickr demo --build-fixture
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-fixture
+          path: demo-fixture
+          if-no-files-found: error
   # Every tab, scrolled through, in English and Spanish at three Dynamic Type sizes, on the
   # smallest, a standard and the largest iPhone, against `tickr demo`
   # (apps/ios/Tests/TickrUITests/LayoutSweepUITests.swift). The pictures are kept as the run's artifact.
   ios-layout-sweep:
+    needs: demo-fixture
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'layout-sweep')
     # The same image and Xcode as every other app job (apps/scripts/select-xcode.sh).
     runs-on: xcode-27
     timeout-minutes: 45
     # One iPhone per runner: three simulators on one 3-core runner starved its disk and left the
-    # test runner waiting to load or launch (spindumps of run 43708324907). One language per run:
-    # a language's three text sizes take about half an hour, and both did not fit the time limit.
+    # test runner waiting to load or launch (spindumps of run 43708324907). One language per run,
+    # its standard text sizes and its largest apart: all three sizes of one language took over half
+    # an hour on the test alone and did not fit the time limit with the build before them.
     # One at a time: with the Mac job a sweep holds two macOS runners at most, and the required
     # checks and the merge queue keep the rest.
     strategy:
@@ -74,6 +104,7 @@ jobs:
       max-parallel: 1
       matrix:
         language: [en, es]
+        text: [standard, largest]
         iphone:
           - { name: smallest, pattern: "iPhone (SE|1\\de)" }
           - { name: standard, pattern: "^iPhone \\d+$" }
@@ -87,19 +118,20 @@ jobs:
         with:
           version: "0.11.32"
           python-version: "3.12"
-      # The bot lives in tickr-bot (public): its main serves the demo the apps are swept against.
+      # The commit the fixture was built from: another one could ask for a fixture of its own.
       - uses: actions/checkout@v7
         with:
           repository: tickr-devs/tickr-bot
+          ref: ${{ needs.demo-fixture.outputs.bot }}
           path: bot
       - name: Install the bot
         working-directory: bot
         run: uv sync --frozen
-      # A fresh runner has no demo fixture (it is never committed; tickr-bot docs/demo.md): build
-      # it here, as its own step, so the start below only copies it and serves within seconds.
-      - name: Build the demo fixture
-        working-directory: bot
-        run: uv run --no-sync tickr demo --build-fixture
+      # With the fixture in place the start below only copies it and serves within seconds.
+      - uses: actions/download-artifact@v8
+        with:
+          name: demo-fixture
+          path: bot/demo-fixture
       - name: Start the demo bot API (port 8776, tickr-bot bot.toml [api] demo_port)
         working-directory: bot
         run: |
@@ -151,6 +183,7 @@ jobs:
         env:
           TEST_RUNNER_SWEEP_API: http://127.0.0.1:8776
           TEST_RUNNER_SWEEP_LANGUAGE: ${{ matrix.language }}
+          TEST_RUNNER_SWEEP_TEXT: ${{ matrix.text }}
         run: |
           xcodebuild test-without-building -project Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
             -destination "id=$SWEEP_DEVICE" -only-testing:TickrUITests/LayoutSweepUITests \
@@ -184,13 +217,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ios-layout-sweep-log-${{ matrix.iphone.name }}-${{ matrix.language }}
+          name: ios-layout-sweep-log-${{ matrix.iphone.name }}-${{ matrix.language }}-${{ matrix.text }}
           path: ${{ runner.temp }}/sweep.log
           if-no-files-found: ignore
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ios-layout-sweep-${{ matrix.iphone.name }}-${{ matrix.language }}
+          name: ios-layout-sweep-${{ matrix.iphone.name }}-${{ matrix.language }}-${{ matrix.text }}
           path: ${{ runner.temp }}/ios-layout-sweep
           if-no-files-found: ignore
