@@ -116,7 +116,7 @@ private struct DecisionRow: View {
 extension DecisionRow {
   /// When the bot decided.
   fileprivate var time: some View {
-    Text(decision.at.date, format: ChartFormat.time)
+    Text(verbatim: ClockText.minutes(decision.at.date))
       .font(Tokens.Typography.annotation)
       .foregroundStyle(Palette.textQuaternary)
       .fixedSize()
