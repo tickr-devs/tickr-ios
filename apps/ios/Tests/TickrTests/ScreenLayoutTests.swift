@@ -342,7 +342,7 @@ import TickrScreens
 /// when `==` says it draws something else.
 @MainActor @Suite struct HeldChartTests {
   /// The inputs of a chart, each of which a test may change alone.
-  @MainActor private struct Inputs {
+  private struct Inputs {
     var series: ChartSeries
     var times = ChartTimes.day
     var studies = CandleStudies(candles: [])
@@ -355,10 +355,6 @@ import TickrScreens
     var viewport = ChartViewport()
     var replaySlots: Int?
     var growsBars = true
-    var drawings = DrawingSession()
-    var comparison: ChartComparison?
-    var link: ChartSync?
-    var half = ChartSync.Half.first
     var closesAt: Date?
     var botClockOffset: TimeInterval = 0
     var heights = PaneHeights()
@@ -367,12 +363,11 @@ import TickrScreens
     var closePane: ((CandleChart.Pane) -> Void)? = { _ in }
     var chartWidth: CGFloat = 0
 
-    var chart: CandleChart {
+    @MainActor var chart: CandleChart {
       CandleChart(
         series: series, times: times, studies: studies, readoutShapes: ReadoutShapes(series.candles), atr: atr,
         trades: trades, position: position, events: events, lines: lines, livePrice: livePrice,
-        viewport: .constant(viewport), replaySlots: replaySlots, growsBars: growsBars, drawings: drawings,
-        comparison: comparison, link: link, half: half,
+        viewport: .constant(viewport), replaySlots: replaySlots, growsBars: growsBars,
         closesAt: closesAt, botClockOffset: botClockOffset, heights: heights,
         framed: framed, expand: expand, closePane: closePane, chartWidth: chartWidth)
     }
@@ -398,7 +393,7 @@ import TickrScreens
     let decisions = try fixture(DecisionsV1.self, "decisions-v1.json").decisions
     let events = ChartEvent.make(decisions, candles: series.candles)
     try #require(!trades.isEmpty && !events.isEmpty)
-    let changes: [(input: String, change: @MainActor (inout Inputs) -> Void)] = [
+    let changes: [(input: String, change: (inout Inputs) -> Void)] = [
       ("series", { $0.series = ChartSeries(bars: [], timeframe: .m1) }),
       ("times", { $0.times = ChartTimes(real: series, drawn: series, range: .oneDay) }),
       ("studies", { $0.studies = CandleStudies(candles: series.candles) }),
@@ -410,8 +405,6 @@ import TickrScreens
       ("livePrice", { $0.livePrice = 12.4 }),
       ("replaySlots", { $0.replaySlots = series.candles.count }),
       ("growsBars", { $0.growsBars = false }),
-      ("drawings", { $0.drawings = DrawingSession() }),
-      ("comparison", { $0.comparison = ChartComparison(candles: series.candles, others: []) }),
       ("viewport", { $0.viewport.visible = ChartViewport.fewestVisible }),
       ("closesAt", { $0.closesAt = .distantFuture }),
       ("botClockOffset", { $0.botClockOffset = 1 }),

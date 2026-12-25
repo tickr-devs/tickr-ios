@@ -30,8 +30,6 @@ struct ChartPlot: Sendable {
   /// The extended close the Day axis ends on ("After 20:00"): today's from the calendar, else
   /// the last candle's end.
   let extendedClose: Date?
-  /// Candles the whole replayed day takes in this timeframe; nil outside a replay.
-  let replaySlots: Int?
   /// Labelled times on the time axis of a month or longer: where a week, month or quarter begins.
   let axisMarks: [ChartAxisMark]
   let atr: [Double?]
@@ -61,13 +59,12 @@ struct ChartPlot: Sendable {
   /// Candles the volume average spans.
   static let volumeAveragePeriod = 20
 
-  /// A recorded day's M1 bars (GET /bars, the bot's capture) in `timeframe`; in a replay the bars
-  /// closed by its minute, with the whole day's `replaySlots`.
-  init(bars: [BarV1], timeframe: Timeframe, replaySlots: Int? = nil, revision: Int) {
+  /// A recorded day's M1 bars (GET /bars, the bot's capture) in `timeframe`.
+  init(bars: [BarV1], timeframe: Timeframe, revision: Int) {
     let series = ChartSeries(bars: bars, timeframe: timeframe)
     self.init(
       real: series, atr: ChartSeries.atr(bars: bars, timeframe: timeframe), studies: CandleStudies(candles: series.candles),
-      range: .oneDay, today: nil, afterSlots: nil, replaySlots: replaySlots, revision: revision)
+      range: .oneDay, today: nil, afterSlots: nil, revision: revision)
   }
 
   /// Candles of a GET /chart answer, their lines and studies warmed up on the earlier candles of
@@ -86,11 +83,10 @@ struct ChartPlot: Sendable {
 
   private init(
     real: ChartSeries, atr: [Double?], studies: CandleStudies, range: ChartRange, today: SessionSpan?,
-    afterSlots: Int?, replaySlots: Int? = nil, revision: Int
+    afterSlots: Int?, revision: Int
   ) {
     self.revision = revision
     self.range = range
-    self.replaySlots = replaySlots
     let series = real.gapless()
     self.series = series
     self.real = real.candles
@@ -146,9 +142,6 @@ struct ChartPlot: Sendable {
     guard let sessions else { return series.candles.last?.end ?? .distantPast }
     return slotTime(sessions.slots)
   }
-
-  /// Candles the zoom counts with: those drawn, or in a replay the whole day's.
-  var slots: Int { max(replaySlots ?? 0, candles.count) }
 
   /// Where a real time is drawn (`clock`); nil before the first candle.
   func drawnTime(_ time: Date) -> Date? { clock.drawn(time) }
