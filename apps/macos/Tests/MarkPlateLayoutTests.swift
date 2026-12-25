@@ -273,6 +273,22 @@ struct MarkPlateLayoutTests {
     #expect(MarkPlateLayout.moved(label, past: [near, next, last], in: frame, gap: 2) == label)
   }
 
+  @Test("A price line's label moved past a mark keeps its gap to a button or a price, or does not move")
+  func lineLabelPastMarksClear() {
+    let frame = CGRect(x: 0, y: 0, width: 200, height: 100)
+    let label = CGRect(x: 0, y: 40, width: 80, height: 16)
+    let mark = CGRect(x: 10, y: 40, width: 16, height: 16)
+    let moved = label.offsetBy(dx: 28, dy: 0)
+    func placed(clearOf left: CGFloat, y: CGFloat = 40) -> CGRect {
+      let kept = CGRect(x: left, y: y, width: 30, height: 16)
+      return MarkPlateLayout.moved(label, past: [mark], clearOf: [kept], in: frame, gap: 2)
+    }
+    #expect(placed(clearOf: 100) == label)
+    #expect(placed(clearOf: 109) == label)
+    #expect(placed(clearOf: 110) == moved)
+    #expect(placed(clearOf: 100, y: 0) == moved)
+  }
+
   @Test("A mark's plate goes around the label of the line that begins at its mark")
   func lineLabelKept() throws {
     let start = CGPoint(x: 100, y: 150)

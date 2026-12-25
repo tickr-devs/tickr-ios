@@ -123,14 +123,17 @@ public enum MarkPlateLayout {
   }
 
   /// `label` moved right until it hides none of `glyphs`, `gap` after the last one in its way; left
-  /// where it is when the plot ends first.
-  static func moved(_ label: CGRect, past glyphs: [CGRect], in frame: CGRect, gap: CGFloat) -> CGRect {
+  /// where it is when the plot ends first, or when it would come closer than `gap` to one of `kept`
+  /// (a button over the plot, a price the chart writes itself).
+  static func moved(
+    _ label: CGRect, past glyphs: [CGRect], clearOf kept: [CGRect] = [], in frame: CGRect, gap: CGFloat
+  ) -> CGRect {
     var clear = label
-    while let hidden = glyphs.first(where: { $0.intersects(clear) }) {
+    while let hidden = glyphs.first(where: { overlaps($0, clear) }) {
       clear.origin.x = hidden.maxX + gap
       if clear.maxX > frame.maxX { return label }
     }
-    return clear
+    return kept.contains { overlaps($0.insetBy(dx: -gap, dy: -gap), clear) } ? label : clear
   }
 
   /// How much of the marks' glyphs and of the candles a plate covers, in square points. Any
