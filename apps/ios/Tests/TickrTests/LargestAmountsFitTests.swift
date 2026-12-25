@@ -98,4 +98,27 @@ import UIKit
       #expect(whole.height < 2.5 * oneLine, "\(Money.signedUSD(amount))")
     }
   }
+
+  @Test("The Chart header's price, change and its period stay inside the narrowest page", arguments: [
+    DynamicTypeSize.accessibility1, .accessibility5,
+  ])
+  func chartHeader(text: DynamicTypeSize) throws {
+    // The page's inset and the header card's own, on both sides.
+    let room = 375 - 2 * (Tokens.Space.l + Tokens.Space.m)
+    for (price, change) in [(2.58, -0.8924), (1_234.56, 12.3456)] {
+      let figures = ChartFigures {
+        Text(verbatim: Money.price(price)).font(Tokens.Typography.figure)
+        Text(verbatim: Percent.signed(fraction: Decimal(change))).font(Tokens.Typography.captionMono)
+      }
+      #expect(size(figures, text: text, width: room).width <= room, "\(price)")
+    }
+    // Last year's day in Spanish has the longest words.
+    let spanish = Locale(identifier: "es_US")
+    let start = try #require(ISO8601DateFormatter().date(from: "2025-12-01T15:00:00Z"))
+    let first = Candle(start: start, end: start.addingTimeInterval(60), open: 2, high: 2, low: 2, close: 2, volume: 0)
+    let year = try #require(ISO8601DateFormatter().date(from: "2026-12-01T15:00:00Z"))
+    let change = try #require(ChartChange(price: 3, first: first, day: nil, oneDay: false))
+    let words = ChartPeriodWords(words: change.words(now: year, locale: spanish)).environment(\.locale, spanish)
+    #expect(size(words, text: text, width: room).width <= room)
+  }
 }

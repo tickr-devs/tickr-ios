@@ -16,6 +16,7 @@ struct PositionsView: View {
   /// The screen's width, and how much of it the title row needs with Close all in it (`PositionsBarRoom`).
   @State private var width: CGFloat?
   @State private var barNeeds: CGFloat?
+  @Environment(\.windowButtons) private var windowButtons
 
   var body: some View {
     Screen(L10n.App.positions, tab: .positions) {
@@ -27,6 +28,8 @@ struct PositionsView: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
           .contentTransition(.numericText())
+          // Beside Close all the bar offers it almost no width, and it broke into a column of words.
+          .fixedSize(horizontal: barCloseAll, vertical: false)
       }
       if barCloseAll {
         // A bar item is offered almost no width: its own size, so its words never wrap there.
@@ -140,7 +143,7 @@ struct PositionsView: View {
     model.isLive && model.status?.positions.isEmpty == false && model.closeAllStands
   }
   private var barCloseAll: Bool {
-    closeAllShown && PositionsBarRoom.fits(barNeeds, in: width, at: typeSize)
+    closeAllShown && PositionsBarRoom.fits(barNeeds, in: width, besides: windowButtons.width, at: typeSize)
   }
 
   /// "3 of 20"; empty while the limit is not known.
@@ -173,12 +176,13 @@ struct PositionsBarRoom: View {
   /// The demo day's badge stands in the row too.
   let demo: Bool
 
-  /// Whether a row that needs `needs` points has them on a screen `width` wide; nil: not measured yet. At
+  /// Whether a row that needs `needs` points has them on a screen `width` wide, `buttons` points of
+  /// which an iPad window's own buttons take; nil: not measured yet. At
   /// the accessibility sizes the small card stacks its words and is taller than a bar.
-  static func fits(_ needs: CGFloat?, in width: CGFloat?, at size: DynamicTypeSize) -> Bool {
+  static func fits(_ needs: CGFloat?, in width: CGFloat?, besides buttons: CGFloat = 0, at size: DynamicTypeSize) -> Bool {
     guard !size.isAccessibilitySize else { return false }
     guard let needs, let width else { return true }
-    return needs <= width
+    return needs <= width - buttons
   }
 
   var body: some View {

@@ -61,10 +61,11 @@ struct BotControl: ViewModifier {
   /// The bot's state, one line on broker stops where no card says it, Pause (or Resume) and Stop
   /// the bot, then Cancel.
   @ViewBuilder private var controls: some View {
+    let heading = BotSheetHeading.of(model.status, run: model.botRun, fresh: model.isFresh)
     HStack(spacing: Tokens.Space.s) {
-      StateGlyph(stateSymbol, tone: stateTone, label: title, live: model.status?.botState == .running,
+      StateGlyph(heading.symbol, tone: heading.tone, label: heading.title, live: heading.live,
         event: model.status?.botState, style: .round)
-      Text(title)
+      Text(heading.title)
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
     }
@@ -120,38 +121,13 @@ struct BotControl: ViewModifier {
   static let sheetRadius: CGFloat = 28
 
   /// Symbols of the actions and of the bot's state (Pause draws `Symbols.pause`); `flattenSymbol`
-  /// is the Positions tab's Close position and Close all.
-  static let resumeSymbol = "play.fill"
+  /// is the Positions tab's Close position and Close all. `BotSheetHeading`, which is no view, reads
+  /// those that are `nonisolated`.
+  nonisolated static let resumeSymbol = "play.fill"
   static let flattenSymbol = "rectangle.portrait.and.arrow.right"
   static let stopSymbol = "stop.circle"
-  static let unknownSymbol = "questionmark"
-  static let stoppedSymbol = "stop.fill"
-
-  private var stateSymbol: String {
-    guard let status = model.status else { return Self.unknownSymbol }
-    switch status.entriesHold {
-    case .paused: return Symbols.pause
-    case .stopsRefused: return EntriesGlyph.entriesBlockedSymbol
-    case nil: break
-    }
-    return status.botState == .running ? Self.resumeSymbol : Self.stoppedSymbol
-  }
-
-  private var stateTone: Tone {
-    guard let status = model.status else { return .neutral }
-    if status.entriesHold != nil { return .warning }
-    return status.botState == .running ? .accent : .neutral
-  }
-
-  private var title: LocalizedStringResource {
-    guard let status = model.status else { return L10n.Control.unknown }
-    let state = String(localized: status.botState.title)
-    return switch status.entriesHold {
-    case .paused: L10n.Control.statePaused(state)
-    case .stopsRefused: L10n.Control.stateBlocked(state)
-    case nil: L10n.Control.state(state)
-    }
-  }
+  nonisolated static let unknownSymbol = "questionmark"
+  nonisolated static let stoppedSymbol = "stop.fill"
 
   /// The commands this sheet sends that it closes after, once done; a close-and-stop keeps it
   /// open for its steps (`StopStepsPane`).
@@ -202,6 +178,41 @@ struct BotControl: ViewModifier {
     guard !asked else { return false }
     guard let command else { return needsOwnerToStart(live: live) }
     return needsOwner(command, live: live)
+  }
+}
+
+/// The bot's state at the top of its sheet. It agrees with the bot's row behind the sheet
+/// (`BotStateSaid`): a bot nobody hears from now is not called running on its last word.
+struct BotSheetHeading: Equatable {
+  let title: LocalizedStringResource
+  let symbol: String
+  let tone: Tone
+  /// The bot runs and is heard: the glyph is alive.
+  var live = false
+
+  static func of(_ status: StatusV1?, run: BotRun?, fresh: Bool) -> BotSheetHeading {
+    guard let status else {
+      return BotSheetHeading(title: L10n.Control.unknown, symbol: BotControl.unknownSymbol, tone: .neutral)
+    }
+    if let unheard = BotStateSaid.unheard(status, run: run, fresh: fresh) {
+      // A start's own words name the bot, as the heading already does: its state word stands there.
+      let starting = if case .starting = run { true } else { false }
+      let said = starting ? String(localized: BotState.starting.title) : unheard.title
+      return BotSheetHeading(title: L10n.Control.state(said), symbol: BotControl.unknownSymbol, tone: unheard.tone)
+    }
+    let state = String(localized: status.botState.title)
+    let live = status.botState == .running
+    switch status.entriesHold {
+    case .paused:
+      return BotSheetHeading(title: L10n.Control.statePaused(state), symbol: Symbols.pause, tone: .warning, live: live)
+    case .stopsRefused:
+      return BotSheetHeading(title: L10n.Control.stateBlocked(state), symbol: EntriesGlyph.entriesBlockedSymbol,
+        tone: .warning, live: live)
+    case nil:
+      return BotSheetHeading(title: L10n.Control.state(state),
+        symbol: live ? BotControl.resumeSymbol : BotControl.stoppedSymbol, tone: live ? .accent : .neutral,
+        live: live)
+    }
   }
 }
 

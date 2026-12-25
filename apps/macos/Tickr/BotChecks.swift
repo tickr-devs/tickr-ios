@@ -242,9 +242,15 @@ struct BotPill: View {
     return held ? .warning : running ? .accent : .neutral
   }
 
+  /// What holds the entries of a bot that is up. A stopped bot buys nothing, held or not: being
+  /// stopped is what the pill says of it.
+  static func hold(_ status: StatusV1) -> EntriesHold? {
+    status.botState == .stopped ? nil : status.entriesHold
+  }
+
   /// What holds new entries, else the bot's state.
   static func title(_ status: StatusV1) -> String {
-    switch status.entriesHold {
+    switch hold(status) {
     case .paused: String(localized: L10n.Common.entriesPaused)
     case .stopsRefused: String(localized: L10n.Common.entriesBlocked)
     case nil: status.botState.title
@@ -265,8 +271,8 @@ struct BotPill: View {
         let running = status.botState == .running
         let isCurrent = model.isLive && model.fetchError == nil && model.response?.stale == false
         StatusPill(verbatim: Self.title(status),
-          tone: Self.tone(running: running, held: status.entriesHold != nil, live: model.isLive),
-          live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(status.entriesHold)])
+          tone: Self.tone(running: running, held: Self.hold(status) != nil, live: model.isLive),
+          live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(Self.hold(status))])
       }
     }
   }
