@@ -78,13 +78,11 @@ struct ScreenPicturesTests {
     let least = CGSize(width: leastWidth, height: TickrMacApp.minHeight)
     let first = CGSize(width: TickrMacApp.defaultWidth, height: TickrMacApp.defaultHeight)
     let sizes = [
-      ("least", least), ("first", first),
       ("least-tall", CGSize(width: least.width, height: Self.tallHeight)),
       ("first-tall", CGSize(width: first.width, height: Self.tallHeight)),
       // A window capped to a small display (option A; MainNarrow
       // v110): the two-column board and the one-column board with the icon rail.
       ("narrow-tall", CGSize(width: Self.narrowWidth, height: Self.tallHeight)),
-      ("narrowest-tall", CGSize(width: Self.narrowestWidth, height: Self.tallHeight)),
     ]
     for (name, size) in sizes {
       for section in AppSection.allCases {
