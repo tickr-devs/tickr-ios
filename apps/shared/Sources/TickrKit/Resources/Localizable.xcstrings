@@ -5794,6 +5794,57 @@
         }
       }
     },
+    "kit.comparison.choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare with"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparar con"
+          }
+        }
+      }
+    },
+    "kit.comparison.full" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No more lines fit. Turn one off to add another."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No caben más líneas. Quita una para añadir otra."
+          }
+        }
+      }
+    },
+    "kit.comparison.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each line starts at zero at the left edge, so different prices can be compared."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada línea empieza en cero en el borde izquierdo, así se pueden comparar precios distintos."
+          }
+        }
+      }
+    },
     "kit.comparison.noCandles" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5811,6 +5862,23 @@
         }
       }
     },
+    "kit.comparison.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no other symbol with candles here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí no hay otro símbolo con velas."
+          }
+        }
+      }
+    },
     "kit.comparison.notRecorded" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5824,6 +5892,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se registraron velas de este símbolo en este día."
+          }
+        }
+      }
+    },
+    "kit.comparison.symbol" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
+    },
+    "kit.comparison.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparar"
+          }
+        }
+      }
+    },
+    "kit.comparison.unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ could not be read: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer %1$@: %2$@"
           }
         }
       }
