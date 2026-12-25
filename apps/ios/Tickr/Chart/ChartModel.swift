@@ -122,6 +122,10 @@ final class ChartModel {
   let drawings = DrawingSession()
   /// The symbols compared with the chosen one.
   let comparison = ComparisonSession()
+  /// The second chart beside this one, with its own symbol and period; nil with one chart.
+  private(set) var second: ChartModel?
+  /// The crosshair the two share.
+  let link = ChartSync()
   /// Candles of the whole replayed day in the chosen minutes; nil outside a replay.
   private(set) var replaySlots: Int?
   /// The period shown before the replay, which it goes back to.
@@ -211,6 +215,7 @@ final class ChartModel {
     // One tool at a time.
     drawings.close()
     comparison.close()
+    closeSecond()
     if !replay.isOpen {
       periodBefore = period
       symbolBefore = symbol
@@ -236,6 +241,42 @@ final class ChartModel {
     symbolBefore = nil
   }
 
+  // MARK: two charts
+
+  /// Opens the second chart on the same symbol in five-minute candles, or one-minute ones beside a
+  /// first chart of five.
+  func openSecond() {
+    guard second == nil, symbol != nil else { return }
+    // One tool at a time.
+    drawings.close()
+    comparison.close()
+    let beside = Container.shared.chartModel()
+    beside.liveOwner = Self.secondLiveOwner
+    beside.choose(period: .minutes(period == .minutes(.m5) ? .m1 : .m5))
+    second = beside
+  }
+
+  func closeSecond() { second = nil }
+
+  /// Takes the day `main` shows, and its symbol where this chart has none or the day lacks its own,
+  /// then reads its own candles; what `main` has not read yet, this chart waits for.
+  func stand(beside main: ChartModel, from url: URL?) async {
+    if selectedDay != main.selectedDay {
+      bars = nil
+      dayChart = nil
+      barsFailure = nil
+      clearDecisions()
+    }
+    days = main.days
+    day = main.day
+    selectedDay = main.selectedDay
+    phase = main.phase
+    guard let day, let url else { return rebuild() }
+    if symbol.map(day.barSymbols.contains) != true { symbol = main.symbol }
+    rebuild()
+    await loadShown(url)
+  }
+
   /// Reads the chosen symbol's bars of the chosen day; a failure stands in the chart's place while
   /// no candle does.
   private func loadShown(_ url: URL) async {
@@ -256,6 +297,8 @@ final class ChartModel {
     guard isToday, let symbol else { return nil }
     return Container.shared.appModel().livePrice(symbol)
   }
+  /// The candles with their lines, nil while there are none to draw.
+  var drawnSeries: ChartSeries? { drawnCandles == nil ? nil : series }
   /// The candles on screen, nil while none are drawn yet.
   var drawnCandles: [Candle]? {
     guard let candles = series?.candles, !candles.isEmpty else { return nil }
@@ -478,7 +521,7 @@ final class ChartModel {
     // a fresh /chart answer: the follower's first read brings them back.
     took(nil, follower: follower)
     guard takesLiveMinutes, let symbol, let socket = api.liveSocket else { return }
-    await socket.follow(Self.liveOwner, { [api] in [api.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
+    await socket.follow(liveOwner, { [api] in [api.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
       let read: ChartLiveResponseV1?
       do {
         read = try await api.chartLive(symbol: symbol)
@@ -497,8 +540,13 @@ final class ChartModel {
     took(nil, follower: liveFollower)
   }
 
-  /// The live socket's name for the chart's follower.
-  static let liveOwner = "ios.chart-live"
+  /// The live socket's name for the chart's follower; the second chart has its own, or one would end
+  /// the other's.
+  @ObservationIgnored private var liveOwner = ChartModel.firstLiveOwner
+  /// The name of the screen's own chart, not a text a person reads.
+  static let firstLiveOwner = "ios.chart-live"
+  /// The name of the second of two charts, not a text a person reads.
+  static let secondLiveOwner = "ios.chart-live.second"
   /// Counts the followers started; only the newest one's reads are kept.
   @ObservationIgnored private var liveFollower = 0
 
