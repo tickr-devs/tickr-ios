@@ -50,7 +50,11 @@ struct CandleChart: View {
   /// Width of the price pane's plot area, in whole points, for placing the session axis's labels
   /// and the bands' captions (mockup v113).
   @State private var plotWidth: CGFloat = 0
+  /// Candles on screen when the pinch under way began: it scales them, not the count it last set.
   @State private var pinchStart: Double?
+  /// Fingers pinch the chart. The system clears it also when it ends the pinch itself, without
+  /// `onEnded`, so the next pinch starts from the window shown.
+  @GestureState private var isPinched = false
   /// The price pane's plot height, in points, without the time axis under it: where the tags sit
   /// on its scale (`AxisTags`), so the scale's own labels they would cover give way (`AxisLabels`).
   @State private var priceHeight: CGFloat = 0
@@ -154,6 +158,7 @@ struct CandleChart: View {
     // The zoom buttons ease the window; a pinch moves it with the fingers, 1:1.
     .animation(pinchStart == nil ? Tokens.Motion.quick : nil, value: viewport.visible)
     .gesture(pinch)
+    .onChange(of: isPinched) { _, pinched in if !pinched { pinchStart = nil } }
     // Esc lets a held crosshair go: the chart takes the keyboard while it is held.
     .focusable(pointer.pinned)
     .focusEffectDisabled()
@@ -1169,12 +1174,12 @@ struct CandleChart: View {
 
   private var pinch: some Gesture {
     MagnifyGesture()
+      .updating($isPinched) { _, pinched, _ in pinched = true }
       .onChanged { value in
         let start = pinchStart ?? viewport.shown(total: candles.count) ?? Double(candles.count)
         pinchStart = start
         viewport.show(start / value.magnification, total: candles.count)
       }
-      .onEnded { _ in pinchStart = nil }
   }
 
   /// Relative volume: one decimal ("2.6").
