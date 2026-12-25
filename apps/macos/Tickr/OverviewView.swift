@@ -537,7 +537,7 @@ private struct LiveFlowCard: View {
       // The day's buys and their stops in the title row, before the time (board PFlowStopTitle,
       // variant C); in a narrow card the whole line goes under the title.
       if !model.dayPending && !model.flowPending, let stops = stopLine {
-        FunnelStopTitleLine(stops) { time }
+        FunnelStopTitleLine(stops, live: model.isLive) { time }
       } else {
         time
       }
