@@ -26383,13 +26383,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sells %@ at market, then the bot stops"
+            "value" : "Sells %@ and anything bought meanwhile at market, then the bot stops"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vende %@ a mercado y luego el bot se detiene"
+            "value" : "Vende a mercado %@ y todo lo que se compre mientras tanto; luego el bot se detiene"
           }
         }
       }

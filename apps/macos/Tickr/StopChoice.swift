@@ -47,7 +47,7 @@ struct StopChoiceSheet: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
       ActionCard(Text(StopText.closeAndStop), done: Text(CommandCardText.stopDone),
-        consequence: Text(StopText.closeAndStopDetail(symbols.formatted(.list(type: .and)))),
+        consequence: Text(StopText.closeAndStopDetail(symbols)),
         symbol: BotAction.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
         afterHold: .waitsAtTheFinger) { model.accept(question, mode: .closeAndStop) }
         // Other positions, another card: a hold begun for the earlier list sells nothing.
