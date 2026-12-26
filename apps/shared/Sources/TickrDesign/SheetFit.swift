@@ -161,12 +161,12 @@ enum FittedRowsLimit {
 }
 
 /// What a fitted sheet and its scroll view tell each other: `SheetFit` hands it down the
-/// environment and names the sheet's coordinate space; the scroll view's `ScrollEdgeHints` tells
-/// it the two parts of the height the sheet needs, and the sheet takes their sum. An absolute
-/// height, so a page that shows again (back from a page pushed inside the sheet) can tell it again
-/// as it was.
+/// environment and names the sheet's coordinate space. The height the sheet needs has three parts:
+/// the scroll view's `ScrollEdgeHints` tells the chrome and the content, the bar at the foot
+/// (`SheetFoot`) its own height, and the sheet takes their sum. An absolute height, so a page that
+/// shows again (back from a page pushed inside the sheet) can tell it again as it was.
 ///
-/// Neither part depends on the sheet's current height, so a part measured before the sheet moved
+/// None of the parts depends on the sheet's current height, so a part measured before the sheet moved
 /// and one measured after still add up to the same height. A sum of the sheet's height and the
 /// scroll view's overflow, measured in separate callbacks, did not: while a sheet moved to its new
 /// height, a new sheet height met an old overflow, asked for another height, and the sheet jumped
@@ -181,7 +181,7 @@ enum FittedRowsLimit {
   /// The height of the bar at the sheet's foot (`sheetFoot`), in points: the scroll view's content ends
   /// over it. 0 without one.
   @ObservationIgnored var foot: CGFloat = 0 { didSet { recount() } }
-  /// The height the shown page needs, in points; nil until both are measured.
+  /// The height the shown page needs, in points; nil until the chrome and the content are measured.
   var needed: CGFloat?
 
   private func recount() {

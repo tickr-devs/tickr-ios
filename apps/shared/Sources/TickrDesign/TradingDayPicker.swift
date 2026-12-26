@@ -30,8 +30,6 @@ public struct TradingDayPicker: View {
   let only: Set<WireDate>?
   /// What the calendar fills. Lower than both, the calendar scrolls under its button in either.
   let place: Place
-  /// Where the calendar of a sheet is scrolled.
-  @State private var scrolled = ScrollPosition(edge: .top)
   @State private var month: DayCalendar.Month
   @State private var chosen: WireDate
 
@@ -90,18 +88,17 @@ public struct TradingDayPicker: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// The calendar over its button. In a popover lower than both (the unfolded iPhone) the calendar
-  /// scrolls under the button.
+  /// The calendar over its button. In a popover lower than both (the unfolded iPhone), and in a sheet
+  /// on a screen lower than both, the calendar scrolls under the button. The marked day's result stands
+  /// last: a pick brings it into view over the button.
   @ViewBuilder private var arranged: some View {
     switch place {
     case .popover(let width):
-      // The marked day's result stands last: a pick brings it into view over the button.
       FootedPage(shows: chosen) { page } foot: { show }
         .frame(width: width)
     case .sheet(let title, let close):
       CardSheet(title: title, subtitle: nil, close: close) { page }
-        .footed(place: $scrolled) { show }
-        .onChange(of: chosen) { withAnimation(Tokens.Motion.standard) { scrolled.scrollTo(edge: .bottom) } }
+        .footed(shows: chosen) { show }
     }
   }
 

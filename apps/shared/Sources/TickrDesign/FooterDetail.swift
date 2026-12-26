@@ -70,11 +70,13 @@ public struct CardSheet<Rows: View>: View {
   let rows: Rows
   var popover = false
   private var foot: Foot?
+  /// Where the rows over a foot are scrolled.
+  @State private var place = ScrollPosition(edge: .top)
 
-  /// The sheet's one button, and where its rows are scrolled.
+  /// The sheet's one button, and what its rows show last.
   private struct Foot {
     let button: AnyView
-    let place: Binding<ScrollPosition>
+    let shows: AnyHashable
   }
 
   public init(
@@ -102,11 +104,11 @@ public struct CardSheet<Rows: View>: View {
     return sheet
   }
 
-  /// The same with `button` as a bar at its foot: rows taller than the screen scroll under it, to
-  /// `place`.
-  func footed(place: Binding<ScrollPosition>, @ViewBuilder button: () -> some View) -> Self {
+  /// The same with `button` as a bar at its foot: rows taller than the screen scroll under it. When
+  /// `shows` changes the rows' end comes into view over the button, as in a `FootedPage`.
+  func footed(shows: some Hashable, @ViewBuilder button: () -> some View) -> Self {
     var sheet = self
-    sheet.foot = Foot(button: AnyView(button()), place: place)
+    sheet.foot = Foot(button: AnyView(button()), shows: AnyHashable(shows))
     return sheet
   }
 
@@ -133,8 +135,9 @@ public struct CardSheet<Rows: View>: View {
 
   @ViewBuilder private var content: some View {
     if let foot {
-      scrolling.scrollPosition(foot.place).sheetFoot(bottom: Tokens.Space.xl) { foot.button }
+      scrolling.scrollPosition($place).sheetFoot(bottom: Tokens.Space.xl) { foot.button }
         .modifier(Headed(head: header))
+        .onChange(of: foot.shows) { withAnimation(Tokens.Motion.standard) { place.scrollTo(edge: .bottom) } }
     } else {
       scrolling.modifier(Headed(head: header))
     }
