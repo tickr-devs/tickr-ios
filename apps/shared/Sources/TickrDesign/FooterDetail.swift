@@ -69,6 +69,15 @@ public struct CardSheet<Rows: View>: View {
   let close: @MainActor @Sendable () -> Void
   let rows: Rows
   var popover = false
+  private var foot: Foot?
+  /// Where the rows over a foot are scrolled.
+  @State private var place = ScrollPosition(edge: .top)
+
+  /// The sheet's one button, and what its rows show last.
+  private struct Foot {
+    let button: AnyView
+    let shows: AnyHashable
+  }
 
   public init(
     title: LocalizedStringResource, subtitle: LocalizedStringResource?, close: @escaping @MainActor @Sendable () -> Void,
@@ -95,6 +104,14 @@ public struct CardSheet<Rows: View>: View {
     return sheet
   }
 
+  /// The same with `button` as a bar at its foot: rows taller than the screen scroll under it. When
+  /// `shows` changes the rows' end comes into view over the button, as in a `FootedPage`.
+  func footed(shows: some Hashable, @ViewBuilder button: () -> some View) -> Self {
+    var sheet = self
+    sheet.foot = Foot(button: AnyView(button()), shows: AnyHashable(shows))
+    return sheet
+  }
+
   public var body: some View {
     #if os(iOS)
     // A sheet is a window of its own: its long-press hints need their own host.
@@ -116,7 +133,29 @@ public struct CardSheet<Rows: View>: View {
     #endif
   }
 
-  private var content: some View {
+  @ViewBuilder private var content: some View {
+    if let foot {
+      scrolling.scrollPosition($place).sheetFoot(bottom: Tokens.Space.xl) { foot.button }
+        .modifier(Headed(head: header))
+        .onChange(of: foot.shows) { withAnimation(Tokens.Motion.standard) { place.scrollTo(edge: .bottom) } }
+    } else {
+      scrolling.modifier(Headed(head: header))
+    }
+  }
+
+  /// The sheet's title over its rows.
+  private struct Headed<Head: View>: ViewModifier {
+    let head: Head
+
+    func body(content: Content) -> some View {
+      content
+        .sheetHead { head }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(ListCap.sheetID)
+    }
+  }
+
+  private var scrolling: some View {
     // The side inset is the rows' own, inside the scroll view: a footer link among them reaches
     // the sheet's sides as it reaches a card's. A scroll view narrower than the sheet cut the
     // link's tint and hairline off at the text.
@@ -124,14 +163,11 @@ public struct CardSheet<Rows: View>: View {
       VStack(alignment: .leading, spacing: Tokens.Space.s) { rows }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Tokens.Space.l)
-        .padding(.bottom, Tokens.Space.xl)
+        .padding(.bottom, foot == nil ? Tokens.Space.xl : .zero)
     }
     .scrollBounceBehavior(.basedOnSize)
     // No scroll bar (#676).
     .scrollEdgeHints()
-    .sheetHead { header }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(ListCap.sheetID)
   }
 
   /// The title and the line under it, then a round X.

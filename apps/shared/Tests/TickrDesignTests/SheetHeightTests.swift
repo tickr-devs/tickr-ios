@@ -8,6 +8,16 @@ import Testing
     #expect(SheetHeight.needed(chrome: 80, content: 520) == 600)
   }
 
+  @Test("A bar at the sheet's foot counts too, whenever it is measured")
+  @MainActor func foot() {
+    #expect(SheetHeight.needed(chrome: 80, content: 520, foot: 70) == 670)
+    let fitting = SheetFitting()
+    fitting.chrome = 0
+    fitting.content = 520
+    fitting.foot = 70
+    #expect(fitting.needed == 590)
+  }
+
   @Test("The chrome is the sheet's height less its scroll view's, from one pass")
   func chromeFromOnePass() {
     #expect(SheetHeight.chrome(sheet: 420, scroll: 340) == 80)

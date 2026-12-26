@@ -606,7 +606,8 @@ dissolve under, never a view stacked above the scroll view, which cuts them off 
 It stands on the sheet's surface, which fades out just above the first row: the
 system draws no scroll edge in a sheet opened from inside a scroll view.
 A popover's page with one button under it is a `FootedPage`: lower than both, the page scrolls under
-the button, a bar with the same ground (`sheetFoot`).
+the button, a bar with the same ground (`sheetFoot`). A sheet with such a button is a `CardSheet` with
+`footed(shows:button:)`; the sheet counts the bar in its height.
 A list in such a sheet lays its rows out with `FittedRows`, never a bare `LazyVStack`: a lazy stack
 guesses the height of rows it has not made, and the sheet stood short of its last row.
 Its background is the surface through `presentationSurface()`, never a `presentationBackground` of
