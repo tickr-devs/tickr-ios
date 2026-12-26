@@ -50,6 +50,42 @@ struct UnheardBotTests {
     #expect(due.unheard(readFailed: false))
   }
 
+  /// Whether a run was due since the bot said it stopped is told by its schedule: unknown after the
+  /// operator's stop, unknown for another reason else.
+  private func stopped(stale: Bool, byOperator: Bool) throws -> StatusResponseV1 {
+    let codes = [["code": ProseReason.operatorStopped.rawValue, "params": [String: String]()]]
+    return try response(stale: stale, state: "stopped") {
+      $0["schedule"] = NSNull()
+      $0["schedule_cause"] = "stopped"
+      $0["schedule_cause_codes"] = byOperator ? codes : []
+    }
+  }
+
+  @Test("A running bot: current, silent, or lost with the connection; at rest off its schedule")
+  func hearingRunning() throws {
+    let fresh = try response(stale: false, state: "running")
+    let stale = try response(stale: true, state: "running")
+    #expect(fresh.hearing(readFailed: false, offBySchedule: false) == .current)
+    #expect(fresh.hearing(readFailed: true, offBySchedule: false) == .linkLost)
+    #expect(stale.hearing(readFailed: false, offBySchedule: false) == .silent)
+    #expect(stale.hearing(readFailed: true, offBySchedule: false) == .silent)
+    #expect(stale.hearing(readFailed: false, offBySchedule: true) == .resting)
+  }
+
+  @Test("A stopped bot rests when the connection drops; with its schedule unknown the link is lost")
+  func hearingStopped() throws {
+    #expect(try stopped(stale: false, byOperator: true).hearing(readFailed: false, offBySchedule: false) == .current)
+    #expect(try stopped(stale: false, byOperator: true).hearing(readFailed: true, offBySchedule: false) == .resting)
+    #expect(try stopped(stale: true, byOperator: true).hearing(readFailed: false, offBySchedule: false) == .resting)
+    #expect(try stopped(stale: false, byOperator: false).hearing(readFailed: true, offBySchedule: false) == .linkLost)
+  }
+
+  @Test("The age of the last broker read is judged only while the bot should be reading and is heard of")
+  func readsJudged() {
+    #expect(BotHearing.current.judgesReads && BotHearing.silent.judgesReads)
+    #expect(!BotHearing.resting.judgesReads && !BotHearing.linkLost.judgesReads)
+  }
+
   @Test("An answer without a status leaves nothing to hold on to")
   func noStatus() throws {
     let empty = try response(stale: true, state: "running") { $0["status"] = NSNull() }

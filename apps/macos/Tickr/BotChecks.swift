@@ -116,7 +116,8 @@ struct BotStatusLine: View {
       if let status = model.status {
         // A bot at rest reads no broker, and without a connection the app cannot know its reads: the
         // age of the last one is not judged.
-        let checks = BotChecks.checks(status, limits: atRest || linkLost ? nil : BrokerReadAge.Limits(model.settings), now: now)
+        let checks = BotChecks.checks(status, limits: hearing?.judgesReads == false ? nil : BrokerReadAge.Limits(model.settings),
+          now: now)
         Button { open = true } label: {
           face(checks, status: status, now: now)
         }
@@ -136,13 +137,10 @@ struct BotStatusLine: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// The status is old and that is expected: the bot said it stopped, or is off by its schedule.
-  private var atRest: Bool {
-    model.response?.stale == true && (model.restsBySchedule || model.response?.restsStopped == true)
+  /// What is known of the bot now (TickrKit `BotHearing`); nil before the first status.
+  private var hearing: BotHearing? {
+    model.response?.hearing(readFailed: model.fetchError != nil, offBySchedule: model.restsBySchedule)
   }
-
-  /// The newest read failed, so the last status, though not old yet, may no longer hold.
-  private var linkLost: Bool { model.botUnheard && model.response?.silent != true && !model.restsBySchedule }
 
   /// Without a connection a check that failed in the last status is still said, but never that all pass.
   /// At rest with nothing failing the line is grey and says when the broker was last read, never
@@ -150,9 +148,9 @@ struct BotStatusLine: View {
   private func face(_ checks: [BotCheck], status: StatusV1, now: Date) -> some View {
     let summary = BotChecks.summary(checks)
     let failing = checks.first { $0.id == summary.worst }
-    let worst = failing ?? (atRest ? checks.first { $0.id == .read } : nil)
-    let silent = model.response?.silent == true && !atRest
-    let unheard = linkLost && worst == nil
+    let worst = failing ?? (hearing == .resting ? checks.first { $0.id == .read } : nil)
+    let silent = hearing == .silent
+    let unheard = hearing == .linkLost && worst == nil
     let tone: Tone = silent ? .loss : unheard ? .warning : worst?.tone ?? .profit
     let head = silent ? String(localized: L10n.Bot.notAnswering)
       : unheard ? String(localized: L10n.Settings.serviceNotReported)
