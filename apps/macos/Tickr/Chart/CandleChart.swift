@@ -632,7 +632,9 @@ struct CandleChart: View {
         if !frame.isNull, let plane = plane(proxy, across: plot.minX - frame.minX, size: frame.size) {
           DrawingTags(tags: tags, proxy: proxy, height: plot.height, currentPrice: currentPrice) { places in
             DrawingLayer(session: drawings, plane: plane, scaleWidth: Self.axisLabelWidth + Tokens.Space.s,
-              tags: places, tagHeight: Double(Self.tagSpacing))
+              tags: places, tagHeight: Double(Self.tagSpacing)) { price, color in
+              TagPlate(text: price, color: color).fixedSize()
+            }
           }
             .offset(x: frame.minX, y: frame.minY)
         }

@@ -490,10 +490,16 @@ struct CandleChart: View {
       // on top of each other ("BUY" under "ENTER" on the same candle).
       markPlates(proxy, scale)
       GeometryReader { geometry in
-        if let plot = proxy.plotFrame.map({ geometry[$0] }), let plane = plane(proxy, scale, plot.size) {
-          DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth,
-            tags: tagMiddles(scale, plane), tagHeight: Double(tagRoom))
-            .offset(x: plot.minX, y: plot.minY)
+        if let plot = proxy.plotFrame.map({ geometry[$0] }) {
+          // The part on screen: a scrolling chart's plot is as wide as the whole day.
+          let shown = plot.intersection(CGRect(origin: .zero, size: geometry.size))
+          if !shown.isNull, let plane = plane(proxy, scale, across: plot.minX - shown.minX, size: shown.size) {
+            DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth,
+              tags: tagMiddles(scale, plane), tagHeight: Double(tagRoom)) { price, color in
+              pricePlate(price, color)
+            }
+            .offset(x: shown.minX, y: shown.minY)
+          }
         }
       }
       if let start = growing, lines.kind == .candles, let candle = series.candles.last(where: { $0.start == start }) {
@@ -1499,12 +1505,17 @@ struct CandleChart: View {
   }
 
   private func priceTag(_ tag: PriceTag) -> some View {
-    Text(verbatim: Money.price(tag.price))
+    pricePlate(Money.price(tag.price), tag.fill)
+  }
+
+  /// A price on the scale, on a plate of its line's colour.
+  private func pricePlate(_ price: String, _ fill: Color) -> some View {
+    Text(verbatim: price)
       .font(Tokens.Typography.annotationBold)
       .foregroundStyle(Palette.surface)
       .padding(.horizontal, Tokens.Space.xxs)
       .frame(width: axisWidth, alignment: .leading)
-      .background(tag.fill, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
+      .background(fill, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
   }
 
   /// An entry or exit marker, moved `lift` steps (up when positive) clear of the markers before it.
@@ -1884,12 +1895,15 @@ struct CandleChart: View {
     return GrowingCandle.Frame(left: left, right: right, high: high, open: open, close: close, low: low)
   }
 
-  /// Where the candles stand in a plot of `size`, for the drawings; nil without candles.
-  private func plane(_ proxy: ChartProxy, _ scale: PriceScale, _ size: CGSize) -> ChartPlane? {
+  /// Where the candles stand in the visible part of the plot, which begins `across` points after the
+  /// plot itself, for the drawings; nil without candles.
+  private func plane(_ proxy: ChartProxy, _ scale: PriceScale, across: CGFloat, size: CGSize) -> ChartPlane? {
     let shown = visibleIndices.lowerBound
-    guard window > 0, series.candles.indices.contains(shown), times.realCandles.count == series.candles.count,
-      let middle = proxy.position(forX: middle(series.candles[shown])) else { return nil }
-    let step = size.width * series.timeframe.seconds / window
+    guard series.candles.indices.contains(shown), times.realCandles.count == series.candles.count else { return nil }
+    let candle = series.candles[shown]
+    guard let start = proxy.position(forX: candle.start), let end = proxy.position(forX: candle.end) else { return nil }
+    let step = Double(end - start)
+    let middle = Double(across + (start + end) / 2)
     return ChartPlane(candles: times.realCandles, origin: middle - Double(shown) * step, step: step,
       prices: scale.domain, size: size)
   }

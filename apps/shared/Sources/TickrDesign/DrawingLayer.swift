@@ -4,7 +4,7 @@ import TickrKit
 /// The drawings over the candles, clipped to the plot, and the levels' prices on the scale beside
 /// it. While the drawing tool is open it takes the touches on a drawing, and every touch while a kind
 /// to draw is chosen; all others go to the chart under it, which scrolls and zooms as ever.
-public struct DrawingLayer: View {
+public struct DrawingLayer<Tag: View>: View {
   let session: DrawingSession
   let plane: ChartPlane
   /// The price scale's width beside the plot, in points.
@@ -13,17 +13,23 @@ public struct DrawingLayer: View {
   /// points: the levels' tags keep clear of them.
   let tags: [Double]
   let tagHeight: Double
+  /// A level's price on the scale, drawn as the chart draws its own tags.
+  let tag: (_ price: String, _ color: Color) -> Tag
   /// A touch is on the layer.
   @GestureState private var touching = false
   /// The board knows of that touch.
   @State private var began = false
 
-  public init(session: DrawingSession, plane: ChartPlane, scaleWidth: CGFloat, tags: [Double], tagHeight: Double) {
+  public init(
+    session: DrawingSession, plane: ChartPlane, scaleWidth: CGFloat, tags: [Double], tagHeight: Double,
+    @ViewBuilder tag: @escaping (_ price: String, _ color: Color) -> Tag
+  ) {
     self.session = session
     self.plane = plane
     self.scaleWidth = scaleWidth
     self.tags = tags
     self.tagHeight = tagHeight
+    self.tag = tag
   }
 
   private var editing: Bool { session.isOpen }
@@ -74,13 +80,7 @@ public struct DrawingLayer: View {
     return ZStack {
       ForEach(Array(zip(levels, places)), id: \.0.id) { level, place in
         if let place {
-          Text(verbatim: Money.price(Money.decimal(level.start.price)))
-            .font(Tokens.Typography.annotationBold)
-            .foregroundStyle(Palette.surface)
-            .padding(.horizontal, Tokens.Space.xxs)
-            .frame(width: scaleWidth, alignment: .leading)
-            .fixedSize()
-            .background(level.ink.color, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
+          tag(Money.price(Money.decimal(level.start.price)), level.ink.color)
             .position(x: plane.size.width + scaleWidth / 2, y: place)
         }
       }
