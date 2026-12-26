@@ -63,7 +63,7 @@ for pair in "en light" "es dark"; do
   for screen in risk trades; do section $screen; states $screen; done
   section overview; shot ring-0-runs
   curl -s -X POST -d '{"state":"on"}' "$base/$name/open/commands/entry-stop" > /dev/null; sleep 8; shot ring-1-paused
-  curl -s -X POST -d '{"mode":"leave_open"}' "$base/$name/open/commands/stop-bot" > /dev/null; sleep 18; shot ring-2-stopped
+  curl -s -X POST -d '{"mode":"leave_open"}' "$base/$name/open/commands/stop-bot" > /dev/null; sleep 18; shot ring-2-stopped; sleep 32; shot ring-3-stopped-old
   kill $pid; wait $pid 2>/dev/null
 done
 exit 0

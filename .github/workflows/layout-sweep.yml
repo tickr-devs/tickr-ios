@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring')
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -161,6 +161,15 @@ jobs:
           sleep 2; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
           bash .github/frames/shoot.sh "iPad Pro 13" testLinkPad en light link-pad-light
           bash .github/frames/shoot.sh "iPad Pro 13" testLinkPad es dark link-pad-es-dark
+      - name: RISK ring of a stopped bot, iPhone and iPad
+        if: contains(inputs.sets, 'linkring')
+        run: |
+          python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
+          sleep 2; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkRing en light ring-phone-light
+          bash .github/frames/shoot.sh "iPad Pro 13" testLinkRing en light ring-pad-light
+          bash .github/frames/shoot.sh "iPad Pro 13" testLinkRing es dark ring-pad-es-dark
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkRing es dark ring-phone-es-dark
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7

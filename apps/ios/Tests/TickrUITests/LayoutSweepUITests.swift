@@ -787,6 +787,27 @@ final class LayoutSweepUITests: XCTestCase {
     linkStates("narrow")
   }
 
+  /// The RISK ring: open, silent, paused, stopped, and stopped for so long that its status is old; then no connection.
+  func testLinkRing() {
+    linkStart("g")
+    linkFrame("ring-0-open")
+    turn("silent")
+    sleep(7)
+    linkFrame("ring-1-silent")
+    turn("up")
+    sleep(8)
+    turn("pause", "commands/entry-stop", "{\"state\":\"on\"}")
+    sleep(8)
+    linkFrame("ring-2-paused")
+    turn("stop", "commands/stop-bot", "{\"mode\":\"leave_open\"}")
+    sleep(18)
+    linkFrame("ring-3-stopped")
+    sleep(32)
+    linkFrame("ring-4-stopped-old")
+    linkStart("h")
+    linkStates("front")
+  }
+
   func testLinkPad() {
     linkStart("p")
     linkStates("overview", ["unknown"])
