@@ -238,12 +238,23 @@ private struct RegularToolbar: ToolbarContent {
     if let settings {
       ToolbarItem(placement: .topBarTrailing) {
         Button(action: settings) {
-          Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: Self.settingsSymbol) }
+          Label { Text(L10n.Toolbar.settings) } icon: { BarSymbol(name: Self.settingsSymbol) }
         }
         .tint(Palette.textTertiary)
       }
     }
   }
+}
+
+/// A symbol of the iPad's bar at one size of its own: the bar draws a bare symbol larger while no text
+/// stands beside it, and the calendar and the gear shrank whenever the status's age came.
+private struct BarSymbol: View {
+  let name: String
+
+  /// The size the bar gives a symbol that stands alone.
+  static let font = Font.title3
+
+  var body: some View { Image(systemName: name).font(Self.font) }
 }
 
 /// The shown day's calendar in the iPad's bar (board PCalIPad, variant A): it opens the trading
@@ -259,7 +270,7 @@ private struct DayCalendarButton: View {
 
   var body: some View {
     Button { open.wrappedValue = true } label: {
-      Label { Text(L10n.Toolbar.pickDayHelp) } icon: { Image(systemName: Self.calendarSymbol) }
+      Label { Text(L10n.Toolbar.pickDayHelp) } icon: { BarSymbol(name: Self.calendarSymbol) }
     }
     .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
     .disabled(model.dayLocked)
