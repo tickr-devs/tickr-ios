@@ -17,23 +17,31 @@ public struct SymbolTile<Ink: ShapeStyle, Fill: ShapeStyle>: View {
   private let ink: Ink
   private let fill: Fill
   private let radius: CGFloat
+  private let side: CGFloat
+  private let style: Font.TextStyle
 
   /// - Parameters:
   ///   - font: the glyph's text style; a caption-sized one fits the tile at every text size.
   ///   - radius: the tile's corner at the default text size; it scales with the tile.
+  ///   - side: the tile's side at the default text size, in points.
+  ///   - style: the text style the tile grows with. A glyph that nearly fills its tile names its own:
+  ///     below the default text size a caption's tile shrinks faster than a body glyph.
   public init(
     _ symbol: String, font: Font = Tokens.Typography.caption.weight(.semibold), ink: Ink, fill: Fill,
-    radius: CGFloat = Tokens.Radius.small
+    radius: CGFloat = Tokens.Radius.small, side: CGFloat = Tokens.Size.iconButtonCompact,
+    style: Font.TextStyle = .caption
   ) {
     self.symbol = symbol
     self.font = font
     self.ink = ink
     self.fill = fill
     self.radius = radius
+    self.side = side
+    self.style = style
   }
 
   public var body: some View {
-    SymbolTileFace(symbol: symbol, font: font, ink: ink, fill: fill, baseRadius: radius)
+    SymbolTileFace(symbol: symbol, font: font, ink: ink, fill: fill, baseRadius: radius, baseSide: side, style: style)
       .dynamicTypeSize(...Self.largestText)
       .accessibilityHidden(true)
   }
@@ -45,16 +53,20 @@ private struct SymbolTileFace<Ink: ShapeStyle, Fill: ShapeStyle>: View {
   let font: Font
   let ink: Ink
   let fill: Fill
-  @ScaledMetric(relativeTo: .caption) private var side = Tokens.Size.iconButtonCompact
-  @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
+  @ScaledMetric private var side: CGFloat
+  @ScaledMetric private var scale: CGFloat
   private let baseRadius: CGFloat
 
-  init(symbol: String, font: Font, ink: Ink, fill: Fill, baseRadius: CGFloat) {
+  init(
+    symbol: String, font: Font, ink: Ink, fill: Fill, baseRadius: CGFloat, baseSide: CGFloat, style: Font.TextStyle
+  ) {
     self.symbol = symbol
     self.font = font
     self.ink = ink
     self.fill = fill
     self.baseRadius = baseRadius
+    _side = ScaledMetric(wrappedValue: baseSide, relativeTo: style)
+    _scale = ScaledMetric(wrappedValue: 1, relativeTo: style)
   }
 
   var body: some View {
