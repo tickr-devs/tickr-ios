@@ -530,6 +530,7 @@ struct AppModelTests {
 
   @Test("The alarm above a section: nobody watching comes first, and Overview says a missing stop itself")
   func screenAlarm() async throws {
+    let waitingClose = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.close-stop-unconfirmed.json"))
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     let read = { (state: String, stop: String) in
       let body = try Self.status(botState: state) { status in
@@ -546,6 +547,11 @@ struct AppModelTests {
     #expect(model.screenAlarm == .missingStop)
     try await read("running", "verified")
     #expect(model.screenAlarm == nil)
+    #expect(PositionsAlarm(.missingStop, headline: Headline(text: "", severity: .alarm)).tone == .loss)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = waitingClose }
+    await model.refreshStatus()
+    #expect(model.screenAlarm == .missingStop)
+    #expect(PositionsAlarm(.missingStop, headline: model.headline).tone == .warning, "a waiting close is amber")
     let stopped = Unattended(reason: .stopped, count: 1)
     try await read("stopped", "missing")
     #expect(model.screenAlarm == .unattended(stopped))

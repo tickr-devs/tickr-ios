@@ -140,10 +140,10 @@ extension L10n {
   }
   private static var headlineNothingSold: LocalizedStringResource {
     LocalizedStringResource("kit.headline.closeWaitsLine",
-      defaultValue: "Nothing is sold yet. Look in the Webull app.", bundle: bundle)
+      defaultValue: "Nothing is sold yet. Look in the broker app.", bundle: bundle)
   }
   private static var headlineRestWaits: LocalizedStringResource {
     LocalizedStringResource("kit.headline.closeWaitsPartLine",
-      defaultValue: "Nothing more is sold. Look in the Webull app.", bundle: bundle)
+      defaultValue: "Nothing more is sold. Look in the broker app.", bundle: bundle)
   }
 }

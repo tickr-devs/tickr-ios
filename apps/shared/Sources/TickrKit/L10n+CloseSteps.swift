@@ -77,12 +77,12 @@ public enum CloseStepText {
   public static func waitsLine(partSold: Bool) -> LocalizedStringResource { partSold ? waitsPartLine : waitsAllLine }
   private static var waitsAllLine: LocalizedStringResource {
     LocalizedStringResource("kit.close.waitsLine",
-      defaultValue: "The broker has not confirmed that the stop is off, so nothing is sold. Look in the Webull app.",
+      defaultValue: "The broker has not confirmed that the stop is off, so nothing is sold. Look in the broker app.",
       bundle: L10n.bundle)
   }
   private static var waitsPartLine: LocalizedStringResource {
     LocalizedStringResource("kit.close.waitsPartLine",
-      defaultValue: "The broker has not confirmed that the stop is off, so nothing more is sold. Look in the Webull app.",
+      defaultValue: "The broker has not confirmed that the stop is off, so nothing more is sold. Look in the broker app.",
       bundle: L10n.bundle)
   }
   /// The first step while the broker has not confirmed that the stop is off.

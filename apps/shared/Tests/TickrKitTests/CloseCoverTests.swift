@@ -322,9 +322,9 @@ extension CloseCoverTests {
 
 extension CloseCoverTests {
   @Test("The headline names a close that waits for the broker about its stop, unless a stop is missing", arguments: [
-    ("unknown", "0", nil, "Nothing is sold yet. Look in the Webull app."),
-    ("verified", "4", nil, "Nothing more is sold. Look in the Webull app."),
-    ("unknown", "0", "pending", "Nothing is sold yet. Look in the Webull app."),
+    ("unknown", "0", nil, "Nothing is sold yet. Look in the broker app."),
+    ("verified", "4", nil, "Nothing more is sold. Look in the broker app."),
+    ("unknown", "0", "pending", "Nothing is sold yet. Look in the broker app."),
     ("missing", "0", nil, nil), ("unknown", "0", "missing", nil),
   ])
   func aWaitingCloseIsSaid(stop: String, sold: String, other: String?, line: String?) throws {
@@ -348,6 +348,7 @@ extension CloseCoverTests {
     let position = try #require(status.positions.first)
     // The live flow, the marks and the checks agree with the headline: nothing red beside its amber.
     #expect(status.coverState(position) == (position.stop.state == .unknown ? .pending : position.stop.state))
+    #expect(status.coverTitle(position) == Board.stopStateTitle(status.coverState(position)))
     #expect(status.awaitsTheBroker(position) == (position.stop.state == .unknown))
     #expect((FunnelStops(status: status, flow: nil, bought: 1)?.problem?.kind == .waiting) == (line != nil && stop == "unknown"))
     #expect((status.stopsCheck?.mark == .failed) == (line == nil || other != nil))
@@ -360,6 +361,9 @@ extension CloseCoverTests {
     let position = try #require(status.positions.first)
     #expect(status.closeSteps(position)?.step == .stopUnconfirmed)
     #expect(status.coverState(position) == .pending)
+    #expect(status.coverTitle(position) == Board.stopStateTitle(.pending))
+    // Every screen says it, in the amber of this headline.
+    #expect(response.stopAlarmEverywhere)
     // Its row on Home and its stop's event are amber as well.
     #expect(status.awaitsTheBroker(position) && !status.awaitsItsStop(position))
     #expect(Board.events(status).first { $0.tag == Board.stopTag(position.stop.state) }?.tone == .amber)
