@@ -177,7 +177,7 @@ public struct TradingDayPicker: View {
 
   @ViewBuilder private var monthTitle: some View {
     if let first = month.firstDay {
-      Text(first, format: Self.monthStyle)
+      Text(verbatim: first.formatted(Self.monthStyle))
         .font(Tokens.Typography.calloutMono.bold())
         .foregroundStyle(Palette.textPrimary)
         .multilineTextAlignment(.center)
