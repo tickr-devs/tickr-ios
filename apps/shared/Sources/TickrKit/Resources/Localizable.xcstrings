@@ -24336,6 +24336,23 @@
         }
       }
     },
+    "kit.riskRoom.limitOfDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %1$@, the limit on %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %1$@, el límite del %2$@"
+          }
+        }
+      }
+    },
     "kit.riskRoom.limits" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26699,6 +26716,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vigilado por el bot"
+          }
+        }
+      }
+    },
+    "kit.status.writtenAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "at %@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a las %@ ET"
+          }
+        }
+      }
+    },
+    "kit.status.writtenOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a las %2$@ ET"
           }
         }
       }

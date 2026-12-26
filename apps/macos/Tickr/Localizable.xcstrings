@@ -6772,6 +6772,23 @@
         }
       }
     },
+    "lab.tradedThatDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traded that day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operó ese día"
+          }
+        }
+      }
+    },
     "lab.verdictEnter" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7655,13 +7672,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read-only view from the bot's records. Commands are off."
+            "value" : "View only"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vista de solo lectura de los registros del bot. Los comandos están desactivados."
+            "value" : "Solo lectura"
           }
         }
       }
@@ -7696,47 +7713,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Precio desde la entrada con líneas de entrada y stop"
-          }
-        }
-      }
-    },
-    "position.closedThisDay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld trade closed this day. Details are in Trades & days."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld trades closed this day. Details are in Trades & days."
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld operación cerrada este día. Los detalles están en Operaciones y días."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld operaciones cerradas este día. Los detalles están en Operaciones y días."
-                }
-              }
-            }
           }
         }
       }
@@ -7894,23 +7870,6 @@
         }
       }
     },
-    "position.openTrades" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Trades & days"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Operaciones y días"
-          }
-        }
-      }
-    },
     "position.picker" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7958,23 +7917,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ a %@"
-          }
-        }
-      }
-    },
-    "position.recordedDay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recorded day"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Día registrado"
           }
         }
       }
@@ -9016,23 +8958,6 @@
         }
       }
     },
-    "risk.liveOnly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live: today's limits and the broker now. %@ is a recorded day."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En vivo: los límites de hoy y el bróker ahora. %@ es un día registrado."
-          }
-        }
-      }
-    },
     "risk.lossRoom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9830,6 +9755,23 @@
         }
       }
     },
+    "riskRoom.brokerRecords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Broker and records"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bróker y registros"
+          }
+        }
+      }
+    },
     "riskRoom.details" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9843,40 +9785,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detalles"
-          }
-        }
-      }
-    },
-    "riskRoom.limit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "daily loss limit"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "límite de pérdida diaria"
-          }
-        }
-      }
-    },
-    "riskRoom.netResult" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "day result"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "resultado del día"
           }
         }
       }
@@ -9898,53 +9806,19 @@
         }
       }
     },
-    "riskRoom.recordedNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Room left, reservations and positions are live: Details shows today."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El margen restante, las reservas y las posiciones son en vivo: Detalles muestra hoy."
-          }
-        }
-      }
-    },
     "riskRoom.recordedTitle" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Risk room"
+            "value" : "Risk that day"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Margen de riesgo"
-          }
-        }
-      }
-    },
-    "riskRoom.recordsAgree" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "records agree"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "los registros coinciden"
+            "value" : "Riesgo de ese día"
           }
         }
       }
@@ -10149,23 +10023,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sin bloqueos"
-          }
-        }
-      }
-    },
-    "safety.offWhileRecorded" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commands are off while a recorded day is shown."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los comandos están desactivados mientras se muestra un día registrado."
           }
         }
       }
@@ -11276,6 +11133,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conectado"
+          }
+        }
+      }
+    },
+    "settings.linkNotCurrent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reached, status not current"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado, estado no actual"
           }
         }
       }

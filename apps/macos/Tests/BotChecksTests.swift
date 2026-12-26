@@ -52,15 +52,10 @@ struct BotChecksTests {
     #expect(BotChecks.silence(since: written, now: written.addingTimeInterval(-5)) == Elapsed.text(seconds: 0))
   }
 
-  @Test("The Bot pill is grey on a recorded day, whatever the state; live it says running or paused in colour")
-  func recordedDayPillIsGrey() {
-    for running in [true, false] {
-      for held in [true, false] {
-        #expect(BotPill.tone(running: running, held: held, live: false) == .neutral)
-      }
-    }
-    #expect(BotPill.tone(running: true, held: false, live: true) == .accent)
-    #expect(BotPill.tone(running: true, held: true, live: true) == .warning)
-    #expect(BotPill.tone(running: false, held: false, live: true) == .neutral)
+  @Test("The Bot pill says running or paused in colour, and is grey otherwise")
+  func pillTone() {
+    #expect(BotPill.tone(running: true, held: false) == .accent)
+    #expect(BotPill.tone(running: true, held: true) == .warning)
+    #expect(BotPill.tone(running: false, held: false) == .neutral)
   }
 }
