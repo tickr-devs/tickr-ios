@@ -80,28 +80,40 @@ public struct SignInScreen: View {
   // MARK: Layouts
 
   private var column: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Tokens.Space.l) {
-        if model.step == .main {
-          mark(height: Self.markHeight(on: .iPhone))
-          SignInHeading(title: Text(L10n.SignIn.title), line: Text(L10n.SignIn.line))
-        } else {
-          SignInStepHeading()
+    ScrollViewReader { reader in
+      ScrollView {
+        VStack(alignment: .leading, spacing: Tokens.Space.l) {
+          if model.step == .main {
+            mark(height: Self.markHeight(on: .iPhone))
+            SignInHeading(title: Text(L10n.SignIn.title), line: Text(L10n.SignIn.line))
+          } else {
+            SignInStepHeading()
+          }
+          SignInForm()
         }
-        SignInForm()
+        .padding(.horizontal, Tokens.Space.l)
+        .padding(.vertical, Tokens.Space.xl)
+        .id(Self.columnEnd)
       }
-      .padding(.horizontal, Tokens.Space.l)
-      .padding(.vertical, Tokens.Space.xl)
-    }
-    .scrollEdgeHints()
-    // When the keyboard rises, the column keeps its bottom in view: the card's last row (a
-    // second-step option, "Forgot password?") stays above the keyboard; the heading scrolls up.
-    .defaultScrollAnchor(.bottom, for: .sizeChanges)
-    .scrollDismissesKeyboard(.interactively)
-    .safeAreaInset(edge: .bottom) {
-      if !keyboardUp { statusPill.padding(.bottom, Tokens.Space.s) }
+      .scrollEdgeHints()
+      // Once the keyboard has risen (the bottom inset grew), the column shows its end: the card's
+      // command and last rows (Sign In, "Forgot password?", "Use a recovery code") stand above the
+      // keyboard and the heading scrolls up.
+      .onGeometryChange(for: CGFloat.self) { proxy in
+        proxy.safeAreaInsets.bottom
+      } action: { _ in
+        guard keyboardUp else { return }
+        withAnimation(Tokens.Motion.standard) { reader.scrollTo(Self.columnEnd, anchor: .bottom) }
+      }
+      .scrollDismissesKeyboard(.interactively)
+      .safeAreaInset(edge: .bottom) {
+        if !keyboardUp { statusPill.padding(.bottom, Tokens.Space.s) }
+      }
     }
   }
+
+  /// Scroll id of the column's content, whose bottom edge the keyboard scrolls to.
+  static let columnEnd = "sign-in-column"
 
   private var columns: some View {
     HStack(spacing: .zero) {
