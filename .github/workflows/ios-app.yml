@@ -73,8 +73,17 @@ jobs:
         if: always()
         working-directory: apps/macos
         run: TICKR_TOOL_PICTURES="$RUNNER_TEMP/frames/mac" swift test --filter "ChartToolPicturesTests|PaneAlignmentTests" 2>&1 | tail -n 60
+      - name: Keep the Mac pictures
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v7
+        with:
+          name: chart-tools-mac
+          path: ${{ runner.temp }}/frames/mac
+          if-no-files-found: ignore
       - name: Frames on the simulators
         if: always()
+        timeout-minutes: 80
         env:
           TEST_RUNNER_TOUR_API: http://127.0.0.1:8791/ok
         run: |
@@ -112,6 +121,7 @@ jobs:
           exit $status
       - name: Keep the frames
         if: always()
+        timeout-minutes: 10
         uses: actions/upload-artifact@v7
         with:
           name: chart-tools-frames
