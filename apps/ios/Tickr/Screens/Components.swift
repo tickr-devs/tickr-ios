@@ -453,13 +453,27 @@ extension View {
 
   /// Gives a form's cards the side margins a `Screen` gives its own. Left to itself a form measures from
   /// the display's edge, so on the folded Duo its cards end closer to the clock beside them.
-  func formMargins() -> some View { contentMargins(.horizontal, Tokens.Space.l, for: .scrollContent) }
+  func formMargins() -> some View { modifier(FormMargins()) }
 
   /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`". With
   /// `titleInContent` the form shows the title itself (`FormTitle`).
   func formBar(back: LocalizedStringResource, titleInContent: Bool) -> some View {
     modifier(ScreenBar(brand: false, titleInContent: titleInContent, back: back, leading: EmptyView(),
       actions: EmptyView()))
+  }
+}
+
+/// A form's side margins (`formMargins()`): the safe area's inset and `Space.l`. A margin set on a form
+/// takes the place of the one the system adds for the safe area, so the inset (the clock's column on the
+/// folded Duo) is part of it.
+private struct FormMargins: ViewModifier {
+  @State private var insets = EdgeInsets()
+
+  func body(content: Content) -> some View {
+    content
+      .contentMargins(.leading, insets.leading + Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.trailing, insets.trailing + Tokens.Space.l, for: .scrollContent)
+      .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
   }
 }
 
