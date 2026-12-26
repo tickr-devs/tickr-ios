@@ -291,6 +291,7 @@ struct SettingsForm<Content: View>: View {
       if titleWraps { FormTitle(title) }
       content
     }
+    .formMargins()
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
