@@ -309,11 +309,13 @@ private struct Header: View {
         // repeat it in red. The one it replaces keeps its place, so nothing under it moves.
         if let alarm = model.headlineAlarm {
           PositionsAlarm(alarm, headline: model.headline).tourTarget(.headline)
-          if model.headlineAddsToAlarm { banner(model.headline) }
-        } else if linkDown {
-          banner(model.headlineBeforeLoss).hidden()
-        } else {
-          banner(model.headline)
+        }
+        if model.headlineAlarm == nil || model.headlineAddsToAlarm {
+          if linkDown {
+            banner(model.headlineBeforeLoss).hidden()
+          } else {
+            banner(model.headline)
+          }
         }
       }
       Spacer(minLength: 0)

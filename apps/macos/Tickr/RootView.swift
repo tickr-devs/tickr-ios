@@ -266,6 +266,7 @@ struct ScreenColumn: View {
     .animation(Tokens.Motion.standard, value: model.screenAlarm)
     // Overview's own: the headline and the alarm in its place cross-fade while the cards move.
     .animation(Tokens.Motion.standard, value: model.headlineAlarm)
+    .animation(Tokens.Motion.standard, value: model.headlineAddsToAlarm)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     #if os(macOS)
     // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's

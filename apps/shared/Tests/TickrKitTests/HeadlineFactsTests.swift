@@ -233,6 +233,23 @@ import Testing
     #expect(EntryGate.make(response.status, headline: headline) == .closed)
   }
 
+  @Test("Beside positions nobody watches, a trusted status's own alarms and a removed key stay said")
+  func addsToUnattended() throws {
+    let answer = { (name: String) in
+      try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.\(name).json"))
+    }
+    #expect(try Headline.addsToUnattended(keyGone("no_broker_key", stale: true)))
+    #expect(try Headline.addsToUnattended(keyGone("credentials_changing", change: "remove_now")))
+    #expect(try Headline.addsToUnattended(answer("close-stop-unconfirmed")))
+    let noAccount = try status {
+      $0.replacingOccurrences(of: "\"cause\": \"own_trade_open\"", with: "\"cause\": \"broker_account\"")
+    }
+    #expect(Headline.addsToUnattended(noAccount))
+    #expect(try !Headline.addsToUnattended(status()))
+    #expect(try !Headline.addsToUnattended(answer("stale")))
+    #expect(!Headline.addsToUnattended(nil))
+  }
+
   @Test("An alarm headline hides the gate badge; without a status there is none")
   func alarmHidesGate() throws {
     let response = try status()

@@ -592,9 +592,9 @@ public final class AppModel {
   }
 
   /// The headline says something `headlineAlarm` does not (a position without a stop, a missing broker
-  /// account), so it stands under it.
+  /// account), so it stands under it. From the last answer alone: a lost link hides it, in its place.
   var headlineAddsToAlarm: Bool {
-    headlineAlarm != nil && readFailure == nil && Headline.addsToUnattended(response)
+    headlineAlarm != nil && Headline.addsToUnattended(response)
   }
 
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".

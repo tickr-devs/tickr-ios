@@ -635,6 +635,7 @@ struct AppModelTests {
   func screenAlarm() async throws {
     let waitingClose = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.close-stop-unconfirmed.json"))
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    #expect(model.headlineBeforeLoss == model.headline, "nothing was read")
     let read = { (state: String, stop: String, stale: Bool) in
       let body = try Self.status(botState: state, stale: stale) { status in
         guard var positions = status["positions"] as? [[String: Any]] else { return }
@@ -672,6 +673,14 @@ struct AppModelTests {
     #expect(!model.headlineAddsToAlarm)
     try await read("resting", "missing", false)
     #expect(model.headlineAlarm == .unattended(unknown) && model.headlineAddsToAlarm, "the missing stop stays said")
+    let answered = try #require(RouteProtocol.routes.withLock { $0.bodies["/status"] })
+    let said = model.headline
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.headline != said && model.headlineBeforeLoss == said)
+    #expect(model.headlineAlarm == .unattended(unknown) && model.headlineAddsToAlarm, "it keeps its place without a link")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answered }
+    await model.refreshStatus()
     try await read("running", "verified", true)
     #expect(model.screenAlarm == nil && model.headlineAlarm == .unattended(Unattended(reason: .silent, count: 1)))
     #expect(!model.headlineAddsToAlarm, "nothing of a silent bot is known to hold")
