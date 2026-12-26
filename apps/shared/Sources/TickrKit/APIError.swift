@@ -72,6 +72,12 @@ public enum ErrorText {
     shown != nil && isLinkFailure(error)
   }
 
+  /// The same for a card of one day: only a document of `day`, the day that was read, stays. The clock
+  /// passes midnight without a link too, and the day before must not stand under the new date.
+  public static func keepsShown(_ shown: (some DayDocument)?, of day: WireDate, after error: Error) -> Bool {
+    shown?.documentDay == day && isLinkFailure(error)
+  }
+
   /// Always a sentence, for a failure the person must see even when it was cancelled (a
   /// command that may not have been sent).
   public static func text(_ error: Error) -> String {

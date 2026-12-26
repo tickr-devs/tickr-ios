@@ -12,7 +12,8 @@ private struct CardsStub: APITransport {
   static let notFound = 404
   /// The fixture of each route a card is read from.
   static let files = ["/account": "account-response-v1.json", "/symbols": "symbols-v1.json",
-    "/skipped": "skipped-v1.json", "/watching": "watching-v1.json", "/lab/replay": "lab-replay-v1.json"]
+    "/skipped": "skipped-v1.json", "/watching": "watching-v1.json", "/flow": "flow-v1.json", "/movers": "movers-v1.json",
+    "/lab/replay": "lab-replay-v1.json"]
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let link = Self.link.withLock { $0 }
@@ -31,6 +32,7 @@ private struct CardsStub: APITransport {
 @MainActor
 @Suite(.container, .serialized) struct LostLinkCardsTests {
   static let address = URL(string: "http://cards.test")!
+  static let daySeconds: TimeInterval = 86_400
 
   init() {
     Container.shared.apiClient.register { endpoint in
@@ -38,8 +40,11 @@ private struct CardsStub: APITransport {
     }
   }
 
-  @Test("Without a link the cards keep what they show; a refusal clears them")
-  func keepsCards() async {
+  @Test("Without a link the cards keep what they show, but never under another day; a refusal clears them")
+  func keepsCards() async throws {
+    // The day of the fixtures.
+    let clock = MovingClock(try WireTime("2026-11-16T15:00:00.000Z").date)
+    Container.shared.now.register { { clock.now } }
     let model = AppModel()
     model.connection = Connection(address: Self.address)
     let lab = LabModel()
@@ -48,11 +53,21 @@ private struct CardsStub: APITransport {
       await model.refreshAccount()
       await model.refreshFlow()
       await lab.refreshReplay(Self.address)
-      return [model.account != nil, model.symbols != nil, model.skipped != nil, model.watching != nil, lab.replay != nil]
+      return [model.account != nil, lab.replay != nil, model.symbols != nil, model.skipped != nil, model.watching != nil]
     }
+    func stripCards() -> [Bool] { [model.flow != nil, model.movers != nil] }
     #expect(await read(.answers).allSatisfy { $0 })
     #expect(await read(.down).allSatisfy { $0 })
+    #expect(stripCards().allSatisfy { $0 })
     #expect(model.accountError == nil && model.symbolsError == nil && lab.replayFailure == nil)
+    // The clock passes midnight while the link is down: the day before goes, the account stays.
+    clock.advance(Self.daySeconds)
+    #expect(await read(.down) == [true, true, false, false, false])
+    #expect(!stripCards().contains(true))
+    clock.advance(-Self.daySeconds)
+    #expect(await read(.answers).allSatisfy { $0 })
     #expect(await !read(.refuses).contains(true))
+    // The cards with a strip keep this day's reads and say so on it.
+    #expect(stripCards().allSatisfy { $0 } && model.flowStale != nil && model.moversStale != nil)
   }
 }

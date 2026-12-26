@@ -925,10 +925,10 @@ final class AppModel {
     let read = await (flow, skipped, watching, symbols, movers)
     guard stillShown(url, day), !Task.isCancelled else { return }
     showFlow(read.0, day: day)
-    showSkipped(read.1)
-    showWatching(read.2)
-    showSymbols(read.3)
-    showMovers(read.4)
+    showSkipped(read.1, day: day)
+    showWatching(read.2, day: day)
+    showSymbols(read.3, day: day)
+    showMovers(read.4, day: day)
   }
 
   /// One read's document, or why it failed; read off the main actor, shown on it.
@@ -946,40 +946,41 @@ final class AppModel {
     case .success(let document):
       RowMotion.show(document, over: flow) { flow = document }
       flowRead.answered(at: now())
-    case .failure(let error) where ErrorText.isLinkFailure(error):
-      // The link's failure (the socket reconnecting as the app comes back): the header speaks
-      // for it, and the funnel keeps what it shows.
-      break
     case .failure(let error):
       // Counts this day's reads answered stay, dated by the funnel's strip; any others prove
       // nothing about the day now.
-      if !flowRead.keepsShown { flow = nil }
-      flowRead.failed(Self.describe(error))
+      if flow != nil, !flowRead.keeps(flow, of: day, after: error) {
+        flow = nil
+        flowRead = CardRead()
+      }
+      // The link's failure (the socket reconnecting as the app comes back) is no failure of the
+      // funnel's: the header speaks for it.
+      if !ErrorText.isLinkFailure(error) { flowRead.failed(Self.describe(error)) }
     }
     flowAnsweredDay = day
   }
 
   /// The refusals only place refused symbols on the board; without them they stay where they
   /// stopped, so a failed read is not an error of its own.
-  private func showSkipped(_ read: Result<SkippedV1, any Error>) {
-    if case .failure(let error) = read, ErrorText.keepsShown(skipped, after: error) { return }
+  private func showSkipped(_ read: Result<SkippedV1, any Error>, day: WireDate) {
+    if case .failure(let error) = read, ErrorText.keepsShown(skipped, of: day, after: error) { return }
     let shown = try? read.get()
     RowMotion.show(shown, over: skipped) { skipped = shown }
   }
 
   /// The latest calculated size of the Risk room; a refused read leaves it unknown (nil), never empty.
-  private func showWatching(_ read: Result<WatchingV1, any Error>) {
-    if case .failure(let error) = read, ErrorText.keepsShown(watching, after: error) { return }
+  private func showWatching(_ read: Result<WatchingV1, any Error>, day: WireDate) {
+    if case .failure(let error) = read, ErrorText.keepsShown(watching, of: day, after: error) { return }
     watching = try? read.get()
   }
 
   /// The shown day's symbols (the funnel's Quote and Bars, the Symbols screen).
-  private func showSymbols(_ read: Result<SymbolsV1, any Error>) {
+  private func showSymbols(_ read: Result<SymbolsV1, any Error>, day: WireDate) {
     switch read {
     case .success(let document):
       symbols = document
       symbolsError = nil
-    case .failure(let error) where ErrorText.keepsShown(symbols, after: error):
+    case .failure(let error) where ErrorText.keepsShown(symbols, of: day, after: error):
       break  // the link's, as for the funnel
     case .failure(let error):
       symbols = nil
@@ -988,16 +989,17 @@ final class AppModel {
   }
 
   /// The shown day's fast movers (the Fast movers card), likewise.
-  private func showMovers(_ read: Result<MoversV1, any Error>) {
+  private func showMovers(_ read: Result<MoversV1, any Error>, day: WireDate) {
     switch read {
     case .success(let document):
       RowMotion.show(document, over: movers) { movers = document }
       moversRead.answered(at: now())
-    case .failure(let error) where ErrorText.isLinkFailure(error):
-      break  // the link's, as for the funnel
     case .failure(let error):
-      if !moversRead.keepsShown { movers = nil }
-      moversRead.failed(Self.describe(error))
+      if movers != nil, !moversRead.keeps(movers, of: day, after: error) {
+        movers = nil
+        moversRead = CardRead()
+      }
+      if !ErrorText.isLinkFailure(error) { moversRead.failed(Self.describe(error)) }
     }
   }
 

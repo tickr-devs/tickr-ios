@@ -39,4 +39,21 @@ import Testing
     #expect(!ErrorText.keepsShown(Int?.none, after: lost))
     #expect(!ErrorText.keepsShown(1, after: APIError.refused(status: 503, error: "unavailable", cause: "busy")))
   }
+
+  @Test("A card of a day keeps only a document of the day that was read")
+  func keepsShownOfTheDay() throws {
+    struct Shown: DayDocument { let documentDay: WireDate }
+    let (day, next) = (try WireDate("2026-11-16"), try WireDate("2026-11-17"))
+    let lost = APIError.unreachable("lost")
+    let refused = APIError.refused(status: 503, error: "unavailable", cause: "busy")
+    let shown = Shown(documentDay: day)
+    #expect(ErrorText.keepsShown(shown, of: day, after: lost))
+    #expect(!ErrorText.keepsShown(shown, of: next, after: lost))
+    #expect(!ErrorText.keepsShown(shown, of: day, after: refused))
+    var read = CardRead()
+    #expect(read.keeps(shown, of: day, after: lost) && !read.keeps(shown, of: day, after: refused))
+    read.answered()
+    #expect(read.keeps(shown, of: day, after: refused))
+    #expect(!read.keeps(shown, of: next, after: refused) && !read.keeps(shown, of: next, after: lost))
+  }
 }

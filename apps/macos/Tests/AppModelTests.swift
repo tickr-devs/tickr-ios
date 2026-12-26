@@ -329,10 +329,17 @@ struct AppModelTests {
     #expect(model.accountError != nil)
   }
 
-  @Test("Without a link the account and the day's cards keep what they show; a refusal clears them")
+  /// The fixture of each route a card of the shown day is read from.
+  static let dayFiles = ["/symbols": "symbols-v1.json", "/skipped": "skipped-v1.json",
+    "/performance": "performance-v1.json", "/events": "day-events-v1.json", "/flow": "flow-v1.json",
+    "/watching": "watching-v1.json", "/movers": "movers-v1.json"]
+
+  @Test("Without a link the cards keep what they show, but never under another day; a refusal clears them")
   func lostLinkKeepsCards() async throws {
-    let files = ["/account": "account-response-v1.json", "/symbols": "symbols-v1.json", "/skipped": "skipped-v1.json",
-      "/performance": "performance-v1.json", "/lab/replay": "lab-replay-v1.json"]
+    let clock = MovingClock(try WireTime("2026-11-16T15:00:00.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    let files = Self.dayFiles.merging(
+      ["/account": "account-response-v1.json", "/lab/replay": "lab-replay-v1.json"]) { day, _ in day }
     try RouteProtocol.routes.withLock { routes in
       for (path, name) in files { routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name)) }
     }
@@ -344,21 +351,51 @@ struct AppModelTests {
       await model.refreshPerformance()
       await model.refreshLabReplay()
     }
-    func shown() -> [Bool] {
-      [model.account != nil, model.symbols != nil, model.skipped != nil, model.performance != nil, model.labReplay != nil]
+    func ofTheDay() -> [Bool] {
+      [model.symbols != nil, model.skipped != nil, model.performance != nil, model.events != nil, model.flow != nil,
+        model.watching != nil, model.movers != nil]
     }
+    func shown() -> [Bool] { ofTheDay() + [model.account != nil, model.labReplay != nil] }
     await readAll()
     #expect(shown().allSatisfy { $0 })
     RouteProtocol.routes.withLock { $0.down = true }
     await readAll()
     #expect(shown().allSatisfy { $0 })
+    // The clock passes midnight while the link is down: the day before goes.
+    clock.advance(Self.daySeconds)
+    await readAll()
+    #expect(!ofTheDay().contains(true))
+    clock.advance(-Self.daySeconds)
+    RouteProtocol.routes.withLock { $0.down = false }
+    await readAll()
+    #expect(shown().allSatisfy { $0 })
     #expect(model.accountError == nil && model.symbolsError == nil && model.performanceError == nil)
     RouteProtocol.routes.withLock { routes in
-      routes.down = false
       for path in files.keys { routes.bodies[path] = nil }
     }
     await readAll()
-    #expect(!shown().contains(true))
+    // The cards with a strip keep this day's reads and say so on it.
+    #expect([model.account == nil, model.labReplay == nil, model.symbols == nil, model.skipped == nil,
+      model.performance == nil, model.events == nil].allSatisfy { $0 })
+    #expect(model.flowStale != nil && model.watchingStale != nil && model.moversStale != nil)
+  }
+
+  @Test("At another address without a link nothing of the bot before stays, its journal neither")
+  func otherAddressForgetsCards() async throws {
+    let noon = try WireTime("2026-11-16T15:00:00.000Z").date
+    Container.shared.now.register { { noon } }
+    try RouteProtocol.routes.withLock { routes in
+      for (path, name) in Self.dayFiles {
+        routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name))
+      }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshFlow()
+    #expect(model.events != nil)
+    RouteProtocol.routes.withLock { $0.down = true }
+    model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    await model.refreshFlow()
+    #expect(model.events == nil && model.symbols == nil && model.flow == nil)
   }
 
   @Test("A failed broker-account read clears the list and says why; a bot without the route says nothing")
@@ -475,6 +512,8 @@ struct AppModelTests {
   /// and Retry clears the strip once the read answers.
   @Test("The shown day's flow and watched symbols are read; a failed read keeps each, dated")
   func flowAndWatching() async throws {
+    let noon = try WireTime("2026-11-16T15:00:00.000Z").date
+    Container.shared.now.register { { noon } }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     let flow = try Data(contentsOf: fixturesDir.appendingPathComponent("flow-v1.json"))
     RouteProtocol.routes.withLock {
