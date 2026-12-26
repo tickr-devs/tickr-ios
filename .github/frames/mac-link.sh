@@ -1,0 +1,42 @@
+#!/bin/bash
+# The Mac app's own window without a link to the pretend bot (link_server.py), light and dark.
+out="$RUNNER_TEMP/out"; mkdir -p "$out"
+python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
+cd apps/macos && swift build --product TickrMac > "$out/build.log" 2>&1 || { tail -40 "$out/build.log"; exit 1; }
+bin="$(swift build --show-bin-path)"; app="build/Frames.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp "$bin/TickrMac" "$app/Contents/MacOS/"; cp -R "$bin"/*.bundle "$app/Contents/Resources/"
+cat > "$app/Contents/Info.plist" <<'P'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>CFBundleName</key><string>Tickr</string><key>CFBundleIdentifier</key><string>bot.tickr.mac.frames</string>
+<key>CFBundleExecutable</key><string>TickrMac</string><key>CFBundlePackageType</key><string>APPL</string>
+<key>NSHighResolutionCapable</key><true/><key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict></dict></plist>
+P
+base=http://127.0.0.1:8795
+shot() { screencapture -x "$dir/$1.png"; }
+turn() { curl -s "$base/$name/__$1" > /dev/null; sleep "$2"; }
+# Every state of the shown screen: before, silent, up, unknown, up, without a connection, up.
+states() {
+  shot "$1-0-up"; turn silent 7; shot "$1-1-silent"; turn up 8; shot "$1-2-up"; turn unknown 7; shot "$1-3-unknown"
+  turn up 8; turn down 4; shot "$1-4-connecting"; sleep 25; shot "$1-5-down"; turn up 20; shot "$1-6-up"
+}
+section() {
+  osascript -e "tell application \"System Events\" to tell process \"TickrMac\" to click (first button of (entire contents of window 1) whose value of attribute \"AXIdentifier\" is \"sidebar-$1\")" \
+    || osascript -e "tell application \"System Events\" to tell process \"TickrMac\" to get entire contents of window 1" | tr ',' '\n' | grep -i "button" | head -60
+  sleep 4
+}
+for pair in "en light" "es dark"; do
+  set -- $pair; name="mac-link-$1-$2"; dir="$out/$name"; mkdir -p "$dir"
+  "$app/Contents/MacOS/TickrMac" -AppleLanguages "($1)" -ApplePersistenceIgnoreState YES -showTour NO -askForNotifications NO \
+    -apiBaseURL "$base/$name/open" -appearance "$2" > "$dir/app.log" 2>&1 &
+  pid=$!
+  sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
+  sleep 2; states overview
+  for screen in risk trades; do section $screen; states $screen; done
+  section overview; shot ring-0-runs
+  curl -s -X POST -d '{"state":"on"}' "$base/$name/open/commands/entry-stop" > /dev/null; sleep 8; shot ring-1-paused
+  curl -s -X POST -d '{"mode":"leave_open"}' "$base/$name/open/commands/stop-bot" > /dev/null; sleep 18; shot ring-2-stopped
+  kill $pid; wait $pid 2>/dev/null
+done
+exit 0

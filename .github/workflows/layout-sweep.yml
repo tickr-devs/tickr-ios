@@ -217,7 +217,7 @@ jobs:
           python3 .github/frames/bot.py > "$RUNNER_TEMP/bot.log" 2>&1 &
           sleep 2; curl -sf http://127.0.0.1:8811/try/open/status > /dev/null
       - name: Mac window
-        run: bash .github/frames/mac.sh
+        run: bash .github/frames/${{ contains(inputs.sets, 'maclink') && 'mac-link' || 'mac' }}.sh
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
