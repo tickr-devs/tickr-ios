@@ -162,10 +162,15 @@ struct ScreenRoomFrame: ViewModifier {
   /// The height of the home indicator's strip under the room, in points; none on the Mac.
   @State private var strip: CGFloat = 0
 
+  /// How far under its room the screen runs, in points: down through the `strip`, unless what covers the
+  /// bottom (`covered`) is an open keyboard, which hides the strip too.
+  static func below(covered: CGFloat, strip: CGFloat) -> CGFloat {
+    covered > strip + rounding ? 0 : strip
+  }
+
   func body(content: Content) -> some View {
     GeometryReader { room in
-      // An open keyboard covers the strip.
-      let below = room.safeAreaInsets.bottom > strip + Self.rounding ? 0 : strip
+      let below = Self.below(covered: room.safeAreaInsets.bottom, strip: strip)
       ScrollView([.horizontal, .vertical]) {
         content
           // The room runs to the screen's edge and hands the strip on as the screen's own safe area:
