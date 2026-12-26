@@ -48,17 +48,15 @@ enum FlowStages {
     }
   }
 
-  /// A recorded day's reconcile stage, from its clean-day verdict (the bot keeps only the latest
-  /// reconciliation, so the day's flow has none): a mismatch the journal recorded, else a match
-  /// when the day had reconciliation passes; unknown, with the cause, while the verdict is.
+  /// A recorded day's reconcile stage, in the words of its check (`BrokerCheck(recorded:)`): a
+  /// mismatch, a match, or unknown with the cause.
   static func reconcile(recorded clean: CleanDay) -> Reconcile {
-    if clean.causes.contains(where: { $0.kind == .reconcileMismatch }) {
-      return Reconcile(value: String(localized: L10n.Screener.mismatch), note: nil, check: .fails)
+    let check = BrokerCheck(recorded: clean)
+    return switch check.agrees {
+    case false?: Reconcile(value: String(localized: L10n.Screener.mismatch), note: nil, check: check)
+    case true?: Reconcile(value: String(localized: L10n.Flow.match), note: nil, check: check)
+    case nil: Reconcile(value: nil, note: ApiText.prose(clean.causeCodes, text: clean.cause), check: check)
     }
-    guard clean.verdict != .unknown, clean.reconcileRows > 0 else {
-      return Reconcile(value: nil, note: ApiText.prose(clean.causeCodes, text: clean.cause), check: .unknown)
-    }
-    return Reconcile(value: String(localized: L10n.Flow.match), note: nil, check: .agrees)
   }
 }
 
