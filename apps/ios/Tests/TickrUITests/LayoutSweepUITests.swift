@@ -822,8 +822,20 @@ final class LayoutSweepUITests: XCTestCase {
     linkStates("lab", ["nostop"])
     go("tab.home")
     linkStates("home", ["nostop"])
-    if go("home.risk") { linkStates("risk"); go("nav.back") }
+    if go("home.funnel"), go("home.risk") { linkStates("risk"); go("nav.back") }
     if go("home.funnel"), go("funnel.stage") { linkStates("symbols") }
+  }
+
+  /// Risk from the funnel's sheet, and Lab again and again: the title must not stand twice when the
+  /// message leaves the bar.
+  func testLinkRiskAndLab() {
+    linkStart("r")
+    if go("home.funnel"), go("home.risk") { linkStates("risk"); go("nav.back") }
+    go("tab.lab")
+    linkStates("lab", ["nostop"])
+    linkStates("lab-again", ["nostop"])
+    go("tab.positions")
+    linkStates("positions", ["nostop"])
   }
 
   /// The larger text sizes, and the phone on its side.
