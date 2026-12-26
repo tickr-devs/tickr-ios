@@ -180,6 +180,9 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     return screen
   }
 
+  /// Every tab but Home repeats Home's alarm about the bot; a pushed screen does not.
+  private var alarms: Bool { tab != nil && tab != .home }
+
   var body: some View {
     let scroll = ScrollView {
       // The reader inside the scroll view: the scroll modifiers below need the view itself.
@@ -188,10 +191,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
           if titleWraps {
             ContentTitle(title)
           }
-          // The link to the bot while it is not fine, the same on every screen (board PSockConn,
-          // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
-          if titleShown { ConnectionPrompt() }
-          if let tab, tab != .home { BotDownPill() }
+          // What the bar says of the link and of the bot (`ScreenBar`), where the bar has no room.
+          if titleShown { PageLinkMessage(alarms: alarms) }
           content
             .linkDownDimmed(enabled: dimsContent)
         }
@@ -214,7 +215,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .background(TickrBackground())
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
-      back: tab == nil ? back ?? L10n.Common.back : nil, leading: leading, actions: actions))
+      back: tab == nil ? back ?? L10n.Common.back : nil, alarms: alarms, leading: leading, actions: actions))
     if let tab {
       scroll.tabRoot(tab)
     } else {
@@ -261,19 +262,54 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   var titleInContent = false
   /// The name of the screen under a pushed one ("‹ Home"); nil on a tab.
   let back: LocalizedStringResource?
+  /// The bar repeats Home's alarm about the bot (`LinkMessage`).
+  var alarms = false
   let leading: Leading
   let actions: Actions
   @Environment(AppModel.self) private var model
   @Environment(\.openURL) private var openURL
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.windowButtons) private var windowButtons
+  /// The widths of the page, of what the bar holds at its two ends and of the message, laid out.
+  @State private var page: CGFloat?
+  @State private var backWidth: CGFloat = 0
+  @State private var actionsWidth: CGFloat = 0
+  @State private var message: CGFloat = 0
+
+  /// The message stands in the bar, and the page under it does not move.
+  private var fits: Bool {
+    LinkMessage.fits(message, beside: [backWidth, actionsWidth], in: page, besides: windowButtons.width, at: typeSize)
+  }
 
   func body(content: Content) -> some View {
+    let says = !brand && fits && LinkMessage.speaks(model, alarms: alarms)
     content
+      .environment(\.linkMessageFits, fits)
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { page = $0 }
+      .background {
+        if !brand {
+          LinkMessage.Room(alarms: alarms)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { message = $0 }
+            .frame(width: 0, height: 0)
+        }
+      }
       .navigationBarTitleDisplayMode(brand || titleInContent ? .inline : .large)
       .navigationBarBackButtonHidden(back != nil)
       .toolbar {
-        if let back {
-          ToolbarItem(placement: .topBarLeading) { BackButton(title: back) }
-            .sharedBackgroundVisibility(.hidden)
+        if !brand {
+          // The way back and, in the row's empty place beside it, the link's state or the alarm
+          // about the bot: it comes and goes without moving the page.
+          ToolbarItem(placement: .topBarLeading) {
+            HStack(spacing: Tokens.Space.s) {
+              if let back {
+                BackButton(title: back)
+                  .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { backWidth = $0 }
+              }
+              // Its own size: a bar item is offered almost no width.
+              if fits { LinkMessage(alarms: alarms).fixedSize() }
+            }
+          }
+          .sharedBackgroundVisibility(.hidden)
         }
         if brand {
           // The wordmark, or the link's state in its place while the link is not fine (board
@@ -289,7 +325,9 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
           }
             .sharedBackgroundVisibility(.hidden)
         }
-        if brand || titleInContent {
+        // While the bar speaks of the link its centre stays empty: the title, once it folds into the
+        // bar, would be cut between the message and the actions.
+        if brand || titleInContent || says {
           ToolbarItem(placement: .principal) { NoBarTitle() }
           .sharedBackgroundVisibility(.hidden)
         }
@@ -303,6 +341,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
           }
             .buttonStyle(.glyph)
             .foregroundStyle(Palette.infoText)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { actionsWidth = $0 }
         }
         .sharedBackgroundVisibility(.hidden)
       }
@@ -825,55 +864,6 @@ struct TickrTabBar: View {
     .accessibilityAddTraits(selected ? [.isSelected] : [])
     .accessibilityIdentifier(tab.identifier)
     .background { if fromEdge, let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
-  }
-}
-
-/// What every screen says about the link to the bot (TickrKit `ConnectionState`), at the top of
-/// its content (`Screen`, the Chart tab; Home has it in its bar): the state as a title
-/// ("Connecting…", "showing 10:42"; board PSockConn, variant D) over the last known data, and the
-/// Connection sheet a tap away; nothing while the link is fine. Commands stay off while it shows (`canCommand`).
-struct ConnectionPrompt: View {
-  @Environment(AppModel.self) private var model
-  @Environment(\.openURL) private var openURL
-
-  var body: some View {
-    ConnectionPresenter(model.connectionMessage, popover: false, tryNow: { await model.tryNow() },
-      signIn: { await model.signOut() }, openSettings: { Self.openSettings(openURL) },
-      face: { ConnectionTitle($0) })
-    .rise()
-  }
-
-  /// Opens this app's page in Settings, the way to Wi-Fi and mobile data.
-  static func openSettings(_ openURL: OpenURLAction) {
-    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-    openURL(url)
-  }
-}
-
-/// Home's headline on every other tab while open positions have no bot watching them (board
-/// PUnattended) or one of them has no stop (board PNoStop): the same pill with a chevron, and a
-/// press opens Home, where they and Start bot are. Nothing otherwise. In landscape, where height is short, it is one line.
-struct BotDownPill: View {
-  @Environment(AppModel.self) private var model
-  @Environment(\.verticalSizeClass) private var verticalSizeClass
-  /// The full-screen chart's one line has no room for the second half.
-  var saysDetail = true
-
-  var body: some View {
-    if model.alarmsEverywhere {
-      let headline = model.headline
-      Button {
-        model.selectedTab = .home
-      } label: {
-        HeadlineBanner(headline.text, detail: saysDetail ? headline.detail : nil, tone: headline.tone,
-          alarm: headline.severity == .alarm, pulse: AnyHashable(headline.pulse),
-          arrangement: verticalSizeClass == .compact ? .inline : .stacked)
-          .leading()
-      }
-      .buttonStyle(.glyph)
-      .accessibilityIdentifier(AccessibilityID.botDown)
-      .rise()
-    }
   }
 }
 
