@@ -595,9 +595,7 @@ private struct LiveFlowCard: View {
 
   /// Today's symbols, each at its furthest stage.
   private var marks: [FlowMark] {
-    let status = model.isLive ? model.status : nil
-    return FlowBoard.marks(flow: model.flow, skipped: model.skipped, positions: status?.positions ?? [],
-      closing: Set((status?.positions ?? []).map(\.symbol).filter { status?.isClosing($0) ?? false }))
+    FlowBoard.marks(flow: model.flow, skipped: model.skipped, status: model.isLive ? model.status : nil)
   }
 
   /// A stage's count, else the status's words for it (`FlowStages.value`).
@@ -644,7 +642,7 @@ private struct LiveFlowCard: View {
         drop: counts.note(.order),
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
       .init(id: .stop, name: PipelineStage.stop.title,
-        value: unprotected.map { $0.stop.state.title }
+        value: unprotected.map { (status?.coverState($0) ?? $0.stop.state).title }
           ?? value(.stop, counts, words: positions.first.map { $0.stop.state.title }
             ?? status.map { _ in String(localized: L10n.Common.noPosition) }),
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
