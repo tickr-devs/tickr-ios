@@ -53,7 +53,7 @@ jobs:
       - name: iPhone and iPad
         run: |
           shoot() { bash .github/frames/shoot.sh "$@"; }
-          shoot "^iPhone 17 Pro$" testSearch large search many
+          shoot "^iPhone \d+$" testSearch large search many
           shoot "^iPad Pro 11" testWindowed "" windowed many light
           shoot "^iPad Pro 11" testLowWindow large low many
           shoot "^iPad Pro 11" testTall extra-extra-extra-large es-large many
