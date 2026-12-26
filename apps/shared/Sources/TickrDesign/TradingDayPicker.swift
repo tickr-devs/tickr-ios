@@ -33,6 +33,8 @@ public struct TradingDayPicker: View {
   let popover: CGFloat?
   @State private var month: DayCalendar.Month
   @State private var chosen: WireDate
+  /// Where the calendar of a low popover is scrolled.
+  @State private var place = ScrollPosition(edge: .top)
 
   /// `shown` the day shown now (today when live); `next` the day of the bot's next run by its
   /// schedule; `marked` the day the calendar opens on where it was open before in another layout; `popover` the
@@ -97,6 +99,9 @@ public struct TradingDayPicker: View {
         ScrollView(.vertical) { page.padding([.horizontal, .top], Tokens.Space.l) }
           .scrollBounceBehavior(.basedOnSize)
           .scrollEdgeHints()
+          .scrollPosition($place)
+          // The marked day's result stands last: a pick brings it into view over the button.
+          .onChange(of: chosen) { withAnimation(Tokens.Motion.standard) { place.scrollTo(edge: .bottom) } }
           .safeAreaBar(edge: .bottom, spacing: Tokens.Space.m) {
             show.padding([.horizontal, .bottom], Tokens.Space.l)
           }
