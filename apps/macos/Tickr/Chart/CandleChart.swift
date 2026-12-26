@@ -1423,13 +1423,14 @@ struct ShownWindow: View {
   }
 
   /// The times at the visible plot's left and right edges; `value` reads a time at an x from the
-  /// plot frame's own left edge. Nil while nothing of the plot shows.
+  /// plot frame's own left edge. The span stays `length` wide while the plot is pulled past its first
+  /// candle, so the lower panes do not stretch. Nil while nothing of the plot shows.
   nonisolated static func domain(
     plot: CGRect, bounds: CGSize, length: CGFloat? = nil, value: (CGFloat) -> Date?
   ) -> ClosedRange<Date>? {
-    guard let visible = ShownPlot.frame(plot, in: bounds, length: length),
-      let start = value(visible.minX - plot.minX), let end = value(visible.maxX - plot.minX), start < end
-    else { return nil }
+    guard let visible = ShownPlot.frame(plot, in: bounds, length: length) else { return nil }
+    let last = length.map { min(visible.minX + $0, plot.maxX) } ?? visible.maxX
+    guard let start = value(visible.minX - plot.minX), let end = value(last - plot.minX), start < end else { return nil }
     return start...end
   }
 }
