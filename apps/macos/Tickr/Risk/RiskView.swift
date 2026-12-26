@@ -165,7 +165,17 @@ struct RoomWrittenAt: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    if let age = model.statusAge, let words = age.words(today: model.today) {
+    if let age = model.statusAge { StatusAgeText(age: age, today: model.today) }
+  }
+}
+
+/// The words of `StatusAge`; nothing while the status stands.
+struct StatusAgeText: View {
+  let age: StatusAge
+  let today: WireDate
+
+  var body: some View {
+    if let words = age.words(today: today) {
       Text(words)
         .font(Tokens.Typography.captionMono)
         .foregroundStyle(age.warns ? Palette.warningText : Palette.textTertiary)
@@ -219,7 +229,6 @@ private struct LossRoomCard: View {
 
   var body: some View {
     Card(L10n.Risk.lossRoom, trailing: {
-      RoomWrittenAt()
       // How the room works, on hover: profits, open orders, sizing down, the minimum room.
       Image(systemName: Self.infoSymbol)
         .font(Tokens.Typography.annotation)
@@ -233,6 +242,8 @@ private struct LossRoomCard: View {
         .plainTip(model.standingStatus.map { Self.gateCause($0) }
           ?? model.fetchError ?? model.response?.unavailableCauseText ?? model.headline.text)
     }, content: {
+      // On its own line: beside the title it would take the pill's room in a narrow column.
+      RoomWrittenAt()
       VStack(spacing: Tokens.Space.m) {
         VStack(spacing: Tokens.Space.xxs) {
           LossGauge(fraction: fraction, color: color)
