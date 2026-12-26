@@ -47,9 +47,10 @@ public extension View {
 
   /// Scrolls the screen's content so that the current tip's target shows: put on the content of
   /// a `ScrollView`, inside a `ScrollViewReader` whose `proxy` this is; `scrollView`: put on the
-  /// scrolling view itself (a `Form`), whose content it cannot reach.
-  func tourScroll(_ proxy: ScrollViewProxy, scrollView: Bool = false) -> some View {
-    modifier(TourScroll(proxy: proxy, scrollView: scrollView))
+  /// scrolling view itself (a `Form`), whose content it cannot reach. `screen`: the tour's name of
+  /// the screen; nil for one no tip shows on.
+  func tourScroll(_ proxy: ScrollViewProxy, on screen: TourScreen?, scrollView: Bool = false) -> some View {
+    modifier(TourScroll(proxy: proxy, screen: screen, scrollView: scrollView))
   }
 }
 
@@ -169,7 +170,8 @@ struct TourLayer: View {
 
   var body: some View {
     ZStack {
-      // The dim reaches under the status bar and the home indicator; the tip keeps to the safe area.
+      // The dim reaches under the status bar and the home indicator; the tip keeps to the safe area,
+      // except at a target in the screen's side margin, which takes the tip out to its own edge.
       GeometryReader { proxy in
         let global = proxy.frame(in: .global)
         let shown = light

@@ -70,10 +70,20 @@ import TickrKit
   @Test("A tip at the bar's gear or day button brings the content back to its top; a card on screen does not")
   func barTargets() {
     let none: (TourTarget) -> Bool = { _ in false }
-    #expect(TourScroll.aimsAtBar(TourStep.control.targets, shown: none))
-    #expect(TourScroll.aimsAtBar(TourStep.days.targets, shown: none))
-    #expect(TourScroll.aimsAtBar(TourStep.control.targets) { $0 == .settingsButton })
-    #expect(!TourScroll.aimsAtBar(TourStep.control.targets) { $0 == .botControl })
-    #expect(!TourScroll.aimsAtBar(TourStep.position.targets, shown: none))
+    #expect(TourScroll.aimsAtTop(.control, shown: none))
+    #expect(TourScroll.aimsAtTop(.days, shown: none))
+    #expect(TourScroll.aimsAtTop(.control) { $0 == .settingsButton })
+    #expect(!TourScroll.aimsAtTop(.control) { $0 == .botControl })
+    #expect(!TourScroll.aimsAtTop(.position, shown: none))
+  }
+
+  @Test("Only the tip's own screen goes back to its top; the other tabs keep their place")
+  func onlyTheTipsScreen() {
+    #expect(TourScroll.goesToTop(.days, on: .home))
+    for other in [TourScreen.positions, .activity, .chart, .settings, nil] {
+      #expect(!TourScroll.goesToTop(.days, on: other))
+    }
+    #expect(!TourScroll.goesToTop(nil, on: .home))
+    #expect(!TourScroll.goesToTop(nil, on: nil))
   }
 }

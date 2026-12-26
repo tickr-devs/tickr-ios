@@ -208,7 +208,7 @@ struct OverviewView: View {
           .padding(Self.padding)
           .coordinateSpace(.named(Self.contentSpace))
           // The first-run tour's tip brings its card into view.
-          .tourScroll(proxy)
+          .tourScroll(proxy, on: .home)
           // A journal line an event strip click marked brings itself into view.
           .environment(\.pageScroll, proxy)
           // The cards that change with the board (the day's result, Watching closely) read it

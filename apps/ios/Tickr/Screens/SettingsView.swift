@@ -56,7 +56,7 @@ struct SettingsView: View {
         botCard.cardRise(step: Order.bot.rawValue)
         appCard.cardRise(step: Order.app.rawValue)
       }
-      .tourScroll(reader, scrollView: true)
+      .tourScroll(reader, on: .settings, scrollView: true)
     }
     .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
     .task { if !prewarming { await notifications.refresh() } }
