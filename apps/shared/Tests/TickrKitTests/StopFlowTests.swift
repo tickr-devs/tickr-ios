@@ -34,8 +34,8 @@ import Testing
   func closeAndStopNamesWhatItSells() {
     let one = String(localized: StopText.closeAndStopDetail(["ABCD"]))
     let two = String(localized: StopText.closeAndStopDetail(["ABCD", "KLMN"]))
-    #expect(one == "Sells ABCD and anything bought meanwhile at market, then the bot stops")
-    #expect(two == "Sells ABCD, KLMN and anything bought meanwhile at market, then the bot stops")
+    #expect(one == "Sells ABCD and anything bought by then at market, then the bot stops")
+    #expect(two == "Sells ABCD, KLMN and anything bought by then at market, then the bot stops")
   }
 
   @Test("Stop the bot says that it asks next while positions are open, by their number")
