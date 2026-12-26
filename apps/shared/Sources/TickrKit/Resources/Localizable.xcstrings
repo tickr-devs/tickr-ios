@@ -3842,19 +3842,36 @@
         }
       }
     },
+    "kit.card.checkingSend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer. Checking whether the bot got it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin respuesta. Comprobando si el bot lo recibió."
+          }
+        }
+      }
+    },
     "kit.card.closeAllLine" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sells everything at market · ≈ %@"
+            "value" : "Sells everything at market · ≈ %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vende todo a mercado · ≈ %@"
+            "value" : "Vende todo a mercado · ≈ %@"
           }
         }
       }
@@ -4036,6 +4053,23 @@
         }
       }
     },
+    "kit.card.named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "kit.card.noAnswer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4134,6 +4168,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se reanudó: %@"
+          }
+        }
+      }
+    },
+    "kit.card.notSentOffline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent: this %@ has no network. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se envió: este %@ no tiene red. Inténtalo de nuevo."
           }
         }
       }
@@ -4291,6 +4342,23 @@
         }
       }
     },
+    "kit.card.pauseLineFlat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new buys until you resume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin compras nuevas hasta que las reanudes"
+          }
+        }
+      }
+    },
     "kit.card.pauseTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4433,13 +4501,54 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preflight first, then trading if every check passes"
+            "value" : "Checks first. Then the bot may buy"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primero la verificación previa, luego el trading si todo pasa"
+            "value" : "Primero las comprobaciones. Luego el bot puede comprar"
+          }
+        }
+      }
+    },
+    "kit.card.startLineOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Checks first. Then the bot looks after the position and may buy"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Checks first. Then the bot looks after the %lld positions and may buy"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Primero las comprobaciones. Luego el bot se ocupa de la posición y puede comprar"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Primero las comprobaciones. Luego el bot se ocupa de las %lld posiciones y puede comprar"
+                }
+              }
+            }
           }
         }
       }
@@ -4553,19 +4662,19 @@
         }
       }
     },
-    "kit.card.stopLine" : {
+    "kit.card.stopLineFlat" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Positions stay at the broker with their stops"
+            "value" : "No position is open. No new trades until you start it"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las posiciones siguen en el bróker con sus stops"
+            "value" : "No hay posiciones abiertas. Sin operaciones nuevas hasta que lo inicies"
           }
         }
       }
@@ -13478,19 +13587,19 @@
         }
       }
     },
-    "kit.handSale.noTail" : {
+    "kit.handSale.noLine" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "entries stay paused"
+            "value" : "The position stays open and entries stay paused"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "las entradas siguen en pausa"
+            "value" : "La posición sigue abierta y las entradas siguen en pausa"
           }
         }
       }
@@ -23969,6 +24078,23 @@
         }
       }
     },
+    "kit.riskRoom.limitOfDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %1$@, the limit on %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %1$@, el límite del %2$@"
+          }
+        }
+      }
+    },
     "kit.riskRoom.limits" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25668,7 +25794,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejecutada"
+            "value" : "Ejecutadas"
           }
         }
       }
@@ -25923,7 +26049,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aprobado"
+            "value" : "Aprobadas"
           }
         }
       }
@@ -26025,7 +26151,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechazada"
+            "value" : "Rechazadas"
           }
         }
       }
@@ -26229,7 +26355,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verificado"
+            "value" : "Verificados"
           }
         }
       }
@@ -26336,6 +26462,40 @@
         }
       }
     },
+    "kit.status.writtenAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "at %@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a las %@ ET"
+          }
+        }
+      }
+    },
+    "kit.status.writtenOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a las %2$@ ET"
+          }
+        }
+      }
+    },
     "kit.stop.chooseTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26400,13 +26560,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sells %@ at market, then the bot stops"
+            "value" : "Sells %@ and anything bought by then at market, then the bot stops"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vende %@ a mercado y luego el bot se detiene"
+            "value" : "Vende a mercado %@ y todo lo comprado hasta ese momento; luego el bot se detiene"
           }
         }
       }
@@ -27584,7 +27744,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aprobado"
+            "value" : "Aprobados"
           }
         }
       }
@@ -30317,6 +30477,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No guardado"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.notSentOffline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not changed: this device has no network. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se cambió: este dispositivo no tiene red. Inténtalo de nuevo."
           }
         }
       }

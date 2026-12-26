@@ -21,6 +21,13 @@ struct SkippedGroupsTests {
     return try Wire.decoder().decode(SkippedSignalV1.self, from: Data(json.utf8))
   }
 
+  @Test("A signal is decided when its bar closes, a minute after `at`")
+  func decidedAtTheBarsEnd() throws {
+    let signal = try signal(34, "MVLD", cause: Self.cooldown)
+    #expect(ClockText.minutes(signal.at.date) == "11:34")
+    #expect(ClockText.minutes(signal.decidedAt) == "11:35")
+  }
+
   /// A refusal the bot recorded without its cause.
   func refusedWithoutCause(_ minute: Int, _ symbol: String) throws -> SkippedSignalV1 {
     let json = """

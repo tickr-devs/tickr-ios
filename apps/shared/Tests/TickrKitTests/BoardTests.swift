@@ -77,7 +77,7 @@ import Testing
   func latestEventIncludesRefusals() throws {
     let status = try status("status-response-v1.json")
     #expect(Board.latestEvent(status, skipped: nil) == Board.events(status).first)
-    // ZNTH was refused at 15:35, after everything the status lists (15:00); WXYZ, later still,
+    // ZNTH was refused at 15:36, after everything the status lists (15:00); WXYZ, later still,
     // was not evaluated, so it is no refusal.
     let skipped = try Wire.decoder().decode(SkippedV1.self, from: fixture("skipped-v1.json"))
     let latest = try #require(Board.latestEvent(status, skipped: skipped))
@@ -85,6 +85,22 @@ import Testing
     let znth = try #require(skipped.signals.first { $0.symbol == "ZNTH" })
     #expect(latest.text == "ZNTH" + Board.refusalGap + (FlowBoard.note(znth) ?? ""))
     #expect(latest.tone == .amber)
+  }
+
+  @Test("A refusal counts from its bar's close, so an event inside that minute is the earlier one")
+  func latestEventDatesRefusalsByTheDecision() throws {
+    let status = try status("status-response-v1.json")
+    let event = try #require(Board.events(status).first)
+    var day = try #require(try JSONSerialization.jsonObject(with: fixture("skipped-v1.json")) as? [String: Any])
+    var refused = try #require((day["signals"] as? [[String: Any]])?.first { $0["symbol"] as? String == "ZNTH" })
+    // The bar began half a minute before the event and closed half a minute after it.
+    let start = event.time.addingTimeInterval(-PositionMarks.barSeconds / 2)
+    refused["at"] = Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(start)
+    day["signals"] = [refused]
+    let skipped = try Wire.decoder().decode(SkippedV1.self, from: JSONSerialization.data(withJSONObject: day))
+    let latest = try #require(Board.latestEvent(status, skipped: skipped))
+    #expect(latest.time > event.time)
+    #expect(latest.tag == String(localized: L10n.tagRefused))
   }
 
   @Test("A fence keyed by a position's or today's trade's order names that symbol first")
