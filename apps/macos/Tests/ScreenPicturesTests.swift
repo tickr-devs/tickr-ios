@@ -101,6 +101,13 @@ struct ScreenPicturesTests {
       }
     }
     for key in LayoutSweep.fullChartKeys { UserDefaults.standard.set(false, forKey: key) }
+    for (name, height) in [("days-low", 430.0), ("days-tall", 760.0)] {
+      try await picture(TradingDaysPopover {}.environment(model).tint(Palette.info).background(Palette.surface),
+        size: CGSize(width: TradingDaysPopover.width, height: height), toolbar: false, file: folder.appending(path: name))
+    }
+    try await picture(SettingsView(tab: .advanced).environment(model).tint(Palette.info),
+      size: CGSize(width: 545, height: Self.settingsHeight), toolbar: false,
+      file: folder.appending(path: "settings-advanced-narrow"))
     for tab in SettingsTab.allCases {
       try await picture(SettingsView(tab: tab).environment(model).tint(Palette.info),
         size: CGSize(width: SettingsView.width, height: Self.settingsHeight), toolbar: false,

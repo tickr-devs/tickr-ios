@@ -66,11 +66,16 @@ def silent(bare, doc):
         for k in ("read_at", "balance_read_at", "fills_read_at"):
             if doc["account"].get(k): doc["account"][k] = ts(BORN)
     return doc
+CUTS = {}
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def answer(self, code, body):
         self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def do_GET(self):
+        state = self.path.split("/")[2]
+        if state.startswith("cut"):
+            first = CUTS.setdefault(state, time.time())
+            if time.time() - first > 30: self.close_connection = True; return
         path = "/" + self.path.split("/", 3)[3]; bare = path.split("?")[0]
         if self.headers.get("Upgrade"): return self.answer(404, b"{}")
         code, body = upstream(path); change = {"/status": status, "/quotes": quotes, "/account": account}.get(bare)

@@ -115,4 +115,56 @@ final class LayoutSweepUITests: XCTestCase {
     launch()
     frame("overview")
   }
+
+  private func press(_ label: String) {
+    let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR identifier == %@", label, label)).firstMatch
+    guard button.waitForExistence(timeout: 10) else { return XCTFail("no button \(label)") }
+    if button.isHittable { button.tap() } else {
+      button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+    sleep(4)
+  }
+
+  func testWide() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.8))
+    let up = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.45))
+    for page in ["Overview", "Trades", "Risk", "Model lab", "Chart"] {
+      if !app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch.exists { continue }
+      press(page)
+      frame("\(page)-top")
+      middle.press(forDuration: 0.05, thenDragTo: up)
+      sleep(2)
+      frame("\(page)-scrolled")
+    }
+    press("sidebar-settings")
+    press("Advanced")
+    frame("advanced")
+  }
+
+  func testWideCut() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    sleep(40)
+    let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.8))
+    middle.press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.3)))
+    sleep(2)
+    frame("overview")
+    press("sidebar-settings")
+    frame("settings")
+    press("Advanced")
+    frame("advanced")
+  }
+
+  func testConfiguration() {
+    launch()
+    press("home.settings")
+    press("Advanced")
+    press("Configuration")
+    frame("configuration")
+    app.swipeUp()
+    sleep(2)
+    frame("configuration-scrolled")
+  }
 }

@@ -48,9 +48,9 @@ jobs:
       - name: iPhone and iPad
         run: |
           curl -s "http://127.0.0.1:8811/f/silent/status" | head -c 300
-          curl -s "http://127.0.0.1:8776/skipped" | python3 -c 'import json,sys; [print("SKIPPED", s["at"], s["symbol"], s["admission"]) for s in json.load(sys.stdin)["signals"][-12:]]'
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testSilent large silent silent
-          bash .github/frames/shoot.sh "^iPad Pro 11" testOverview large ipad silent
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testConfiguration large iphone many
+          bash .github/frames/shoot.sh "^iPad Pro 11" testWide large wide many
+          bash .github/frames/shoot.sh "^iPad Pro 11" testWideCut large widecut cut
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
