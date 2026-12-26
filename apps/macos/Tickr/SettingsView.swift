@@ -232,9 +232,11 @@ struct StatusSettings: View {
       : Text(verbatim: model.address.host() ?? model.address.absoluteString)
   }
 
-  /// The link's words and tone: the app at it by itself is not a lost bot.
-  static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone) {
+  /// The link's words and tone: the app at it by itself is not a lost bot, and an answer that carries
+  /// no current status (`silent`) is not a bot in order.
+  static func words(_ link: LinkAnswer, silent: Bool = false) -> (text: LocalizedStringResource, tone: Tone) {
     switch link {
+    case .connected where silent: (L10n.Settings.linkNotCurrent, .warning)
     case .connected: (L10n.Settings.linkConnected, .profit)
     case .connecting: (LinkAnswer.connectingWords, .neutral)
     case .reconnecting: (LinkAnswer.reconnectingWords, .warning)
@@ -247,7 +249,9 @@ struct StatusSettings: View {
   private var linkLine: some View {
     let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
       message: model.connectionMessage)
-    let (words, tone) = Self.words(link)
+    // Off by its schedule the bot is expected to be silent.
+    let silent = model.botRun?.calm != true && (model.status == nil || model.response?.silent == true)
+    let (words, tone) = Self.words(link, silent: silent)
     return HStack(spacing: Tokens.Space.s) {
       address
         .font(Tokens.Typography.calloutMono)

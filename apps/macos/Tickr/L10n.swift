@@ -794,6 +794,10 @@ enum L10n {
     static var notReachable: LocalizedStringResource {
       LocalizedStringResource("settings.notReachable", defaultValue: "Not reachable", bundle: L10n.bundle)
     }
+    /// Settings › Status and control: the API answers, with a status that is not of now.
+    static var linkNotCurrent: LocalizedStringResource {
+      LocalizedStringResource("settings.linkNotCurrent", defaultValue: "Reached, status not current", bundle: L10n.bundle)
+    }
     /// Settings › Status and control: the bot answers.
     static var linkConnected: LocalizedStringResource {
       LocalizedStringResource("settings.linkConnected", defaultValue: "Connected", bundle: L10n.bundle)
