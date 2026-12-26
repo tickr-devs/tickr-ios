@@ -28,25 +28,31 @@ public struct TradingDayPicker: View {
   /// Only these days can be picked (the Lab's replay days), recorded or not; nil: every recorded
   /// day and today. Without it there are no quick chips (no live today to go back to).
   let only: Set<WireDate>?
-  /// The width of the popover the calendar fills, in points: it then brings its own inset and, given
-  /// less height than it needs, scrolls under its button. nil: in a sheet, which brings the inset and
-  /// scrolls the calendar and the button together.
-  let popover: CGFloat?
+  /// What the calendar fills. Lower than both, the calendar scrolls under its button in either.
+  let place: Place
+  /// Where the calendar of a sheet is scrolled.
+  @State private var scrolled = ScrollPosition(edge: .top)
   @State private var month: DayCalendar.Month
   @State private var chosen: WireDate
 
+  public enum Place {
+    /// A popover this wide, in points.
+    case popover(width: CGFloat)
+    /// A sheet of its own (`CardSheet`) with this title.
+    case sheet(LocalizedStringResource, close: @MainActor @Sendable () -> Void)
+  }
+
   /// `shown` the day shown now (today when live); `next` the day of the bot's next run by its
-  /// schedule; `marked` the day the calendar opens on where it was open before in another layout; `popover` the
-  /// width of the popover it fills;
+  /// schedule; `marked` the day the calendar opens on where it was open before in another layout; `place` what it fills;
   /// `pick` shows a day (nil: today, live).
   public init(
     days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?,
-    only: Set<WireDate>? = nil, marked: WireDate? = nil, popover: CGFloat? = nil,
+    only: Set<WireDate>? = nil, marked: WireDate? = nil, place: Place,
     mark: @escaping @MainActor (WireDate) -> Void = { _ in },
     pick: @escaping @MainActor (WireDate?) -> Void
   ) {
     self.only = only
-    self.popover = popover
+    self.place = place
     self.days = days
     self.today = today
     self.next = next
@@ -87,15 +93,15 @@ public struct TradingDayPicker: View {
   /// The calendar over its button. In a popover lower than both (the unfolded iPhone) the calendar
   /// scrolls under the button.
   @ViewBuilder private var arranged: some View {
-    if let popover {
+    switch place {
+    case .popover(let width):
       // The marked day's result stands last: a pick brings it into view over the button.
       FootedPage(shows: chosen) { page } foot: { show }
-        .frame(width: popover)
-    } else {
-      VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        page
-        show
-      }
+        .frame(width: width)
+    case .sheet(let title, let close):
+      CardSheet(title: title, subtitle: nil, close: close) { page }
+        .footed(place: $scrolled) { show }
+        .onChange(of: chosen) { withAnimation(Tokens.Motion.standard) { scrolled.scrollTo(edge: .bottom) } }
     }
   }
 

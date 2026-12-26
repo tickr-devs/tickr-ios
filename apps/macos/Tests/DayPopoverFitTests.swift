@@ -18,7 +18,8 @@ import TickrKit
   /// The scroll views the popover draws in `height` points.
   private func scrolls(height: CGFloat) throws -> Int {
     let today = try WireDate("2026-11-16")
-    let picker = TradingDayPicker(days: [], today: today, shown: today, next: nil, popover: TradingDaysPopover.width) { _ in }
+    let picker = TradingDayPicker(days: [], today: today, shown: today, next: nil,
+      place: .popover(width: TradingDaysPopover.width)) { _ in }
     let view = NSHostingView(rootView: picker)
     view.frame = CGRect(x: 0, y: 0, width: TradingDaysPopover.width, height: height)
     view.layoutSubtreeIfNeeded()

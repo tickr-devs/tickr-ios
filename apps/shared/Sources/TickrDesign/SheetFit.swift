@@ -32,10 +32,10 @@ public extension View {
     return sheetFitArea().safeAreaInset(edge: .top, spacing: .zero) { bar }
   }
 
-  /// The button at the foot of a popover as a bar over this scroll view, with a ground of its own as
-  /// `sheetHead`: the rows dissolve over it.
-  internal func sheetFoot(@ViewBuilder _ foot: () -> some View) -> some View {
-    let bar = SheetFoot(foot: foot())
+  /// The button at the foot of a popover or sheet as a bar over this scroll view, `bottom` points over
+  /// its edge, with a ground of its own as `sheetHead`: the rows dissolve over it.
+  internal func sheetFoot(bottom: CGFloat = Tokens.Space.l, @ViewBuilder _ foot: () -> some View) -> some View {
+    let bar = SheetFoot(foot: foot(), bottom: bottom)
     return safeAreaInset(edge: .bottom, spacing: .zero) { bar }
   }
 }
@@ -70,17 +70,22 @@ struct FootedPage<Shown: Equatable, Page: View, Foot: View>: View {
   }
 }
 
-/// A popover's foot under a gap that begins where the last row stands at the page's end.
+/// A popover's or sheet's foot under a gap that begins where the last row stands at the page's end. A
+/// sheet as tall as its content counts it (`SheetFitting.foot`).
 private struct SheetFoot<Foot: View>: View {
   let foot: Foot
+  let bottom: CGFloat
+  @Environment(SheetFitting.self) private var sheet: SheetFitting?
   /// Grows with the text, as the head's.
   @ScaledMetric(relativeTo: .body) private var gap = Tokens.Space.m
 
   var body: some View {
     foot
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding([.horizontal, .bottom], Tokens.Space.l)
+      .padding(.horizontal, Tokens.Space.l)
+      .padding(.bottom, bottom)
       .padding(.top, gap)
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheet?.foot = $0 }
       .background {
         VStack(spacing: .zero) {
           LinearGradient(colors: [Palette.surface.opacity(0), Palette.surface], startPoint: .top, endPoint: .bottom)
@@ -171,23 +176,26 @@ enum FittedRowsLimit {
   /// The height of the shown page's scroll content, with the navigation bar over its top, in
   /// points.
   @ObservationIgnored var content: CGFloat? { didSet { recount() } }
+  /// The height of the bar at the sheet's foot (`sheetFoot`), in points: the scroll view's content ends
+  /// over it. 0 without one.
+  @ObservationIgnored var foot: CGFloat = 0 { didSet { recount() } }
   /// The height the shown page needs, in points; nil until both are measured.
   var needed: CGFloat?
 
   private func recount() {
-    if let height = SheetHeight.needed(chrome: chrome, content: content), height != needed { needed = height }
+    if let height = SheetHeight.needed(chrome: chrome, content: content, foot: foot), height != needed { needed = height }
   }
 }
 
 /// The height a sheet needs: what it shows around its scroll view plus the scroll view's whole
-/// content. A detent's height excludes the bottom safe area, as a view's own height does.
+/// content and the bar at its foot. A detent's height excludes the bottom safe area, as a view's own height does.
 enum SheetHeight {
   /// The name of a fitted sheet's coordinate space, where its scroll view reads the sheet's height.
   static let space = "tickr.sheet-fit"
 
-  static func needed(chrome: CGFloat?, content: CGFloat?) -> CGFloat? {
+  static func needed(chrome: CGFloat?, content: CGFloat?, foot: CGFloat = 0) -> CGFloat? {
     guard let chrome, let content, content > 0 else { return nil }
-    return (chrome + content).rounded(.up)
+    return (chrome + content + foot).rounded(.up)
   }
 
   /// What a sheet of `sheet` points shows around a scroll view of `scroll` points.
