@@ -159,4 +159,7 @@ public enum TourTarget: Hashable, Sendable {
   case alerts
   /// The headline at the top, where a problem shows first.
   case headline
+
+  /// Whether the view stands in the screen's navigation bar, not among what the screen scrolls.
+  public var inBar: Bool { self == .settingsButton || self == .daySwitch }
 }
