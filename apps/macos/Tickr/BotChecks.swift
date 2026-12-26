@@ -242,10 +242,10 @@ struct BotPill: View {
     return held ? .warning : running ? .accent : .neutral
   }
 
-  /// What holds the entries of a bot that is up. A stopped bot buys nothing, held or not: being
-  /// stopped is what the pill says of it.
+  /// What holds the entries of a bot that is up. A bot that stopped or is stopping buys nothing,
+  /// held or not: that state is what the pill says of it.
   static func hold(_ status: StatusV1) -> EntriesHold? {
-    status.botState == .stopped ? nil : status.entriesHold
+    status.botState == .stopped || status.botState == .stopping ? nil : status.entriesHold
   }
 
   /// What holds new entries, else the bot's state.
