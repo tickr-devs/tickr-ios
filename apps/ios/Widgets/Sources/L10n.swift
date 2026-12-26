@@ -28,8 +28,8 @@ enum L10n {
   static func stopAt(_ price: String) -> LocalizedStringResource {
     LocalizedStringResource("live.stopAt", defaultValue: "stop \(price)", bundle: bundle)
   }
-  /// The alarm of a silent bot: "Bot silent since 10:42". `time` is where the time of its last
-  /// fresh status goes (`TextSlot`).
+  /// The alarm of a silent bot: "Bot silent since 10:42". `time` is the time of its last
+  /// fresh status.
   static func silentSince(_ time: String) -> LocalizedStringResource {
     LocalizedStringResource("live.silentSince", defaultValue: "Bot silent since \(time)", bundle: bundle)
   }
@@ -42,8 +42,8 @@ enum L10n {
     LocalizedStringResource("live.botShort", defaultValue: "Bot", bundle: bundle)
   }
   /// A stale activity (no push before its stale date, which a late push causes as well as a
-  /// silent server): calm, never the alarm. "No update since 14:02"; `time` is where the time of
-  /// the last pushed status goes (`TextSlot`).
+  /// silent server): calm, never the alarm. "No update since 14:02"; `time` is the time of
+  /// the last pushed status.
   static func waitingSince(_ time: String) -> LocalizedStringResource {
     LocalizedStringResource("live.waitingSince", defaultValue: "No update since \(time)", bundle: bundle)
   }
@@ -69,7 +69,7 @@ enum L10n {
   static var updatedWord: LocalizedStringResource {
     LocalizedStringResource("live.updatedWord", defaultValue: "Updated", bundle: bundle)
   }
-  /// The word before the status's clock time on the dimmed Lock Screen: "Updated 2:34 PM"
+  /// The word before the status's clock time on the dimmed Lock Screen: "Updated 14:34"
   /// ("Actualizado 14:34").
   static var updatedAtWord: LocalizedStringResource {
     LocalizedStringResource("live.updatedAtWord", defaultValue: "Updated", bundle: bundle)
