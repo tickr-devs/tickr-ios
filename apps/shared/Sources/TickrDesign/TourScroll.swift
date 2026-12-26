@@ -12,9 +12,13 @@ import TickrKit
 /// scrolls again, unanimated, each time the content moves or resizes: a sheet still presenting,
 /// or a form that builds its rows only as it lays them out, drops the first scroll. While the
 /// tour runs the content ends the bar's height lower, so a target at its very end can scroll
-/// clear of the bar.
+/// clear of the bar. A target at the screen's top (`TourTarget.atTop`) stands in the navigation bar or
+/// in the header the content starts with: for it the tip's own screen goes back to its content's top,
+/// where a low screen that slides its bar away with the content shows the bar again.
 struct TourScroll: ViewModifier {
   let proxy: ScrollViewProxy
+  /// The tour's name of the screen this scrolls; nil for one no tip shows on.
+  let screen: TourScreen?
   /// Put on the scrolling view itself: the room for the bar is a content margin, not padding.
   let scrollView: Bool
   @State private var tour = Container.shared.tour()
@@ -34,6 +38,9 @@ struct TourScroll: ViewModifier {
   func body(content: Content) -> some View {
     content
       .padding(.bottom, scrollView ? 0 : reserve)
+      .background(alignment: .top) {
+        if !scrollView { Color.clear.frame(height: Tokens.Stroke.thin).id(Top()) }
+      }
       // nil keeps the scroll view's own margin while the tour is off, or on content.
       .contentMargins(.bottom, scrollView && tour.running ? reserve : nil, for: .scrollContent)
       .onChange(of: tour.step, initial: true) { _, _ in
@@ -66,6 +73,27 @@ struct TourScroll: ViewModifier {
     return targets.first { tour.frames[$0] != nil } ?? targets.first
   }
 
+  /// The tip points at the top of its screen.
+  private var aimsAtTop: Bool {
+    tour.step.map { Self.aimsAtTop($0, shown: { tour.frames[$0] != nil }) } ?? false
+  }
+
+  /// Whether the tip of `step` points at the top of its screen: its first target on screen is there,
+  /// or none is on screen and one could be there.
+  nonisolated static func aimsAtTop(_ step: TourStep, shown: (TourTarget) -> Bool) -> Bool {
+    guard let first = step.targets.first(where: shown) else { return step.targets.contains(where: \.atTop) }
+    return first.atTop
+  }
+
+  /// Whether `screen` goes back to its top for a tip of `step` there: only the tip's own screen. The
+  /// other tabs stay alive and see the same step, and must keep their place.
+  nonisolated static func goesToTop(_ step: TourStep?, on screen: TourScreen?) -> Bool {
+    screen != nil && step?.screen == screen
+  }
+
+  /// The scroll id of the content's top.
+  private struct Top: Hashable {}
+
   /// Where the lit area must fit: the scroll view less its insets, above the bar.
   private var fit: TourScrollAim? {
     guard let viewport else { return nil }
@@ -84,7 +112,7 @@ struct TourScroll: ViewModifier {
   /// The scroll stopped with the target still not where it fits: moved once more, a few times at
   /// most a tip.
   private func settle() {
-    guard nudges < Tokens.Tour.scrollNudges, let target = aim, let fit, let frame = tour.frames[target],
+    guard !aimsAtTop, nudges < Tokens.Tour.scrollNudges, let target = aim, let fit, let frame = tour.frames[target],
       abs(fit.shift(target: frame)) > Tokens.Tour.scrollTolerance else { return }
     nudges += 1
     scroll(to: target, animated: true)
@@ -92,6 +120,11 @@ struct TourScroll: ViewModifier {
 
   /// Unanimated, a repeat lands at once: its own move reports no further change.
   private func scroll(to target: TourTarget? = nil, animated: Bool) {
+    guard !aimsAtTop else {
+      guard Self.goesToTop(tour.step, on: screen) else { return }
+      withAnimation(animated && !reduceMotion ? Tokens.Tour.scroll : nil) { proxy.scrollTo(Top(), anchor: .top) }
+      return
+    }
     guard let target = target ?? aim else { return }
     // The view carrying the scroll id: a whole target's own, a form section's first row.
     let anchor = fit.flatMap { fit in

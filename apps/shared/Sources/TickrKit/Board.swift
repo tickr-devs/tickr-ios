@@ -206,18 +206,18 @@ public enum Board {
   /// refusals, but a refused entry is an event too.
   public static func latestEvent(_ status: StatusV1, skipped: SkippedV1?) -> Event? {
     let event = events(status).first
-    let refusal = skipped?.signals.filter { $0.admission == .refused }.max { $0.at.date < $1.at.date }.map {
-      Event(id: "\(refusalID)\($0.symbol)", time: $0.at.date, tag: String(localized: L10n.tagRefused),
+    let refusal = skipped?.signals.filter { $0.admission == .refused }.max { $0.decidedAt < $1.decidedAt }.map {
+      Event(id: "\(refusalID)\($0.symbol)", time: $0.decidedAt, tag: String(localized: L10n.tagRefused),
         text: [$0.symbol, FlowBoard.note($0)].compactMap { $0 }.joined(separator: refusalGap), tone: .amber)
     }
     guard let event, let refusal else { return event ?? refusal }
     return refusal.time > event.time ? refusal : event
   }
 
-  /// Amber while the bot sells the position or the broker still has to confirm its stop.
+  /// Amber while the bot sells the position or the broker still owes an answer about its stop.
   private static func stopTone(_ position: Position, _ status: StatusV1) -> Event.Tone {
     if position.stop.state.isProtected { return .green }
-    return status.isClosing(position.symbol) || status.awaitsItsStop(position) ? .amber : .red
+    return status.isClosing(position.symbol) || status.awaitsTheBroker(position) ? .amber : .red
   }
 
   public static func stopTag(_ state: StopState) -> String {

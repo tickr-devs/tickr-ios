@@ -157,6 +157,10 @@ struct CandleChart: View {
     .animation(Tokens.Motion.standard, value: lines)
     // The zoom buttons ease the window; a pinch moves it with the fingers, 1:1.
     .animation(pinchStart == nil ? Tokens.Motion.quick : nil, value: viewport.visible)
+    // A replay has no scroller to go back to its newest candle with: scrolled there, it follows.
+    .onChange(of: newestEnd) { shown, _ in
+      if plot.replaySlots != nil { viewport.follow(end: shown, length: visibleLength) }
+    }
     .gesture(pinch)
     .onChange(of: isPinched) { _, pinched in if !pinched { pinchStart = nil } }
     // Esc lets a held crosshair go: the chart takes the keyboard while it is held.
@@ -1072,20 +1076,34 @@ struct CandleChart: View {
 
   private var firstStart: Date { candles.first?.start ?? .now }
   /// Where the time axis ends: after the newest candle, or on today's Day chart at the extended
-  /// close, the rest of the day kept empty (mockup v113).
-  private var lastEnd: Date { candles.isEmpty ? .now : plot.drawnEnd }
+  /// close, the rest of the day kept empty (mockup v113). A replay leaves the window's free room
+  /// after its newest candle, and the rest of a window it does not fill yet.
+  private var lastEnd: Date {
+    guard !candles.isEmpty else { return .now }
+    guard plot.replaySlots != nil else { return plot.drawnEnd }
+    return max(newestEnd.addingTimeInterval(visibleLength * room), firstStart.addingTimeInterval(visibleLength))
+  }
+  /// Share of the window kept free after the newest candle, so a replayed trade's mark on it is
+  /// drawn whole.
+  private var room: Double { plot.replaySlots == nil ? 0 : ChartViewport.replayRoom }
   /// After the newest candle, which a zoomed window follows.
   private var newestEnd: Date { candles.last?.end ?? .now }
 
   /// Seconds of time on screen.
   var visibleLength: TimeInterval {
-    guard let visible = viewport.shown(total: candles.count) else { return lastEnd.timeIntervalSince(firstStart) }
-    return visible * series.timeframe.seconds
+    if let visible = viewport.shown(total: plot.slots) { return visible * series.timeframe.seconds }
+    guard let slots = plot.replaySlots else { return lastEnd.timeIntervalSince(firstStart) }
+    return Double(slots) * series.timeframe.seconds / (1 - room)
   }
 
   /// Opening time of the window on screen; while not scrolled it follows the newest candle.
   var windowStart: Date {
-    viewport.position ?? max(firstStart, newestEnd.addingTimeInterval(-visibleLength))
+    guard let position = viewport.position else {
+      return max(firstStart, newestEnd.addingTimeInterval(-visibleLength * (1 - room)))
+    }
+    // A replay taken back leaves fewer candles than the window was scrolled to.
+    return plot.replaySlots == nil
+      ? position : max(firstStart, min(position, lastEnd.addingTimeInterval(-visibleLength)))
   }
 
   var xDomain: ClosedRange<Date> { firstStart...lastEnd }
@@ -1094,7 +1112,7 @@ struct CandleChart: View {
     guard zoomed else { return xDomain }
     return windowStart...windowStart.addingTimeInterval(visibleLength)
   }
-  var zoomed: Bool { viewport.shown(total: candles.count) != nil }
+  var zoomed: Bool { viewport.shown(total: plot.slots) != nil }
   /// The time scale of every pane below the price pane and of the time axis: what the price pane
   /// draws, measured on its plot, so a minute (its candle, gridline and the crosshair on it) sits
   /// at the same x in every pane. Computing the window here as well (`windowDomain`) and handing
@@ -1176,9 +1194,9 @@ struct CandleChart: View {
     MagnifyGesture()
       .updating($isPinched) { _, pinched, _ in pinched = true }
       .onChanged { value in
-        let start = pinchStart ?? viewport.shown(total: candles.count) ?? Double(candles.count)
+        let start = pinchStart ?? viewport.shown(total: plot.slots) ?? Double(plot.slots)
         pinchStart = start
-        viewport.show(start / value.magnification, total: candles.count)
+        viewport.show(start / value.magnification, total: plot.slots)
       }
   }
 

@@ -76,18 +76,43 @@ extension StatusV1 {
   /// The close whose steps stand where a position's stop does; nil while none is asked. Also nil when
   /// the position has no stop, or an unknown one, and the bot is not selling it (`isClosing`): the
   /// steps say that the stop is off on purpose or back on, and the missing stop has to be named
-  /// instead. Not once the broker holds none of the position: nothing is left to protect.
+  /// instead. Not once the broker holds none of the position: nothing is left to protect. A close
+  /// that waits for the broker about its stop (`waitsForItsStop`) keeps its steps: they say it.
   public func closeSteps(_ position: Position) -> PositionCloseV1? {
     guard let close = close(of: position.symbol) else { return nil }
     let bare = position.stop.state == .missing || position.stop.state == .unknown
     let held = mismatch(of: position.symbol)?.brokerHoldsNone != true
-    return bare && held && !isClosing(position.symbol) ? nil : close
+    return bare && held && !isClosing(position.symbol) && !waitsForItsStop(position) ? nil : close
+  }
+
+  /// Whether the close of `position` waits for the broker to confirm that its stop is off
+  /// (`CloseStep.stopUnconfirmed`). Not once the bot knows that no stop is there: a missing stop is
+  /// named as one.
+  func waitsForItsStop(_ position: Position) -> Bool {
+    close(of: position.symbol)?.step == .stopUnconfirmed && position.stop.state != .missing
+  }
+
+  /// The position whose waiting close the headline names; nil while another position has no stop,
+  /// which goes first.
+  var waitingClose: Position? {
+    withoutStop.contains { !waitsForItsStop($0) } ? nil : positions.first(where: waitsForItsStop)
   }
 
   /// The stop state each position counts with in a colour that sums them up: a position the bot is
-  /// selling counts as pending (amber, under way), never as a missing stop.
+  /// selling counts as pending (amber, under way), never as a missing stop; so does one whose close
+  /// waits for the broker about a stop nothing confirms, as in the headline.
   public func coverState(_ position: Position) -> StopState {
-    isClosing(position.symbol) ? .pending : position.stop.state
+    isClosing(position.symbol) || closeWaitsOverItsStop(position) ? .pending : position.stop.state
+  }
+
+  /// Whether the broker still owes an answer about the stop of `position`, a new one (`awaitsItsStop`)
+  /// or one that a waiting close takes off: amber on the position's own row, not the red of no stop.
+  public func awaitsTheBroker(_ position: Position) -> Bool {
+    awaitsItsStop(position) || closeWaitsOverItsStop(position)
+  }
+
+  private func closeWaitsOverItsStop(_ position: Position) -> Bool {
+    !position.stop.state.isProtected && waitsForItsStop(position)
   }
 
   /// How the open positions stand with their stops, for a row that counts those under one.
@@ -96,7 +121,7 @@ extension StatusV1 {
     public enum Mark: Sendable {
       /// Every position is under a stop.
       case passed
-      /// The only positions without one are those the bot is selling.
+      /// The only positions without one are those the bot is selling, or whose close waits for the broker.
       case underWay
       /// A position has neither a stop nor a sale under way.
       case failed
@@ -113,14 +138,13 @@ extension StatusV1 {
     guard !positions.isEmpty else { return nil }
     let covered = positions.count { $0.stop.state.isProtected }
     let mark: StopsCheck.Mark = covered == positions.count ? .passed
-      : positions.allSatisfy(isCovered) ? .underWay : .failed
+      : positions.allSatisfy { isCovered($0) || waitsForItsStop($0) } ? .underWay : .failed
     return StopsCheck(covered: covered, total: positions.count, mark: mark)
   }
 
-  /// `coverState` in a sentence: "closing" while the bot sells the position, else its stop's state.
+  /// `coverState` in a sentence, "closing" while the bot sells the position.
   public func coverTitle(_ position: Position) -> String {
-    isClosing(position.symbol) ? String(localized: L10n.stateClosing)
-      : Board.stopStateTitle(position.stop.state)
+    isClosing(position.symbol) ? String(localized: L10n.stateClosing) : Board.stopStateTitle(coverState(position))
   }
 
   /// How a position's stop is said in a row: its state for the colour, and its name.
@@ -140,7 +164,8 @@ extension StatusV1 {
 }
 
 extension StatusResponseV1 {
-  /// A running bot holds a position without a stop: every screen says so in the headline's words.
+  /// A running bot holds a position without a stop, or one whose close waits for the broker about it:
+  /// every screen says so in the headline's words and tone, amber for the waiting close.
   /// false while the bot itself is down, when `Unattended` speaks for its positions.
   public var stopAlarmEverywhere: Bool {
     Unattended.make(self) == nil && status?.withoutStop.isEmpty == false
