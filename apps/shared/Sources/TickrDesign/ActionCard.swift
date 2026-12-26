@@ -73,6 +73,8 @@ public struct ActionCard: View {
   ///   - symbol: the SF Symbol on the tile.
   ///   - tone: the tile's colour, by meaning (see the type's description).
   ///   - doneLine: the line under `done`; nil keeps `consequence`.
+  ///   - doneLineOnceSent: `doneLine` replaces `consequence` as soon as the command is sent, for a
+  ///     consequence that is over by then ("Next you choose …").
   ///   - busy: the title while loading, as "Stopping the bot"; nil keeps `title`.
   ///   - busyLine: the button's second line while loading; nil says it waits for the bot.
   ///   - compact: the short title of a small button in a header, which hugs its words and has no line
@@ -81,12 +83,12 @@ public struct ActionCard: View {
   ///   - afterHold: whether a finger that repeats the hold just before it may press this card.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
-    phase: Phase = .ready, doneLine: Text? = nil, busy: Text? = nil, busyLine: Text? = nil,
-    compact: Text? = nil, afterHold: AfterHold = .waits, action: @escaping () -> Void
+    phase: Phase = .ready, doneLine: Text? = nil, doneLineOnceSent: Bool = false, busy: Text? = nil,
+    busyLine: Text? = nil, compact: Text? = nil, afterHold: AfterHold = .waits, action: @escaping () -> Void
   ) {
     content = ActionCardContent(title: title, compact: compact, done: done, consequence: consequence, symbol: symbol,
       tone: tone, held: press != .tap, doneLine: doneLine ?? consequence, busy: busy ?? title,
-      busyLine: busyLine ?? Text(ButtonText.waiting))
+      busyLine: busyLine ?? Text(ButtonText.waiting), doneLineOnceSent: doneLineOnceSent)
     self.press = press
     self.phase = phase
     self.afterHold = afterHold
@@ -111,8 +113,8 @@ public struct ActionCard: View {
         Color.clear.contentShape(Rectangle()).onTapGesture {}.environment(\.isEnabled, true)
       }
       if !lineShared, content.compact == nil {
-        CommandLine(text: phase == .done ? content.doneLine : content.consequence,
-          done: phase == .done ? content.consequence : content.doneLine, misses: misses, missed: $missed)
+        let lines = content.lines(in: phase)
+        CommandLine(text: lines.shown, done: lines.kept, misses: misses, missed: $missed)
         // The button's value already says it.
         .accessibilityHidden(true)
       }
