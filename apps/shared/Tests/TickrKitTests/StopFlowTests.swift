@@ -30,6 +30,14 @@ import Testing
     #expect(StopText.leaveOpen(2).key == "kit.stop.leaveOpen")
   }
 
+  @Test("Close and stop names every open position and what may be bought before the stop")
+  func closeAndStopNamesWhatItSells() {
+    let one = String(localized: StopText.closeAndStopDetail(["ABCD"]))
+    let two = String(localized: StopText.closeAndStopDetail(["ABCD", "KLMN"]))
+    #expect(one == "Sells ABCD and anything bought meanwhile at market, then the bot stops")
+    #expect(two == "Sells ABCD, KLMN and anything bought meanwhile at market, then the bot stops")
+  }
+
   @Test("Stop the bot says that it asks next while positions are open, by their number")
   func stopLineCounts() {
     #expect(CommandCardText.stopLine(open: 0) == CommandCardText.stopLineFlat)
