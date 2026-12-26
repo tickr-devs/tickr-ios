@@ -114,8 +114,9 @@ struct BotStatusLine: View {
     TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       let now = model.botTime(context.date)
       if model.isLive, let status = model.status {
-        // A bot at rest reads no broker: the age of its last read is not judged.
-        let checks = BotChecks.checks(status, limits: atRest ? nil : BrokerReadAge.Limits(model.settings), now: now)
+        // A bot at rest reads no broker, and without a connection the app cannot know its reads: the
+        // age of the last one is not judged.
+        let checks = BotChecks.checks(status, limits: atRest || linkLost ? nil : BrokerReadAge.Limits(model.settings), now: now)
         Button { open = true } label: {
           face(checks, status: status, now: now)
         }
@@ -140,6 +141,10 @@ struct BotStatusLine: View {
     model.response?.stale == true && (model.restsBySchedule || model.response?.restsStopped == true)
   }
 
+  /// The newest read failed, so the last status, though not old yet, may no longer hold.
+  private var linkLost: Bool { model.botUnheard && model.response?.silent != true && !model.restsBySchedule }
+
+  /// Without a connection a check that failed in the last status is still said, but never that all pass.
   /// At rest with nothing failing the line is grey and says when the broker was last read, never
   /// that all checks pass now or that the bot does not answer.
   private func face(_ checks: [BotCheck], status: StatusV1, now: Date) -> some View {
@@ -147,8 +152,10 @@ struct BotStatusLine: View {
     let failing = checks.first { $0.id == summary.worst }
     let worst = failing ?? (atRest ? checks.first { $0.id == .read } : nil)
     let silent = model.response?.silent == true && !atRest
-    let tone: Tone = silent ? .loss : worst?.tone ?? .profit
+    let unheard = linkLost && worst == nil
+    let tone: Tone = silent ? .loss : unheard ? .warning : worst?.tone ?? .profit
     let head = silent ? String(localized: L10n.Bot.notAnswering)
+      : unheard ? String(localized: L10n.Settings.serviceNotReported)
       : worst.map { [String(localized: $0.label), $0.value].joined(separator: Format.itemSeparator) }
         ?? String(localized: L10n.Bot.checksPass)
     // Said once: not under a line that is the last read itself.
@@ -156,12 +163,12 @@ struct BotStatusLine: View {
     let sub = read.map { L10n.Bot.checksCountRead(summary.passed, summary.total, Format.age(since: $0, now: now)) }
       ?? L10n.Bot.checksCount(summary.passed, summary.total)
     return HStack(spacing: Tokens.Space.m) {
-      StateGlyph(silent ? BotCheck.readSymbol : worst?.symbol ?? Self.passSymbol, tone: tone,
+      StateGlyph(silent || unheard ? BotCheck.readSymbol : worst?.symbol ?? Self.passSymbol, tone: tone,
         label: Text(verbatim: head))
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         Text(verbatim: head)
           .font(Tokens.Typography.statusHead)
-          .foregroundStyle(silent || worst != nil ? tone.text : Palette.textPrimary)
+          .foregroundStyle(silent || unheard || worst != nil ? tone.text : Palette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
         Text(sub)
           .font(Tokens.Typography.captionMono)
