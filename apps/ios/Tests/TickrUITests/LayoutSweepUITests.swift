@@ -245,6 +245,30 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// The iPhone's Symbols: a tap on the search capsule's glass starts typing.
+  /// The Lab's replay calendar in a low window: its popover opens from inside a scroll view.
+  func testLabDays() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    press("Model lab")
+    let window = app.windows.firstMatch.frame
+    at(window.width - 6, window.height - 6).press(forDuration: 0.4,
+      thenDragTo: at(975, 640), withVelocity: .slow, thenHoldForDuration: 0.4)
+    sleep(4)
+    print("ROOM", app.windows.firstMatch.frame)
+    let one = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'One day'")).firstMatch
+    for _ in 0..<12 where !(one.exists && one.isHittable) { app.swipeUp(velocity: .slow); sleep(1) }
+    frame("lab")
+    guard one.exists else { print("ROOM", app.buttons.allElementsBoundByIndex.map(\.label)); return XCTFail("no One day") }
+    one.tap()
+    sleep(2)
+    frame("lab-one-day")
+    press("Day")
+    frame("lab-days")
+    let day = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Dec 22'")).firstMatch
+    if day.exists { day.tap(); sleep(3) }
+    frame("lab-days-picked")
+  }
+
   func testTitles() {
     let es = (env["SWEEP_NAME"] ?? "").hasPrefix("es")
     launch()
@@ -286,6 +310,21 @@ final class LayoutSweepUITests: XCTestCase {
     XCUIDevice.shared.orientation = .landscapeLeft
     launch()
     frame("overview")
+  }
+
+  func testDaysLow() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    let window = app.windows.firstMatch.frame
+    at(window.width - 6, window.height - 6).press(forDuration: 0.4,
+      thenDragTo: at(975, 640), withVelocity: .slow, thenHoldForDuration: 0.4)
+    sleep(4)
+    press("Pick a recorded")
+    frame("days")
+    let last = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'last trading day'")).firstMatch
+    last.tap()
+    sleep(3)
+    frame("days-picked")
   }
 
   /// A window about as wide as an unfolded iPhone: a pick in the day popover, then Settings › Advanced.
