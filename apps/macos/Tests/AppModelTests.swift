@@ -557,8 +557,19 @@ struct AppModelTests {
     let stopped = Unattended(reason: .stopped, count: 1)
     try await read("stopped", "missing")
     #expect(model.screenAlarm == .unattended(stopped))
+    #expect(model.headlineAlarm == nil, "its own panel says it")
     model.section = .overview
     #expect(model.screenAlarm == nil, "its own panel says it")
+    model.symbolsTab = .fastMovers
+    #expect(model.screenAlarm == .unattended(stopped), "the Symbols screen has no such panel")
+    model.symbolsTab = nil
+    let unknown = Unattended(reason: .unknown, count: 1)
+    try await read("resting", "verified")
+    #expect(model.screenAlarm == nil && model.headlineAlarm == .unattended(unknown), "it stands in the headline's place")
+    model.section = .risk
+    #expect(model.screenAlarm == .unattended(unknown))
+    model.section = .overview
+    try await read("stopped", "missing")
     model.selectedDay = try WireDate("2026-11-13")
     #expect(model.screenAlarm == .unattended(stopped), "a recorded day has no such panel")
     try await read("running", "missing")
