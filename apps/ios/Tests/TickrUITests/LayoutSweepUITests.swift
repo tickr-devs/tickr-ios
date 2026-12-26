@@ -33,7 +33,10 @@ final class LayoutSweepUITests: XCTestCase {
     app.launchArguments = ["-apiBaseURL", env["SWEEP_API"] ?? "", "-askForNotifications", "NO", "-showTour", "NO",
       "-demoDay", "NO", "-AppleLanguages", "(en)"]
     app.launch()
+    let connecting = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'connecting'")).firstMatch
     sleep(8)
+    for _ in 0..<30 where connecting.exists { sleep(2) }
+    sleep(3)
   }
 
   private func open(_ tab: String) {
@@ -79,19 +82,22 @@ final class LayoutSweepUITests: XCTestCase {
 
   func testSilent() {
     launch()
-    open("home")
-    frame("home")
-    let risk = app.descendants(matching: .any)["home.risk"].firstMatch
-    for _ in 0..<8 where !(risk.exists && risk.isHittable) { app.swipeUp(); sleep(1) }
-    risk.tap()
-    sleep(4)
-    frame("risk")
     open("activity")
     frame("activity")
     app.swipeUp()
     sleep(2)
     frame("activity-rows")
     notTaken()
+    open("home")
+    let funnel = app.descendants(matching: .any)["home.funnel"].firstMatch
+    for _ in 0..<10 where !(funnel.exists && funnel.isHittable) { app.swipeUp(); sleep(1) }
+    app.swipeUp()
+    sleep(1)
+    funnel.tap()
+    sleep(3)
+    app.descendants(matching: .any)["home.risk"].firstMatch.tap()
+    sleep(4)
+    frame("risk")
   }
 
   func testNotTaken() {
