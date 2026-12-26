@@ -259,7 +259,7 @@ struct StatusSettings: View {
         .textSelection(.enabled)
       Spacer(minLength: Tokens.Space.s)
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(tone.fill, event: link)
+        PulseDot(tone.fill, event: words.key)
         if let error = model.fetchError {
           ReadFailureNote(words, detail: error, tone: tone, defersToConnection: false)
         } else {
@@ -906,7 +906,7 @@ struct JobsSection: View {
     let when = Text(verbatim: job.localTime + Format.itemSeparator + Self.days(job.weekdays))
     let name = Text(Self.title(job.name))
     if LaunchdJob(rawValue: job.name) == .bot {
-      let unheard = jobs.statusStale || model.botUnheard
+      let unheard = jobs.botUnheard(model.response, readFailed: model.fetchError != nil)
       let running = jobs.botState == .running && !unheard
       let tone: Tone = unheard ? .warning : running ? .accent : .neutral
       let state = unheard ? String(localized: L10n.Settings.notReported)

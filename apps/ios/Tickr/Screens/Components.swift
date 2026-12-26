@@ -451,11 +451,32 @@ extension View {
       .modifier(PushedTourRoom())
   }
 
+  /// Gives a form's cards the side margins a `Screen` gives its own. Left to itself a form measures from
+  /// the display's edge, so on the folded Duo its cards end closer to the clock beside them.
+  func formMargins() -> some View { modifier(FormMargins()) }
+
   /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`". With
   /// `titleInContent` the form shows the title itself (`FormTitle`).
   func formBar(back: LocalizedStringResource, titleInContent: Bool) -> some View {
     modifier(ScreenBar(brand: false, titleInContent: titleInContent, back: back, leading: EmptyView(),
       actions: EmptyView()))
+  }
+}
+
+/// A form's side margins (`formMargins()`): the safe area's inset and `Space.l`. A margin set on a form
+/// takes the place of the one the system adds for the safe area, so the inset (the clock's column on the
+/// folded Duo) is part of it. Only the sides are kept: the top changes on every frame while a large
+/// title folds under a scroll, and would run this again each time.
+private struct FormMargins: ViewModifier {
+  @State private var sides = EdgeInsets()
+
+  func body(content: Content) -> some View {
+    content
+      .contentMargins(.leading, sides.leading + Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.trailing, sides.trailing + Tokens.Space.l, for: .scrollContent)
+      .onGeometryChange(for: EdgeInsets.self) { page in
+        EdgeInsets(top: 0, leading: page.safeAreaInsets.leading, bottom: 0, trailing: page.safeAreaInsets.trailing)
+      } action: { sides = $0 }
   }
 }
 

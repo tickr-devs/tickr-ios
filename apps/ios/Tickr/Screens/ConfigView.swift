@@ -82,6 +82,7 @@ struct ConfigView: View {
     }
     // The tables take the skeleton's place without rising in (design-system "Loading").
     .loadsInPlace(model.config != nil || model.configError != nil)
+    .formMargins()
     .scrollEdgeFades()
     // The ground and the cards of every other Settings page (`SettingsForm`), not the system form's.
     .scrollContentBackground(.hidden)
