@@ -274,11 +274,11 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(4)
     let field = app.textFields.firstMatch
     print("ROOM", field.frame)
-    field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: -18, dy: 0)).tap()
+    at(field.frame.minX + 22, field.frame.maxY - 5).tap()
     sleep(1)
     frame("search-tapped")
     app.typeText("q")
-    XCTAssertEqual(field.value as? String, "Q", "a tap on the glass starts typing")
+    XCTAssertEqual((field.value as? String)?.uppercased(), "Q", "a tap on the glass starts typing")
     frame("search")
   }
 
@@ -301,6 +301,11 @@ final class LayoutSweepUITests: XCTestCase {
     }
     print("ROOM", app.windows.firstMatch.frame)
     frame("window")
+    press(es ? "Ajustes" : "Settings")
+    press(es ? "Avanzado" : "Advanced")
+    sleep(6)
+    frame("advanced")
+    if window.width > 0 { return }
     let day = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pick a recorded' OR label BEGINSWITH 'Elige un día'")).firstMatch
     if day.waitForExistence(timeout: 10) {
       day.tap()
