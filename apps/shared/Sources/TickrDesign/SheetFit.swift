@@ -92,6 +92,8 @@ private struct SheetFoot<Foot: View>: View {
             .frame(height: gap)
           Palette.surface
         }
+        // Also beside the home indicator, where the page showed under the button.
+        .ignoresSafeArea(edges: .bottom)
       }
   }
 }
