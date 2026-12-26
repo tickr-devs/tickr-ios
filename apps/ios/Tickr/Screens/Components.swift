@@ -215,6 +215,15 @@ enum ScreenBarMetrics {
   /// The gap the old title row left above the first card, in points (measured as above).
   static let oldGap: CGFloat = 13
 
+  /// How far a page scrolls until its large title has gone into the bar, in points: the height the
+  /// system gives a large title's row.
+  static let titleFold: CGFloat = 52
+
+  /// Whether the bar's centre stays empty, as it `was` before: while a message `says` something in the
+  /// bar, and after it until the page's large title has `folded` into the bar. Given its centre back
+  /// over an unscrolled page, the system shows the small title there with the large one under it.
+  static func keepsCentreEmpty(_ was: Bool, says: Bool, folded: Bool) -> Bool { says || (was && !folded) }
+
   /// Whether a pushed screen shows its title over the content, where it wraps. The bar keeps a large
   /// title on one line and cuts one wider than the `page` (nil before it is laid out); at an
   /// accessibility text size every pushed screen's title wraps. A tab's name is one short word.
@@ -254,6 +263,13 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   @State private var backWidth: CGFloat = 0
   @State private var actionsWidth: CGFloat = 0
   @State private var message: CGFloat = 0
+  /// The page is scrolled past its large title, and the bar's centre is empty (`keepsCentreEmpty`).
+  @State private var scrolled = false
+  @State private var centreEmpty = false
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+  /// The title belongs in the bar's centre: scrolled there, or always so in landscape.
+  private var folded: Bool { scrolled || verticalSizeClass == .compact }
 
   /// The message stands in the bar, and the page under it does not move.
   private var fits: Bool {
@@ -262,9 +278,14 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
 
   func body(content: Content) -> some View {
     let says = !brand && fits && LinkMessage.speaks(model, alarms: alarms)
+    let empty = ScreenBarMetrics.keepsCentreEmpty(centreEmpty, says: says, folded: folded)
     content
       .environment(\.linkMessageFits, fits)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { page = $0 }
+      .onScrollGeometryChange(for: Bool.self) {
+        $0.contentOffset.y + $0.contentInsets.top > ScreenBarMetrics.titleFold
+      } action: { scrolled = $1 }
+      .onChange(of: empty, initial: true) { centreEmpty = $1 }
       .background {
         if !brand {
           LinkMessage.Room(alarms: alarms)
@@ -306,7 +327,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
         }
         // While the bar speaks of the link its centre stays empty: the title, once it folds into the
         // bar, would be cut between the message and the actions.
-        if brand || titleInContent || says {
+        if brand || titleInContent || empty {
           ToolbarItem(placement: .principal) { NoBarTitle() }
           .sharedBackgroundVisibility(.hidden)
         }

@@ -36,6 +36,15 @@ import UIKit
     return width(BotDownPill.face(headline, place: .bar), locale)
   }
 
+  @Test("After a message the bar's centre stays empty until the large title has folded into it")
+  func centreAfterAMessage() {
+    let empty = ScreenBarMetrics.keepsCentreEmpty
+    #expect(empty(false, true, false) && empty(false, true, true), "while it speaks")
+    #expect(empty(true, false, false), "over an unscrolled page")
+    #expect(!empty(true, false, true), "scrolled, the title is the bar's")
+    #expect(!empty(false, false, false) && !empty(false, false, true), "without a message the system's")
+  }
+
   @Test("A silent bot's alarm fits the bar beside Close all, off then, in both languages")
   func besideCloseAll() {
     for (locale, alarm) in Self.alarms {
