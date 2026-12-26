@@ -156,7 +156,7 @@ public final class AppModel {
   public var endpoint: APIClient.Endpoint {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
   }
-  @ObservationIgnored private var client: APIClient
+  @ObservationIgnored private(set) var client: APIClient
   /// What the account's devices are read and signed out with.
   var devicesClient: APIClient { client }
   /// The current moment (Container.now; tests pin it).
@@ -1287,23 +1287,6 @@ public final class AppModel {
   /// Reads the trading rules.
   public func refreshTradingRules() async {
     await tradingRules.refresh(client)
-  }
-
-  /// What the trading rules' cards ask for, each sent once to the bot; a looser rule asks the owner
-  /// first (`rulesOwner`).
-  var tradingRulesActions: TradingRulesActions {
-    let owner = rulesOwner
-    let confirm: @MainActor () async -> OwnerCheck = { await owner.check(String(localized: TradingRulesText.reason)) }
-    return TradingRulesActions { [weak self] rule, value in
-      guard let self else { return false }
-      return await tradingRules.set(rule, to: value, client: client, confirm: confirm)
-    } cancelWaiting: { [weak self] rule in
-      guard let self else { return false }
-      return await tradingRules.cancelWaiting(rule, client: client)
-    } putBack: { [weak self] plan in
-      guard let self else { return false }
-      return await tradingRules.putBack(plan, client: client, confirm: confirm)
-    }
   }
 
   public func refreshConfig() async {
