@@ -834,6 +834,18 @@ final class LayoutSweepUITests: XCTestCase {
     linkStates("front")
   }
 
+  /// Entries blocked by a lost stop, at the largest text, and the RISK ring of a bot stopped for long.
+  func testBlockedLargest() {
+    linkStart("k", "UICTContentSizeCategoryAccessibilityXXXL")
+    turn("nostop")
+    sleep(8)
+    pages("blocked", 3)
+    linkStart("l")
+    turn("stop", "commands/stop-bot", "{\"mode\":\"leave_open\"}")
+    sleep(50)
+    pages("stopped-old", 3)
+  }
+
   func testLinkPad() {
     linkStart("p")
     linkStates("overview", ["unknown"])
