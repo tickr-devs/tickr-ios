@@ -14,7 +14,7 @@ for look in ${6:-light dark}; do
   TEST_RUNNER_SWEEP_API=http://127.0.0.1:8811/f/$([ "$5" = cut ] && echo "cut-$look" || echo "${5:-many}") TEST_RUNNER_SWEEP_NAME="$4-$look" xcodebuild test-without-building \
     -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" -derivedDataPath "$RUNNER_TEMP/dd" -destination "id=$udid" \
     -only-testing:"TickrUITests/LayoutSweepUITests/$2" -resultBundlePath "$RUNNER_TEMP/$4-$look.xcresult" CODE_SIGNING_ALLOWED=NO > "$out.log" 2>&1
-  echo "$4 $look: $?"; grep -E "error:" "$out.log"
+  echo "$4 $look: $?"; grep -E "error:|^ROOM" "$out.log"
   xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$4-$look.xcresult" --output-path "$out"
   rm -rf "$RUNNER_TEMP/$4-$look.xcresult"
 done

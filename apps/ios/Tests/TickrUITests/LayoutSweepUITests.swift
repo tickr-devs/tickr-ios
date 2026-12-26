@@ -181,10 +181,14 @@ final class LayoutSweepUITests: XCTestCase {
   func testLowWindow() {
     XCUIDevice.shared.orientation = .landscapeLeft
     launch()
-    let window = app.windows.firstMatch.frame
-    at(window.width - 6, window.height - 6).press(forDuration: 0.4,
-      thenDragTo: at(window.width * 0.68, window.height * 0.72), withVelocity: .slow, thenHoldForDuration: 0.4)
-    sleep(4)
+    for _ in 0..<2 {
+      let window = app.windows.firstMatch.frame
+      print("ROOM", window)
+      at(window.width - 6, window.height - 6).press(forDuration: 0.4,
+        thenDragTo: at(830, 560), withVelocity: .slow, thenHoldForDuration: 0.4)
+      sleep(4)
+    }
+    print("ROOM", app.windows.firstMatch.frame)
     frame("window")
     let day = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'today' AND label CONTAINS '·'")).firstMatch
     if day.waitForExistence(timeout: 10) {

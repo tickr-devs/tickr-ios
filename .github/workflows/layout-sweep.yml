@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [three]
+        part: [four]
     steps:
       - run: date +%s > "$RUNNER_TEMP/began"
       - uses: actions/checkout@v7
@@ -53,7 +53,9 @@ jobs:
       - name: iPhone and iPad
         run: |
           shoot() { bash .github/frames/shoot.sh "$@"; }
-          shoot "^iPhone \d+$" testSilent large silent silent
+          shoot "^iPad Pro 11" testWide large wide many
+          shoot "^iPad Pro 11" testWindowed "" windowed many light
+          shoot "^iPad Pro 11" testLowWindow large low many
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
