@@ -113,7 +113,7 @@ public enum CommandCardText {
     LocalizedStringResource("kit.card.allClosed", defaultValue: "Positions closed", bundle: L10n.bundle)
   }
   public static func closeAllLine(_ amount: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.card.closeAllLine", defaultValue: "Sells everything at market · ≈ \(amount)",
+    LocalizedStringResource("kit.card.closeAllLine", defaultValue: "Sells everything at market · ≈\u{00A0}\(amount)",
       bundle: L10n.bundle)
   }
   public static func cancelTitle(_ symbol: String) -> LocalizedStringResource {
