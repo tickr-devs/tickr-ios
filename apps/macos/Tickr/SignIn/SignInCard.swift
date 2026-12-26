@@ -53,12 +53,12 @@ struct SignInCard: View {
       await model.signInWithPasskey()
     }
     OrDivider()
-    SignInField(symbol: Self.emailSymbol, tone: .info, focus: { typing = .email }) {
+    SignInField(symbol: Self.emailSymbol, tone: .info, field: .email, typing: $typing) {
       TextField(text: $model.email) { Text(L10n.SignIn.email) }
         .signInEmail()
         .focused($typing, equals: .email)
     }
-    SignInField(symbol: Self.passwordSymbol, tone: .highlight, focus: { typing = .password }) {
+    SignInField(symbol: Self.passwordSymbol, tone: .highlight, field: .password, typing: $typing) {
       Group {
         if model.showsPassword {
           TextField(text: $model.password) { Text(L10n.SignIn.password) }
@@ -124,7 +124,7 @@ struct SignInCard: View {
 
   @ViewBuilder private var recovery: some View {
     @Bindable var model = model
-    SignInField(symbol: Self.recoverySymbol, tone: .warning, focus: { typing = .recovery }) {
+    SignInField(symbol: Self.recoverySymbol, tone: .warning, field: .recovery, typing: $typing) {
       TextField(text: $model.recoveryCode) { Text(L10n.SignIn.recoveryCard) }
         .textContentType(.oneTimeCode)
         .focused($typing, equals: .recovery)
@@ -144,7 +144,7 @@ struct SignInCard: View {
 
   @ViewBuilder private var forgot: some View {
     @Bindable var model = model
-    SignInField(symbol: Self.emailSymbol, tone: .info, focus: { typing = .email }) {
+    SignInField(symbol: Self.emailSymbol, tone: .info, field: .email, typing: $typing) {
       TextField(text: $model.email) { Text(L10n.SignIn.email) }
         .signInEmail()
         .focused($typing, equals: .email)
@@ -217,18 +217,23 @@ enum SignInFieldID: Hashable {
 }
 
 /// A field row: a tile with the field's symbol in its tone, then the field. A plain field answers
-/// taps in its own line of text only, so `focus`, when given, makes the whole box start typing
+/// taps in its own line of text only, so with `field` and `typing` given, the whole box starts typing
 /// (the symbol tile and the padding too); a button inside the box keeps its own tap.
 struct SignInField<Content: View>: View {
   let symbol: String
   let tone: Tone
-  let focus: (() -> Void)?
+  let field: SignInFieldID?
+  let typing: FocusState<SignInFieldID?>.Binding?
   let content: Content
 
-  init(symbol: String, tone: Tone, focus: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+  init(
+    symbol: String, tone: Tone, field: SignInFieldID? = nil, typing: FocusState<SignInFieldID?>.Binding? = nil,
+    @ViewBuilder content: () -> Content
+  ) {
     self.symbol = symbol
     self.tone = tone
-    self.focus = focus
+    self.field = field
+    self.typing = typing
     self.content = content()
   }
 
@@ -246,7 +251,9 @@ struct SignInField<Content: View>: View {
     .background(Palette.surfaceSunken, in: shape)
     .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin).allowsHitTesting(false))
     .contentShape(shape)
-    .onTapGesture { focus?() }
+    .onTapGesture {
+      if let field { typing?.wrappedValue = field }
+    }
   }
 }
 
