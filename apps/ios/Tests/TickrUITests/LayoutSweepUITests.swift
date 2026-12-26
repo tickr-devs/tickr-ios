@@ -671,6 +671,8 @@ final class LayoutSweepUITests: XCTestCase {
     }
     focus("6-without-keyboard")
     if !app.keyboards.firstMatch.exists { tapTile(of: app.textFields.element(boundBy: 1)) }
+    // Never an empty password: the second step must open.
+    app.typeText("x")
     app.typeText("\n")
     sleep(6)
     focus("7-second-step")
