@@ -908,7 +908,7 @@ struct NoticeOverlay: ViewModifier {
       .animation(Tokens.Motion.standard, value: model.notice)
       // VoiceOver reads a new notice out, wherever the focus is.
       .onChange(of: model.notice) { _, new in
-        if let new { AccessibilityNotification.Announcement(new.text).post() }
+        if let new { AccessibilityNotification.Announcement(new.spoken).post() }
       }
       .sensoryFeedback(trigger: model.notice) { _, new in
         switch new?.tone {
@@ -946,7 +946,7 @@ struct NoticeOverlay: ViewModifier {
       .dynamicTypeSize(...Self.largestText)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.m)
-      .glassEffect(.regular, in: Capsule())
+      .glassEffect(.regular, in: .notice)
       .floatingNotice($touch, id: notice.id.uuidString)
       .padding(.horizontal, Tokens.Space.xl)
       .transition(.moving(from: .bottom, reduceMotion: reduceMotion))

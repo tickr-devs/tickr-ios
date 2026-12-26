@@ -27,6 +27,10 @@ struct Notice: Identifiable, Equatable {
   /// A second line under the text, smaller; nil without one.
   let detail: String?
   let tone: Tone
+  /// What VoiceOver reads out: the text, then the second line.
+  var spoken: String { [text, detail].compactMap(\.self).joined(separator: Self.pause) }
+  /// Between the two: a pause.
+  static let pause = ". "
 
   init(_ text: LocalizedStringResource, detail: String? = nil, tone: Tone) {
     self.text = String(localized: text)
@@ -412,6 +416,7 @@ final class AppModel {
     // Keys and queued commands of the address before mean nothing at this one.
     useServer()
     entryWatch.forget()
+    soldTogether.forget()
     startWatch?.cancel()
     response = nil
     reads = ReadFailures()

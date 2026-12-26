@@ -954,6 +954,7 @@ public final class AppModel {
     link += 1
     // Keys of the server before mean nothing at this one.
     entryWatch.forget()
+    soldTogether.forget()
     startWatch?.cancel()
     useServer()
     lostTitles = [:]
