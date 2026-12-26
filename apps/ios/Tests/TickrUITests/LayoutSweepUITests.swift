@@ -677,6 +677,16 @@ final class LayoutSweepUITests: XCTestCase {
     tapEye()
     focus("6-shown-after-delete")
     sayPassword("after delete")
+    // Emptied by a delete, then typed anew: nothing old may come back.
+    let shown = app.textFields.element(boundBy: 1)
+    if (shown.value as? String) != shown.placeholderValue { shown.tap(); app.typeText("\(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 14))old") } else { app.typeText("old") }
+    tapEye()
+    app.typeText(XCUIKeyboardKey.delete.rawValue)
+    sleep(1)
+    app.typeText("new")
+    tapEye()
+    focus("6-shown-after-anew")
+    sayPassword("after old, delete, new")
     // The keyboard goes away: by a scroll, else by a tap on the title.
     app.swipeDown()
     sleep(2)
