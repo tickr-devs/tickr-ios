@@ -1,0 +1,69 @@
+import SwiftUI
+import Testing
+@testable import Tickr
+import TickrDesign
+import TickrKit
+import UIKit
+
+/// What a screen's bar says of the link and of the bot stands in the bar's empty place, and at the top
+/// of the page where the bar has no room for it whole.
+@MainActor
+@Suite struct LinkMessageFitTests {
+  /// Widths of the narrowest iPhone and of the usual one, in points.
+  private static let narrow: CGFloat = 375
+  private static let usual: CGFloat = 402
+  /// About what an iPad window's buttons take in the corner, in points.
+  private static let buttons: CGFloat = 80
+  /// The alarm's words for a silent bot, in each language.
+  private static let alarms = [
+    (Locale(identifier: "en_US"), "Bot isn’t answering"), (Locale(identifier: "es_US"), "El bot no responde"),
+  ]
+
+  private func words(_ resource: LocalizedStringResource, _ locale: Locale) -> String {
+    var resource = resource
+    resource.locale = locale
+    return String(localized: resource)
+  }
+
+  private func width(_ view: some View, _ locale: Locale) -> CGFloat {
+    UIHostingController(rootView: view.fixedSize().environment(\.dynamicTypeSize, .large)
+      .environment(\.locale, locale))
+      .sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)).width
+  }
+
+  private func pill(_ words: String, _ locale: Locale) -> CGFloat {
+    let headline = Headline(text: words, severity: .alarm)
+    return width(BotDownPill.face(headline, place: .bar), locale)
+  }
+
+  @Test("The bot's alarm fits the bar beside Close all, in both languages")
+  func besideCloseAll() {
+    for (locale, alarm) in Self.alarms {
+      let short = Text(verbatim: words(CommandCardText.closeAllShort, locale))
+      let done = Text(verbatim: words(CommandCardText.closeAllDone, locale))
+      let closeAll = width(CompactCardRoom(short, done: done), locale)
+      #expect(LinkMessage.fits(pill(alarm, locale), beside: [0, closeAll], in: Self.usual, at: .large),
+        "\(locale.identifier)")
+    }
+  }
+
+  @Test("It fits beside the way back of a pushed screen on the narrowest iPhone")
+  func besideBack() {
+    for (locale, alarm) in Self.alarms {
+      let back = width(Button {} label: { BackCapsule(L10n.Settings.title) }.buttonStyle(.backCapsule), locale)
+      #expect(LinkMessage.fits(pill(alarm, locale), beside: [back, 0], in: Self.narrow, at: .large),
+        "\(locale.identifier)")
+    }
+  }
+
+  @Test("Both margins, a gap to each end and an iPad window's buttons are counted; large text never fits")
+  func rule() {
+    let room = Self.narrow - 2 * Tokens.Space.l
+    #expect(LinkMessage.fits(room, beside: [0, 0], in: Self.narrow, at: .large))
+    #expect(!LinkMessage.fits(room, beside: [1, 0], in: Self.narrow, at: .large))
+    #expect(LinkMessage.fits(room - 1 - Tokens.Space.s, beside: [1, 0], in: Self.narrow, at: .large))
+    #expect(!LinkMessage.fits(room, beside: [0, 0], in: Self.narrow, besides: Self.buttons, at: .large))
+    #expect(LinkMessage.fits(room, beside: [0, 0], in: nil, at: .large), "not laid out yet")
+    #expect(!LinkMessage.fits(1, beside: [0, 0], in: Self.usual, at: .accessibility1), "it wraps, taller than a bar")
+  }
+}
