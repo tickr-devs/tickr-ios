@@ -78,14 +78,6 @@ struct PositionsView: View {
               .background { if !closeAllShown { Color.clear.tourTarget(.closePositions) } }
               .rise(step: PositionDetail.Order.close.rawValue)
           }
-          // Why the close cards rest. While the link is down the connection line at the top says it.
-          if model.response?.silent == true, model.fetchError == nil {
-            Text(CommandCardText.offWhileUntrusted)
-              .font(Tokens.Typography.footnote)
-              .foregroundStyle(Palette.lossText)
-              .fixedSize(horizontal: false, vertical: true)
-              .frame(maxWidth: .infinity, alignment: .leading)
-          }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)

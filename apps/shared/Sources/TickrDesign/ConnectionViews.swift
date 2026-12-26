@@ -28,6 +28,9 @@ enum ConnectionLook {
   /// its time under it.
   static let headerTitle = Font.title3.weight(.bold)
   static let headerLine = Font.footnote
+  /// Largest text size of the title: past it "Connecting…" is wider than a phone and broke before
+  /// its dots.
+  static let largestTitle = DynamicTypeSize.accessibility3
   /// Points from the title's baseline up to the middle of its lowercase letters at the default
   /// text size (half the x-height of the 20 pt title), where the dot's centre sits.
   static let indicatorLift: CGFloat = 5
@@ -134,6 +137,7 @@ public struct ConnectionTitle: View {
         Text(message.headerTitle)
           .font(ConnectionLook.headerTitle)
           .foregroundStyle(Palette.textPrimary)
+          .dynamicTypeSize(...ConnectionLook.largestTitle)
         if let line = message.headerLine {
           Text(line)
             .font(ConnectionLook.headerLine)
