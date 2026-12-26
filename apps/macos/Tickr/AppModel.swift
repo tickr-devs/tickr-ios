@@ -1158,7 +1158,7 @@ public final class AppModel {
     _ = await (skippedRead, performanceRead)
   }
 
-  /// Reads the Lab's replay; a failed read clears it, so an old result never reads as current.
+  /// Reads the Lab's replay; a refused read clears it, so an old result never reads as current.
   public func refreshLabReplay() async {
     let asked = link
     do {
@@ -1174,7 +1174,7 @@ public final class AppModel {
     } catch is CancellationError {
       return
     } catch {
-      guard asked == link else { return }
+      guard asked == link, !ErrorText.keepsShown(labReplay, after: error) else { return }
       labReplay = nil
       labReplayError = Self.describe(error) ?? labReplayError
     }
@@ -1331,8 +1331,8 @@ public final class AppModel {
       tradingRules.keep(read.account)
       accountError = nil
     } catch {
-      guard asked == link else { return }
-      // A failed read never shows an older answer as current.
+      guard asked == link, !ErrorText.keepsShown(account, after: error) else { return }
+      // A refused read never shows an older answer as current.
       account = nil
       accountError = Self.describe(error) ?? accountError
     }
@@ -1421,7 +1421,7 @@ public final class AppModel {
   }
 
   /// Reads the shown day's skipped ENTERs. An answer for a day no longer shown is dropped; a
-  /// failed read clears the list, so an old one never reads as current.
+  /// refused read clears the list, so an old one never reads as current.
   public func refreshSkipped() async {
     let day = shownDay
     let asked = link
@@ -1431,7 +1431,7 @@ public final class AppModel {
   }
 
   /// Reads performance over the days that end on the shown day. An answer for a day no longer
-  /// shown is dropped; a failed read clears it, so old figures never read as current.
+  /// shown is dropped; a refused read clears it, so old figures never read as current.
   public func refreshPerformance() async {
     let day = shownDay
     let asked = link
@@ -1462,7 +1462,7 @@ public final class AppModel {
   public var watchingStale: CardStale? { watchingRead.stale(.model, hasData: watching != nil) }
 
   /// Reads the shown day's flow, watched symbols, symbols, fast movers and journal, all at once.
-  /// An answer for a day no longer shown is dropped; a failed read clears its part, so an old one
+  /// An answer for a day no longer shown is dropped; a refused read clears its part, so an old one
   /// never reads as current.
   public func refreshFlow() async {
     let day = shownDay
@@ -1528,7 +1528,8 @@ public final class AppModel {
   }
 
   /// Shows one read of `day`: its document (kept for the day too), or no document and its cause
-  /// (a cause without words keeps the earlier one), so an old document never reads as current.
+  /// (a cause without words keeps the earlier one), so an old document never reads as current. Only
+  /// without a link the shown one stays (`ErrorText.keepsShown`).
   private func apply<Document>(
     _ read: Result<Document, any Error>, of day: WireDate,
     _ document: ReferenceWritableKeyPath<AppModel, Document?>,
@@ -1541,6 +1542,8 @@ public final class AppModel {
       }
       self[keyPath: cause] = nil
       keep(day) { $0[keyPath: kept] = value }
+    case .failure(let error) where ErrorText.keepsShown(self[keyPath: document], after: error):
+      break  // the link's: the header speaks for it
     case .failure(let error):
       self[keyPath: document] = nil
       self[keyPath: cause] = Self.describe(error) ?? self[keyPath: cause]
@@ -1572,8 +1575,10 @@ public final class AppModel {
     }
   }
 
-  /// Shows the read journal of `day`; a failed read, or another day's, clears it.
+  /// Shows the read journal of `day`; a failed read, or another day's, clears it, but for the link's
+  /// failure.
   private func applyEvents(_ read: Result<DayEventsV1, any Error>, of day: WireDate) {
+    if case .failure(let error) = read, ErrorText.keepsShown(events, after: error) { return }
     let shown = (try? read.get()).flatMap { $0.day == day ? $0 : nil }
     RowMotion.show(shown, over: events) { events = shown }
     if let read = events { keep(day) { $0.events = read } }
