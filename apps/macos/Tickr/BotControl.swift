@@ -291,7 +291,7 @@ struct BotCommandCard: View {
     FollowedCard(sent) {
       ActionCard(Text(words.title), done: Text(words.done), consequence: line, symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
-        doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
+        doneLine: doneLine.map { Text($0) }, doneLineOnceSent: action == .stopBot, busy: Text(sent.busyTitle),
         busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent)), compact: compact.map { Text($0) }) {
         model.press(action, in: place, held: true)
       }
@@ -338,7 +338,7 @@ struct BotCommandCard: View {
       return (CommandCardText.resumeTitle, CommandCardText.resumeDone, CommandCardText.resumeLine)
     case .stopBot:
       return (CommandCardText.stopTitle, CommandCardText.stopDone,
-        CommandCardText.stopLine(open: model.status?.positions.count, asked: model.stopCard.phase != .ready))
+        CommandCardText.stopLine(open: model.status?.positions.count))
     case .flatten(let symbol):
       let position = model.positions.first { $0.position.symbol == symbol }?.position
       return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol),
