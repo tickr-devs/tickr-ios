@@ -99,7 +99,8 @@ struct ChartTab: View {
       TickrBackground()
         .overlay {
           // At once, as the bars on it: faded in, it would show them on two backgrounds in the turn.
-          if full { Palette.surface.ignoresSafeArea().transition(.identity) }
+          // Larger than the screen: the whole tab slides up from the upright screen's top meanwhile.
+          if full { Palette.surface.padding(-FullChartFit.turnSlide).ignoresSafeArea().transition(.identity) }
         }
     }
     // The screen starts with the symbol: no system bar, so the day bar sits right under the
