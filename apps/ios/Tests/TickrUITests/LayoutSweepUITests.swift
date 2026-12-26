@@ -60,8 +60,8 @@ final class LayoutSweepUITests: XCTestCase {
 
   private func place(_ names: [String]) {
     for name in names {
-      let element = find(name)
-      guard element.exists else { continue }
+      // One reading: the element may leave the screen between two of them.
+      guard let element = try? find(name).snapshot() else { continue }
       let box = element.frame
       print("AT \(String(format: "%.2f", Date().timeIntervalSince(began))) \(name) y \(box.minY) h \(box.height) on \(element.isEnabled) '\(element.label)'")
     }
@@ -709,7 +709,7 @@ final class LayoutSweepUITests: XCTestCase {
     turn("down")
     sleep(4)
     linkFrame("\(name)-3-connecting")
-    sleep(25)
+    sleep(40)
     linkFrame("\(name)-4-down")
     turn("up")
     sleep(20)
@@ -724,7 +724,10 @@ final class LayoutSweepUITests: XCTestCase {
     linkStates("status")
     go("settings.botControl")
     linkFrame("status-6-stop")
+    testLinkPhoneRest()
+  }
 
+  func testLinkPhoneRest() {
     linkStart("b")
     go("tab.positions")
     linkStates("positions")
@@ -735,7 +738,7 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(8)
     go("tab.positions")
     turn("down")
-    sleep(30)
+    sleep(45)
     if go("connection-state") || go("No connection") || go("Sin conexión") {
       linkFrame("positions-7-sheet")
       print(app.debugDescription)

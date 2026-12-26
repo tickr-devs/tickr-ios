@@ -39,10 +39,10 @@ section() {
   osascript - "sidebar-$1" <<'A'
 on run arguments
   tell application "System Events" to tell process "TickrMac"
-    repeat with row in buttons of group 1 of splitter group 1 of group 1 of window 1
+    repeat with sideButton in buttons of group 1 of splitter group 1 of group 1 of window 1
       try
-        if (value of attribute "AXIdentifier" of row) is (item 1 of arguments) then
-          click row
+        if (value of attribute "AXIdentifier" of sideButton) is (item 1 of arguments) then
+          click sideButton
           return "SECTION " & (item 1 of arguments)
         end if
       end try
@@ -59,8 +59,9 @@ for pair in "en light" "es dark"; do
     -apiBaseURL "$base/$name/open" -appearance "$2" > "$dir/app.log" 2>&1 &
   pid=$!
   sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
-  sleep 2; states overview
+  sleep 2; [ -n "$SCREENS_ONLY" ] || states overview
   for screen in risk trades; do section $screen; states $screen; done
+  if [ -n "$SCREENS_ONLY" ]; then kill $pid; wait $pid 2>/dev/null; continue; fi
   section overview; shot ring-0-runs
   curl -s -X POST -d '{"state":"on"}' "$base/$name/open/commands/entry-stop" > /dev/null; sleep 8; shot ring-1-paused
   curl -s -X POST -d '{"mode":"leave_open"}' "$base/$name/open/commands/stop-bot" > /dev/null; sleep 18; shot ring-2-stopped; sleep 32; shot ring-3-stopped-old
