@@ -233,12 +233,6 @@ enum L10n {
     static var noCause: LocalizedStringResource {
       LocalizedStringResource("notice.noCause", defaultValue: "no cause given", bundle: L10n.bundle)
     }
-    /// A send whose answer was lost: its key is kept, so pressing it again cannot queue it twice.
-    static func outcomeUnknown(_ command: String, _ cause: String) -> LocalizedStringResource {
-      LocalizedStringResource("notice.outcomeUnknown",
-        defaultValue: "\(command): not confirmed yet (\(cause)). Checking; pressing it again cannot queue it twice.",
-        bundle: L10n.bundle)
-    }
     /// The receipt of a lost send says it never reached the queue.
     static func notQueued(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.notQueued",

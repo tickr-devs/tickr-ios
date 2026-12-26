@@ -176,8 +176,10 @@ public final class TradingRulesStore {
   private func failure(of sent: Sent, _ outcome: CommandSendOutcome?, read: Bool) -> LocalizedStringResource? {
     switch outcome {
     case .refused(let cause): return TradingRulesText.notChanged(cause)
-    case .unknown where !(read && rules?.holds(sent.drafts) == true): return TradingRulesText.answerLost
-    default: return read ? nil : TradingRulesText.savedUnread
+    case .unknown, .neverLeft:
+      if read, rules?.holds(sent.drafts) == true { return nil }
+      return TradingRulesText.answerLost
+    case .queued, nil: return read ? nil : TradingRulesText.savedUnread
     }
   }
 }
