@@ -98,6 +98,7 @@ private struct TodayResult: View {
               .font(Tokens.Typography.subheadlineMono)
               .foregroundStyle(Palette.textTertiary)
               .fixedSize(horizontal: false, vertical: true)
+            RoomWrittenAt()
           }
         } else {
           Text(verbatim: Format.missing)

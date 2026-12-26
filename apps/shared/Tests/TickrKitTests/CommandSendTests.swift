@@ -75,6 +75,20 @@ private final class OneAnswer: APITransport {
     guard case .refused = outcome else { Issue.record("\(outcome)"); return }
   }
 
+  @Test("Without a network the command never left; only an earlier send still being found out is said instead")
+  func offlineIsNotSent() {
+    #expect(CommandSend.outcome(of: APIError.offline("no network")) == .neverLeft)
+    #expect(CommandSend.outcome(of: APIError.unreachable("lost")) == .unknown)
+    #expect(CommandSendOutcome.neverLeft.lostTheLink && CommandSendOutcome.unknown.lostTheLink)
+    #expect(!CommandSendOutcome.refused("full").lostTheLink)
+    var keys = CommandKeys()
+    #expect(keys.offlineLine(.stopBot, on: .iPhone) == CommandCardText.notSentOffline(.iPhone))
+    #expect(String(localized: CommandCardText.notSentOffline(.mac)).contains("this Mac has no network"))
+    keys.lost(.stopBot, key: "kept", at: .now)
+    #expect(keys.offlineLine(.stopBot, on: .iPhone) == CommandCardText.checkingSend)
+    #expect(keys.offlineLine(.emergency, on: .iPhone) == CommandCardText.notSentOffline(.iPhone), "another command")
+  }
+
   @Test func aLostAnswerOrAServerErrorIsUnknown() async throws {
     let dropped = await CommandSend.send(.stopBot, key: Self.key, client: try client(OneAnswer(failing: ())))
     guard case .unknown = dropped else { Issue.record("\(dropped)"); return }
@@ -82,6 +96,30 @@ private final class OneAnswer: APITransport {
     let internalError = await CommandSend.send(.stopBot, key: Self.key,
       client: try client(OneAnswer(500, try refusal("internal"))))
     guard case .unknown = internalError else { Issue.record("\(internalError)"); return }
+  }
+
+  @Test("A Start the bot refused, also with a 5xx, or that never left the device, started nothing", arguments: [
+    APIError.refused(status: 409, error: "conflict", cause: "running"),
+    .refused(status: 503, error: "unavailable", cause: "no start command"),
+    .limited(cause: "wait", retryAfter: 1), .notServed(demo: true), .updateRequired, .offline("no network"),
+  ])
+  func startNotDone(error: APIError) {
+    #expect(!CommandSend.startMayHaveArrived(error))
+  }
+
+  @Test("A Start this device had no token for was never sent", arguments: [
+    BotSessionError.signInAgain, .noAnswer("lost"), .keyUnusable, .unavailable(status: 429, retryAfter: 1),
+  ])
+  func startWithoutAToken(error: BotSessionError) {
+    #expect(!CommandSend.startMayHaveArrived(error))
+  }
+
+  @Test("A Start whose answer was lost or cannot be read may have started the bot")
+  func startMayBeDone() {
+    for error in [APIError.unreachable("lost"), .contract("no body"), .unreadable("field")] {
+      #expect(CommandSend.startMayHaveArrived(error))
+    }
+    #expect(CommandSend.startMayHaveArrived(CancellationError()))
   }
 
   @Test func theReceiptSaysQueuedOrNotAndSendsTheKey() async throws {

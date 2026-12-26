@@ -271,3 +271,25 @@ import TickrKit
     #expect(desk.outcomes(in: paused).isEmpty)
   }
 }
+
+extension CommandDeskTests {
+  @Test("A close card says that it sells only once the broker stop is off", arguments: [
+    ("running", "cancelling_stop", "verified", true), ("running", "cancelling_stop", "missing", true),
+    ("running", "cancelling_stop", "watched", false), ("running", "selling", "missing", false),
+    ("stopping", "cancelling_stop", "watched", false), ("stopping", "cancelling_stop", "missing", true),
+    ("stale", "cancelling_stop", "watched", false), ("stale", "cancelling_stop", "missing", true),
+  ])
+  func stopComesOffFirst(bot: String, step: String, stop: String, first: Bool) throws {
+    let stale = bot == "stale"
+    // As the apps keep it: a watched stop reads as missing unless the bot runs and writes.
+    let answer = try response(stale ? "running" : bot, stale: stale) { status in
+      guard var position = (status["positions"] as? [[String: Any]])?.first else { return }
+      position["stop"] = (position["stop"] as? [String: Any])?.merging(["state": stop]) { _, new in new }
+      status["positions"] = [position]
+      status["closes"] = [["symbol": position["symbol"] ?? "", "step": step, "sold_quantity": "0", "since": NSNull()]]
+    }.shown
+    let symbol = try #require(answer.status?.positions.first?.symbol)
+    let line = first ? CommandCardText.stopFirst : CommandCardText.selling
+    #expect(CommandDesk().close(of: symbol, sending: nil, answer).line.key == line.key)
+  }
+}

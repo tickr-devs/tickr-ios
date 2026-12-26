@@ -5,8 +5,10 @@ import Testing
 import TickrDesign
 import TickrKit
 
+import enum TickrScreens.SignInDevice
+
 /// The bot's API that answers the status and the settings and loses the answer of all else: commands
-/// and their receipts too.
+/// and their receipts too. With a `refusal` status it refuses every command with it instead.
 private final class LosingBot: APITransport {
   static let keyHeader = "idempotency-key"
   static let okStatus = 200
@@ -16,7 +18,19 @@ private final class LosingBot: APITransport {
   /// The link goes down as the next command is sent; then nothing gets an answer.
   let link = Mutex((dropsAtSend: false, down: false))
 
-  init(status: String = "status-response-v1.json", botState: BotState? = nil) throws {
+  /// The HTTP status every command is refused with; nil loses their answers.
+  let refusal: Int?
+  let refusalBody: Data
+  /// How a request without an answer fails.
+  let lostAs: URLError.Code
+
+  init(
+    status: String = "status-response-v1.json", botState: BotState? = nil, refusal: Int? = nil,
+    lostAs: URLError.Code = .networkConnectionLost
+  ) throws {
+    self.refusal = refusal
+    self.lostAs = lostAs
+    refusalBody = try Data(contentsOf: fixturesDir.appending(path: "error-v1.json"))
     var response = try fixtureObject(status)
     if let botState {
       var shown = try #require(response["status"] as? [String: Any])
@@ -36,8 +50,9 @@ private final class LosingBot: APITransport {
       link.withLock { $0.down = $0.down || $0.dropsAtSend }
     }
     let down = link.withLock { $0.down }
-    guard !down, let body = answers[url.path()] else { throw URLError(.networkConnectionLost) }
-    let response = try #require(HTTPURLResponse(url: url, statusCode: Self.okStatus, httpVersion: "HTTP/1.1",
+    let refusal = request.httpMethod == "POST" ? self.refusal : nil
+    guard !down, let body = refusal == nil ? answers[url.path()] : refusalBody else { throw URLError(lostAs) }
+    let response = try #require(HTTPURLResponse(url: url, statusCode: refusal ?? Self.okStatus, httpVersion: "HTTP/1.1",
       headerFields: ["Content-Type": "application/json"]))
     return (body, response)
   }
@@ -100,6 +115,73 @@ private final class LosingBot: APITransport {
     bot.link.withLock { $0 = (dropsAtSend: false, down: false) }
     await model.refresh()
     #expect(model.canCommand && model.canStartBot && !model.linkLost)
+  }
+}
+
+/// What Start's card says when the send brought no start.
+@MainActor
+@Suite(.container) struct StartNotDoneTests {
+  @Test("A Start whose answer was lost says its outcome is not known; only a refused one says it was not sent",
+    arguments: [nil, 409, 503])
+  func outcome(refusal: Int?) async throws {
+    let bot = try LosingBot(botState: .stopped, refusal: refusal)
+    Container.shared.apiClient.register { APIClient(baseURL: $0.baseURL, token: $0.token, transport: bot) }
+    let model = AppModel()
+    model.connection = Connection(address: try #require(URL(string: "http://bot.test")))
+    await model.refresh()
+    await model.startBot()
+    #expect(bot.keys.withLock { $0.count } == 1)
+    let note = try #require(model.desk.note(.start))
+    let title = String(localized: L10n.Control.startBot)
+    let unknown = String(localized: L10n.Notice.outcomeNotKnown(title))
+    #expect((note == unknown) == (refusal == nil))
+    #expect(note.hasPrefix(String(localized: L10n.Notice.failed(title, String()))) == (refusal != nil))
+  }
+}
+
+/// A press while the device has no network, and one whose answer was lost: a short line under the card.
+@MainActor
+@Suite(.container) struct LostLinkLineTests {
+  static let pause = OperatorCommand.entryStop(on: true)
+
+  private func model(_ bot: LosingBot) async throws -> AppModel {
+    Container.shared.apiClient.register { APIClient(baseURL: $0.baseURL, token: $0.token, transport: bot) }
+    let model = AppModel()
+    model.connection = Connection(address: try #require(URL(string: "http://bot.test")))
+    await model.refresh()
+    return model
+  }
+
+  private var notSent: String {
+    String(localized: CommandCardText.notSentOffline(SignInDevice.current.connectionDevice))
+  }
+
+  @Test("Without a network the command was not sent, whether the read before it or the send found that out",
+    arguments: [true, false])
+  func offline(downBefore: Bool) async throws {
+    let bot = try LosingBot(lostAs: .notConnectedToInternet)
+    let model = try await model(bot)
+    if downBefore { bot.link.withLock { $0.down = true } }
+    await model.send(Self.pause)
+    #expect(model.desk.note(.command(Self.pause)) == notSent)
+    #expect(bot.keys.withLock { $0.isEmpty } == downBefore)
+    #expect(Container.shared.commandKeys().keys.unknown.isEmpty, "nothing is left to find out")
+  }
+
+  @Test("Start says the same")
+  func start() async throws {
+    let model = try await model(LosingBot(botState: .stopped, lostAs: .notConnectedToInternet))
+    await model.startBot()
+    #expect(model.desk.note(.start) == notSent)
+  }
+
+  @Test("A lost answer is being checked, and the notice where no card stands names the command")
+  func lost() async throws {
+    let model = try await model(LosingBot())
+    await model.send(Self.pause)
+    #expect(model.desk.note(.command(Self.pause)) == String(localized: CommandCardText.checkingSend))
+    let named = CommandCardText.named(Board.commandTitle(for: Self.pause), CommandCardText.checkingSend)
+    #expect(model.notice?.text == String(localized: named))
   }
 }
 

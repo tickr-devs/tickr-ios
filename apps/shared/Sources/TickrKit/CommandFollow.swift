@@ -17,7 +17,7 @@ public struct CommandFollow: Equatable, Sendable {
   public enum Step: Equatable, Sendable {
     /// Queued; the bot has not taken it yet.
     case waiting
-    /// A close the bot took: its shares are being sold.
+    /// A close the bot took: it takes the broker stop off, then sells.
     case selling
     /// A stop the bot took: it finishes its orders.
     case finishing

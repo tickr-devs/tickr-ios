@@ -78,7 +78,7 @@ struct ActionCardFace: View {
 // MARK: - what a command's place tells its button
 
 extension EnvironmentValues {
-  /// Set by `SharedLineCards`: the cards inside leave their line to the group's one line.
+  /// The screen writes the line of the cards inside itself, beside a card or once for a group.
   @Entry var commandLineShared = false
   /// Set by `FollowedCard`: why the last press was not carried out, and the words of the one before,
   /// whose room the button keeps until the new press ended (`CommandDesk.keptNote`).
@@ -109,26 +109,5 @@ extension Text {
       .fixedSize(horizontal: false, vertical: true)
       .contentTransition(.opacity)
       .frame(idealWidth: Tokens.Buttons.lineIdeal, maxWidth: .infinity)
-  }
-}
-
-/// Commands that share one line under them, for a pair with the same consequence (Pause entries and
-/// Stop the bot both leave the positions' stops at the broker). What each waits for, and why its last
-/// press was not carried out, stand in its own button.
-public struct SharedLineCards<Cards: View>: View {
-  @State private var missed: MissedPress?
-  let line: LocalizedStringResource
-  let cards: Cards
-
-  public init(_ line: LocalizedStringResource, @ViewBuilder cards: () -> Cards) {
-    self.line = line
-    self.cards = cards()
-  }
-
-  public var body: some View {
-    VStack(spacing: Tokens.Buttons.lineGap) {
-      cards.environment(\.commandLineShared, true).environment(\.sharedMiss, $missed)
-      CommandLine(text: Text(line), misses: [.movedTap, .movedHold], missed: $missed)
-    }
   }
 }

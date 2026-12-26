@@ -280,3 +280,13 @@ public struct JobsV1: Codable, Hashable, Sendable {
   /// Why today has no session the bot trades, in the person's language (the bot's words for an unknown code).
   public var sessionCauseText: String? { ApiText.prose(sessionCauseCodes, text: sessionCause) }
 }
+
+extension JobsV1 {
+  /// Whether `botState` is not known to be the bot's state now: the status these jobs were read with
+  /// was old, the bot fell silent since (`response`), or the newest status read failed (`readFailed`).
+  /// Judged by the state the jobs carry: they and `response` are read at different moments. A bot they
+  /// say stopped stays stopped without a connection.
+  public func botUnheard(_ response: StatusResponseV1?, readFailed: Bool) -> Bool {
+    statusStale || response?.silent == true || readFailed && botState != .stopped
+  }
+}
