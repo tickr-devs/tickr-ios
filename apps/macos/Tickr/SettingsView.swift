@@ -446,8 +446,8 @@ private struct TradingSettings: View {
           TradingRulesHistoryView(store, reachable: reachable, owner: model.rulesOwner.look, actions: model.tradingRulesActions)
         }
       } else {
-        TradingRulesView(store, hours: model.jobs?.session, reachable: reachable, owner: model.rulesOwner.look,
-          actions: model.tradingRulesActions) {
+        TradingRulesView(store, hours: model.jobs?.session, account: model.account?.account,
+          reachable: reachable, owner: model.rulesOwner.look, actions: model.tradingRulesActions) {
           showsHistory = true
         }
       }
@@ -801,17 +801,8 @@ private struct ConfigCard: View {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines) }
       }
     } trailing: {
-      HStack(spacing: Tokens.Space.xs) {
-        if let config = model.config {
-          // Valid or not: a state with its word, as on both apps' Settings boards ("✓ VALID").
-          StatusPill(config.valid ? L10n.Settings.configValid : L10n.Settings.configInvalid,
-            systemImage: config.valid ? Symbols.passed : Symbols.failed, tone: config.valid ? .profit : .loss)
-          if config.changedSinceStart {
-            Badge(L10n.Settings.configChanged, tone: .warning).hint(L10n.Settings.configChangedHint)
-          } else {
-            Badge(L10n.Settings.configSame, tone: .neutral)
-          }
-        }
+      if let config = model.config {
+        ConfigBadges(valid: config.valid, changedSinceStart: config.changedSinceStart)
       }
     }
   }

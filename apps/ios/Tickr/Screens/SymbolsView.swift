@@ -22,6 +22,8 @@ struct SymbolsView: View {
   @State private var showsRule = false
   /// The sort chips show under the controls.
   @State private var showsSort = false
+  /// Whether the search field is typed in.
+  @FocusState private var typing: Bool
 
   /// Accessibility id of the screen, for the UI tests.
   static let id = "symbols"
@@ -96,6 +98,7 @@ struct SymbolsView: View {
             .accessibilityHidden(true)
         }
         TextField(text: $places.symbolsSearch, prompt: Text(verbatim: Self.noPrompt)) { Text(L10n.Symbols.search) }
+          .focused($typing)
           .accessibilityLabel(Text(L10n.Symbols.search))
           .textInputAutocapitalization(.characters)
           .autocorrectionDisabled()
@@ -105,7 +108,10 @@ struct SymbolsView: View {
     .padding(.horizontal, Tokens.Space.m)
     .frame(minHeight: Tokens.Size.touchTarget)
     .background(Palette.chipFill, in: Capsule())
-    .overlay { Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin) }
+    .overlay { Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin).allowsHitTesting(false) }
+    // A plain field answers in its own line of text only: the whole capsule starts typing.
+    .contentShape(Capsule())
+    .onTapGesture { typing = true }
   }
 
   // MARK: tabs and controls

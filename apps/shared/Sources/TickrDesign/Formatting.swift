@@ -287,6 +287,9 @@ public enum Percent {
     Money.plain(points, fractionDigits: fractionDigits) + sign
   }
 
+  /// "5%", "0.5%": a percent a person set, with exactly the decimals it has.
+  public static func set(_ points: Decimal) -> String { "\(points)" + sign }
+
   /// "52%" from a fraction (0.524).
   public static func plain(fraction: Decimal, fractionDigits: Int = StatDigits.percent) -> String {
     plain(points: fraction * pointsPerWhole, fractionDigits: fractionDigits)

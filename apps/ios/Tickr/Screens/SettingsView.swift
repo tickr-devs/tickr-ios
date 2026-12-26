@@ -281,10 +281,9 @@ struct BotLink: Equatable {
 /// the way back, with no tab bar. While one shows, the bot's jobs, system, accounts and
 /// configuration are read (`AppModel.readsSettings`).
 struct SettingsForm<Content: View>: View {
-  @Environment(AppModel.self) private var model
-  @Environment(\.prewarming) private var prewarming
   @Environment(\.dynamicTypeSize) private var typeSize
-  @State private var counted = false
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
   let title: LocalizedStringResource
   let back: LocalizedStringResource
   let content: Content
@@ -296,7 +295,7 @@ struct SettingsForm<Content: View>: View {
   }
 
   var body: some View {
-    let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
+    let titleWraps = ScreenBarMetrics.titleWraps(title, page: width, at: typeSize)
     Form {
       if titleWraps { FormTitle(title) }
       content
@@ -306,12 +305,26 @@ struct SettingsForm<Content: View>: View {
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .pushedScreen(title)
     .pushedScreen()
     .formBar(back: back, titleInContent: titleWraps)
-    // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
-    .onAppear { count(!prewarming) }
-    .onDisappear { count(false) }
+    .modifier(ReadsSettings())
+  }
+}
+
+/// Counts the screen among Settings' own, so what they show is read while it is open
+/// (`AppModel.followSettings`).
+struct ReadsSettings: ViewModifier {
+  @Environment(AppModel.self) private var model
+  @Environment(\.prewarming) private var prewarming
+  @State private var counted = false
+
+  func body(content: Content) -> some View {
+    content
+      // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
+      .onAppear { count(!prewarming) }
+      .onDisappear { count(false) }
   }
 
   private func count(_ on: Bool) {
