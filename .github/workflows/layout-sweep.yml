@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [six]
+        part: [seven]
     steps:
       - run: date +%s > "$RUNNER_TEMP/began"
       - uses: actions/checkout@v7
@@ -54,10 +54,10 @@ jobs:
         run: |
           shoot() { bash .github/frames/shoot.sh "$@"; }
           shoot "^iPhone \d+$" testSearch large search many
+          shoot "^iPad Pro 11" testOverview large overview many
           shoot "^iPad Pro 11" testWindowed "" windowed many light
-          shoot "^iPad Pro 11" testLowWindow large low many
-          shoot "^iPad Pro 11" testTall extra-extra-extra-large es-large many
-          shoot "^iPad Pro 11" testTall large tall many light
+          shoot "^iPad Pro 11" testNarrow extra-extra-extra-large es-narrow many
+          shoot "^iPad Pro 11" testNarrow large narrow many light
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7

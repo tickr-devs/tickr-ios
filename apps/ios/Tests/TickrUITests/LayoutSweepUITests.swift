@@ -247,7 +247,9 @@ final class LayoutSweepUITests: XCTestCase {
   /// The iPhone's Symbols: a tap on the search capsule's glass starts typing.
   func testSearch() {
     launch()
-    let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Found'")).firstMatch
+    app.buttons["home.funnel"].firstMatch.tap()
+    sleep(4)
+    let found = app.buttons["funnel.stage"].firstMatch
     guard found.waitForExistence(timeout: 10) else {
       print("ROOM", app.buttons.allElementsBoundByIndex.map(\.label))
       return XCTFail("no Found")
@@ -262,6 +264,43 @@ final class LayoutSweepUITests: XCTestCase {
     app.typeText("q")
     XCTAssertEqual(field.value as? String, "Q", "a tap on the glass starts typing")
     frame("search")
+  }
+
+  func testOverview() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    frame("overview")
+  }
+
+  /// A window about as wide as an unfolded iPhone: a pick in the day popover, then Settings › Advanced.
+  func testNarrow() {
+    let es = (env["SWEEP_NAME"] ?? "").hasPrefix("es")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    let window = app.windows.firstMatch.frame
+    if window.width > 1000 {
+      at(window.width - 6, window.height - 6).press(forDuration: 0.4,
+        thenDragTo: at(975, 640), withVelocity: .slow, thenHoldForDuration: 0.4)
+      sleep(4)
+    }
+    print("ROOM", app.windows.firstMatch.frame)
+    frame("window")
+    let day = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pick a recorded' OR label BEGINSWITH 'Elige un día'")).firstMatch
+    if day.waitForExistence(timeout: 10) {
+      day.tap()
+      sleep(4)
+      frame("days")
+      let last = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'last trading day' OR label BEGINSWITH[c] 'último día'")).firstMatch
+      if last.exists { last.tap() } else { XCTFail("no last day") }
+      sleep(3)
+      frame("days-picked")
+      at(8, 300).tap()
+      sleep(2)
+    } else { XCTFail("no day button") }
+    press("sidebar-settings")
+    press(es ? "Avanzado" : "Advanced")
+    sleep(6)
+    frame("advanced")
   }
 
   func testLab() {
