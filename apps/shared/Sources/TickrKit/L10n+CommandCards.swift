@@ -28,8 +28,12 @@ public enum CommandCardText {
   public static var pauseDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.pauseDone", defaultValue: "Entries paused", bundle: L10n.bundle)
   }
-  public static var pauseLine: LocalizedStringResource {
-    LocalizedStringResource("kit.card.pauseLine", defaultValue: "Open positions keep their stops", bundle: L10n.bundle)
+  /// The line under Pause new entries with `count` positions open; nil while their number is not known.
+  public static func pauseLine(open count: Int?) -> LocalizedStringResource {
+    if let count, count > 0 {
+      return LocalizedStringResource("kit.card.pauseLine", defaultValue: "Open positions keep their stops", bundle: L10n.bundle)
+    }
+    return LocalizedStringResource("kit.card.pauseLineFlat", defaultValue: "No new buys until you resume", bundle: L10n.bundle)
   }
   public static var resumeTitle: LocalizedStringResource {
     LocalizedStringResource("kit.card.resumeTitle", defaultValue: "Resume entries", bundle: L10n.bundle)
@@ -46,9 +50,15 @@ public enum CommandCardText {
   public static var startDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.startDone", defaultValue: "Bot running", bundle: L10n.bundle)
   }
-  public static var startLine: LocalizedStringResource {
-    LocalizedStringResource("kit.card.startLine",
-      defaultValue: "Preflight first, then trading if every check passes", bundle: L10n.bundle)
+  /// The line under Start the bot: what it does with `count` positions open; nil while their number
+  /// is not known, so nothing is said about them.
+  public static func startLine(open count: Int?) -> LocalizedStringResource {
+    guard let count, count > 0 else {
+      return LocalizedStringResource("kit.card.startLine", defaultValue: "Checks first. Then the bot may buy",
+        bundle: L10n.bundle)
+    }
+    return LocalizedStringResource("kit.card.startLineOpen",
+      defaultValue: "Checks first. Then the bot looks after the \(count) positions and may buy", bundle: L10n.bundle)
   }
   public static var stopTitle: LocalizedStringResource {
     LocalizedStringResource("kit.card.stopTitle", defaultValue: "Stop the bot", bundle: L10n.bundle)
@@ -56,17 +66,22 @@ public enum CommandCardText {
   public static var stopDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.stopDone", defaultValue: "Bot stopped", bundle: L10n.bundle)
   }
-  public static var stopLine: LocalizedStringResource {
-    LocalizedStringResource("kit.card.stopLine", defaultValue: "Positions stay at the broker with their stops",
-      bundle: L10n.bundle)
+  /// Under Stop the bot while no position is open.
+  public static var stopLineFlat: LocalizedStringResource {
+    LocalizedStringResource("kit.card.stopLineFlat",
+      defaultValue: "No position is open. No new trades until you start it", bundle: L10n.bundle)
   }
   /// Under Stop the bot while positions are open: the hold only asks what happens to them (`StopText`).
   public static func stopAsksLine(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.stopAsksLine", defaultValue: "Next you choose what happens to \(count) positions",
       bundle: L10n.bundle)
   }
-  /// The line under Stop the bot: what its hold does with `count` positions open.
-  public static func stopLine(open count: Int) -> LocalizedStringResource { count > 0 ? stopAsksLine(count) : stopLine }
+  /// The line under Stop the bot: what its hold does with `count` positions open; nil while their
+  /// number is not known, so nothing is said about them.
+  public static func stopLine(open count: Int?) -> LocalizedStringResource {
+    guard let count else { return stopDoneLine }
+    return count > 0 ? stopAsksLine(count) : stopLineFlat
+  }
   public static var cancelDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.cancelDone", defaultValue: "Order cancelled", bundle: L10n.bundle)
   }
@@ -107,7 +122,7 @@ public enum CommandCardText {
     LocalizedStringResource("kit.card.allClosed", defaultValue: "Positions closed", bundle: L10n.bundle)
   }
   public static func closeAllLine(_ amount: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.card.closeAllLine", defaultValue: "Sells everything at market · ≈ \(amount)",
+    LocalizedStringResource("kit.card.closeAllLine", defaultValue: "Sells everything at market · ≈\u{00A0}\(amount)",
       bundle: L10n.bundle)
   }
   public static func cancelTitle(_ symbol: String) -> LocalizedStringResource {
@@ -157,6 +172,20 @@ public enum CommandCardText {
   public static var offWhileUntrusted: LocalizedStringResource {
     LocalizedStringResource("kit.card.offWhileUntrusted",
       defaultValue: "Commands are off while the status cannot be trusted.", bundle: L10n.bundle)
+  }
+  /// Under a card pressed without a network on `device`: the command never left it.
+  public static func notSentOffline(_ device: ConnectionDevice) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.notSentOffline",
+      defaultValue: "Not sent: this \(device.productName) has no network. Try again.", bundle: L10n.bundle)
+  }
+  /// Under a card whose send got no answer, while the bot is asked for its receipt.
+  public static var checkingSend: LocalizedStringResource {
+    LocalizedStringResource("kit.card.checkingSend", defaultValue: "No answer. Checking whether the bot got it.",
+      bundle: L10n.bundle)
+  }
+  /// The same lines where no card says which command they are about: "Pause entries · No answer. …".
+  public static func named(_ command: String, _ line: LocalizedStringResource) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.named", defaultValue: "\(command) · \(String(localized: line))", bundle: L10n.bundle)
   }
   /// Causes for the notes below.
   public static var noAnswer: LocalizedStringResource {

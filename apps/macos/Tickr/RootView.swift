@@ -983,7 +983,6 @@ struct CommandToast: View {
   }
 
   private var detail: String? {
-    if command.unknown { return String(localized: L10n.Toast.unknownDetail(command.cause ?? ApiText.missing)) }
     if let cause = command.cause { return cause }
     if let warning = command.warning { return String(localized: L10n.Toast.warning(warning)) }
     return command.outcome == nil ? String(localized: L10n.Toast.resultLater) : nil

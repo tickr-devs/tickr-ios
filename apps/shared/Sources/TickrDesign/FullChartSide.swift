@@ -73,37 +73,60 @@ public struct FullChartSide: View {
 
   private var column: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        if let replayed {
-          let time = ClockText.minutes(replayed)
-          section(ReplayWords.positionAt(time)) {
-            if let holding { holdingRows(holding) } else { quiet(ReplayWords.noPosition) }
-          }
-          section(ReplayWords.botBy(time)) {
-            if let trades, !trades.isEmpty {
-              let result = trades.reduce(0) { $0 + $1.resultUsd.value }
-              row(ReplayWords.closedTrades, Money.signedUSD(result), Palette.result(result))
-            }
-            tradeRows
-          }
-        } else {
-          section(FullChartWords.bidAsk) {
-            HStack(spacing: Tokens.Space.s) {
-              side(FullChartWords.bid, quote?.bid, Palette.accent, Palette.accentText)
-              side(FullChartWords.ask, quote?.ask, Palette.loss, Palette.lossText)
-            }
-          }
-          if let holding { section(FullChartWords.position) { holdingRows(holding) } }
-          section(today ? FullChartWords.botToday : FullChartWords.botThatDay) { tradeRows }
-        }
-      }
-      .padding(.vertical, Tokens.Space.s)
-      .padding(.leading, Tokens.Space.m)
-      .padding(.trailing, Tokens.Space.s)
-      .frame(maxWidth: .infinity, alignment: .leading)
+      ChartFacts(quote: quote, holding: holding, trades: trades, today: today, replayed: replayed)
+        .padding(.vertical, Tokens.Space.s)
+        .padding(.leading, Tokens.Space.m)
+        .padding(.trailing, Tokens.Space.s)
     }
     .scrollBounceBehavior(.basedOnSize)
     .scrollEdgeHints()
+  }
+}
+
+/// What the side column says, on its own: the live bid and ask, the open position and the bot's
+/// trades of the day, or in a replay what the bot held and had done by the minute shown (also the
+/// usual chart's side pane then).
+public struct ChartFacts: View {
+  let quote: LivePrice?
+  let holding: ChartHolding?
+  let trades: [DayTrade]?
+  let today: Bool
+  let replayed: Date?
+
+  public init(quote: LivePrice?, holding: ChartHolding?, trades: [DayTrade]?, today: Bool, replayed: Date?) {
+    self.quote = quote
+    self.holding = holding
+    self.trades = trades
+    self.today = today
+    self.replayed = replayed
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      if let replayed {
+        let time = ClockText.minutes(replayed)
+        section(ReplayWords.positionAt(time)) {
+          if let holding { holdingRows(holding) } else { quiet(ReplayWords.noPosition) }
+        }
+        section(ReplayWords.botBy(time)) {
+          if let trades, !trades.isEmpty {
+            let result = trades.reduce(0) { $0 + $1.resultUsd.value }
+            row(ReplayWords.closedTrades, Money.signedUSD(result), Palette.result(result))
+          }
+          tradeRows
+        }
+      } else {
+        section(FullChartWords.bidAsk) {
+          HStack(spacing: Tokens.Space.s) {
+            side(FullChartWords.bid, quote?.bid, Palette.accent, Palette.accentText)
+            side(FullChartWords.ask, quote?.ask, Palette.loss, Palette.lossText)
+          }
+        }
+        if let holding { section(FullChartWords.position) { holdingRows(holding) } }
+        section(today ? FullChartWords.botToday : FullChartWords.botThatDay) { tradeRows }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private func section(_ title: LocalizedStringResource, @ViewBuilder rows: () -> some View) -> some View {
