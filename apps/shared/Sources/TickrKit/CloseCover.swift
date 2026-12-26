@@ -142,15 +142,15 @@ extension StatusV1 {
     return StopsCheck(covered: covered, total: positions.count, mark: mark)
   }
 
-  /// `coverState` in a sentence: "closing" while the bot sells the position, else its stop's state.
+  /// `coverState` in a sentence, "closing" while the bot sells the position.
   public func coverTitle(_ position: Position) -> String {
-    isClosing(position.symbol) ? String(localized: L10n.stateClosing)
-      : Board.stopStateTitle(position.stop.state)
+    isClosing(position.symbol) ? String(localized: L10n.stateClosing) : Board.stopStateTitle(coverState(position))
   }
 }
 
 extension StatusResponseV1 {
-  /// A running bot holds a position without a stop: every screen says so in the headline's words.
+  /// A running bot holds a position without a stop, or one whose close waits for the broker about it:
+  /// every screen says so in the headline's words and tone, amber for the waiting close.
   /// false while the bot itself is down, when `Unattended` speaks for its positions.
   public var stopAlarmEverywhere: Bool {
     Unattended.make(self) == nil && status?.withoutStop.isEmpty == false

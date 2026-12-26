@@ -5895,13 +5895,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The broker has not confirmed that the stop is off, so nothing is sold. Look in the Webull app."
+            "value" : "The broker has not confirmed that the stop is off, so nothing is sold. Look in the broker app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bróker no ha confirmado que el stop esté retirado, así que no se vende nada. Revísalo en la app de Webull."
+            "value" : "El bróker no ha confirmado que el stop esté retirado, así que no se vende nada. Revísalo en la app del bróker."
           }
         }
       }
@@ -5912,13 +5912,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The broker has not confirmed that the stop is off, so nothing more is sold. Look in the Webull app."
+            "value" : "The broker has not confirmed that the stop is off, so nothing more is sold. Look in the broker app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bróker no ha confirmado que el stop esté retirado, así que no se vende nada más. Revísalo en la app de Webull."
+            "value" : "El bróker no ha confirmado que el stop esté retirado, así que no se vende nada más. Revísalo en la app del bróker."
           }
         }
       }
@@ -13953,13 +13953,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing is sold yet. Look in the Webull app."
+            "value" : "Nothing is sold yet. Look in the broker app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aún no se ha vendido nada. Revísalo en la app de Webull."
+            "value" : "Aún no se ha vendido nada. Revísalo en la app del bróker."
           }
         }
       }
@@ -13970,13 +13970,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing more is sold. Look in the Webull app."
+            "value" : "Nothing more is sold. Look in the broker app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se vende nada más. Revísalo en la app de Webull."
+            "value" : "No se vende nada más. Revísalo en la app del bróker."
           }
         }
       }
