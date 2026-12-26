@@ -45,7 +45,8 @@ struct SettingsCard<Content: View, Trailing: View>: View {
         HStack(spacing: Tokens.Space.s) {
           heading
           Spacer(minLength: Tokens.Space.s)
-          trailing
+          // Its own width: in a card just wide enough the row offered it an equal share, too little.
+          trailing.fixedSize()
         }
         VStack(alignment: .leading, spacing: Tokens.Space.s) {
           heading

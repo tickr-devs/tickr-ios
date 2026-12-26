@@ -14,17 +14,14 @@ import TickrDesign
   static let rounding: CGFloat = 1
   nonisolated static let languages = ["en", "es-US"]
 
-  private var badges: some View {
-    HStack(spacing: Tokens.Space.xs) {
-      StatusPill(L10n.Settings.configValid, tone: .accent)
-      Badge(L10n.Settings.configSame, tone: .neutral)
-    }
+  private func badges(valid: Bool = true) -> some View {
+    ConfigBadges(valid: valid, changedSinceStart: false)
   }
 
   private var title: LocalizedStringResource { L10n.Settings.configFile("config/bot.toml") }
 
-  private var card: some View {
-    SettingsCard(title) { EmptyView() } trailing: { badges }
+  private func card(valid: Bool = true) -> some View {
+    SettingsCard(title) { EmptyView() } trailing: { badges(valid: valid) }
   }
 
   /// The size `view` takes in `width` points, or on its own.
@@ -38,12 +35,22 @@ import TickrDesign
 
   @Test("In a narrow sheet the badges add one line under the title", arguments: languages)
   func narrowSheet(language: String) {
-    let beside = size(card, width: Self.roomy, language: language).height
+    let beside = size(card(), width: Self.roomy, language: language).height
     // Just wide enough for the wider of the two alone, so they do not fit side by side.
-    let content = max(size(badges, language: language).width, size(CardLabel(title), language: language).width)
+    let content = max(size(badges(), language: language).width, size(CardLabel(title), language: language).width)
     let narrow = content + 2 * Tokens.Space.l + Self.rounding
-    let under = size(card, width: narrow, language: language).height
+    let under = size(card(), width: narrow, language: language).height
     #expect(under > beside)
-    #expect(under <= beside + size(badges, language: language).height + Tokens.Space.s + Self.rounding)
+    #expect(under <= beside + size(badges(), language: language).height + Tokens.Space.s + Self.rounding)
+  }
+
+  @Test("A card just wide enough for the one line keeps the badges whole on it", arguments: languages, [true, false])
+  func justFits(language: String, valid: Bool) {
+    let beside = size(card(valid: valid), width: Self.roomy, language: language).height
+    // The title, the least gap (a spacer between two spacings) and the badges, inside the card's padding.
+    let line = size(CardLabel(title), language: language).width + 3 * Tokens.Space.s
+      + size(badges(valid: valid), language: language).width
+    let height = size(card(valid: valid), width: line + 2 * Tokens.Space.l + Self.rounding, language: language).height
+    #expect(abs(height - beside) <= Self.rounding)
   }
 }
