@@ -845,10 +845,6 @@ struct SessionSection: View {
 struct JobsSection: View {
   @Environment(AppModel.self) private var model
 
-  /// Widths of the name and "when" columns, in points (the design's 86 and 130, the name widened
-  /// for the longer translated names).
-  static let nameWidth: CGFloat = 180
-  static let whenWidth: CGFloat = 112
   /// Days in a week; launchd numbers them 0 (or 7) Sunday, 1 Monday … 6 Saturday.
   static let week = 7
   /// Shortest run of days written as a range ("Mon–Fri") rather than a list.
@@ -859,10 +855,11 @@ struct JobsSection: View {
   var body: some View {
     SettingsCard(L10n.Settings.jobs) {
       if let jobs = model.jobs {
-        ForEach(jobs.launchd, id: \.name) { job in launchd(job, jobs: jobs) }
-        reconcile(jobs.reconcile)
-        backup(jobs.backup)
-        api
+        // One arrangement for the whole list, so its columns stay in line.
+        ViewThatFits(in: .horizontal) {
+          rows(jobs)
+          rows(jobs).environment(\.jobRowsStacked, true)
+        }
       } else if let error = model.jobsError {
         ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
@@ -875,6 +872,15 @@ struct JobsSection: View {
     }
   }
 
+  private func rows(_ jobs: JobsV1) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      ForEach(jobs.launchd, id: \.name) { job in launchd(job, jobs: jobs) }
+      reconcile(jobs.reconcile)
+      backup(jobs.backup)
+      api
+    }
+  }
+
   /// Whether the session strip's planned stripes drift: an ornament that reads as "the bot is at
   /// work", so only while it is (`OrnamentGate`: running, live and fresh status, motion allowed).
   static func stripesMove(reduceMotion: Bool, model: AppModel) -> Bool {
@@ -883,30 +889,10 @@ struct JobsSection: View {
 
   /// One job: dot (its tone, and whether it pulses), name, when, state, times.
   private func row(
-    _ dot: (tone: Tone, live: Bool), name: Text, when: Text, state: Text,
+    _ dot: (tone: Tone, live: Bool), name: Text, when: Text, state: Text?,
     @ViewBuilder meta: () -> some View
   ) -> some View {
-    let (tone, live) = dot
-    return HStack(spacing: Tokens.Space.s) {
-      // One pulse when the job's state changes (its tone or whether it runs), never per read.
-      PulseDot(tone.fill, event: JobDot(tone: tone, live: live))
-      name
-        .font(Tokens.Typography.bodyMono)
-        .foregroundStyle(Palette.textPrimary)
-        .frame(width: Self.nameWidth, alignment: .leading)
-      when
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textSecondary)
-        .frame(width: Self.whenWidth, alignment: .leading)
-      state
-        .font(Tokens.Typography.body)
-        .foregroundStyle(Palette.textTertiary)
-      Spacer(minLength: Tokens.Space.s)
-      meta()
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textQuaternary)
-    }
-    .accessibilityElement(children: .combine)
+    JobRow(dot: JobDot(tone: dot.tone, live: dot.live), name: name, when: when, state: state, meta: meta())
   }
 
   /// A launchd job; the bot's own job carries the bot's state, as its status reports it. A stale
@@ -925,7 +911,7 @@ struct JobsSection: View {
         }
       }
     } else {
-      row((.info, false), name: name, when: when, state: Text(verbatim: "")) { EmptyView() }
+      row((.info, false), name: name, when: when, state: nil) { EmptyView() }
     }
   }
 
@@ -1008,6 +994,80 @@ struct JobsSection: View {
       return symbols[first] + rangeDash + symbols[last]
     }
     return order.map { symbols[$0] }.joined(separator: Format.listSeparator)
+  }
+}
+
+private extension EnvironmentValues {
+  /// The scheduled jobs' rows take two lines each: the sheet is too narrow for their columns.
+  @Entry var jobRowsStacked = false
+}
+
+/// The columns of the scheduled jobs' list.
+private enum JobColumns {
+  /// Width of the name, in points (the design's 86, widened for the longer translated names).
+  static let name: CGFloat = 180
+  /// Width of when a job runs, in points (the design's 130).
+  static let when: CGFloat = 112
+}
+
+/// One scheduled job: its dot, name, when it runs, its state and last or next time. In columns on one
+/// line, or where the list has no room for them (`jobRowsStacked`) the state and the time on a line
+/// under the name.
+private struct JobRow<Meta: View>: View {
+
+  @Environment(\.jobRowsStacked) private var stacked
+  let dot: JobDot
+  let name: Text
+  let when: Text
+  /// nil for a job that reports none.
+  let state: Text?
+  let meta: Meta
+
+  var body: some View {
+    HStack(alignment: stacked ? .firstTextBaseline : .center, spacing: Tokens.Space.s) {
+      // One pulse when the job's state changes (its tone or whether it runs), never per read.
+      PulseDot(dot.tone.fill, event: dot)
+      if stacked { lines } else { columns }
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder private var columns: some View {
+    nameText.frame(width: JobColumns.name, alignment: .leading)
+    whenText.frame(width: JobColumns.when, alignment: .leading)
+    stateText
+    Spacer(minLength: Tokens.Space.s)
+    metaText
+  }
+
+  private var lines: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        nameText
+        Spacer(minLength: Tokens.Space.s)
+        whenText
+      }
+      if state != nil {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          stateText
+          Spacer(minLength: Tokens.Space.s)
+          metaText.multilineTextAlignment(.trailing)
+        }
+      }
+    }
+  }
+
+  private var nameText: some View {
+    name.font(Tokens.Typography.bodyMono).foregroundStyle(Palette.textPrimary)
+  }
+  private var whenText: some View {
+    when.font(Tokens.Typography.annotation).foregroundStyle(Palette.textSecondary)
+  }
+  private var stateText: some View {
+    state.font(Tokens.Typography.body).foregroundStyle(Palette.textTertiary)
+  }
+  private var metaText: some View {
+    meta.font(Tokens.Typography.annotation).foregroundStyle(Palette.textQuaternary)
   }
 }
 
