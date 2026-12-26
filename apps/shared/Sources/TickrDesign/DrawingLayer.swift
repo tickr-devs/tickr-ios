@@ -214,13 +214,15 @@ public extension Tokens {
     public static let fill = 0.12
     /// A selected drawing's handle, its diameter.
     public static let handle: CGFloat = 12
+    #if os(iOS)
     /// A colour's circle in the bar.
     public static let ink: CGFloat = 22
-    #if os(iOS)
     /// Between two colours' faces: their centres stand a touch target apart, so a finger's areas
     /// meet and never overlap.
     static let inkGap = Tokens.Size.touchTarget - ink - Tokens.Space.xs - Tokens.Space.xs
     #else
+    /// A colour's circle in the bar: with the ring around it as tall as the row's buttons.
+    public static let ink = Tokens.Size.iconButtonCompact - Tokens.Space.xs - Tokens.Space.xs
     /// Between two colours' faces: the Mac clicks the face itself.
     static let inkGap = Tokens.Space.xs
     #endif

@@ -553,7 +553,7 @@ pointer or the touched candle. A Fibonacci's words stay whole inside the plot, a
 |---|---|---|
 | `line` / `selectedLine` | 1.7 / 2.4 pt | A drawing's line, and the selected one's |
 | `fill` | 0.12 | Opacity of an area's or a channel's inside |
-| `handle` / `ink` | 12 / 22 pt | A selected drawing's handle, a colour's circle in the bar |
+| `handle` / `ink` | 12 / 22 pt (Mac 20) | A selected drawing's handle, a colour's circle in the bar |
 | `retracementDigits` | 1 | Decimals of a retracement's percent |
 | `kindColumns` | 3 | Kinds across in the narrow bar's choice |
 
