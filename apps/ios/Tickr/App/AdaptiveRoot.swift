@@ -153,6 +153,7 @@ struct AdaptiveRoot: View {
               model.homeMarkHeight = Tokens.Size.wordmark
             },
             ownerCheck: (name: Biometrics.name, ask: { title in await Self.confirmOwner(title) }),
+            rulesOwner: RulesOwner(look: TradingRulesScreen.owner) { await Biometrics.confirm($0) },
             demoDay: Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) }),
             settingsShown: settingsSheet)
         }

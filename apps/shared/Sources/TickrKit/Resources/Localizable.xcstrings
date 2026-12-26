@@ -30450,6 +30450,23 @@
         }
       }
     },
+    "kit.tradingRules.amountOrShare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ or %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ o %2$@"
+          }
+        }
+      }
+    },
     "kit.tradingRules.answerLost" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30769,6 +30786,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El bot abre y cierra operaciones en este horario."
+          }
+        }
+      }
+    },
+    "kit.tradingRules.inForce" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in force: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en vigor: %@"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.inForceUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in force: not known yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en vigor: aún no se sabe"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.inForceUnread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the bot has not read the account yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el bot aún no ha leído la cuenta"
           }
         }
       }
@@ -31538,6 +31606,57 @@
         }
       }
     },
+    "kit.tradingRules.setBoth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set %1$@ and %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fijar %1$@ y %2$@"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.share" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de la cuenta"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.shareOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "share off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "parte desactivada"
+          }
+        }
+      }
+    },
     "kit.tradingRules.span" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31738,6 +31857,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usar este límite"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.useShare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also a share of the account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También una parte de la cuenta"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.useShareNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The smaller of the two counts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta el menor de los dos."
           }
         }
       }

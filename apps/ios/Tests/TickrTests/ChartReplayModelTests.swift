@@ -102,9 +102,17 @@ private struct ReplayDayStub: APITransport {
     return UIHostingController(rootView: bar).sizeThatFits(in: CGSize(width: room, height: .greatestFiniteMagnitude))
   }
 
-  @Test("The bar is no taller than the period row's round buttons")
+  @Test("The bar is no taller than the period row's chips")
   func height() throws {
-    for board in try Self.boards() { #expect(Self.size(board, .large).height <= HeaderIcon.glassSide) }
+    let period = Button {} label: { Text(verbatim: "5m") }
+      .buttonStyle(.chip(selected: true))
+      .environment(\.dynamicTypeSize, .large)
+    let row = UIHostingController(rootView: period)
+      .sizeThatFits(in: CGSize(width: Self.room, height: .greatestFiniteMagnitude)).height
+    for board in try Self.boards() {
+      let height = Self.size(board, .large).height
+      #expect(height <= row)
+    }
   }
 
   @Test("At the largest text the bar wraps instead of running off the screen")

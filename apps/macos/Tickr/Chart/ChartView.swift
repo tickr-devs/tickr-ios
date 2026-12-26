@@ -18,6 +18,8 @@ struct ChartView: View {
   @State private var recoveries = 0
   @AppStorage(Keys.symbol) private var picked = ""
   @State private var places = Container.shared.openPlaces()
+  /// The symbol shown on a bot's day, kept while that day is shown.
+  @State private var kept: ChartSymbol?
   @AppStorage(Keys.timeframe) private var timeframe: Timeframe = ChartRange.oneDay.openingInterval
   @AppStorage(Keys.range) private var range: ChartRange = .oneDay
   /// The minutes chip's last choice, kept while a longer period is shown.
@@ -171,7 +173,7 @@ struct ChartView: View {
     .onChange(of: viewport.position) { readOlderNearStart() }
     // Kept once the day and its positions are read: before that the first symbol is a guess.
     .onChange(of: settled, initial: true) { _, new in
-      if let new { chart.kept = new }
+      if let new { kept = new }
     }
     // The screen has no text field of its own: the iPad's keyboard comes from the search of the
     // symbol menu (`SymbolMenu`, a `ChoiceSheet` over the chart).
@@ -371,7 +373,7 @@ struct ChartView: View {
   /// (`ChartSymbol.shown`), the sources in `symbols`' order.
   private var daySymbol: String? {
     let document = model.isLive ? model.todayDocument : model.dayDocument
-    return ChartSymbol.shown(picked: picked, kept: chart.kept, endpoint: model.endpoint, day: model.shownDay, sources: [
+    return ChartSymbol.shown(picked: picked, kept: kept, endpoint: model.endpoint, day: model.shownDay, sources: [
       { model.positionSymbols }, { document?.barSymbols ?? [] }, { model.shownTrades.map(\.symbol) },
       { ChartRail.watched(model.watching) }, { ChartRail.candidates(model.flow).map(\.symbol) },
     ])
