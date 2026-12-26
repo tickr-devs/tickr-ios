@@ -99,15 +99,6 @@ public final class CommandDesk {
     return CloseCard(symbol: symbol, phase: .loading, line: sellingLine(symbol, response), rests: false)
   }
 
-  /// What a close the bot took does now: the broker stop comes off before anything is sold. A stop
-  /// the bot watches itself is not at the broker, so nothing has to come off first.
-  private func sellingLine(_ symbol: String, _ response: StatusResponseV1?) -> LocalizedStringResource {
-    let status = response?.status
-    let watched = status?.positions.first { $0.symbol == symbol }?.stop.state == .watched
-    let stopFirst = status?.close(of: symbol)?.step == .cancellingStop && !watched
-    return stopFirst ? CommandCardText.stopFirst : CommandCardText.selling
-  }
-
   /// Whether Close all rests: every open position is already being closed, by the bot's own status
   /// or by a close sent from this app. It also rests while the screen around it moves, which can
   /// bring it under the finger that repeats the hold: while this app's close of any position

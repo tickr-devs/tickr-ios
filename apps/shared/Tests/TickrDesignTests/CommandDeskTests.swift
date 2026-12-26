@@ -36,22 +36,6 @@ import TickrKit
     #expect(try desk.stop(sending: nil, response("stopping", stale: true)).phase == .ready, "a stale status proves nothing")
   }
 
-  @Test("A close card says that it sells only once the broker stop is off", arguments: [
-    ("cancelling_stop", "verified", true), ("cancelling_stop", "missing", true), ("cancelling_stop", "watched", false),
-    ("selling", "missing", false),
-  ])
-  func stopComesOffFirst(step: String, stop: String, first: Bool) throws {
-    let answer = try response("running") { status in
-      guard var position = (status["positions"] as? [[String: Any]])?.first else { return }
-      position["stop"] = (position["stop"] as? [String: Any])?.merging(["state": stop]) { _, new in new }
-      status["positions"] = [position]
-      status["closes"] = [["symbol": position["symbol"] ?? "", "step": step, "sold_quantity": "0", "since": NSNull()]]
-    }
-    let symbol = try #require(answer.status?.positions.first?.symbol)
-    let line = first ? CommandCardText.stopFirst : CommandCardText.selling
-    #expect(CommandDesk().close(of: symbol, sending: nil, answer).line.key == line.key)
-  }
-
   @Test("A close card keeps its place until the position is sold, then says so before the next one's")
   func closeKeepsItsPlace() throws {
     let desk = CommandDesk()
@@ -285,5 +269,23 @@ import TickrKit
     desk.awaits(id, .entryStop(on: true), title: "Pause")
     desk.use(URL(filePath: "/other"))
     #expect(desk.outcomes(in: paused).isEmpty)
+  }
+}
+
+extension CommandDeskTests {
+  @Test("A close card says that it sells only once the broker stop is off", arguments: [
+    ("cancelling_stop", "verified", true), ("cancelling_stop", "missing", true), ("cancelling_stop", "watched", false),
+    ("selling", "missing", false),
+  ])
+  func stopComesOffFirst(step: String, stop: String, first: Bool) throws {
+    let answer = try response("running") { status in
+      guard var position = (status["positions"] as? [[String: Any]])?.first else { return }
+      position["stop"] = (position["stop"] as? [String: Any])?.merging(["state": stop]) { _, new in new }
+      status["positions"] = [position]
+      status["closes"] = [["symbol": position["symbol"] ?? "", "step": step, "sold_quantity": "0", "since": NSNull()]]
+    }
+    let symbol = try #require(answer.status?.positions.first?.symbol)
+    let line = first ? CommandCardText.stopFirst : CommandCardText.selling
+    #expect(CommandDesk().close(of: symbol, sending: nil, answer).line.key == line.key)
   }
 }
