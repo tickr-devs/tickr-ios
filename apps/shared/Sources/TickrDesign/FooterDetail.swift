@@ -204,7 +204,7 @@ public struct RowExpander<Label: View, Content: View>: View {
           label.frame(maxWidth: .infinity, alignment: .leading)
           ExpandChevron(open: open)
         }
-        .contentShape(.rect)
+        .touchTarget()
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(open ? .isSelected : [])

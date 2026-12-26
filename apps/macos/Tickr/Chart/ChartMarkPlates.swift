@@ -70,8 +70,8 @@ public struct ChartMarkPlates: View {
   }
 
   /// A price line's label ("POS 31 @ 31.19"), kept inside the plot; the marks' plates go around
-  /// it. It stands on its line where the line begins (`since`), or, without a beginning, at the
-  /// left edge of the plot on screen, centred on its price.
+  /// it. It stands on its line where the line begins (`since`), right after a mark it would hide
+  /// there, or, without a beginning, at the left edge of the plot on screen, centred on its price.
   public struct Level {
     let price: Double
     let label: LocalizedStringResource
@@ -184,14 +184,23 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  /// Each level's label as `MarkPlateLayout.lineLabels` places it; nil for one not drawn.
+  /// Each level's label as `MarkPlateLayout.lineLabels` places it; nil for one not drawn. The label
+  /// of a line with a beginning starts after a mark it would hide there (the position's own entry
+  /// stands on its line), and stays over the mark only when the plot ends first or when it would
+  /// run into the button or a spot's price.
   private func levelRects(origin: CGPoint, in frame: CGRect, before button: CGRect?) -> [CGRect?] {
-    MarkPlateLayout.lineLabels(levels.map { level in
+    let marks = glyphRects(origin: origin)
+    let kept = [button].compactMap { $0 } + spotRects(origin: origin, in: frame)
+    let labels = MarkPlateLayout.lineLabels(levels.map { level in
       MarkPlateLayout.LineLabel(
         line: proxy.position(forY: level.price).map { origin.y + $0 },
         start: level.since.flatMap { proxy.position(forX: $0) }.map { origin.x + $0 },
         size: size(level.label))
     }, in: frame, before: button, gap: Tokens.Space.xxs)
+    return zip(levels, labels).map { level, label in
+      guard let label, level.since != nil else { return label }
+      return MarkPlateLayout.moved(label, past: marks, clearOf: kept, in: frame, gap: Tokens.Space.xxs)
+    }
   }
 
   private func candleRects(origin: CGPoint) -> [CGRect] {

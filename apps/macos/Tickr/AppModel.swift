@@ -252,6 +252,8 @@ public final class AppModel {
         clearJournalFocus()
       }
       if section != .lab { refusalsReveal = false }
+      // A section only today has opens today: the iPad's other layout may bring one back on a recorded day.
+      if !AppSection.shown(live: isLive).contains(section) { selectedDay = nil }
     }
   }
   /// Whether the Lab was opened at its count of refused entries and has not yet brought it into view.
@@ -304,6 +306,7 @@ public final class AppModel {
       }
       if oldValue == nil, selectedDay != nil { todayParts = (today, shownParts) }
       if oldValue != selectedDay { beginDayLoad() }
+      if !AppSection.shown(live: isLive).contains(section) { section = .overview }
       withdrawIfCommandsOff()
     }
   }
@@ -427,6 +430,8 @@ public final class AppModel {
   /// What says that something is allowed or in order now reads this one, never a silent bot's
   /// last status.
   var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
+  /// The bot's last told state is not known to be its state now.
+  var botUnheard: Bool { response?.unheard(readFailed: fetchError != nil) == true }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
@@ -435,6 +440,10 @@ public final class AppModel {
   public var restsBySchedule: Bool { botRun?.calm == true }
   /// The bot is silent when it should answer, so nothing it last read is known to hold now.
   public var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
+  /// How far the last status can be trusted now (TickrKit `StatusAge`); nil before the first.
+  var statusAge: StatusAge? {
+    StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
@@ -489,6 +498,12 @@ public final class AppModel {
   /// The bot's trading day: today in New York on the bot's clock.
   public var today: WireDate { WireDate(newYorkDateOf: botNow) }
   public var isLive: Bool { selectedDay == nil || selectedDay == today }
+
+  /// The shown recorded day as GET /days lists it; nil for today and until the days are read.
+  var shownSummary: DaySummary? { isLive ? nil : days.first { $0.day == shownDay } }
+
+  /// Whether the bot has `part` of the shown recorded day: a card of a part it lacks is not shown.
+  func recorded(_ part: DayPart) -> Bool { shownSummary?.has(part) ?? true }
   public var shownDay: WireDate { selectedDay ?? today }
 
   /// The live day, with a status the app can trust (read without error and not stale).
@@ -551,12 +566,13 @@ public final class AppModel {
   }
 
   /// The alarm above the shown section. On Overview a stopped bot's positions have their own panel
-  /// (`StoppedPositionsPanel`), and its headline says a missing stop.
+  /// (`StoppedPositionsPanel`), and its headline says a missing stop: both only while it shows today.
   var screenAlarm: ScreenAlarm? {
+    let saidThere = section == .overview && isLive
     if let unattended = unattendedPositions {
-      return unattended.reason == .stopped && section == .overview ? nil : .unattended(unattended)
+      return unattended.reason == .stopped && saidThere ? nil : .unattended(unattended)
     }
-    let missing = fetchError == nil && response?.stopAlarmEverywhere == true && section != .overview
+    let missing = fetchError == nil && response?.stopAlarmEverywhere == true && !saidThere
     return missing ? .missingStop : nil
   }
 
@@ -607,7 +623,11 @@ public final class AppModel {
   /// yet, so the cards show a skeleton, never a zero.
   public var dayPending: Bool { shownDayState == .loading }
   /// The same for the picked day's flow.
-  public var flowPending: Bool { !isLive && flow == nil && flowError == nil }
+  public var flowPending: Bool { !isLive && flowAwaited }
+  /// The bot has not answered for the shown day's flow yet, on the live day too: neither with the
+  /// flow nor with a failure of its own. A read lost with the link is no answer: the next one is
+  /// awaited, and the card keeps its height meanwhile.
+  var flowAwaited: Bool { flow == nil && flowError == nil }
 
   /// The shown day's trades and positions are known: on the live day only from a status. Without
   /// one the counts, results and slots are unknown, never zero.
@@ -845,6 +865,9 @@ public final class AppModel {
   public func livePrice(_ symbol: String) -> LivePrice? {
     quotes.price(symbol, now: pricesAt, settings: settings)
   }
+
+  /// The live price for a row of the shown day: none on a recorded day, which keeps its own prices.
+  func shownPrice(_ symbol: String) -> LivePrice? { isLive ? livePrice(symbol) : nil }
 
   public func stop() {
     reading = false
@@ -1805,7 +1828,10 @@ public final class AppModel {
     } catch {
       guard asked == link else { return }
       if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      desk.failed(.start, String(localized: CommandPress.start.note(ErrorText.text(error))))
+      // Start has no key and no receipt to find out by whether it arrived.
+      desk.failed(.start, CommandSend.startMayHaveArrived(error)
+        ? String(localized: L10n.Bot.outcomeNotKnown).sentence
+        : String(localized: CommandPress.start.note(ErrorText.text(error))))
     }
     await refreshStatus()
   }

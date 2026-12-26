@@ -21,8 +21,14 @@ public struct StageSources: Sendable {
   /// stages' own values follow.
   public let status: StatusV1?
   public let settings: SettingsV1?
+  /// A recorded day's verdict, for its broker check: the day's flow has no reconciliation.
+  public let clean: CleanDay?
 
-  public init(flow: FlowV1?, skipped: SkippedV1?, watching: WatchingV1?, status: StatusV1?, settings: SettingsV1?) {
+  public init(
+    flow: FlowV1?, skipped: SkippedV1?, watching: WatchingV1?, status: StatusV1?, settings: SettingsV1?,
+    clean: CleanDay? = nil
+  ) {
+    self.clean = clean
     self.flow = flow
     // Another day's signals or watching rows never describe the shown day.
     self.skipped = skipped.flatMap { skipped in (flow.map { $0.day == skipped.day } ?? true) ? skipped : nil }
@@ -213,11 +219,11 @@ extension StageDetail {
     return (facts, [group(L10n.stageRefusedSignals, rows)])
   }
 
-  /// "11:45" for one signal; "11:45–11:49 · 5×" for a run of them.
+  /// When the bot decided: "11:45" for one signal; "11:45–11:49 · 5×" for a run of them.
   static func times(_ group: SkippedGroup) -> String {
-    let first = FlowBoard.newYorkMinute(group.first.at.date)
+    let first = FlowBoard.newYorkMinute(group.first.decidedAt)
     guard group.count > 1 else { return first }
-    return String(localized: L10n.stageRun(first, FlowBoard.newYorkMinute(group.latest.at.date), group.count))
+    return String(localized: L10n.stageRun(first, FlowBoard.newYorkMinute(group.latest.decidedAt), group.count))
   }
 
   /// The risk limits and how much of them is in use: the planned loss per trade, the daily room
@@ -299,40 +305,6 @@ extension StageDetail {
         tone: tone(status.coverState(position)))
     } } ?? []
     return (facts, [group(L10n.stageTradeStops, rows), group(L10n.stageOpenPositions, open)])
-  }
-
-  /// The latest reconciliation: agreement, when it read the broker, the mismatch, and the fences
-  /// (live from the status, else the flow's), each missing part with the bot's cause.
-  static func reconcile(_ sources: StageSources) -> ([Fact], [Group]) {
-    guard let latest = sources.flow?.reconcile else {
-      guard let status = sources.status, case let blocks = status.fences.blocks, !blocks.isEmpty else { return ([], []) }
-      return ([fact(L10n.stageFences, String(blocks.count), .amber)], [fences(blocks, status: status)])
-    }
-    var facts: [Fact] = []
-    switch latest.agreement {
-    case .match?: facts.append(fact(L10n.stageRecords, String(localized: L10n.stageMatch), .green))
-    case .mismatch?: facts.append(fact(L10n.stageRecords, String(localized: L10n.stageMismatch), .red))
-    case nil: facts.append(fact(L10n.stageRecords, latest.agreementCauseText ?? missing))
-    }
-    if let read = latest.readAt { facts.append(fact(L10n.stageReadAt, FlowBoard.newYorkMinute(read.date))) }
-    if let mismatch = latest.mismatch.flatMap(ApiText.mismatch) { facts.append(fact(L10n.stageMismatchDetail, mismatch, .red)) }
-    let fences = (sources.status?.fences ?? latest.fences)?.blocks
-    if let fences {
-      facts.append(fact(L10n.stageFences, String(fences.count), fences.isEmpty ? .green : .amber))
-    } else {
-      facts.append(fact(L10n.stageFences, latest.fencesCauseText ?? missing))
-    }
-    return (facts, [Self.fences(fences ?? [], status: sources.status)])
-  }
-
-  /// Fences as rows: the symbol a fence is about when the live status ties it to one.
-  static func fences(_ fences: [Fence], status: StatusV1?) -> Group {
-    // Two fences may share a kind (one per position): the row's place keeps its id unique.
-    group(L10n.stageFenceList, fences.enumerated().map { index, fence in
-      let symbol = status.flatMap { Board.fenceSymbol(fence, status: $0) }
-      return Row(id: "\(index)\(StageDetail.separator)\(fence.kind)", symbol: symbol,
-        text: ApiText.fenceWithDetail(fence), tone: .amber)
-    })
   }
 
   /// "99" for 99.83: a share in whole percents, rounded down, so 100 means the check passes.

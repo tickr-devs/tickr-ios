@@ -449,8 +449,7 @@ enum L10n {
     }
     static var recordedDetail: LocalizedStringResource {
       LocalizedStringResource("overview.recordedDetail",
-        defaultValue: "Read-only view from the bot's records. Commands are off.",
-        bundle: L10n.bundle)
+        defaultValue: "View only", bundle: L10n.bundle)
     }
     static var dayResult: LocalizedStringResource {
       LocalizedStringResource("overview.dayResult", defaultValue: "Day result", bundle: L10n.bundle)
@@ -602,21 +601,10 @@ enum L10n {
     static var noPosition: LocalizedStringResource {
       LocalizedStringResource("position.noPosition", defaultValue: "No position", bundle: L10n.bundle)
     }
-    static var recordedDay: LocalizedStringResource {
-      LocalizedStringResource("position.recordedDay", defaultValue: "Recorded day", bundle: L10n.bundle)
-    }
     static var waitingForSetup: LocalizedStringResource {
       LocalizedStringResource("position.waitingForSetup",
         defaultValue: "The bot is waiting for a setup. A new position appears here with its broker stop.",
         bundle: L10n.bundle)
-    }
-    static func closedThisDay(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("position.closedThisDay",
-        defaultValue: "\(count) trades closed this day. Details are in Trades & days.",
-        bundle: L10n.bundle)
-    }
-    static var openTrades: LocalizedStringResource {
-      LocalizedStringResource("position.openTrades", defaultValue: "Open Trades & days", bundle: L10n.bundle)
     }
   }
 
@@ -646,11 +634,6 @@ enum L10n {
     static var present: LocalizedStringResource {
       LocalizedStringResource("safety.present", defaultValue: "present", bundle: L10n.bundle)
     }
-    static var offWhileRecorded: LocalizedStringResource {
-      LocalizedStringResource("safety.offWhileRecorded",
-        defaultValue: "Commands are off while a recorded day is shown.",
-        bundle: L10n.bundle)
-    }
   }
 
   enum RiskRoom {
@@ -659,24 +642,14 @@ enum L10n {
     }
     /// The card's title on a recorded day: its own result, not today's room.
     static var recordedTitle: LocalizedStringResource {
-      LocalizedStringResource("riskRoom.recordedTitle", defaultValue: "Risk room", bundle: L10n.bundle)
+      LocalizedStringResource("riskRoom.recordedTitle", defaultValue: "Risk that day", bundle: L10n.bundle)
     }
-    static var limit: LocalizedStringResource {
-      LocalizedStringResource("riskRoom.limit", defaultValue: "daily loss limit", bundle: L10n.bundle)
-    }
-    /// Foot of the card on a recorded day.
-    static var recordedNote: LocalizedStringResource {
-      LocalizedStringResource("riskRoom.recordedNote",
-        defaultValue: "Room left, reservations and positions are live: Details shows today.", bundle: L10n.bundle)
+    /// Whether the broker and the bot's records agreed on a recorded day.
+    static var brokerRecords: LocalizedStringResource {
+      LocalizedStringResource("riskRoom.brokerRecords", defaultValue: "Broker and records", bundle: L10n.bundle)
     }
     static var details: LocalizedStringResource {
       LocalizedStringResource("riskRoom.details", defaultValue: "Details", bundle: L10n.bundle)
-    }
-    static var netResult: LocalizedStringResource {
-      LocalizedStringResource("riskRoom.netResult", defaultValue: "day result", bundle: L10n.bundle)
-    }
-    static var recordsAgree: LocalizedStringResource {
-      LocalizedStringResource("riskRoom.recordsAgree", defaultValue: "records agree", bundle: L10n.bundle)
     }
     static var reading: LocalizedStringResource {
       LocalizedStringResource("riskRoom.reading", defaultValue: "Reading limits…", bundle: L10n.bundle)
@@ -793,6 +766,10 @@ enum L10n {
     }
     static var notReachable: LocalizedStringResource {
       LocalizedStringResource("settings.notReachable", defaultValue: "Not reachable", bundle: L10n.bundle)
+    }
+    /// Settings › Status and control: the API answers, with a status that is not of now.
+    static var linkNotCurrent: LocalizedStringResource {
+      LocalizedStringResource("settings.linkNotCurrent", defaultValue: "Reached, status not current", bundle: L10n.bundle)
     }
     /// Settings › Status and control: the bot answers.
     static var linkConnected: LocalizedStringResource {
@@ -2173,11 +2150,6 @@ enum L10n {
   }
 
   enum Risk {
-    /// Over the loss limit while a recorded day is picked: this screen stays on today.
-    static func liveOnly(_ day: String) -> LocalizedStringResource {
-      LocalizedStringResource("risk.liveOnly",
-        defaultValue: "Live: today's limits and the broker now. \(day) is a recorded day.", bundle: L10n.bundle)
-    }
     /// Card title: room left before the daily loss limit.
     static var lossRoom: LocalizedStringResource {
       LocalizedStringResource("risk.lossRoom", defaultValue: "Room left today", bundle: L10n.bundle)
@@ -2812,6 +2784,10 @@ enum L10n {
     /// Card: the version that trades and its day.
     static var active: LocalizedStringResource {
       LocalizedStringResource("lab.active", defaultValue: "Which version trades", bundle: L10n.bundle)
+    }
+    /// The same card on a recorded day: the versions that opened its trades.
+    static var tradedThatDay: LocalizedStringResource {
+      LocalizedStringResource("lab.tradedThatDay", defaultValue: "Traded that day", bundle: L10n.bundle)
     }
     /// Under the active version's day result: the day, then its closed trades, won and lost.
     static func daySummary(_ day: String, _ closed: Int, _ won: Int, _ lost: Int) -> LocalizedStringResource {

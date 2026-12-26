@@ -37,7 +37,7 @@ public struct RefusalCount: Hashable, Sendable, Identifiable {
   public var symbols: [RefusedSymbol] {
     Dictionary(grouping: signals, by: \.symbol)
       .map { symbol, refused in
-        RefusedSymbol(symbol: symbol, first: refused[0].at.date, last: refused[refused.count - 1].at.date,
+        RefusedSymbol(symbol: symbol, first: refused[0].decidedAt, last: refused[refused.count - 1].decidedAt,
           count: refused.count)
       }
       .sorted { $0.count != $1.count ? $0.count > $1.count : $0.symbol < $1.symbol }

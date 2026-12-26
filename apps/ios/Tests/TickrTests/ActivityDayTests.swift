@@ -85,6 +85,36 @@ import TickrKit
     app.showRefusals(resting: friday)
     #expect(app.selectedDay == friday && app.selectedTab == .lab && app.refusalsReveal)
   }
+
+  /// A recorded day has no Positions tab and no live price: what is open or quoted now is today's.
+  @Test func aRecordedDayHasNoPositions() throws {
+    #expect(AppTab.shown(live: true) == AppTab.ordered)
+    #expect(!AppTab.shown(live: false).contains(.positions))
+    let app = AppModel()
+    app.selectedTab = .positions
+    app.selectedDay = try WireDate("2026-11-13")
+    #expect(app.selectedTab == .home && !app.isLive)
+    #expect(app.livePrice("ABCD") == nil)
+    // A link to the open positions opens today.
+    app.selectedTab = .positions
+    #expect(app.selectedDay == nil && app.selectedTab == .positions)
+  }
+
+  /// Activity offers only the panes the bot recorded something for.
+  @Test func activityLeavesOutWhatWasNotRecorded() throws {
+    let day = { (parts: String) throws -> DaySummary in
+      let json = """
+        {"day": "2026-11-13", "trades": 0, "wins": 0, "losses": 0, "result_gross_usd": "0", "has_bars": false,
+         "result_net_usd": null, "parts": \(parts), "clean": {"verdict": "clean", "cause": null, "causes": [],
+         "reconcile_rows": 1, "first_reconcile_at": null, "last_reconcile_at": null, "day_end_seq": 1}}
+        """
+      return try Wire.decoder().decode(DaySummary.self, from: Data(json.utf8))
+    }
+    #expect(ActivityView.Pane.shown(of: nil) == [.trades, .skipped, .journal])
+    #expect(ActivityView.Pane.shown(of: try day("null")) == [.trades, .skipped, .journal])
+    #expect(ActivityView.Pane.shown(of: try day(#"["events"]"#)) == [.trades, .journal])
+    #expect(ActivityView.Pane.shown(of: try day("[]")) == [.trades])
+  }
 }
 
 /// The Lab's active strategy follows the shown day: a recorded day's figures come from its own
@@ -98,6 +128,10 @@ import TickrKit
     #expect(active.total == day.resultUsd.value)
     #expect(active.open == 0)
     #expect(active.closes.count == day.trades.count)
+    // The versions its own trades name, each once; never the status's in their place.
+    let traded = Set(day.trades.compactMap(\.strategy).map { [$0.name, $0.version] })
+    #expect(Set(active.strategies.map { [$0.name, $0.version] }) == traded)
+    #expect(active.strategies.count == traded.count)
   }
 
   @Test func theLiveSessionIsDrawnFromTheStatus() throws {
@@ -110,7 +144,7 @@ import TickrKit
     let marked = ActiveDay(status: status, past: nil, open: ["ABCD": Decimal(string: "16.10")!])
     #expect(marked.total == Decimal(string: "14.43"))
     #expect(active.open == status.positions.count)
-    #expect(active.name == status.strategy.name)
+    #expect(active.strategies == [status.strategy])
   }
 }
 
