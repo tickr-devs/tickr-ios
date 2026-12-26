@@ -155,14 +155,22 @@ struct ScreenRoomReader: NSViewRepresentable {
 struct ScreenRoomFrame: ViewModifier {
   let least: CGSize
   @State private var position = ScrollPosition(edge: .top)
+  /// The height of the home indicator's strip under the room, in points; none on the Mac.
+  @State private var strip: CGFloat = 0
 
   func body(content: Content) -> some View {
     GeometryReader { room in
+      // An open keyboard covers the strip.
+      let below = room.safeAreaInsets.bottom > strip ? 0 : strip
       ScrollView([.horizontal, .vertical]) {
         content
+          // The room runs to the screen's edge and hands the strip on as the screen's own safe area:
+          // the screen's scroll views run under the home indicator, and what does not scroll stands
+          // above it. Ending at the strip, the room cut every scrolled card on a straight line there.
+          .safeAreaPadding(.bottom, below)
           // The screens' own scroll views keep their usual bounce.
           .scrollBounceBehavior(.automatic, axes: [.horizontal, .vertical])
-          .frame(width: max(room.size.width, least.width), height: max(room.size.height, least.height),
+          .frame(width: max(room.size.width, least.width), height: max(room.size.height, least.height) + below,
             alignment: .topLeading)
       }
       .scrollEdgeHints()
@@ -170,6 +178,12 @@ struct ScreenRoomFrame: ViewModifier {
       .onChange(of: least) { position.scrollTo(edge: .top) }
       // A screen that fits its room neither scrolls nor bounces here.
       .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
+      .ignoresSafeArea(.container, edges: .bottom)
+    }
+    .background {
+      Color.clear
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { strip = $0 }
+        .ignoresSafeArea(.keyboard)
     }
   }
 }
