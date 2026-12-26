@@ -88,6 +88,13 @@ public struct StatusResponseV1: Codable, Hashable, Sendable {
   /// The status is old and the bot did not say it stopped: it may be down.
   public var silent: Bool { stale && !restsStopped }
 
+  /// The last state the bot told is not its state now: it is silent, or the newest read failed
+  /// (`readFailed`). A bot that said it stopped stays stopped, unless a run was due after that
+  /// (`restsStopped`).
+  public func unheard(readFailed: Bool) -> Bool {
+    silent || readFailed && status.map { $0.botState != .stopped } == true
+  }
+
   /// The bot is silent when it should answer: not while its schedule (`run`) has it off or starting.
   public func silentUnexpectedly(run: BotRun?) -> Bool { silent && run?.calm != true }
 

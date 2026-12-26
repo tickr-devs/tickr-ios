@@ -41,22 +41,28 @@ public struct TradingRules: Sendable {
 
   /// The rule's value now.
   public func value(_ rule: TradingRule) -> RuleValue? {
-    guard rule.keys.allSatisfy(understands) else { return nil }
+    guard rule.required.allSatisfy(understands) else { return nil }
     return read(rule) { present[$0] }
   }
 
   /// Whether this app can say what a change of `key` does: when it works and which way loosens.
   /// A setting that waits until the bot holds nothing, or a word of a newer bot, is not offered,
   /// so no change is ever sent as milder than it is.
-  private func understands(_ key: String) -> Bool {
+  func understands(_ key: String) -> Bool {
     guard let spec = specs[key] else { return false }
     return Self.knownApplies.contains(spec.applies) && Self.knownLoosens.contains(spec.loosens)
   }
 
-  /// The value that waits for the next trading day; nil when none does.
+  /// The value that waits for the next trading day, without a figure that stays; nil when none does.
+  /// A waiting setting this app does not understand counts for nothing: it can neither say nor cancel it.
   public func waitingValue(_ rule: TradingRule) -> RuleValue? {
-    guard rule.keys.contains(where: { waiting[$0] != nil }) else { return nil }
-    return read(rule) { waiting[$0] ?? present[$0] }
+    guard rule.keys.contains(where: { waiting[$0] != nil && understands($0) }) else { return nil }
+    guard var value = read(rule, from: { waiting[$0] ?? present[$0] }) else { return nil }
+    if let key = rule.shareKey {
+      if waiting[key] == nil { value.share = nil }
+      if rule.amountKey.flatMap({ waiting[$0] }) == nil { value.amount = nil }
+    }
+    return value
   }
 
   /// How many rules wait for the next trading day.
@@ -67,7 +73,8 @@ public struct TradingRules: Sendable {
     if let on, on != Self.yes, on != Self.no { return nil }
     guard let amountKey = rule.amountKey else { return RuleValue(amount: nil, isOn: on == Self.yes) }
     guard let amount = text(amountKey).flatMap(Self.decimal) else { return nil }
-    return RuleValue(amount: amount, isOn: rule.zeroIsOff ? amount != 0 : on.map { $0 == Self.yes } ?? true)
+    let share = rule.shareKey.flatMap { understands($0) ? text($0) : nil }.flatMap(Self.decimal)
+    return RuleValue(amount: amount, isOn: rule.zeroIsOff ? amount != 0 : on.map { $0 == Self.yes } ?? true, share: share)
   }
 
   // MARK: - a new value
@@ -83,12 +90,12 @@ public struct TradingRules: Sendable {
   }
 
   /// The least amount the editor offers: the bot's own bound, and above a setting it must exceed.
-  public func least(_ rule: TradingRule) -> Decimal {
-    guard let key = rule.amountKey, let spec = specs[key] else { return 1 }
+  public func least(_ rule: TradingRule, _ figure: RuleFigure = .amount) -> Decimal {
+    guard let key = rule.key(figure), let spec = specs[key] else { return 1 }
     let step = spec.step?.value ?? 1
     var least = spec.minimum?.value ?? step
     // An exclusive bound, and 0 where it means off: the first step above it.
-    if !spec.minimumInclusive || (rule.zeroIsOff && least == 0) { least += step }
+    if !spec.minimumInclusive || (rule.zeroIsOff(figure) && least == 0) { least += step }
     for limit in limits where limit.right == key {
       guard let left = present[limit.left].flatMap(Self.decimal) else { continue }
       least = max(least, limit.compare == Self.below ? Self.next(after: left, step: step) : left)
@@ -98,8 +105,8 @@ public struct TradingRules: Sendable {
 
   /// The largest amount the bot takes: its own bound, and below a setting it must stay under; nil
   /// when it names none.
-  public func most(_ rule: TradingRule) -> Decimal? {
-    guard let key = rule.amountKey, let spec = specs[key] else { return nil }
+  public func most(_ rule: TradingRule, _ figure: RuleFigure = .amount) -> Decimal? {
+    guard let key = rule.key(figure), let spec = specs[key] else { return nil }
     let step = spec.step?.value ?? 1
     var bounds = [spec.maximum?.value].compactMap { $0 }
     for limit in limits where limit.left == key {
@@ -110,8 +117,10 @@ public struct TradingRules: Sendable {
     return bounds.min()
   }
 
-  /// How much − and + change the amount: about a tenth of the present one, a round figure.
-  public func step(_ rule: TradingRule) -> Decimal {
+  /// How much − and + change the amount: about a tenth of the present one, a round figure; a
+  /// share's step is its rule's own.
+  public func step(_ rule: TradingRule, _ figure: RuleFigure = .amount) -> Decimal {
+    if figure == .share { return Self.shareStep(rule) }
     switch rule.unit {
     case .count, nil: return 1
     case .dollars: return Self.roundTenth(startingAmount(rule) ?? 1)
@@ -119,19 +128,21 @@ public struct TradingRules: Sendable {
   }
 
   /// The amount after one press of + (`up`) or −: the next round figure that way, within bounds.
-  public func stepped(_ rule: TradingRule, from amount: Decimal, up: Bool) -> Decimal {
-    let step = step(rule)
+  public func stepped(
+    _ rule: TradingRule, _ figure: RuleFigure = .amount, from amount: Decimal, up: Bool
+  ) -> Decimal {
+    let step = step(rule, figure)
     let floor = Self.next(after: amount - step, step: step)  // the last multiple at or below
     let target = up ? floor + step : (floor == amount ? amount - step : floor)
-    return clamped(rule, target)
+    return clamped(rule, target, figure)
   }
 
   /// `amount` within the rule's bounds and on the bot's own step.
-  public func clamped(_ rule: TradingRule, _ amount: Decimal) -> Decimal {
-    let step = rule.amountKey.flatMap { specs[$0]?.step?.value } ?? 1
+  public func clamped(_ rule: TradingRule, _ amount: Decimal, _ figure: RuleFigure = .amount) -> Decimal {
+    let step = rule.key(figure).flatMap { specs[$0]?.step?.value } ?? 1
     let whole = Self.next(after: amount - step, step: step)
-    let low = max(whole, least(rule))
-    return most(rule).map { min(low, $0) } ?? low
+    let low = max(whole, least(rule, figure))
+    return most(rule, figure).map { min(low, $0) } ?? low
   }
 
   /// The amount a person typed ("$5,000", "5.000", "30"); nil without one. The app writes amounts
@@ -180,6 +191,9 @@ public struct TradingRules: Sendable {
     if let key = rule.amountKey, let amount = new.amount {
       let off = rule.zeroIsOff && !new.isOn
       drafts.append(SettingDraft(owner: SettingKey.owner, key: key, value: "\(off ? 0 : amount)"))
+    }
+    if let key = rule.shareKey, understands(key), let share = new.share {
+      drafts.append(SettingDraft(owner: SettingKey.owner, key: key, value: "\(share)"))
     }
     return drafts
   }

@@ -50,6 +50,8 @@ public struct HeadlineBanner: View {
   let pulse: AnyHashable?
   let arrangement: Arrangement
   let facts: Facts?
+  /// The detail's tone when it is news of its own (a recorded day's "1 position open now"); nil: quiet.
+  let detailTone: Tone?
   /// What the tour's tips point at here (`tourMarked()`): the pill and its facts as drawn, not
   /// the whole row the banner takes.
   private var tourTarget: TourTarget?
@@ -58,6 +60,9 @@ public struct HeadlineBanner: View {
   private var badge: AnyView?
   /// The pill ends in the disclosure chevron: a press on it leads somewhere (`leading()`).
   private var leads = false
+  /// The name of where a press leads, on the pill's own end (`leading(to:)`).
+  private var destination: LocalizedStringResource?
+  @Environment(\.dynamicTypeSize) private var typeSize
   /// The narrowest a wrapped pill gets beside the badge before the badge moves under it.
   @ScaledMetric(relativeTo: .subheadline) private var besideBadge = Tokens.Headline.besideBadge
 
@@ -65,7 +70,7 @@ public struct HeadlineBanner: View {
   /// recorded day, a past view). `alarm`: the headline's severity is `.alarm`.
   public init(
     _ title: String, detail: String? = nil, tone: Tone, alarm: Bool = false, pulse: AnyHashable? = nil,
-    arrangement: Arrangement = .inline, facts: Facts? = nil
+    arrangement: Arrangement = .inline, facts: Facts? = nil, detailTone: Tone? = nil
   ) {
     self.title = title
     self.detail = detail
@@ -74,6 +79,7 @@ public struct HeadlineBanner: View {
     self.pulse = pulse
     self.arrangement = arrangement
     self.facts = facts
+    self.detailTone = detailTone
   }
 
   public var body: some View {
@@ -200,13 +206,24 @@ public struct HeadlineBanner: View {
     return banner
   }
 
+  /// This banner as a link's face that names where it leads: the pill takes the whole row and ends
+  /// in `place` ("Today ›"), under the words at the large text sizes.
+  public func leading(to place: LocalizedStringResource) -> HeadlineBanner {
+    var banner = self
+    banner.destination = place
+    return banner
+  }
+
   // MARK: pill
 
   /// The pill: on one line it hugs its text in a capsule; `wrapped`, it takes the whole row and
   /// its text wraps under smaller corners.
   @ViewBuilder private func pill(wrapped: Bool) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius(wrapped: wrapped), style: .continuous)
-    let face = HStack(spacing: Tokens.Headline.dotGap) {
+    let ends = destination != nil && typeSize.stacksRows
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Headline.lineGap))
+      : AnyLayout(HStackLayout(spacing: Tokens.Headline.dotGap))
+    let face = ends {
       HStack(alignment: wrapped ? .top : .center, spacing: Tokens.Headline.dotGap) {
         PulseDot(tone.fill, pulsing: pulse != nil, event: pulse)
           .padding(.top, wrapped ? Tokens.Headline.wrappedDotTop : 0)
@@ -214,11 +231,15 @@ public struct HeadlineBanner: View {
           .fixedSize(horizontal: !wrapped, vertical: true)
       }
       if leads { Chevron().foregroundStyle(tone.text) }
+      if let destination {
+        if !typeSize.stacksRows { Spacer(minLength: 0) }
+        PlaceButton(name: destination)
+      }
     }
     .padding(.vertical, vertical(wrapped: wrapped))
     .padding(.leading, leading(wrapped: wrapped))
     .padding(.trailing, wrapped ? Tokens.Headline.wrappedTrailing : Tokens.Headline.pillTrailing)
-    if wrapped {
+    if wrapped || destination != nil {
       face
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(tint, in: shape)
@@ -256,7 +277,8 @@ public struct HeadlineBanner: View {
   }
 
   private func detailText(_ detail: String) -> Text {
-    Text(verbatim: detail).foregroundStyle(alarm ? Palette.textSecondary : Palette.textTertiary)
+    Text(verbatim: detail)
+      .foregroundStyle(detailTone?.text ?? (alarm ? Palette.textSecondary : Palette.textTertiary))
   }
 
   private func radius(wrapped: Bool) -> CGFloat {
@@ -282,8 +304,8 @@ public struct HeadlineBanner: View {
 
   /// The countdown and the gate badge. On one line they are one group that never splits; `wraps`
   /// (the last fallback, the largest text sizes) they flow onto as many lines as the width needs,
-  /// breaking only between the clock with its label, the time left and the badge, so the banner
-  /// never asks for more width than it is offered.
+  /// breaking between the clock with its label, the time left and the badge; a label or a badge
+  /// wider than the row wraps between its own words too. Only the time left stays on one line.
   @ViewBuilder
   private func factsRow(countdown: SessionCountdown?, gate: EntryGate?, wraps: Bool = false) -> some View {
     let parts = wraps ? AnyLayout(ChipFlow(spacing: Tokens.Headline.factsGap))
@@ -299,7 +321,7 @@ public struct HeadlineBanner: View {
               .accessibilityHidden(true)
             Text(verbatim: countdown.label).foregroundStyle(Palette.textTertiary)
           }
-          .fixedSize()
+          .fixedSize(horizontal: !wraps, vertical: true)
           Text(verbatim: countdown.value())
             .font(Tokens.Headline.countdownValue)
             .foregroundStyle(Palette.textPrimary)
@@ -307,9 +329,28 @@ public struct HeadlineBanner: View {
         }
         .font(Tokens.Headline.countdown)
       }
-      if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone).fixedSize() }
+      // A badge wider than the whole row wraps between its words (`Badge` at the accessibility sizes).
+      if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone).fixedSize(horizontal: !wraps, vertical: true) }
     }
     if wraps { row } else { row.fixedSize() }
+  }
+}
+
+/// Where a press on the banner leads, as a small link button at the pill's end.
+private struct PlaceButton: View {
+  let name: LocalizedStringResource
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      Text(name).font(Tokens.Headline.title)
+      Chevron()
+    }
+    .foregroundStyle(Palette.infoText)
+    .padding(.vertical, Tokens.Headline.pillVertical)
+    .padding(.horizontal, Tokens.Headline.pillTrailing)
+    .background(Palette.info.opacity(Tokens.Headline.tint), in: Capsule())
+    .overlay(Capsule().strokeBorder(Palette.info.opacity(Tokens.Headline.border), lineWidth: Tokens.Headline.borderWidth))
+    .fixedSize()
   }
 }
 

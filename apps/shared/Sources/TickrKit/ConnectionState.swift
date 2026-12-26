@@ -130,7 +130,7 @@ public struct ReadFailures: Equatable, Sendable {
     failingSince.map { now.timeIntervalSince($0) >= Self.quietAfterSeconds } ?? false
   }
 
-  /// A command, or Start, came back without a usable answer (`CommandSendOutcome.unknown`). Until a
+  /// A command, or Start, came back without a usable answer (`CommandSendOutcome.lostTheLink`). Until a
   /// read answers, a failed one is then no hiccup.
   public mutating func lostSend() { sendLost = true }
 

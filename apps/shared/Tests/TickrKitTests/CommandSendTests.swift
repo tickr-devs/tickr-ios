@@ -75,6 +75,20 @@ private final class OneAnswer: APITransport {
     guard case .refused = outcome else { Issue.record("\(outcome)"); return }
   }
 
+  @Test("Without a network the command never left; only an earlier send still being found out is said instead")
+  func offlineIsNotSent() {
+    #expect(CommandSend.outcome(of: APIError.offline("no network")) == .neverLeft)
+    #expect(CommandSend.outcome(of: APIError.unreachable("lost")) == .unknown)
+    #expect(CommandSendOutcome.neverLeft.lostTheLink && CommandSendOutcome.unknown.lostTheLink)
+    #expect(!CommandSendOutcome.refused("full").lostTheLink)
+    var keys = CommandKeys()
+    #expect(keys.offlineLine(.stopBot, on: .iPhone) == CommandCardText.notSentOffline(.iPhone))
+    #expect(String(localized: CommandCardText.notSentOffline(.mac)).contains("this Mac has no network"))
+    keys.lost(.stopBot, key: "kept", at: .now)
+    #expect(keys.offlineLine(.stopBot, on: .iPhone) == CommandCardText.checkingSend)
+    #expect(keys.offlineLine(.emergency, on: .iPhone) == CommandCardText.notSentOffline(.iPhone), "another command")
+  }
+
   @Test func aLostAnswerOrAServerErrorIsUnknown() async throws {
     let dropped = await CommandSend.send(.stopBot, key: Self.key, client: try client(OneAnswer(failing: ())))
     guard case .unknown = dropped else { Issue.record("\(dropped)"); return }

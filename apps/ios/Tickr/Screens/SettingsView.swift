@@ -9,6 +9,7 @@ import TickrScreens
 struct SettingsView: View {
   /// Symbols of the rows' icons.
   static let statusSymbol = "power"
+  static let rulesSymbol = "chart.xyaxis.line"
   static let modeSymbol = "shield.fill" // symbol: the environment (Sandbox, Production), not a stop
   static let notificationsSymbol = "bell.fill"
   static let historySymbol = "cylinder.split.1x2.fill"
@@ -23,6 +24,7 @@ struct SettingsView: View {
   /// Accessibility ids of the rows, for the UI tests.
   static let accountID = "settings.account"
   static let statusID = "settings.status"
+  static let rulesID = "settings.tradingRules"
   static let modeID = "settings.mode"
   static let notificationsID = "settings.notifications"
   static let historyID = "settings.history"
@@ -56,9 +58,10 @@ struct SettingsView: View {
         botCard.cardRise(step: Order.bot.rawValue)
         appCard.cardRise(step: Order.app.rawValue)
       }
-      .tourScroll(reader, scrollView: true)
+      .tourScroll(reader, on: .settings, scrollView: true)
     }
     .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
+    .task(id: model.connection.url) { if !prewarming { await model.refreshTradingRules() } }
     .task { if !prewarming { await notifications.refresh() } }
   }
 
@@ -85,6 +88,13 @@ struct SettingsView: View {
     SettingsCard(L10n.Settings.bot) {
       row(L10n.Settings.statusControl, Self.statusSymbol, status.tone, id: Self.statusID, value: Text(verbatim: status.word),
         color: status.tone == .neutral ? Palette.textTertiary : status.tone.text) { StatusScreen() }
+      // Only a bot that serves its settings has the row (an older bot and the demo day do not).
+      if model.tradingRules.served, model.tradingRules.rules != nil || model.tradingRules.readError != nil {
+        let waiting = model.tradingRules.rules?.waitingCount ?? 0
+        row(TradingRulesText.title, Self.rulesSymbol, .accent, id: Self.rulesID,
+          value: waiting > 0 ? Text(TradingRulesText.waiting(waiting)) : nil,
+          color: Palette.warningText) { TradingRulesScreen().pushedScreen() }
+      }
       let mode = self.mode
       row(L10n.Settings.mode, Self.modeSymbol, .info, id: Self.modeID, value: mode?.text,
         usual: Self.usualMode, color: mode?.color ?? Palette.textTertiary) { TradingModeScreen() }
@@ -271,10 +281,9 @@ struct BotLink: Equatable {
 /// the way back, with no tab bar. While one shows, the bot's jobs, system, accounts and
 /// configuration are read (`AppModel.readsSettings`).
 struct SettingsForm<Content: View>: View {
-  @Environment(AppModel.self) private var model
-  @Environment(\.prewarming) private var prewarming
   @Environment(\.dynamicTypeSize) private var typeSize
-  @State private var counted = false
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
   let title: LocalizedStringResource
   let back: LocalizedStringResource
   let content: Content
@@ -286,21 +295,36 @@ struct SettingsForm<Content: View>: View {
   }
 
   var body: some View {
-    let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
+    let titleWraps = ScreenBarMetrics.titleWraps(title, page: width, at: typeSize)
     Form {
       if titleWraps { FormTitle(title) }
       content
     }
+    .formMargins()
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .pushedScreen(title)
     .pushedScreen()
     .formBar(back: back, titleInContent: titleWraps)
-    // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
-    .onAppear { count(!prewarming) }
-    .onDisappear { count(false) }
+    .modifier(ReadsSettings())
+  }
+}
+
+/// Counts the screen among Settings' own, so what they show is read while it is open
+/// (`AppModel.followSettings`).
+struct ReadsSettings: ViewModifier {
+  @Environment(AppModel.self) private var model
+  @Environment(\.prewarming) private var prewarming
+  @State private var counted = false
+
+  func body(content: Content) -> some View {
+    content
+      // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
+      .onAppear { count(!prewarming) }
+      .onDisappear { count(false) }
   }
 
   private func count(_ on: Bool) {

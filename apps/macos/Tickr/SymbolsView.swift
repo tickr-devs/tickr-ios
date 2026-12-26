@@ -130,7 +130,7 @@ struct SymbolsView: View {
       FastRuleButton(rule: rule)
     }
     TextField(text: $places.symbolsSearch, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
-      .textFieldStyle(.roundedBorder)
+      .boxedField()
       .frame(width: Self.searchWidth)
   }
 
@@ -570,7 +570,7 @@ struct SymbolsGrid: View {
   }
 
   /// The line's price and change: live where the bot's quotes hold the symbol.
-  private var shown: SymbolsPrice { SymbolsBoard.shown(line, live: model.livePrice(line.symbol)) }
+  private var shown: SymbolsPrice { SymbolsBoard.shown(line, live: model.shownPrice(line.symbol)) }
 
   @ViewBuilder private func cell(_ column: SymbolsColumn) -> some View {
     let row = line.row
@@ -787,7 +787,7 @@ private struct SymbolsDetailPanel: View {
   static let aheadSymbol = "minus"
 
   /// The line's price and change: live where the bot's quotes hold the symbol.
-  private var shown: SymbolsPrice { SymbolsBoard.shown(line, live: model.livePrice(line.symbol)) }
+  private var shown: SymbolsPrice { SymbolsBoard.shown(line, live: model.shownPrice(line.symbol)) }
 
   var body: some View {
     let row = line.row

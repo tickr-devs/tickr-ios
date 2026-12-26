@@ -65,7 +65,7 @@ struct FlowBoardTests {
     let flow = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.json"))
     let status = try #require(Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.json")).status)
     // The flow still says ABCD's stop is pending; the status, newer, says it is verified.
-    let marks = FlowBoard.marks(flow: flow, skipped: nil, positions: status.positions)
+    let marks = FlowBoard.marks(flow: flow, skipped: nil, status: status)
     #expect(marks.first { $0.id == "ABCD" }?.tone == .normal)
     #expect(marks.first { $0.id == "EFGH" }?.tone == .pending)
   }

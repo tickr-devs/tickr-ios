@@ -24,10 +24,17 @@ struct Notice: Identifiable, Equatable {
 
   let id = UUID()
   let text: String
+  /// A second line under the text, smaller; nil without one.
+  let detail: String?
   let tone: Tone
+  /// What VoiceOver reads out: the text, then the second line.
+  var spoken: String { [text, detail].compactMap(\.self).joined(separator: Self.pause) }
+  /// Between the two: a pause.
+  static let pause = ". "
 
-  init(_ text: LocalizedStringResource, tone: Tone) {
+  init(_ text: LocalizedStringResource, detail: String? = nil, tone: Tone) {
     self.text = String(localized: text)
+    self.detail = detail
     self.tone = tone
   }
 }
@@ -91,6 +98,8 @@ final class AppModel {
   /// The notification settings (GET /alerts) and the owner's changes on their way, read while
   /// Settings is on screen.
   let alertRouting = AlertRouting()
+  /// The bot's trading rules and the owner's change on its way ("Trading rules").
+  let tradingRules = TradingRulesStore()
   /// The bot day whose jobs were read for the headline's countdown (today's session); nil until
   /// they are, so a failed read is tried again at the next status.
   @ObservationIgnored private var jobsReadDay: WireDate?
@@ -108,6 +117,8 @@ final class AppModel {
     didSet {
       guard selectedDay != oldValue else { return }
       dayChanged()
+      // Positions are today's alone: a recorded day has no such tab.
+      if !AppTab.shown(live: isLive).contains(selectedTab) { selectedTab = .home }
     }
   }
   /// The shown day's flow (GET /flow): stage counts and stops, read while Home is on screen.
@@ -144,6 +155,8 @@ final class AppModel {
   /// The close-and-stop the bot reports, followed across reads for its steps' times and its
   /// refusal (`StopWatch`, the bot-control sheet's steps).
   private(set) var stopWatch = StopWatch()
+  /// The sales the notice of a finished close names together.
+  @ObservationIgnored private var soldTogether = SoldTogether()
   /// The working entries followed across reads, for "Cancelled at broker" (`EntryCancelWatch`).
   private(set) var entryWatch = EntryCancelWatch()
   var notice: Notice?
@@ -155,6 +168,8 @@ final class AppModel {
         journalReveal = false
       }
       if selectedTab != .lab { refusalsReveal = false }
+      // A tab only today has (a link to the open positions) opens today.
+      if !AppTab.shown(live: isLive).contains(selectedTab) { selectedDay = nil }
     }
   }
   /// The event a tap on Home's ticker opened Activity at: its pane shows it, its line marked.
@@ -283,6 +298,11 @@ final class AppModel {
   /// The bot is silent when it should answer, so nothing it last read is known to hold now.
   var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
 
+  /// How far the last status can be trusted now (TickrKit `StatusAge`); nil before the first.
+  var statusAge: StatusAge? {
+    StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
+
   /// What every screen says about the link to the bot: last known data under a banner, or an
   /// empty state when nothing was read (TickrKit `ConnectionState`).
   var connectionState: ConnectionState {
@@ -379,9 +399,11 @@ final class AppModel {
     await quotes.refresh(Container.shared.apiClient(connection.endpoint(for: url)))
   }
 
-  /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`).
+  /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`), and
+  /// on a recorded day, whose rows keep their own prices.
   func livePrice(_ symbol: String) -> LivePrice? {
-    quotes.price(symbol, now: pricesAt, settings: settings)
+    guard isLive else { return nil }
+    return quotes.price(symbol, now: pricesAt, settings: settings)
   }
 
   /// The commands and keys kept for both layouts' models belong to the address read now.
@@ -396,6 +418,7 @@ final class AppModel {
     // Keys and queued commands of the address before mean nothing at this one.
     useServer()
     entryWatch.forget()
+    soldTogether.forget()
     startWatch?.cancel()
     response = nil
     reads = ReadFailures()
@@ -418,6 +441,7 @@ final class AppModel {
     system = nil
     systemError = nil
     alertRouting.clear()
+    tradingRules.clear()
     config = nil
     configError = nil
     flow = nil
@@ -586,6 +610,7 @@ final class AppModel {
       let read = try await Container.shared.apiClient(connection.endpoint(for: url)).account()
       guard connection.url == url else { return }
       account = read
+      tradingRules.keep(read.account)
       accountError = nil
     } catch is CancellationError {
       return
@@ -762,6 +787,33 @@ final class AppModel {
   func setAlertRoutes(_ cells: [AlertCell], on: Bool) async {
     guard let url = connection.url else { return }
     await alertRouting.set(all: cells, on: on, client: Container.shared.apiClient(connection.endpoint(for: url)))
+  }
+
+  /// Reads the trading rules.
+  func refreshTradingRules() async {
+    guard let url = connection.url else { return }
+    await tradingRules.refresh(Container.shared.apiClient(connection.endpoint(for: url)))
+  }
+
+  /// What the "Trading rules" screens ask for, each sent once to the bot; a looser rule asks for
+  /// Face ID (or the passcode) first.
+  var tradingRulesActions: TradingRulesActions {
+    TradingRulesActions { [weak self] rule, value in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.set(rule, to: value, client: Container.shared.apiClient(connection.endpoint(for: url)),
+        confirm: Self.confirmLooserRule)
+    } cancelWaiting: { [weak self] rule in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.cancelWaiting(rule, client: Container.shared.apiClient(connection.endpoint(for: url)))
+    } putBack: { [weak self] plan in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.putBack(plan, client: Container.shared.apiClient(connection.endpoint(for: url)),
+        confirm: Self.confirmLooserRule)
+    }
+  }
+
+  private static func confirmLooserRule() async -> OwnerCheck {
+    await Biometrics.confirm(String(localized: TradingRulesText.reason))
   }
 
   func refreshConfig() async {
@@ -1059,7 +1111,7 @@ final class AppModel {
   /// dialog or Face ID, or a read that failed, never gets the command. The send carries one
   /// idempotency key per decision; a lost answer keeps it, says the outcome is unknown and is
   /// settled by the API's receipt, never by a send under a new key (backlog A3).
-  func send(_ command: OperatorCommand, confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
+  func send(_ command: OperatorCommand, confirmOwner: (() async -> OwnerCheck)? = nil) async {
     let title = Board.commandTitle(for: command)
     let press = CommandPress.command(command)
     desk.pressed(press)
@@ -1090,6 +1142,7 @@ final class AppModel {
       }
     }
     guard asked == link, await readStatus(), asked == link, connection.url == url else {
+      if asked == link, readFailure?.cause == .offline { return failedOffline(command, title) }
       return failed(press, L10n.Notice.wentStale(title))
     }
     // Face ID was decided by the status shown at the press; when the read just made says the bot
@@ -1109,19 +1162,27 @@ final class AppModel {
     case .refused(let cause):
       keys.settled(command)
       failed(press, L10n.Notice.failed(title, cause))
-    case .unknown(let cause):
+    case .neverLeft:
+      reads.lostSend()
+      failedOffline(command, title)
+    case .unknown:
       keys.lost(command, key: key, at: sentAt)
       reads.lostSend()
-      failed(press, L10n.Notice.outcomeUnknown(title, cause))
+      failed(press, CommandCardText.checkingSend, named: title)
     }
     await refresh()
   }
 
   /// A press that was not carried out, or whose outcome is not known: said under its card, and in
-  /// a notice when no screen shows that card.
-  private func failed(_ press: CommandPress, _ text: LocalizedStringResource) {
+  /// a notice when no screen shows that card, with the command's title where `text` lacks it (`named`).
+  private func failed(_ press: CommandPress, _ text: LocalizedStringResource, named title: String? = nil) {
     desk.failed(press, String(localized: text))
-    if !desk.shows(press) { notice = Notice(text, tone: .failure) }
+    if !desk.shows(press) { notice = Notice(title.map { CommandCardText.named($0, text) } ?? text, tone: .failure) }
+  }
+
+  /// `command` pressed without a network on this device.
+  private func failedOffline(_ command: OperatorCommand, _ title: String) {
+    failed(.command(command), keys.offlineLine(command, on: SignInDevice.current.connectionDevice), named: title)
   }
 
   /// A queued command: awaited in recent_commands and followed on its card; said in a notice when
@@ -1187,7 +1248,7 @@ final class AppModel {
   /// Asks the API to start the bot job on its host (POST /commands/start-bot), once, after the
   /// owner's Face ID when `confirmOwner` is given (live trading, `BotControl.needsOwnerToStart`): Start
   /// clears an operator stop and lets the bot trade again.
-  func startBot(confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
+  func startBot(confirmOwner: (() async -> OwnerCheck)? = nil) async {
     let title = String(localized: L10n.Control.startBot)
     desk.pressed(.start)
     guard canStartBot, let url = connection.url else { return failed(.start, L10n.Notice.notCurrent(title)) }
@@ -1221,10 +1282,15 @@ final class AppModel {
           tone: .info)
       }
     } catch {
-      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      // Start has no key and no receipt to find out by whether it arrived.
-      failed(.start, CommandSend.startMayHaveArrived(error)
-        ? L10n.Notice.outcomeNotKnown(title) : L10n.Notice.failed(title, ErrorText.text(error)))
+      let outcome = CommandSend.outcome(of: error)
+      if outcome.lostTheLink { reads.lostSend() }
+      if outcome == .neverLeft {
+        failed(.start, CommandCardText.notSentOffline(SignInDevice.current.connectionDevice), named: title)
+      } else {
+        // Start has no key and no receipt to find out by whether it arrived.
+        failed(.start, CommandSend.startMayHaveArrived(error)
+          ? L10n.Notice.outcomeNotKnown(title) : L10n.Notice.failed(title, ErrorText.text(error)))
+      }
     }
     await refresh()
   }
@@ -1273,12 +1339,11 @@ final class AppModel {
   }
 
   /// A close that sold everything takes its position off the list; the notice says what it sold
-  /// at and made, once. Returns the symbols it named.
+  /// at and made, once, and names every sale of closes that worked together. Returns their symbols.
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
-    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
-    for trade in trades {
-      notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
-        Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive), tone: .success)
+    let trades = soldTogether.read(previous: previous, fresh: fresh)
+    if let words = SoldWords(trades, pastDay: !isLive) {
+      notice = Notice(words.title, detail: words.detail, tone: .success)
     }
     return Set(trades.map(\.symbol))
   }

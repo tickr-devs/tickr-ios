@@ -142,7 +142,7 @@ struct LiveStateRows: View {
       Button { Task { await control.turnOff() } } label: {
         SystemRow(LiveText.stay, symbol: Self.powerSymbol, health: .unknown, tone: .neutral,
           note: Text(verbatim: control.live.offFailure ?? String(localized: LiveText.stayLine))) { EmptyView() }
-          .contentShape(Rectangle())
+          .touchTarget()
       }
       .buttonStyle(.plain)
       .disabled(control.live.busy)
@@ -151,7 +151,7 @@ struct LiveStateRows: View {
       Button { ask(.off) } label: {
         SystemRow(LiveText.turnOff, symbol: Self.powerSymbol, health: .unknown, tone: .neutral,
           note: Text(LiveText.offLine), opens: true) { EmptyView() }
-          .contentShape(Rectangle())
+          .touchTarget()
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier(Self.turnOffID)
