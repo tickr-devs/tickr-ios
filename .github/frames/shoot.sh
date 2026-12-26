@@ -22,6 +22,7 @@ echo "== $5: $?"
 kill -INT $film; wait $film
 grep -E "^(AT|SAY)|error:" "$out/test.log"
 curl -s "http://127.0.0.1:8811/$5/__log" | tee "$out/bot-log.json"; echo
+for n in 1 2 3 4 41 5 6 7 9 10; do echo "$n $(curl -s "http://127.0.0.1:8795/$5-$n/__log")"; done >> "$out/bot-log.json"
 xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$5.xcresult" --output-path "$out/pictures"
 find "$out/pictures" -name "*.mp4" -exec rm {} +
 exit 0

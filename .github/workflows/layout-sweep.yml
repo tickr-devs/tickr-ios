@@ -12,9 +12,9 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words')
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
       - name: Take the app code of another commit
@@ -108,12 +108,24 @@ jobs:
           bash .github/frames/shoot.sh "^iPhone \\d+$" testPhoneLargest en light largest2-light
           xcrun simctl shutdown all
       - name: Recheck list on the iPad
-        if: contains(inputs.sets, 'pad')
+        if: contains(inputs.sets, 'pad') && !contains(inputs.sets, 'words')
         run: |
           bash .github/frames/shoot.sh "iPad Pro 13" testPadUpright en light pad-light
           bash .github/frames/shoot.sh "iPad Pro 13" testPadUpright en dark pad-dark
           bash .github/frames/shoot.sh "iPad Pro 13" testPadUpright es light pad-es
           bash .github/frames/shoot.sh "iPad Pro 13" testPadSideways en light pad-sideways
+      - name: Words of the command buttons
+        if: contains(inputs.sets, 'words')
+        env:
+          DEVICE: ${{ contains(inputs.sets, 'words-pad') && 'iPad Pro 13' || '^iPhone \d+$' }}
+        run: |
+          python3 .github/frames/words.py > "$RUNNER_TEMP/words.log" 2>&1 &
+          sleep 2; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
+          bash .github/frames/shoot.sh "$DEVICE" testWords en light words-en-light
+          bash .github/frames/shoot.sh "$DEVICE" testWords es dark words-es-dark
+          bash .github/frames/shoot.sh "$DEVICE" testWords en dark words-en-dark
+          bash .github/frames/shoot.sh "$DEVICE" testWords es light words-es-light
+          case "$DEVICE" in *iPhone*) bash .github/frames/shoot.sh "$DEVICE" testWordsLargest en light words-largest ;; esac
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7

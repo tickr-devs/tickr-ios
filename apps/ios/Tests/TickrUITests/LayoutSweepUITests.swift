@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import XCTest
 
 /// Pictures and measured places of a few states, against `.github/frames/bot.py`; this branch is never merged.
@@ -17,14 +18,14 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// Tells the pretend bot its next state. A plain socket: no App Transport Security rule applies.
-  private func tell(_ query: String) {
+  private func tell(_ query: String, of name: String? = nil, port: Int = 8811) {
     var input: InputStream?
     var output: OutputStream?
-    Stream.getStreamsToHost(withName: "127.0.0.1", port: 8811, inputStream: &input, outputStream: &output)
+    Stream.getStreamsToHost(withName: "127.0.0.1", port: port, inputStream: &input, outputStream: &output)
     guard let input, let output else { return XCTFail("no way to the pretend bot") }
     input.open()
     output.open()
-    let ask = Array("GET /\(session)/__ctl?\(query) HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n".utf8)
+    let ask = Array("GET /\(name ?? session)/__ctl?\(query) HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n".utf8)
     XCTAssertEqual(output.write(ask, maxLength: ask.count), ask.count)
     var answer = [UInt8](repeating: 0, count: 512)
     let got = input.read(&answer, maxLength: answer.count)
@@ -417,5 +418,170 @@ final class LayoutSweepUITests: XCTestCase {
     frame("2-held")
     sleep(1)
     frame("3-after")
+  }
+
+  // MARK: - the words of the command buttons, against `.github/frames/words.py`
+
+  private static let wordsPort = 8795
+  private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+  private func word(_ english: String, _ spanish: String) -> String { language == "es" ? spanish : english }
+
+  /// A new start of the app against the state `start`, as its own pretend bot.
+  private func words(_ step: Int, _ start: String, largest: Bool = false) {
+    app.terminate()
+    launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(session)-\(step)/\(start)",
+      largest ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
+    sleep(6)
+  }
+
+  private func cut(_ step: Int, _ how: String) {
+    tell("cut=\(how)", of: "\(session)-\(step)", port: Self.wordsPort)
+  }
+
+  /// The button whose label or id begins with one of `names`, scrolled into the middle of the screen.
+  private func button(_ names: [String]) -> XCUIElement? {
+    for name in names {
+      let element = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", name, name)).firstMatch
+      guard element.waitForExistence(timeout: 6) else { continue }
+      for _ in 0..<8 where !element.isHittable || element.frame.maxY > app.frame.height * 0.8 {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+        sleep(1)
+      }
+      return element
+    }
+    say("MISS \(names)")
+    print(app.debugDescription)
+    return nil
+  }
+
+  private func hold(_ names: [String]) {
+    guard let found = button(names) else { return }
+    sleep(2)
+    found.press(forDuration: 2.2)
+    say("held \(names[0])")
+  }
+
+  private var stopNames: [String] { ["botControl.stop", word("Stop the bot", "Detener el bot")] }
+  private var pauseNames: [String] { ["botControl.entries", word("Pause new entries", "Pausar nuevas entradas")] }
+
+  /// Where Pause and Stop stand: the Bot card of the iPad's Overview, the bot sheet of the iPhone.
+  private func openBot() {
+    if pad {
+      _ = button(stopNames)
+    } else {
+      go("home.settings")
+      go("settings.status")
+      go("settings.botControl")
+    }
+    sleep(2)
+  }
+
+  private func openPosition() { if !pad { go("tab.positions") } }
+
+  /// `name` now and after each of the waits, in seconds.
+  private func follow(_ name: String, _ waits: [UInt32]) {
+    frame("\(name)-0")
+    for (place, wait) in waits.enumerated() {
+      sleep(wait)
+      frame("\(name)-\(place + 1)")
+    }
+  }
+
+  private func closeOne(_ step: Int, _ start: String, largest: Bool = false) {
+    words(step, start, largest: largest)
+    openPosition()
+    hold([word("Close MVLD", "Cerrar MVLD")])
+    follow("\(step)-close", start == "stuck" ? [6, 5] : [2, 4, 4, 5])
+    if !pad { go("tab.home"); frame("\(step)-home") } else { app.swipeDown(); app.swipeDown(); frame("\(step)-home") }
+  }
+
+  private func closeAll(_ largest: Bool = false) {
+    words(9, "open", largest: largest)
+    openPosition()
+    hold([word("Close all", "Cerrar todo")])
+    follow("9-all", [6, 5, 2, 2, 2, 3])
+    if !pad { go("tab.home"); frame("9-home") }
+  }
+
+  private func soldByHand(_ largest: Bool = false) {
+    words(10, "gone", largest: largest)
+    openPosition()
+    pages("10-gone", largest ? 4 : 2)
+    guard let no = button([word("I did not sell it", "No la vendí")]) else { return }
+    frame("10-question")
+    no.tap()
+    sleep(3)
+    frame("10-no")
+    if let again = button([word("Ask again", "Preguntar de nuevo")]) { again.tap(); sleep(2) }
+    hold([word("I sold it", "La vendí")])
+    follow("10-yes", [3, 4])
+  }
+
+  func testWords() {
+    words(1, "flat")
+    openBot()
+    frame("1-flat")
+    words(2, "open")
+    openBot()
+    frame("2-open")
+    hold(stopNames)
+    sleep(2)
+    frame("8-question")
+    let cancel = app.buttons.matching(NSPredicate(format: "identifier == 'botControl.cancel' OR label == %@",
+      word("Cancel", "Cancelar")))
+    if let last = cancel.allElementsBoundByIndex.last(where: { $0.isHittable }) { last.tap() } else { say("MISS cancel") }
+    sleep(3)
+    frame("8-after-cancel")
+    words(3, "open")
+    openBot()
+    hold(stopNames)
+    sleep(3)
+    go(word("Leave open", "Dejar abierta"))
+    follow("3-leave", [4, 5, 6])
+    print(app.debugDescription)
+    if !pad {
+      app.swipeDown(velocity: .fast)
+      sleep(2)
+      frame("3-settings")
+      print(app.debugDescription)
+    }
+    app.terminate()
+    app.launch()
+    sleep(8)
+    frame("3-home")
+    words(4, "open")
+    openBot()
+    if let pause = button(pauseNames) {
+      cut(4, "now")
+      pause.tap()
+      follow("4-pause", [2, 5])
+    }
+    words(41, "open")
+    openBot()
+    hold(stopNames)
+    sleep(3)
+    cut(41, "now")
+    go(word("Leave open", "Dejar abierta"))
+    follow("4-stop", [4])
+    words(5, "open")
+    openBot()
+    if let pause = button(pauseNames) {
+      cut(5, "post")
+      pause.tap()
+      follow("5-lost", [2, 5])
+      cut(5, "no")
+      follow("5-back", [8])
+    }
+    closeOne(6, "open")
+    closeOne(7, "stuck")
+    closeAll()
+    soldByHand()
+  }
+
+  func testWordsLargest() {
+    closeOne(7, "stuck", largest: true)
+    closeAll(true)
+    soldByHand(true)
   }
 }
