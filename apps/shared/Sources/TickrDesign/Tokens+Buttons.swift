@@ -120,6 +120,8 @@ public extension Tokens {
     /// The width a line in or under a button asks for by itself, in points: a row of commands is
     /// divided by the buttons' titles, and a long line wraps.
     public static let lineIdeal: CGFloat = 120
+    /// The least width a line beside a button gets, in points: with less it goes under the button.
+    public static let lineBesideLeast: CGFloat = 160
     /// The symbol's font on a tile `side` points wide: half of the tile.
     static func tileGlyph(side: CGFloat) -> Font { .system(size: side * tileGlyphShare, weight: .semibold) }
     /// The tile's symbol and its spinner as shares of the tile, and how far the tile grows with the

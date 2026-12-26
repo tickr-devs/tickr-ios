@@ -551,8 +551,11 @@ struct AppModelTests {
     #expect(model.screenAlarm == .unattended(stopped))
     model.section = .overview
     #expect(model.screenAlarm == nil, "its own panel says it")
-    model.section = .risk
+    model.selectedDay = try WireDate("2026-11-13")
+    #expect(model.screenAlarm == .unattended(stopped), "a recorded day has no such panel")
     try await read("running", "missing")
+    #expect(model.screenAlarm == .missingStop, "a recorded day's header does not say it")
+    model.section = .risk
     RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
     for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
     #expect(model.screenAlarm == nil, "the connection banner speaks")
@@ -656,6 +659,25 @@ struct AppModelTests {
     RouteProtocol.routes.withLock { $0.down = false }
     await model.refreshStatus()
     #expect(model.commandsEnabled && model.canStartBot && !model.linkLost)
+  }
+
+  @Test("A Start whose answer was lost says its outcome is not known; only a refused one says it was not sent",
+    arguments: [nil, 409, 503])
+  func startNotDone(status: Int?) async throws {
+    let refused = status != nil
+    let refusal = try Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: "stopped")
+      $0.bodies["/commands/start-bot"] = refusal
+      $0.statuses["/commands/start-bot"] = status
+      if !refused { $0.failing = ["/commands/start-bot"] }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    await model.startBot()
+    let note = try #require(model.desk.note(.start))
+    #expect((note == String(localized: L10n.Bot.outcomeNotKnown).sentence) == !refused)
+    #expect(note.hasPrefix(String(localized: CommandPress.start.note(String()))) == refused)
   }
 
   @Test("A lost send whose next read answered leaves the link up: one failed read later is a hiccup")

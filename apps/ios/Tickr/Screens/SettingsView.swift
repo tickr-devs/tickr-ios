@@ -58,7 +58,7 @@ struct SettingsView: View {
         botCard.cardRise(step: Order.bot.rawValue)
         appCard.cardRise(step: Order.app.rawValue)
       }
-      .tourScroll(reader, scrollView: true)
+      .tourScroll(reader, on: .settings, scrollView: true)
     }
     .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
     .task(id: model.connection.url) { if !prewarming { await model.refreshTradingRules() } }
@@ -301,6 +301,7 @@ struct SettingsForm<Content: View>: View {
       if titleWraps { FormTitle(title) }
       content
     }
+    .formMargins()
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
@@ -329,11 +330,16 @@ struct BotStateSaid: Equatable {
 
   /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
   static func of(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid {
+    if let unheard = unheard(status, run: run, fresh: fresh) { return unheard }
     let title = String(localized: status.botState.title).sentence
-    guard status.botState != .stopped else { return BotStateSaid(title: title, tone: .neutral) }
-    if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
-    guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }
     guard status.botState == .running else { return BotStateSaid(title: title, tone: .neutral) }
     return BotStateSaid(title: title, tone: status.entriesHold != nil ? .warning : .profit)
+  }
+
+  /// What is said of a bot nobody hears from now; nil while its last status holds.
+  static func unheard(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid? {
+    guard status.botState != .stopped else { return nil }
+    if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
+    return fresh ? nil : BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning)
   }
 }
