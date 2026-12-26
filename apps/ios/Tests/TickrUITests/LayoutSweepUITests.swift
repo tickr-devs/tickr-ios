@@ -284,6 +284,7 @@ final class LayoutSweepUITests: XCTestCase {
     }
   }
 
+  @discardableResult
   private func section(_ name: String) -> Bool {
     let row = app.buttons["sidebar-\(name)"]
     if !row.exists || !row.isHittable {
@@ -636,5 +637,158 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(6)
     focus("6-second-step")
     print(app.debugDescription)
+  }
+
+  // MARK: - screens without a link to the bot, against `.github/frames/link_server.py`
+
+  private var linkSession = ""
+
+  private func linkStart(_ name: String, _ size: String? = nil) {
+    linkSession = "\(session)-\(name)"
+    app.terminate()
+    launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/open", size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
+    sleep(8)
+  }
+
+  /// Switches the running bot: silent, down, unknown, nostop, up; or gives it a command as another device would.
+  private func turn(_ how: String, _ path: String? = nil, _ body: String = "") {
+    var input: InputStream?
+    var output: OutputStream?
+    Stream.getStreamsToHost(withName: "127.0.0.1", port: Self.wordsPort, inputStream: &input, outputStream: &output)
+    guard let input, let output else { return XCTFail("no way to the pretend bot") }
+    input.open()
+    output.open()
+    let line = path.map { "POST /\(linkSession)/open/\($0) HTTP/1.1" } ?? "GET /\(linkSession)/__\(how) HTTP/1.1"
+    let ask = Array("\(line)\r\nHost: 127.0.0.1\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)".utf8)
+    XCTAssertEqual(output.write(ask, maxLength: ask.count), ask.count)
+    var answer = [UInt8](repeating: 0, count: 512)
+    XCTAssertGreaterThan(input.read(&answer, maxLength: answer.count), 0, "the pretend bot did not answer")
+    input.close()
+    output.close()
+    say("bot \(how)")
+  }
+
+  /// A frame and where the page's parts stand.
+  private func linkFrame(_ name: String) {
+    frame(name)
+    place(["Close MVLD", "Cerrar MVLD", "Close all", "Cerrar las", "MVLD", "botDown.pill", "connection-state", "No connection", "Sin conexión",
+      "Connecting", "Conectando", "Pause new entries", "Pausar nuevas", "Stop the bot", "Detener el bot"])
+  }
+
+  /// Before, silent, up again, connecting, no connection, up again.
+  private func linkStates(_ name: String, _ others: [String] = []) {
+    linkFrame("\(name)-0-up")
+    turn("silent")
+    sleep(7)
+    linkFrame("\(name)-1-silent")
+    for other in others {
+      turn("up")
+      sleep(7)
+      turn(other)
+      sleep(7)
+      linkFrame("\(name)-1-\(other)")
+    }
+    turn("up")
+    sleep(8)
+    linkFrame("\(name)-2-up")
+    turn("down")
+    sleep(4)
+    linkFrame("\(name)-3-connecting")
+    sleep(25)
+    linkFrame("\(name)-4-down")
+    turn("up")
+    sleep(20)
+    linkFrame("\(name)-5-up")
+  }
+
+  func testLinkPhone() {
+    linkStart("a")
+    go("home.settings")
+    linkStates("settings")
+    go("settings.status")
+    linkStates("status")
+    go("settings.botControl")
+    linkFrame("status-6-stop")
+
+    linkStart("b")
+    go("tab.positions")
+    linkStates("positions")
+    turn("silent")
+    sleep(7)
+    if go("botDown.pill") { linkFrame("positions-6-pill-opened") }
+    turn("up")
+    sleep(8)
+    go("tab.positions")
+    turn("down")
+    sleep(30)
+    if go("connection-state") || go("No connection") || go("Sin conexión") {
+      linkFrame("positions-7-sheet")
+      print(app.debugDescription)
+      turn("up")
+      for step in 0..<6 { frame("positions-8-sheet-\(step)"); sleep(2) }
+    } else {
+      print(app.debugDescription)
+      turn("up")
+      sleep(10)
+    }
+
+    linkStart("c")
+    go("tab.positions")
+    app.swipeUp()
+    sleep(2)
+    linkStates("scrolled")
+
+    linkStart("d")
+    go("tab.activity")
+    linkStates("activity", ["nostop"])
+    go("tab.lab")
+    linkStates("lab", ["nostop"])
+    go("tab.home")
+    linkStates("home", ["nostop"])
+    if go("home.risk") { linkStates("risk"); go("nav.back") }
+    if go("home.funnel"), go("funnel.stage") { linkStates("symbols") }
+  }
+
+  /// The larger text sizes, and the phone on its side.
+  func testLinkSizes() {
+    linkStart("x", "UICTContentSizeCategoryXXXL")
+    go("tab.positions")
+    linkStates("xxxl")
+    linkStart("y", "UICTContentSizeCategoryAccessibilityXXXL")
+    go("tab.positions")
+    linkStates("largest")
+    linkStart("z")
+    go("tab.positions")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    linkStates("sideways")
+    XCUIDevice.shared.orientation = .portrait
+  }
+
+  /// Positions only: the narrowest phone.
+  func testLinkNarrow() {
+    linkStart("n")
+    go("tab.positions")
+    linkStates("narrow")
+  }
+
+  func testLinkPad() {
+    linkStart("p")
+    linkStates("overview", ["unknown"])
+    for name in ["risk", "trades"] where section(name) { linkStates(name) }
+    section("overview")
+    if go("Found") || go("Halladas") || go("FOUND") { linkStates("symbols") } else { print(app.debugDescription) }
+    linkStart("q")
+    linkFrame("ring-0-runs")
+    turn("pause", "commands/entry-stop", "{\"state\":\"on\"}")
+    sleep(8)
+    linkFrame("ring-1-paused")
+    turn("stop", "commands/stop-bot", "{\"mode\":\"leave_open\"}")
+    sleep(18)
+    linkFrame("ring-2-stopped")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    linkStart("r")
+    linkStates("overview-sideways", ["unknown"])
+    XCUIDevice.shared.orientation = .portrait
   }
 }
