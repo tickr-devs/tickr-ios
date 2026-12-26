@@ -26336,6 +26336,40 @@
         }
       }
     },
+    "kit.status.writtenAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "at %@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a las %@ ET"
+          }
+        }
+      }
+    },
+    "kit.status.writtenOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a las %2$@ ET"
+          }
+        }
+      }
+    },
     "kit.stop.chooseTitle" : {
       "extractionState" : "manual",
       "localizations" : {

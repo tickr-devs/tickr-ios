@@ -60,12 +60,16 @@ public struct RiskRoomPanel: View {
   let summary: Bool
   /// Why the room shows a dash, under the bar (`RiskRoomText.roomNote`).
   let roomNote: LocalizedStringResource?
+  /// Whether the status that says the room still stands; the room of an old one is grey, and
+  /// the card's title says when it was written (`StatusAge`).
+  let current: Bool
 
   public init(
-    room: Decimal?, limit: Decimal, reserved: Decimal?, facts: [RiskFact], sizing: EntrySizing?, summary: Bool = false,
-    roomNote: LocalizedStringResource? = nil
+    room: Decimal?, current: Bool, limit: Decimal, reserved: Decimal?, facts: [RiskFact], sizing: EntrySizing?,
+    summary: Bool = false, roomNote: LocalizedStringResource? = nil
   ) {
     self.room = room
+    self.current = current
     self.limit = limit
     self.reserved = reserved
     self.facts = facts
@@ -80,7 +84,7 @@ public struct RiskRoomPanel: View {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         Text(verbatim: room.map(Money.usd) ?? Money.missing)
           .font(Tokens.Typography.metric)
-          .foregroundStyle(room == nil ? Palette.textQuaternary : Palette.accentText)
+          .foregroundStyle(room == nil ? Palette.textQuaternary : current ? Palette.accentText : Palette.textTertiary)
           .contentTransition(.numericText())
           .fixedSize()
         Text(RiskRoomText.left(Money.usd(limit)))
@@ -88,7 +92,7 @@ public struct RiskRoomPanel: View {
           .foregroundStyle(Palette.textQuaternary)
           .fixedSize(horizontal: false, vertical: true)
       }
-      RoomBar(room: share(room), reserved: share(reserved))
+      RoomBar(room: share(room), reserved: share(reserved), tint: current ? Palette.accent : Palette.textTertiary)
       if let roomNote {
         InfoCaption(roomNote)
           .fixedSize(horizontal: false, vertical: true)
@@ -147,7 +151,7 @@ public struct RecordedRiskPanel: View {
   }
 }
 
-/// The room left in the accent, then the reservations in amber after it, on the sunken track.
+/// The room left in `tint` (grey in a status that no longer stands), then the reservations in amber after it, on the sunken track.
 struct RoomBar: View {
   let room: Double
   let reserved: Double

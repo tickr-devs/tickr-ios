@@ -1645,7 +1645,12 @@ private struct RiskRoomCard: View {
 
   var body: some View {
     Card(model.isLive ? L10n.RiskRoom.title : L10n.RiskRoom.recordedTitle) {
-      if model.isLive { HeaderLink(L10n.RiskRoom.details) { model.section = .risk } }
+      if model.isLive {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          RoomWrittenAt()
+          HeaderLink(L10n.RiskRoom.details) { model.section = .risk }
+        }
+      }
     } content: {
       if !model.isLive {
         recorded
@@ -1654,7 +1659,8 @@ private struct RiskRoomCard: View {
         // one line with "Limits ›" opening every sizing limit. The app never computes a room the
         // bot did not report; whether the records agree is the Bot card's first check.
         let reservations = model.status?.openReservationsUsd?.value
-        RiskRoomPanel(room: model.dailyRoom, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
+        RiskRoomPanel(room: model.dailyRoom, current: model.standingStatus != nil, limit: risk.maxDailyLossUsd.value,
+          reserved: reservations, facts: [
           RiskFact(.netResult, RiskRoomText.netResult,
             value: model.todayTotal.map(Money.signedUSD) ?? Format.missing,
             color: model.todayTotal.map(Palette.result) ?? Palette.textQuaternary,

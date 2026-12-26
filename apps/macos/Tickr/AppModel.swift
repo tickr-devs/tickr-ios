@@ -435,6 +435,10 @@ public final class AppModel {
   public var restsBySchedule: Bool { botRun?.calm == true }
   /// The bot is silent when it should answer, so nothing it last read is known to hold now.
   public var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
+  /// How far the last status can be trusted now (TickrKit `StatusAge`); nil before the first.
+  var statusAge: StatusAge? {
+    StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {

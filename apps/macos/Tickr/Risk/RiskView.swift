@@ -159,6 +159,31 @@ private struct FigureRow: View {
   }
 }
 
+/// When an old status said the room left, "at 15:03:09 ET", in amber when the bot should answer and
+/// quiet when its silence is expected; nothing while the status stands.
+struct RoomWrittenAt: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if let age = model.statusAge { StatusAgeText(age: age, today: model.today) }
+  }
+}
+
+/// The words of `StatusAge`; nothing while the status stands.
+struct StatusAgeText: View {
+  let age: StatusAge
+  let today: WireDate
+
+  var body: some View {
+    if let words = age.words(today: today) {
+      Text(words)
+        .font(Tokens.Typography.captionMono)
+        .foregroundStyle(age.warns ? Palette.warningText : Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+}
+
 /// "Room left today", the design's half gauge with a needle: the room the bot reports after the
 /// closed trades' net result (profits offset losses) and open reservations, against the limit; then
 /// the day result, which also counts the open positions at their current price, so it is not the
@@ -173,6 +198,8 @@ private struct LossRoomCard: View {
   private var result: Decimal? { model.todayTotal }
   /// The bot's own number; the app never computes a room the bot did not report.
   private var room: Decimal? { model.dailyRoom }
+  /// Whether the status that says the room still stands.
+  private var current: Bool { model.standingStatus != nil }
 
   private var fraction: Double {
     guard let limit, let room, limit > 0 else { return 0 }
@@ -183,8 +210,10 @@ private struct LossRoomCard: View {
   static let infoSymbol = "info.circle"
 
   /// Fill colour of the gauge: the accent while the room is calm, amber, then red near the limit.
+  /// Grey in a status that no longer stands, which no longer tells how near the limit is.
   private var color: Color {
     if room == nil { return Palette.textQuaternary }
+    if !current { return Palette.textTertiary }
     if fraction < Tokens.Room.alarm { return Palette.loss }
     if fraction < Tokens.Room.calm { return Palette.warning }
     return Palette.accent
@@ -192,6 +221,7 @@ private struct LossRoomCard: View {
 
   private var textColor: Color {
     if room == nil { return Palette.textQuaternary }
+    if !current { return Palette.textTertiary }
     if fraction < Tokens.Room.alarm { return Palette.lossText }
     if fraction < Tokens.Room.calm { return Palette.warningText }
     return Palette.accentText
@@ -212,6 +242,8 @@ private struct LossRoomCard: View {
         .plainTip(model.standingStatus.map { Self.gateCause($0) }
           ?? model.fetchError ?? model.response?.unavailableCauseText ?? model.headline.text)
     }, content: {
+      // On its own line: beside the title it would take the pill's room in a narrow column.
+      RoomWrittenAt()
       VStack(spacing: Tokens.Space.m) {
         VStack(spacing: Tokens.Space.xxs) {
           LossGauge(fraction: fraction, color: color)
@@ -228,7 +260,7 @@ private struct LossRoomCard: View {
             .foregroundStyle(Palette.textQuaternary)
         }
         .frame(maxWidth: .infinity)
-        .modifier(AlarmPulse(active: room != nil && fraction < Tokens.Room.alarm))
+        .modifier(AlarmPulse(active: current && room != nil && fraction < Tokens.Room.alarm))
         VStack(spacing: Tokens.Space.xs) {
           FigureRow(L10n.Risk.resultToday, value: result.map(Money.signedUSD) ?? Format.missing,
             color: result.map(Palette.result) ?? Palette.textQuaternary)
