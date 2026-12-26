@@ -18,8 +18,9 @@ enum SignInLimits {
 /// The sign-in screens' state and steps (mockup v174): a passkey, email and password, or an
 /// emailed code; then a second step when the account asks for one; then the bot's tokens for this
 /// device (`AccountSignIn.botSession`, kept by `BotSession`), and `SignInState` turns the app to
-/// its screens. "Forgot password?" sends tickr.bot's reset email; the reset finishes on the site.
-/// Each way in starts a new tickr.bot sign-in; going back drops the one half done.
+/// its screens. A way the sign-in service does not list (`SignInMethods`: an emailed code, a
+/// password reset, a passkey or recovery code as the second step) stays on the card, disabled, and
+/// sends nothing. Each way in starts a new sign-in; going back drops the one half done.
 @MainActor
 @Observable
 final class SignInModel {
@@ -41,6 +42,8 @@ final class SignInModel {
   private(set) var attemptsLeft = SignInLimits.codeAttempts
   /// The second steps the account offers.
   private(set) var factors: [SecondFactor] = []
+  /// The ways in the sign-in service serves now; the others are drawn disabled.
+  private(set) var methods = SignInMethods.unconfirmed
 
   @ObservationIgnored private var account: AccountSignIn?
   @ObservationIgnored @Injected(\.botSession) private var session
@@ -56,6 +59,13 @@ final class SignInModel {
   private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
   var canSignIn: Bool { !address.isEmpty && !password.isEmpty && busy == nil }
   var canRequestCode: Bool { !address.isEmpty && busy == nil }
+  /// "Email me a sign-in code" and "Resend code": only where the service sends codes.
+  var canEmailCode: Bool { methods.emailCode && canRequestCode }
+  /// "Forgot password?": only where the service resets passwords.
+  var canReset: Bool { methods.passwordReset && canRequestCode }
+  /// The second step by passkey, or by a recovery code: the account has it and the service takes it.
+  var offersPasskeyStep: Bool { methods.secondStepPasskey && factors.contains(.passkey) }
+  var offersRecoveryStep: Bool { methods.secondStepRecovery && factors.contains(.recoveryCode) }
   /// The code with the spaces and dashes a paste brings dropped.
   var digits: String { code.filter(\.isNumber) }
   var canConfirmCode: Bool { digits.count == SignInLimits.codeLength && busy == nil && attemptsLeft > .zero }
@@ -71,6 +81,13 @@ final class SignInModel {
   }
 
   // MARK: Ways in
+
+  /// Which ways in the service serves now. Unread (unreachable, an older service), the screen
+  /// keeps `SignInMethods.unconfirmed`.
+  func readMethods() async {
+    let account = Container.shared.accountSignIn(device.client)
+    if let served = try? await account.methods() { methods = served }
+  }
 
   func signInWithPasskey() async {
     await run(.passkey) { account in
@@ -89,7 +106,7 @@ final class SignInModel {
 
   /// "Email me a sign-in code" and "Resend code": a new code, a new count of tries.
   func requestCode() async {
-    guard canRequestCode else { return }
+    guard canEmailCode else { return }
     let email = address
     await run(.requestCode) { account in try await account.requestCode(email: email) }
   }
@@ -120,7 +137,7 @@ final class SignInModel {
   }
 
   func verifyWithPasskey() async {
-    guard busy == nil, let account else { return }
+    guard busy == nil, offersPasskeyStep, let account else { return }
     await send(.passkey, on: account, secondStep: true) {
       let challenge = try await account.secondFactorPasskeyChallenge()
       let assertion = try await self.passkeys.assertion(for: challenge)
@@ -129,7 +146,7 @@ final class SignInModel {
   }
 
   func sendReset() async {
-    guard canRequestCode else { return }
+    guard canReset else { return }
     let email = address
     let account = Container.shared.accountSignIn(device.client)
     busy = .reset
@@ -208,11 +225,13 @@ final class SignInModel {
       recoveryCode = ""
       if offered.contains(.authenticator) {
         step = .twoStep
-      } else if offered.contains(.passkey) {
+      } else if offersPasskeyStep {
         step = .twoStep
         await verifyWithPasskey()
-      } else {
+      } else if offersRecoveryStep {
         step = .recovery
+      } else {
+        throw AccountError.notOffered
       }
     case .signedIn:
       try await finish(on: account)

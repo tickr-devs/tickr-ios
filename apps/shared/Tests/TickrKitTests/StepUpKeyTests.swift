@@ -74,13 +74,14 @@ struct SilentAttester: DeviceAttester {
     let account = AccountSignIn(client: .ios, transport: transport, keys: NoKeys(), stepUpKeys: keys,
       attester: attester, proofWait: proofWait, now: { .now })
     _ = try await account.signIn(email: "owner@example.com", password: "pw")
+    _ = try await account.secondFactor(code: "123456")
     return try await account.botSession(name: "iPhone")
   }
 
   static func answers(stepUp: Bool) -> ScriptedTransport {
     ScriptedTransport([
-      .http(200, AccountSignInTests.signedIn), .http(200, AccountSignInTests.grant),
-      .http(200, session(stepUp: stepUp)), .http(401, AccountSignInTests.signedOut),
+      .http(200, AccountSignInTests.pending), .http(200, AccountSignInTests.grant),
+      .http(200, session(stepUp: stepUp)),
     ])
   }
 

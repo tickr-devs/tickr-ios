@@ -30,6 +30,7 @@ struct SignInCard: View {
         }
       }
     }
+    .task { await model.readMethods() }
   }
 
   private var title: LocalizedStringResource {
@@ -79,10 +80,13 @@ struct SignInCard: View {
     }
     .disabled(!model.canSignIn)
     footer {
-      CardFooterLink(L10n.SignIn.codeLink) { Task { await model.requestCode() } }
-        .disabled(!model.canRequestCode)
+      CardFooterLink(L10n.SignIn.codeLink, hint: later(model.methods.emailCode)) {
+        Task { await model.requestCode() }
+      }
+        .disabled(!model.canEmailCode)
         .footerLinkInline()
-      CardFooterLink(L10n.SignIn.forgot) { model.show(.forgot) }
+      CardFooterLink(L10n.SignIn.forgot, hint: later(model.methods.passwordReset)) { model.show(.forgot) }
+        .disabled(!model.methods.passwordReset)
     }
   }
 
@@ -96,7 +100,7 @@ struct SignInCard: View {
     .disabled(!model.canConfirmCode)
     footer {
       CardFooterLink(L10n.SignIn.resend) { Task { await model.requestCode() } }
-        .disabled(!model.canRequestCode)
+        .disabled(!model.canEmailCode)
     }
   }
 
@@ -108,13 +112,16 @@ struct SignInCard: View {
     }
     .disabled(!model.canVerify)
     footer {
-      if model.factors.contains(.passkey) {
-        CardFooterLink(L10n.SignIn.usePasskey) { Task { await model.verifyWithPasskey() } }
-          .footerLinkInline(model.factors.contains(.recoveryCode))
+      // Both stay on the card; one the service or the account does not offer is disabled.
+      CardFooterLink(L10n.SignIn.usePasskey, hint: later(model.offersPasskeyStep)) {
+        Task { await model.verifyWithPasskey() }
       }
-      if model.factors.contains(.recoveryCode) {
-        CardFooterLink(L10n.SignIn.useRecovery) { model.show(.recovery) }
+        .disabled(!model.offersPasskeyStep)
+        .footerLinkInline()
+      CardFooterLink(L10n.SignIn.useRecovery, hint: later(model.offersRecoveryStep)) {
+        model.show(.recovery)
       }
+        .disabled(!model.offersRecoveryStep)
     }
   }
 
@@ -147,7 +154,7 @@ struct SignInCard: View {
     command(L10n.SignIn.sendReset, symbol: Self.emailSymbol, tier: .primary, action: .reset) {
       await model.sendReset()
     }
-    .disabled(!model.canRequestCode)
+    .disabled(!model.canReset)
   }
 
   @ViewBuilder private var sent: some View {
@@ -178,6 +185,11 @@ struct SignInCard: View {
     .buttonStyle(.command(tier))
     .inFlight(model.busy == action ? Text(L10n.SignIn.signing) : nil)
     .disabled(model.busy != nil && model.busy != action)
+  }
+
+  /// The hint of an option that is not available yet, nil for one that is.
+  private func later(_ offered: Bool) -> LocalizedStringResource? {
+    offered ? nil : L10n.SignIn.notYet
   }
 
   /// The footer rows reach the card's edges, as every card's footer links do.

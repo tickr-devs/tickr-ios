@@ -12740,6 +12740,23 @@
         }
       }
     },
+    "signIn.notYet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no disponible"
+          }
+        }
+      }
+    },
     "signIn.offline" : {
       "extractionState" : "manual",
       "localizations" : {

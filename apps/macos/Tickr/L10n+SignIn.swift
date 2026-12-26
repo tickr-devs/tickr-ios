@@ -151,6 +151,10 @@ extension L10n {
     static var usePasskey: LocalizedStringResource {
       LocalizedStringResource("signIn.usePasskey", defaultValue: "Use passkey instead", bundle: L10n.bundle)
     }
+    /// The hint of an option the sign-in service does not offer yet (shown disabled).
+    static var notYet: LocalizedStringResource {
+      LocalizedStringResource("signIn.notYet", defaultValue: "Not available yet", bundle: L10n.bundle)
+    }
     /// Footer row: a recovery code as the second step.
     static var useRecovery: LocalizedStringResource {
       LocalizedStringResource("signIn.useRecovery", defaultValue: "Use a recovery code", bundle: L10n.bundle)

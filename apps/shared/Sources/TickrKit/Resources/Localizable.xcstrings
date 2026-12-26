@@ -25202,6 +25202,23 @@
         }
       }
     },
+    "kit.signIn.busy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in is busy right now; try again in a moment"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El inicio de sesión está ocupado ahora; vuelve a intentarlo en un momento"
+          }
+        }
+      }
+    },
     "kit.signIn.codeSpent" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25232,6 +25249,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para llegar al bot necesitas tu llave de acceso o tu app de autenticación; inicia sesión con una de ellas"
+          }
+        }
+      }
+    },
+    "kit.signIn.notOffered" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This way of signing in is not available; use your passkey or your password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta forma de iniciar sesión no está disponible; usa tu llave de acceso o tu contraseña"
           }
         }
       }

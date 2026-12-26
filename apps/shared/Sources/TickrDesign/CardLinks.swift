@@ -97,6 +97,7 @@ public extension ButtonStyle where Self == HeaderLinkStyle {
 /// `CappedList`), never grows the card in place.
 public struct CardFooterLink: View {
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.isEnabled) private var enabled
   let title: Text
   let count: Int?
   let hint: Text?
@@ -140,17 +141,39 @@ public struct CardFooterLink: View {
             hintText(.leading)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
+        } else if hint == nil {
           titleText
           countChip
           Spacer(minLength: Tokens.Space.s)
-          hintText(.trailing)
+        } else {
+          // Title and hint side by side while both fit on one line each; otherwise the hint goes
+          // under the title, so a narrow row never breaks the title inside a word.
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: Tokens.Space.s) {
+              titleText.fixedSize()
+              countChip
+              Spacer(minLength: Tokens.Space.s)
+              hintText(.trailing).fixedSize()
+            }
+            VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+              HStack(spacing: Tokens.Space.s) {
+                titleText
+                countChip
+              }
+              hintText(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+          }
         }
-        FooterChevronChip()
+        FooterChevronChip().opacity(dimmed)
       }
     }
     .buttonStyle(CardFooterLinkStyle())
   }
+
+  /// A disabled row dims its title, count and chip; its hint, already quiet, says why and stays
+  /// as it is, so it can still be read.
+  private var dimmed: Double { enabled ? 1 : Tokens.Opacity.disabledLink }
 
   private var titleText: some View {
     title
@@ -158,6 +181,7 @@ public struct CardFooterLink: View {
       .foregroundStyle(Palette.textPrimary)
       .multilineTextAlignment(.leading)
       .fixedSize(horizontal: false, vertical: true)
+      .opacity(dimmed)
   }
 
   @ViewBuilder private var countChip: some View {
@@ -170,6 +194,7 @@ public struct CardFooterLink: View {
         .background(Palette.surfaceSunken, in: Capsule())
         .overlay(Capsule().strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
         .fixedSize()
+        .opacity(dimmed)
     }
   }
 
@@ -226,16 +251,17 @@ struct CardFooterLinkStyle: ButtonStyle {
   static let cardRadius = Tokens.Radius.card
   @State private var hovered = false
   @Environment(\.footerLinkInline) private var inline
+  @Environment(\.isEnabled) private var enabled
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .environment(\.footerLinkHovered, hovered)
+      .environment(\.footerLinkHovered, hovered && enabled)
       // The card's own inset on both sides: the chip lines up with the content's trailing edge.
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.xs)
       .frame(maxWidth: .infinity, minHeight: Tokens.Size.footerLink, alignment: .leading)
       .background(
-        Palette.info.opacity(hovered ? Tokens.Opacity.rowHover : 0),
+        Palette.info.opacity(hovered && enabled ? Tokens.Opacity.rowHover : 0),
         in: UnevenRoundedRectangle(bottomLeadingRadius: inline ? 0 : Self.cardRadius,
           bottomTrailingRadius: inline ? 0 : Self.cardRadius))
       .overlay(alignment: .top) {
