@@ -69,8 +69,10 @@ import TickrKit
       return desk.close(of: "ABCD", sending: nil, response).line.key
     }
     #expect(try line(status(open: true)) == ButtonText.waiting.key)
-    #expect(try line(status(open: true, step: "cancelling_stop", outcome: "done", second: 1)) == CommandCardText.stopFirst.key)
-    #expect(try line(status(open: true, step: "selling", outcome: "done", second: 2)) == CommandCardText.selling.key)
+    // Taken, but the close has no step yet: its stop is still at the broker.
+    #expect(try line(status(open: true, outcome: "done", second: 1)) == CommandCardText.stopFirst.key)
+    #expect(try line(status(open: true, step: "cancelling_stop", outcome: "done", second: 2)) == CommandCardText.stopFirst.key)
+    #expect(try line(status(open: true, step: "selling", outcome: "done", second: 3)) == CommandCardText.selling.key)
   }
 
   @Test("A close is said to be done once its position is gone, never while it sells", arguments: everyClose)
