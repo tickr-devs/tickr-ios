@@ -219,7 +219,7 @@ private struct PutBackSheet: View {
       }
     }
     // The sheet above says what comes back and when.
-    .environment(\.commandLineShared, true)
+    .commandLineBeside()
     .commandOff(!reachable && store.phase == .ready, .noLink)
     .accessibilityIdentifier(Self.putBackID)
   }
