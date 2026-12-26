@@ -300,4 +300,92 @@ extension AppModelTests {
     #expect(event.id == trade.tradeId && event.time == trade.closedAt.date && event.text == trade.symbol)
     #expect(event.tone == Board.exitTone(trade.exitReason, result: trade.resultUsd.value))
   }
+
+  @Test("Risk & balance is of now: a recorded day leaves it, and opening it shows today")
+  func riskIsOfToday() async throws {
+    #expect(AppSection.shown(live: true) == AppSection.allCases)
+    #expect(!AppSection.shown(live: false).contains(.risk))
+    let model = try await Self.modelWithDays()
+    model.section = .risk
+    model.selectedDay = try WireDate(Self.emptyDay)
+    #expect(model.section == .overview && !model.isLive)
+    model.section = .risk
+    #expect(model.isLive && model.section == .risk)
+  }
+
+  @Test("The event strip leaves a recorded day without trades, once that day is read")
+  func noEmptyEventStrip() async throws {
+    let model = try await Self.modelWithDays()
+    #expect(model.hasEventStrip)
+    model.selectedDay = try WireDate(Self.emptyDay)
+    // Still loading: the strip keeps its place.
+    #expect(model.shownDayState == .loading && model.hasEventStrip)
+    try await Self.waitForPick(model)
+    #expect(!model.hasEventStrip)
+    model.selectedDay = try WireDate("2026-11-15")
+    try await Self.waitForPick(model)
+    #expect(model.hasEventStrip)
+  }
+
+  @Test("The bot names the parts it has of a day; a day whose parts it does not name has them all")
+  func recordedParts() async throws {
+    let model = try await Self.modelWithDays()
+    #expect(model.isLive && model.recorded(.symbols))
+    var list = try #require(
+      JSONSerialization.jsonObject(with: Data(contentsOf: fixturesDir.appendingPathComponent("days-v1.json"))) as? [String: Any])
+    var days = try #require(list["days"] as? [[String: Any]])
+    let named: [String: [String]] = [Self.emptyDay: ["events", "symbols"], Self.unreadDay: []]
+    for index in days.indices { days[index]["parts"] = (days[index]["day"] as? String).flatMap { named[$0] } }
+    list["days"] = days
+    let body = try JSONSerialization.data(withJSONObject: list)
+    RouteProtocol.routes.withLock { $0.bodies["/days"] = body }
+    await model.refreshHistory()
+    model.selectedDay = try WireDate(Self.emptyDay)
+    #expect(model.recorded(.events) && model.recorded(.symbols) && !model.recorded(.decisions))
+    model.selectedDay = try WireDate(Self.unreadDay)
+    #expect(!model.recorded(.events))
+    model.selectedDay = try WireDate("2026-11-11")
+    #expect(model.recorded(.events) && model.recorded(.decisions))
+  }
+
+  @Test("Overview leaves out the card of each part a recorded day lacks, and nothing of today")
+  func overviewCardsOfARecordedDay() {
+    #expect(OverviewView.hidden(live: true, watched: 0) { _ in false }.isEmpty)
+    // Every part is there, or the bot names none: only what is about now goes.
+    let ofNow: Set<OverviewView.Slot> = [.positions, .safety]
+    #expect(OverviewView.hidden(live: false, watched: nil) { _ in true } == ofNow)
+    let cards: [(DayPart, OverviewView.Slot)] = [
+      (.screeners, .flow), (.decisions, .watching), (.symbols, .fastMovers), (.events, .journal),
+    ]
+    for (part, card) in cards {
+      #expect(OverviewView.hidden(live: false, watched: nil) { $0 != part } == ofNow.union([card]))
+    }
+    // Once read, the watched symbols themselves decide.
+    #expect(OverviewView.hidden(live: false, watched: 0) { _ in true } == ofNow.union([.watching]))
+    #expect(OverviewView.hidden(live: false, watched: 1) { $0 != .decisions } == ofNow)
+  }
+
+  @Test("The Lab leaves out today's versions and replay, and without decisions what they explain")
+  func labCardsOfARecordedDay() {
+    #expect(LabView.hidden(live: true, decisions: false).isEmpty)
+    #expect(LabView.hidden(live: false, decisions: true) == [.versions, .replay])
+    #expect(LabView.hidden(live: false, decisions: false) == [.versions, .replay, .refusals, .explain])
+  }
+
+  @Test("Trades & days leaves out the cards a recorded day has nothing for")
+  func tradesCardsOfARecordedDay() {
+    #expect(TradesView.hidden(live: true, trades: 0, decisions: false).isEmpty)
+    #expect(TradesView.hidden(live: false, trades: 2, decisions: true).isEmpty)
+    #expect(TradesView.hidden(live: false, trades: 2, decisions: false) == [.day])
+    #expect(TradesView.hidden(live: false, trades: 0, decisions: true) == [.side])
+    #expect(TradesView.hidden(live: false, trades: 0, decisions: false) == [.side, .day])
+  }
+
+  @Test("A recorded day's rows never take a live price")
+  func noLivePriceOfARecordedDay() async throws {
+    let model = try await Self.modelWithDays()
+    model.selectedDay = try WireDate(Self.emptyDay)
+    #expect(model.shownPrice("ABCD") == nil)
+    #expect(model.shownSummary?.day.text == Self.emptyDay)
+  }
 }

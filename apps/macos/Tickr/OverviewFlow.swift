@@ -48,17 +48,15 @@ enum FlowStages {
     }
   }
 
-  /// A recorded day's reconcile stage, from its clean-day verdict (the bot keeps only the latest
-  /// reconciliation, so the day's flow has none): a mismatch the journal recorded, else a match
-  /// when the day had reconciliation passes; unknown, with the cause, while the verdict is.
+  /// A recorded day's reconcile stage, in the words of its check (`BrokerCheck(recorded:)`): a
+  /// mismatch, a match, or unknown with the cause.
   static func reconcile(recorded clean: CleanDay) -> Reconcile {
-    if clean.causes.contains(where: { $0.kind == .reconcileMismatch }) {
-      return Reconcile(value: String(localized: L10n.Screener.mismatch), note: nil, check: .fails)
+    let check = BrokerCheck(recorded: clean)
+    return switch check.agrees {
+    case false?: Reconcile(value: String(localized: L10n.Screener.mismatch), note: nil, check: check)
+    case true?: Reconcile(value: String(localized: L10n.Flow.match), note: nil, check: check)
+    case nil: Reconcile(value: nil, note: ApiText.prose(clean.causeCodes, text: clean.cause), check: check)
     }
-    guard clean.verdict != .unknown, clean.reconcileRows > 0 else {
-      return Reconcile(value: nil, note: ApiText.prose(clean.causeCodes, text: clean.cause), check: .unknown)
-    }
-    return Reconcile(value: String(localized: L10n.Flow.match), note: nil, check: .agrees)
   }
 }
 
@@ -255,7 +253,8 @@ struct WatchingCard: View {
         .frame(maxWidth: .infinity)
         .rise(step: index)
     }
-    if layout == .twoColumns || layout == .twoColumnsResultBelow {
+    // On a recorded day the card has a column of that board, not its width.
+    if model.isLive && (layout == .twoColumns || layout == .twoColumnsResultBelow) {
       HStack(alignment: .top, spacing: Self.rowSpacing) { links }
     } else {
       VStack(spacing: Self.rowSpacing) { links }
@@ -281,7 +280,7 @@ struct WatchingRow: View {
         Spacer(minLength: 0)
         // The symbol's live bid, as every other place shows it (the check below is the decision's
         // own measurement, once a minute).
-        if let live = model.livePrice(row.symbol) {
+        if let live = model.shownPrice(row.symbol) {
           Text(verbatim: Money.price(live.bid))
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textPrimary)
@@ -495,7 +494,7 @@ extension AppModel {
   /// The shown day's reconcile stage: live fences and the latest reconciliation today; a
   /// recorded day's clean-day verdict otherwise (its flow carries no reconciliation).
   var shownReconcile: FlowStages.Reconcile {
-    if !isLive, let clean = days.first(where: { $0.day == shownDay })?.clean {
+    if let clean = shownSummary?.clean {
       return FlowStages.reconcile(recorded: clean)
     }
     return FlowStages.reconcile(liveFences: isLive ? status?.fences : nil, calm: status?.fencesRaiseNoAlarm == true,
