@@ -7,7 +7,12 @@ jobs:
   frames:
     runs-on: xcode-27
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [one, two]
     steps:
+      - run: date +%s > "$RUNNER_TEMP/began"
       - uses: actions/checkout@v7
       - name: Select Xcode
         run: apps/scripts/select-xcode.sh
@@ -47,16 +52,20 @@ jobs:
             > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|failed" "$RUNNER_TEMP/build.log" | tail -n 60; exit 1; }
       - name: iPhone and iPad
         run: |
-          curl -s "http://127.0.0.1:8811/f/silent/status" | head -c 300
-          bash .github/frames/shoot.sh "^iPad Pro 11" testUprightChart large upright silent
-          bash .github/frames/shoot.sh "^iPad Pro 11" testLab large lab many
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testHome accessibility-extra-extra-extra-large home blocked
-          bash .github/frames/shoot.sh "^iPad Pro 11" testWideCut large widecut cut
-          bash .github/frames/shoot.sh "^iPad Pro 11" testWindowed "" windowed many
-          bash .github/frames/shoot.sh "^iPad Pro 11" testLowWindow large low many
+          shoot() { bash .github/frames/shoot.sh "$@"; }
+          if [ "${{ matrix.part }}" = one ]; then
+            shoot "^iPhone \\d+$" testClosing large closing closing
+            shoot "^iPhone \\d+$" testHome accessibility-extra-extra-extra-large home blocked
+            shoot "^iPad Pro 11" testUprightChart large upright silent
+          else
+            shoot "^iPad Pro 11" testLab large lab many
+            shoot "^iPad Pro 11" testWideCut large widecut cut
+            shoot "^iPad Pro 11" testWindowed "" windowed many light
+            shoot "^iPad Pro 11" testLowWindow large low many
+          fi
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: frames
+          name: frames-${{ matrix.part }}
           path: ${{ runner.temp }}/out

@@ -21,17 +21,12 @@ final class LayoutSweepUITests: XCTestCase {
     picture.name = "\(env["SWEEP_NAME"] ?? "")-\(name)"
     picture.lifetime = .keepAlways
     add(picture)
-    let window = app.windows.firstMatch.frame
-    print("WINDOW \(name) \(window)")
-    for text in app.staticTexts.allElementsBoundByIndex.prefix(40) where text.frame.width > 0 {
-      let box = text.frame.offsetBy(dx: -window.minX, dy: -window.minY)
-      print("TOP \(name) '\(text.label.prefix(30))' x \(box.minX)-\(box.maxX) y \(box.minY)-\(box.maxY)")
-    }
   }
 
   private func launch() {
     app.launchArguments = ["-apiBaseURL", env["SWEEP_API"] ?? "", "-askForNotifications", "NO", "-showTour", "NO",
       "-demoDay", "NO", "-AppleLanguages", "(en)"]
+    app.launchEnvironment["OS_ACTIVITY_DT_MODE"] = "NO"
     app.launch()
     let connecting = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'connecting'")).firstMatch
     sleep(8)
@@ -166,7 +161,15 @@ final class LayoutSweepUITests: XCTestCase {
   /// The Chart of an iPad held upright, where the position card's column is narrowest.
   func testUprightChart() {
     launch()
+    let chart = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chart'")).firstMatch
+    if !chart.exists {
+      let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar' OR identifier CONTAINS[c] 'sidebar'")).firstMatch
+      if toggle.exists { toggle.tap() } else { print(app.debugDescription) }
+      sleep(3)
+    }
     press("Chart")
+    frame("chart-first")
+    if chart.exists { at(app.windows.firstMatch.frame.width - 20, 700).tap(); sleep(3) }
     frame("chart")
     app.swipeUp()
     sleep(2)
@@ -205,6 +208,12 @@ final class LayoutSweepUITests: XCTestCase {
     launch()
     press("Model lab")
     frame("lab")
+  }
+
+  func testClosing() {
+    launch()
+    open("positions")
+    frame("closing")
   }
 
   func testHome() {

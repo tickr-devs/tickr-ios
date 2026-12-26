@@ -78,6 +78,12 @@ class Handler(BaseHTTPRequestHandler):
             if time.time() - first > 30: self.close_connection = True; return
         path = "/" + self.path.split("/", 3)[3]; bare = path.split("?")[0]
         if self.headers.get("Upgrade"): return self.answer(404, b"{}")
+        if state == "closing" and bare == "/bars" and "symbol=MVLD" in path:
+            now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+            rows = [("2.41", "2.60", "2.38", "2.55"), ("2.55", "12.00", "2.50", "11.80"), ("11.80", "30.09", "11.70", "29.71"), ("29.71", "29.80", "29.50", "29.71")]
+            day = path.split("day=")[1].split("&")[0] if "day=" in path else now.date().isoformat()
+            return self.answer(200, json.dumps({"environment": "sandbox", "symbol": "MVLD", "day": day, "api_version": 1, "bars": [
+                dict(zip(("open", "high", "low", "close"), row), start=ts(now - timedelta(minutes=5 - i)), volume="1000") for i, row in enumerate(rows)]}).encode())
         code, body = upstream(path); change = {"/status": status, "/quotes": quotes, "/account": account}.get(bare)
         if code == 200 and change:
             doc = change(json.loads(body))
@@ -85,6 +91,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.path.split("/")[2] == "blocked" and bare == "/status" and doc.get("status"):
                 doc["status"]["entry_block"] = {"cause": "daily_loss_limit", "text": "Daily loss limit", "attention": True, "params": {}}
                 doc["status"]["positions"] = doc["status"]["positions"][:2]
+            if state == "closing" and bare == "/status" and doc.get("status"):
+                first = doc["status"]["positions"][0]; first["stop"] = {"state": "missing", "price": None, "client_order_id": None}
+                doc["status"]["closes"] = [{"symbol": first["symbol"], "step": "selling", "sold_quantity": "0", "since": None}]
             body = json.dumps(doc).encode()
         self.answer(code, body)
     def log_message(self, *a): pass
