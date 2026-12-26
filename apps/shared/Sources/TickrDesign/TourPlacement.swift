@@ -51,11 +51,23 @@ struct TourTipPlacement: Layout {
   let floor: CGFloat
   /// The tip's design width at the text size shown (`width(in:design:)`).
   var design: CGFloat = Tokens.Tour.tipWidth
+  /// The screen's margins around this layout, which keeps to the safe area.
+  var margins = EdgeInsets()
 
   /// The tip's width in a layer `width` wide: `design` (the design's width at the text size
   /// shown), no wider than the layer less the gap on each side.
   static func width(in width: CGFloat, design: CGFloat = Tokens.Tour.tipWidth) -> CGFloat {
     min(design, max(width - Tokens.Tour.gap - Tokens.Tour.gap, 0))
+  }
+
+  /// The leading edge of a tip `width` wide at `target`, in a layer `room` wide: centred on the target,
+  /// a gap off the layer's sides; at a target that stands in the screen's side `margins`, out to the
+  /// target's own edge, so the arrow points at it.
+  static func leading(_ target: CGRect, width: CGFloat, room: CGFloat, margins: EdgeInsets) -> CGFloat {
+    let gap = Tokens.Tour.gap
+    let least = max(min(gap, target.minX), gap - margins.leading)
+    let most = min(max(room - gap, target.maxX), room - gap + margins.trailing)
+    return max(min(target.midX - width / 2, most - width), least)
   }
 
   /// Whether a tip `height` tall goes below `target` (else above), in a layer whose tips keep
@@ -86,8 +98,7 @@ struct TourTipPlacement: Layout {
       return
     }
     let reach = gap + Tokens.Tour.arrowHeight
-    let centred = bounds.minX + target.midX - ideal.width / 2
-    let x = max(min(centred, bounds.maxX - gap - ideal.width), bounds.minX + gap)
+    let x = bounds.minX + Self.leading(target, width: ideal.width, room: bounds.width, margins: margins)
     // A tip taller than its side's room takes that room and scrolls its words (`TourTip`): it
     // never covers the target it points at.
     let room = below ? bottom - (bounds.minY + target.maxY + reach) : target.minY - reach - gap

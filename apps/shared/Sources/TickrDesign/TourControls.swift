@@ -283,7 +283,7 @@ struct TourEndedToast: View {
       .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.m)
-      .glassEffect(.regular, in: Capsule())
+      .glassEffect(.regular, in: .notice)
       .padding(.horizontal, Tokens.Space.l)
       .allowsHitTesting(false)
   }

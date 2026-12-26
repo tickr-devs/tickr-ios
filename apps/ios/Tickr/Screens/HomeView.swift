@@ -116,18 +116,19 @@ extension HomeView {
   fileprivate var dayContent: some View {
     BoardColumns(twoColumns: compactHeight, spacing: Tokens.Space.m) {
       Summary(past: dayModel.shown, open: prices.openResults, showsRing: !compactHeight,
-        openSettings: { model.settingsShown = true })
+        openSettings: { model.settingsShown = true }, showToday: { step { model.selectedDay = nil } })
         .rise(step: Order.summary.rawValue)
       switch phase {
       case .unread: EmptyView()
       case .offline: Group { offlineCards }.boardColumn(.trailing)
       case .past(let status):
-        // A recorded day: its result above, then what it recorded (the flow, its fast movers);
-        // nothing live (no positions, quotes or fences of today).
-        pastNote
+        // A recorded day: its result above, then what the bot has of it (`DaySummary.has`): the
+        // flow, what it watched, its fast movers; nothing live (no positions, quotes or fences of
+        // today), and no card for a part that was not recorded.
         Group {
-          pastFunnel(status)
-          movers(of: model.shownDay)
+          if recorded(.screeners) { pastFunnel(status) }
+          pastWatching
+          if recorded(.symbols) { movers(of: model.shownDay) }
         }
         .boardColumn(.trailing)
       case .live(let status):
@@ -209,15 +210,17 @@ extension HomeView {
     OfflineCard(L10n.Watching.title).rise(step: Order.flow.rawValue)
   }
 
-  /// A recorded day says so in a card where today's positions stand.
-  fileprivate var pastNote: some View {
-    Text(L10n.Home.pastDayNote(DayText.day(model.shownDay.noonInNewYork)))
-      .font(Tokens.Typography.subheadline)
-      .foregroundStyle(Palette.textTertiary)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(Tokens.Space.l)
-      .tickrCard()
-      .rise(step: Order.positions.rawValue)
+  /// Whether the bot has `part` of the shown recorded day.
+  fileprivate func recorded(_ part: DayPart) -> Bool { dayModel.shown?.has(part) ?? true }
+
+  /// What the strategy watched closely that day, when there was anything: it has no Positions tab,
+  /// where today's stands.
+  @ViewBuilder
+  fileprivate var pastWatching: some View {
+    if let watching = model.watching, watching.day == model.shownDay, !watching.rows.isEmpty {
+      WatchingCard(watching: watching, stale: nil) { [model] in await model.retry(.funnel) }
+        .rise(step: Order.movers.rawValue)
+    }
   }
 
   /// The recorded day's funnel, from what that day recorded.
@@ -226,7 +229,7 @@ extension HomeView {
     return FunnelCard(status: status, flow: dayFlow, flowPending: model.flowPending, stale: model.flowStale,
       current: false, recorded: true,
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
-        watching: nil, status: nil, settings: model.settings),
+        watching: nil, status: nil, settings: model.settings, clean: dayModel.shown?.clean),
       symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
       openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
@@ -458,6 +461,17 @@ struct Summary: View {
   var showsRing = true
   /// Opens Settings: a missing broker account's headline does (`Headline.choosesAccount`).
   var openSettings: () -> Void = {}
+  /// Leaves the recorded day for today: its headline does.
+  var showToday: () -> Void = {}
+
+  /// The positions open now, while the status is current: a recorded day still says so.
+  private var openNow: Int {
+    guard model.fetchError == nil, model.response?.stale == false else { return 0 }
+    return model.status?.positions.count ?? 0
+  }
+
+  /// Red while one of them has no stop.
+  private var openTone: Tone { model.response?.stopAlarmEverywhere == true ? .loss : .profit }
 
   /// The legend's lines while today's result waits for prices (`Board.todayPartsWaiting`).
   private var waitingParts: Board.DayParts? {
@@ -478,7 +492,9 @@ struct Summary: View {
     // While the link is down the header speaks; no headline about a bot we cannot hear.
     let linkDown = past == nil && model.fetchError != nil
     let text = past.map { String(localized: L10n.Home.recordedDay(DayText.day($0.day.noonInNewYork))) } ?? headline.text
-    let detail = past != nil ? String(localized: L10n.Home.recordedNote) : headline.detail
+    let saysOpen = past != nil && openNow > 0
+    let detail = past == nil ? headline.detail
+      : String(localized: saysOpen ? L10n.Home.openNow(openNow) : L10n.Home.recordedNote)
     let tone = past == nil ? headline.tone : Tone.highlight
     // A stale status's text counts its age; read again it is no new event.
     let pulse: Headline.Pulse = past == nil ? headline.pulse : .text(text)
@@ -488,12 +504,18 @@ struct Summary: View {
       if !linkDown {
         let banner = HeadlineBanner(text, detail: detail, tone: tone, alarm: past == nil && headline.severity == .alarm,
           pulse: past == nil && (headline.severity != .ok || model.response?.stale == false) ? AnyHashable(pulse) : nil,
-          arrangement: .stacked, facts: past == nil ? facts : nil)
+          arrangement: .stacked, facts: past == nil ? facts : nil,
+          detailTone: saysOpen ? openTone : nil)
           .tourMarked()
         // The environment's badge ends the headline's row (board PHomeHeader).
         let full = environmentBadge.map { banner.badge($0) } ?? banner
-        // A missing broker account: the headline opens Settings, where the account is chosen.
-        if past == nil && headline.choosesAccount {
+        // A recorded day's headline leads back to today, on the whole row; the badge stands with
+        // the day's facts. A missing broker account's opens Settings, where the account is chosen.
+        if past != nil {
+          Button(action: showToday) { banner.leading(to: L10n.Home.backToToday) }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(AccessibilityID.backToToday)
+        } else if headline.choosesAccount {
           Button(action: openSettings) { full }
             .buttonStyle(.plain)
         } else {
@@ -532,6 +554,7 @@ struct Summary: View {
           .fixedSize(horizontal: false, vertical: true)
           if let past {
             CleanLine(clean: past.clean)
+            environmentBadge
           } else if let status = model.status {
             if let limit = model.settings?.risk.maxOpenPositions {
               // A working entry holds a slot as the engine counts it (mockup v162: "· 1 pending").
@@ -708,8 +731,8 @@ private struct PositionRow: View {
 
   /// The bot is selling this position: its stop is off on purpose, so the row is amber, not red.
   private var closing: Bool { status.isClosing(position.symbol) }
-  /// The broker still has to confirm the stop, as after every entry: amber too.
-  private var waiting: Bool { status.awaitsItsStop(position) }
+  /// The broker still has to confirm the stop, as after every entry, or that a close took it off: amber too.
+  private var waiting: Bool { status.awaitsTheBroker(position) }
   /// The colour of the stop's price: quiet while it needs no look.
   private var stopText: Color {
     if position.stop.state.isProtected || closing { return Palette.textQuaternary }

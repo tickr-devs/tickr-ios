@@ -90,6 +90,14 @@ public enum Money {
     return (value > 0 ? "+" : minus) + body
   }
 
+  /// "$5,000": an amount set in whole dollars (a trading rule's limit); with cents only when it has
+  /// some, so a figure is never shown rounded.
+  public static func wholeUSD(_ value: Decimal) -> String {
+    guard rounded(value, 0) == value else { return usd(value) }
+    let body = dollar + fixed(abs(value), fractionDigits: 0, grouped: true)
+    return value < 0 ? minus + body : body
+  }
+
   /// "$250.00", "$1,000,011.80", "−$4.10": an amount that is not a result (room, a limit, a
   /// balance, a fee), so never a plus; a minus only when the amount itself is below zero;
   /// thousands grouped with "," in every language.
@@ -278,6 +286,9 @@ public enum Percent {
   public static func plain(points: Decimal, fractionDigits: Int = StatDigits.percent) -> String {
     Money.plain(points, fractionDigits: fractionDigits) + sign
   }
+
+  /// "5%", "0.5%": a percent a person set, with exactly the decimals it has.
+  public static func set(_ points: Decimal) -> String { "\(points)" + sign }
 
   /// "52%" from a fraction (0.524).
   public static func plain(fraction: Decimal, fractionDigits: Int = StatDigits.percent) -> String {

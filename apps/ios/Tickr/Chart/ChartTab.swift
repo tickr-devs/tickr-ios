@@ -97,7 +97,11 @@ struct ChartTab: View {
     .background {
       // The whole-screen chart stands on the surface its card has in portrait.
       TickrBackground()
-        .overlay { Palette.surface.opacity(full ? 1 : 0).ignoresSafeArea() }
+        .overlay {
+          // At once, as the bars on it: faded in, it would show them on two backgrounds in the turn.
+          // Larger than the screen: the whole tab slides up from the upright screen's top meanwhile.
+          if full { Palette.surface.padding(-FullChartFit.turnSlide).ignoresSafeArea().transition(.identity) }
+        }
     }
     // The screen starts with the symbol: no system bar, so the day bar sits right under the
     // status bar (the tab's name stays for VoiceOver). The chart follows the day live, and a
@@ -132,6 +136,8 @@ struct ChartTab: View {
         ChartControls(chart: chart, url: app.connection.url, series: drawn, lines: $lines, viewport: $viewport)
           .dynamicTypeSize(...CandleChart.largestText)
           .padding(.horizontal, Tokens.Space.s)
+          // The chart comes to its place from below while the phone turns: under the row, not over it.
+          .background(Palette.surface)
           .overlay(alignment: .top) { FullChartRule() }
       }
     }
@@ -221,7 +227,7 @@ struct ChartTab: View {
   /// right under them, its period row with the chart type and the chart tools under the chart
   /// (above it at an accessibility text size), then why the bot acted and the day's trades. On the
   /// whole screen only the chart is left of them, in the same place of the same column, so turning
-  /// the phone resizes the chart instead of building it again (which also keeps its zoom).
+  /// the phone keeps the chart and what it remembers, its zoom included.
   private func board(_ url: URL) -> some View {
     // What leaves the whole screen folds instead of going: turning back finds it built, and the
     // turn does not wait for it.
