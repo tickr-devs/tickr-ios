@@ -17,16 +17,18 @@ public struct SoldWords: Sendable {
     guard let first = trades.first else { return nil }
     if trades.dropFirst().isEmpty {
       title = CloseStepText.soldNotice(first.symbol, Money.price(first.exitPrice.value),
-        Money.signedUSD(first.resultGrossUsd.value), pastDay: pastDay)
+        Self.result(first.resultGrossUsd.value), pastDay: pastDay)
       detail = nil
     } else {
       let sum = trades.reduce(Decimal(0)) { $0 + $1.resultGrossUsd.value }
-      title = CloseStepText.soldTogether(trades.count, Money.signedUSD(sum), pastDay: pastDay)
-      // Several wrap onto more lines: a break falls between two sales, never inside a result.
+      title = CloseStepText.soldTogether(trades.count, Self.result(sum), pastDay: pastDay)
       detail = trades.map { sale in
-        [sale.symbol, Money.unbroken(Money.signedUSD(sale.resultGrossUsd.value))].joined(separator: Self.gap)
+        [sale.symbol, Self.result(sale.resultGrossUsd.value)].joined(separator: Self.gap)
       }
       .joined(separator: Self.separator)
     }
   }
+
+  /// "+$47.75". Where the words wrap, a break falls before a result, never inside it.
+  private static func result(_ usd: Decimal) -> String { Money.unbroken(Money.signedUSD(usd)) }
 }
