@@ -2,6 +2,7 @@ import CoreGraphics
 import SwiftUI
 import Testing
 @testable import TickrDesign
+import TickrKit
 
 @Suite struct TourScrollAimTests {
   /// A phone's visible part under its bar, the tour bar's floor and a tip.
@@ -64,5 +65,15 @@ import Testing
     #expect(try #require(aim.anchor(id: id, shift: 5000)).y == 1)
     #expect(try #require(aim.anchor(id: id, shift: -5000)).y == 0)
     #expect(aim.anchor(id: CGRect(x: 0, y: 0, width: 10, height: 700), shift: 0) == nil)
+  }
+
+  @Test("A tip at the bar's gear or day button brings the content back to its top; a card on screen does not")
+  func barTargets() {
+    let none: (TourTarget) -> Bool = { _ in false }
+    #expect(TourScroll.aimsAtBar(TourStep.control.targets, shown: none))
+    #expect(TourScroll.aimsAtBar(TourStep.days.targets, shown: none))
+    #expect(TourScroll.aimsAtBar(TourStep.control.targets) { $0 == .settingsButton })
+    #expect(!TourScroll.aimsAtBar(TourStep.control.targets) { $0 == .botControl })
+    #expect(!TourScroll.aimsAtBar(TourStep.position.targets, shown: none))
   }
 }

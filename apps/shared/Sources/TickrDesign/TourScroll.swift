@@ -12,7 +12,9 @@ import TickrKit
 /// scrolls again, unanimated, each time the content moves or resizes: a sheet still presenting,
 /// or a form that builds its rows only as it lays them out, drops the first scroll. While the
 /// tour runs the content ends the bar's height lower, so a target at its very end can scroll
-/// clear of the bar.
+/// clear of the bar. A target in the screen's navigation bar is no view of the scroll view's: for it
+/// the content goes back to its top, where a low screen that slides its bar away with the content
+/// shows the bar again.
 struct TourScroll: ViewModifier {
   let proxy: ScrollViewProxy
   /// Put on the scrolling view itself: the room for the bar is a content margin, not padding.
@@ -34,6 +36,9 @@ struct TourScroll: ViewModifier {
   func body(content: Content) -> some View {
     content
       .padding(.bottom, scrollView ? 0 : reserve)
+      .background(alignment: .top) {
+        if !scrollView { Color.clear.frame(height: Tokens.Stroke.thin).id(Top()) }
+      }
       // nil keeps the scroll view's own margin while the tour is off, or on content.
       .contentMargins(.bottom, scrollView && tour.running ? reserve : nil, for: .scrollContent)
       .onChange(of: tour.step, initial: true) { _, _ in
@@ -66,6 +71,21 @@ struct TourScroll: ViewModifier {
     return targets.first { tour.frames[$0] != nil } ?? targets.first
   }
 
+  /// The tip points into the navigation bar.
+  private var aimsAtBar: Bool {
+    tour.step.map { Self.aimsAtBar($0.targets, shown: { tour.frames[$0] != nil }) } ?? false
+  }
+
+  /// Whether the tip with `targets` points into the navigation bar: its first target on screen is
+  /// there, or none is on screen and one could be there.
+  static func aimsAtBar(_ targets: [TourTarget], shown: (TourTarget) -> Bool) -> Bool {
+    guard let first = targets.first(where: shown) else { return targets.contains(where: \.inBar) }
+    return first.inBar
+  }
+
+  /// The scroll id of the content's top.
+  private struct Top: Hashable {}
+
   /// Where the lit area must fit: the scroll view less its insets, above the bar.
   private var fit: TourScrollAim? {
     guard let viewport else { return nil }
@@ -84,7 +104,7 @@ struct TourScroll: ViewModifier {
   /// The scroll stopped with the target still not where it fits: moved once more, a few times at
   /// most a tip.
   private func settle() {
-    guard nudges < Tokens.Tour.scrollNudges, let target = aim, let fit, let frame = tour.frames[target],
+    guard !aimsAtBar, nudges < Tokens.Tour.scrollNudges, let target = aim, let fit, let frame = tour.frames[target],
       abs(fit.shift(target: frame)) > Tokens.Tour.scrollTolerance else { return }
     nudges += 1
     scroll(to: target, animated: true)
@@ -92,6 +112,10 @@ struct TourScroll: ViewModifier {
 
   /// Unanimated, a repeat lands at once: its own move reports no further change.
   private func scroll(to target: TourTarget? = nil, animated: Bool) {
+    guard !aimsAtBar else {
+      withAnimation(animated && !reduceMotion ? Tokens.Tour.scroll : nil) { proxy.scrollTo(Top(), anchor: .top) }
+      return
+    }
     guard let target = target ?? aim else { return }
     // The view carrying the scroll id: a whole target's own, a form section's first row.
     let anchor = fit.flatMap { fit in
