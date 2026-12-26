@@ -92,6 +92,8 @@ struct CandleChart: View {
   /// Most steps a strategy mark moves clear of the others; one that would move further is left
   /// out, so a busy day never piles dots off their candles (`ChartMarkerLayout.Scale.reach`).
   static let markerReach = 1
+  /// Longer than the system takes to turn the screen.
+  static let turnTime = Duration.milliseconds(500)
   /// Side of the strategy's watch, entry and refused dots, in points: smaller than a trade's
   /// marker, which carries its direction inside.
   static let eventSide: CGFloat = 10
@@ -189,7 +191,8 @@ struct CandleChart: View {
   /// the marks. Set by `body` from the panes' own layout (`sized(_:)`); callers leave it at 0.
   /// Read in the layout pass itself, so a new width (the phone turning) draws the chart once at
   /// its new width; a width measured after layout drew it once more, a second full Swift Charts
-  /// pass while the rotation waited.
+  /// pass while the rotation waited. Only a zoomed chart is drawn again, scrolling, once the turn
+  /// is over (`turning`).
   var chartWidth: CGFloat = 0
 
   /// Where the finger is on the chart while it touches.
@@ -199,7 +202,8 @@ struct CandleChart: View {
   @State private var held: Date?
   /// The candle the readout, legends and crosshair show: the touched one, else the held one.
   private var selected: Date? { touched ?? held }
-  /// The chart's selection: a touch moves it, and lifting the finger holds its last candle.
+  /// The chart's selection: a touch moves it, and lifting the finger holds its last candle. So does
+  /// drawing the chart anew under the finger, as the plot that would report the lift is gone.
   private var touch: Binding<Date?> {
     Binding(get: { touched }, set: { time in
       if time == nil, let last = touched { held = last }
@@ -218,6 +222,11 @@ struct CandleChart: View {
   /// Core Animation scales the small view, where an animated mark redrew the whole chart on every
   /// frame and the growth showed as a jump.
   @State private var growing: Date?
+  /// The phone's turn to or from the whole screen.
+  @State private var turn = ChartTurn()
+  /// The phone is turning and the chart is zoomed: its panes stand still (`Scrolling`). A chart that
+  /// shows its whole range has nowhere to slide from.
+  private var turning: Bool { turn.isUnderWay(framed: framed) && !viewport.isFitted }
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// The theme on screen: the extended-hours band is stronger in dark (mockup v114).
   @Environment(\.colorScheme) private var colorScheme
@@ -243,6 +252,26 @@ struct CandleChart: View {
     }
     .padding(framed ? Tokens.Space.l : .zero)
     .tickrCard(tint: framed ? nil : .clear, fill: framed ? Palette.surface : .clear)
+    // Turning the phone, the system moves every drawn layer from its old frame to the new one: the
+    // plots, their labels and the card each travelled on their own, over the bars that already stood
+    // in place. Drawn anew, they stand in their new frames from the first one. What the chart
+    // remembers (the zoom, the held candle) belongs to the view around, which stays.
+    .id(framed)
+    .transition(.identity)
+    .onChange(of: framed, initial: true) { _, framed in
+      if turn.isUnderWay(framed: framed) { touch.wrappedValue = nil }
+      turn.stand(framed: framed)
+      pinching?.stand(framed: framed)
+    }
+    .task(id: framed) {
+      guard turn.isUnderWay(framed: framed) else { return }
+      try? await Task.sleep(for: Self.turnTime)
+      // Turned again meanwhile: that turn's wait ends both.
+      guard !Task.isCancelled else { return }
+      // A zoomed chart is drawn anew here, scrolling.
+      if turning { touch.wrappedValue = nil }
+      turn.end(framed: framed)
+    }
     .animation(Tokens.Motion.standard, value: lines)
     .onAppear {
       place()
@@ -262,7 +291,6 @@ struct CandleChart: View {
     // Another chart (interval, range, day) opens on the whole range; a new read of the same
     // chart keeps the person's window (`ChartViewport.take`).
     .onChange(of: series.timeframe) { place() }
-    .onChange(of: framed) { _, framed in pinching?.stand(framed: framed) }
     .onChange(of: isPinched) { _, pinched in if !pinched { pinching = nil } }
     .onChange(of: series.candles.first?.start) { place() }
     // A replay opened or ended on the very day shown.
@@ -275,7 +303,8 @@ struct CandleChart: View {
   private var panesHeight: CGFloat { heights.total(panes: lines.panes.count) }
 
   /// This chart with its panes laid out in `room`: as wide (`chartWidth`), and without a card also
-  /// as tall. In the layout pass itself, so a turn of the phone draws the chart once.
+  /// as tall. In the layout pass itself, so the turn itself draws the chart once; a zoomed one is
+  /// drawn again, scrolling, when the turn is over.
   private func sized(_ room: CGSize) -> CandleChart {
     var chart = self
     chart.chartWidth = room.width
@@ -503,14 +532,13 @@ struct CandleChart: View {
         }
       }
     }
-    .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+    .modifier(scrolling(on: Palette.surfaceSunken))
     .chartXSelection(value: touch)
     // A tap on a mark holds its candle, so its label and the readout say what it is
     // (the marks alone are too small to tap); any other tap lets a held candle go.
     .simultaneousGesture(SpatialTapGesture().onEnded { tap in
       held = markedCandle(atX: tap.location.x).map(middle)
     })
-    .chartPlotStyle { $0.background(Palette.surfaceSunken) }
     .accessibilityLabel(Text(ChartText.title))
   }
 
@@ -838,7 +866,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: macdDomain, range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .stochastic:
       Chart {
         bands(high: Studies.stochasticHigh, low: Studies.stochasticLow)
@@ -851,7 +879,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: 0...(Studies.oscillatorScale * (1 + Self.legendHeadroom)))
       .modifier(PaneAxes(marks: .values(levels(low: Studies.stochasticLow, high: Studies.stochasticHigh))))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .rsi:
       Chart {
         bands(high: Studies.rsiHigh, low: Studies.rsiLow)
@@ -863,7 +891,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: 0...(Studies.oscillatorScale * (1 + Self.legendHeadroom)))
       .modifier(PaneAxes(marks: .values(levels(low: Studies.rsiLow, high: Studies.rsiHigh))))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .atr:
       Chart {
         lineMarks(.atr, atr, Palette.seriesATR)
@@ -874,7 +902,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: Self.paneDomain(atr.compactMap { $0 }), range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .obv:
       Chart {
         lineMarks(.obv, studies.obv, Palette.lime)
@@ -885,7 +913,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }), range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks), format: Volume.signedCompact))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     }
   }
 
@@ -1755,6 +1783,11 @@ struct CandleChart: View {
   /// Seconds of the day on screen.
   private var window: TimeInterval { viewport.window(series) }
 
+  /// Every pane's scrolling, its plot on `plot`.
+  private func scrolling(on plot: Color = .clear) -> Scrolling {
+    Scrolling(window: window, domain: timeDomain, still: turning ? shownStretch : nil, plot: plot, scroll: $viewport.scroll)
+  }
+
   /// The stretch of time on screen.
   private var shownStretch: ClosedRange<Date> {
     let start = max(viewport.scroll, timeDomain.lowerBound)
@@ -2023,14 +2056,26 @@ private struct Scrolling: ViewModifier {
   /// The whole day's time, the same on every pane, so a pane whose line starts later (ATR)
   /// still lines up under the candles.
   let domain: ClosedRange<Date>
+  /// The stretch to show without scrolling, while the phone turns: a scrolling chart drawn in the
+  /// turn slides from its start to its place with it, and shows no candle until then.
+  let still: ClosedRange<Date>?
+  /// The plot's colour.
+  let plot: Color
   @Binding var scroll: Date
 
   func body(content: Content) -> some View {
-    content
-      .chartXScale(domain: domain)
-      .chartScrollableAxes(.horizontal)
-      .chartXVisibleDomain(length: window)
-      .chartScrollPosition(x: $scroll)
+    if let still {
+      content
+        .chartXScale(domain: still)
+        .chartPlotStyle { $0.background(plot).clipped() }
+    } else {
+      content
+        .chartXScale(domain: domain)
+        .chartScrollableAxes(.horizontal)
+        .chartXVisibleDomain(length: window)
+        .chartScrollPosition(x: $scroll)
+        .chartPlotStyle { $0.background(plot) }
+    }
   }
 }
 

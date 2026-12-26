@@ -183,6 +183,7 @@ struct CloseCoverTests {
     ("cancelling_stop", "unknown", "stop-rejected:t1", false), ("cancelling_stop", "verified", "cancel-unknown:s1", true),
     ("refused", "missing", "exit-refused:t1", false), ("refused", "pending", "exit-refused:t1", true),
     ("not_filled", "verified", "exit-not-filled:t1", true), ("held", "watched", "closing:t1", true),
+    ("stop_unconfirmed", "unknown", "cancel-unknown:s1", true), ("stop_unconfirmed", "missing", "cancel-unknown:s1", false),
   ])
   func stepsNeverHideAMissingStop(step: String, stop: String, fence: String, shown: Bool) throws {
     let response = try served(fences: [fence]) { status in
@@ -214,7 +215,7 @@ struct CloseCoverTests {
   }
 
   /// The sample of a working close with these fences and the entry block the bot serves for them.
-  private func served(
+  func served(
     fences: [String], change: (inout [String: Any]) -> Void = { _ in }
   ) throws -> StatusResponseV1 {
     let data = try fixture("status-response-v1.close-selling.json")
@@ -316,5 +317,59 @@ extension CloseCoverTests {
   private func entriesTone(_ status: StatusV1) -> StageDetail.Tone? {
     let sources = StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil)
     return StageDetail.make(.risk, from: sources).facts.first { $0.label == String(localized: L10n.stageEntries) }?.tone
+  }
+}
+
+extension CloseCoverTests {
+  @Test("The headline names a close that waits for the broker about its stop, unless a stop is missing", arguments: [
+    ("unknown", "0", nil, "Nothing is sold yet. Look in the broker app."),
+    ("verified", "4", nil, "Nothing more is sold. Look in the broker app."),
+    ("unknown", "0", "pending", "Nothing is sold yet. Look in the broker app."),
+    ("missing", "0", nil, nil), ("unknown", "0", "missing", nil),
+  ])
+  func aWaitingCloseIsSaid(stop: String, sold: String, other: String?, line: String?) throws {
+    let response = try served(fences: ["cancel-unknown:s1"]) { status in
+      let close: [String: Any] = ["symbol": "ABCD", "step": "stop_unconfirmed", "sold_quantity": sold, "since": NSNull()]
+      status["closes"] = [close]
+      guard let held = (status["positions"] as? [[String: Any]])?.first, let old = held["stop"] as? [String: Any]
+      else { return }
+      func position(_ symbol: String, _ state: String) -> [String: Any] {
+        held.merging(["symbol": symbol, "stop": old.merging(["state": state]) { $1 }]) { $1 }
+      }
+      status["positions"] = [position("ABCD", stop)] + (other.map { [position("EFGH", $0)] } ?? [])
+    }
+    #expect(response.status?.close(of: "ABCD")?.step.stuck == true)
+    #expect(response.status?.isClosing("ABCD") == false)
+    let headline = Headline.make(response: response, readFailed: false)
+    #expect((headline.text == "ABCD: the close is waiting") == (line != nil))
+    #expect(headline.severity == (line == nil ? .alarm : .attention))
+    if let line { #expect(headline.detail == line) }
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    // The live flow, the marks and the checks agree with the headline: nothing red beside its amber.
+    #expect(status.coverState(position) == (position.stop.state == .unknown ? .pending : position.stop.state))
+    #expect(status.coverTitle(position) == Board.stopStateTitle(status.coverState(position)))
+    #expect(status.awaitsTheBroker(position) == (position.stop.state == .unknown))
+    #expect((FunnelStops(status: status, flow: nil, bought: 1)?.problem?.kind == .waiting) == (line != nil && stop == "unknown"))
+    #expect((status.stopsCheck?.mark == .failed) == (line == nil || other != nil))
+  }
+  @Test("The bot's own sample of a close whose stop is not confirmed off reads and speaks as that")
+  func theBotsSampleWaits() throws {
+    let response = try Wire.decoder().decode(StatusResponseV1.self,
+      from: fixture("status-response-v1.close-stop-unconfirmed.json"))
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    #expect(status.closeSteps(position)?.step == .stopUnconfirmed)
+    #expect(status.coverState(position) == .pending)
+    #expect(status.coverTitle(position) == Board.stopStateTitle(.pending))
+    // Every screen says it, in the amber of this headline.
+    #expect(response.stopAlarmEverywhere)
+    // Its row on Home and its stop's event are amber as well.
+    #expect(status.awaitsTheBroker(position) && !status.awaitsItsStop(position))
+    #expect(Board.events(status).first { $0.tag == Board.stopTag(position.stop.state) }?.tone == .amber)
+    let flow = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.json"))
+    #expect(FlowBoard.marks(flow: flow, skipped: nil, status: status).first { $0.id == "ABCD" }?.tone == .pending)
+    let headline = Headline.make(response: response, readFailed: false)
+    #expect(headline.text == "ABCD: the close is waiting" && headline.severity == .attention)
   }
 }
