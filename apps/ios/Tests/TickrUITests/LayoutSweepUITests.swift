@@ -357,6 +357,14 @@ final class LayoutSweepUITests: XCTestCase {
     press(es ? "Avanzado" : "Advanced")
     sleep(6)
     frame("advanced")
+    let valid = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'valid' OR label ==[c] 'válido' OR label ==[c] 'válida'")).firstMatch
+    print("ROOM valid", valid.waitForExistence(timeout: 90))
+    let small = app.windows.firstMatch.frame
+    for _ in 0..<2 {
+      at(small.width * 0.65, small.height * 0.8).press(forDuration: 0.05, thenDragTo: at(small.width * 0.65, small.height * 0.3))
+      sleep(2)
+    }
+    frame("advanced-card")
     if window.width > 0 { return }
     let day = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pick a recorded' OR label BEGINSWITH 'Elige un día'")).firstMatch
     if day.waitForExistence(timeout: 10) {
