@@ -351,4 +351,15 @@ extension CloseCoverTests {
     #expect((FunnelStops(status: status, flow: nil, bought: 1)?.problem?.kind == .waiting) == (line != nil && stop == "unknown"))
     #expect((status.stopsCheck?.mark == .failed) == (line == nil || other != nil))
   }
+  @Test("The bot's own sample of a close whose stop is not confirmed off reads and speaks as that")
+  func theBotsSampleWaits() throws {
+    let response = try Wire.decoder().decode(StatusResponseV1.self,
+      from: fixture("status-response-v1.close-stop-unconfirmed.json"))
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    #expect(status.closeSteps(position)?.step == .stopUnconfirmed)
+    #expect(status.coverState(position) == .pending)
+    let headline = Headline.make(response: response, readFailed: false)
+    #expect(headline.text == "ABCD: the close is waiting" && headline.severity == .attention)
+  }
 }
