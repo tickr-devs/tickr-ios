@@ -340,6 +340,7 @@ size unchanged.
 | `iconWell` / `iconWellSymbol` | 44 / 15 | Round icon wells |
 | `stage` | 52 | Stages of the live flow |
 | `stageGlyph` | 22 | The line glyph in a live-flow stage (`DesignGlyph`, the board's own paths, 2 grid units = 1.8 pt stroke) |
+| `choiceSymbol` | 24 | Height of a symbol over a choice cell's name (`ChoiceSymbol`) |
 | `menuGlyph` | 13 | The settings gear (`DesignGlyph.settings`) in the macOS menu-bar panel, at `Stroke.glyphHeavy` (2.2 grid units); elsewhere the gear is stroked at `Stroke.gear` (1.9). Both apps draw this one gear for Settings (iOS Home header, Mac menu bar, the Mac sidebar's foot), never an SF Symbol |
 | `dayResultWidth` | 300 | Overview's day result beside the header |
 | `gridColumnMin` | 300 | Narrowest column of a card grid before it stacks |
@@ -538,6 +539,24 @@ done by the minute (`ChartFacts`, the whole-screen chart's side column) and the 
 | `knob` | 18 | The knob |
 | `markWidth` / `markHeight` / `markRise` | 3 / 6 / 7 | A purchase's or sale's tick, and how far above the bar's middle it stands |
 
+## Drawings on the chart (`Tokens.Drawing`)
+
+`DrawingLayer` (TickrDesign) draws a person's lines over the candles in `cyan`, `warning`,
+`highlight`, `orange` and `info`, in that order for new ones; `DrawingBar` takes the chart's period
+row while the tool is open: every kind in a row on a wide chart, the chosen one on the iPhone. A drawing whose time is not on the chart is not drawn.
+Touches on a drawing, and every touch while a kind to draw is chosen, are the drawing's; all others
+scroll and zoom the chart. A level's price stands on the scale in the level's colour, clear of the
+chart's own tags; the scale's plain prices (`ScalePrice`) give way to it, and it gives way to the price of the
+pointer or the touched candle. A Fibonacci's words stay whole inside the plot, and those that would cover others are left out.
+
+| Token | Value | Use |
+|---|---|---|
+| `line` / `selectedLine` | 1.7 / 2.4 pt | A drawing's line, and the selected one's |
+| `fill` | 0.12 | Opacity of an area's or a channel's inside |
+| `handle` / `ink` | 12 / 22 pt (Mac 20) | A selected drawing's handle, a colour's circle in the bar |
+| `retracementDigits` | 1 | Decimals of a retracement's percent |
+| `kindColumns` | 3 | Kinds across in the narrow bar's choice |
+
 ## Components
 
 | Component | Where | Rule |
@@ -605,6 +624,9 @@ A title, close button or search above the rows is the scroll view's `sheetHead`,
 dissolve under, never a view stacked above the scroll view, which cuts them off on a straight line.
 It stands on the sheet's surface, which fades out just above the first row: the
 system draws no scroll edge in a sheet opened from inside a scroll view.
+A popover's page with one button under it is a `FootedPage`: lower than both, the page scrolls under
+the button, a bar with the same ground (`sheetFoot`). A sheet with such a button is a `CardSheet` with
+`footed(shows:button:)`; the sheet counts the bar in its height.
 A list in such a sheet lays its rows out with `FittedRows`, never a bare `LazyVStack`: a lazy stack
 guesses the height of rows it has not made, and the sheet stood short of its last row.
 Its background is the surface through `presentationSurface()`, never a `presentationBackground` of

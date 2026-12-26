@@ -159,6 +159,9 @@ struct CandleChart: View {
   var replaySlots: Int?
   /// A new bar grows in; off while a replay runs too fast for it, or stands and is moved by hand.
   var growsBars = true
+  /// The person's drawings on the symbol; handed on to their layer, never read here, so a line under
+  /// the finger does not redraw the candles.
+  let drawings: DrawingSession
   /// When the newest candle closes, while the bot's newest minutes draw it (`ChartModel`): its
   /// countdown hangs under the last price. Nil otherwise.
   var closesAt: Date?
@@ -259,7 +262,11 @@ struct CandleChart: View {
     .id(framed)
     .transition(.identity)
     .onChange(of: framed, initial: true) { _, framed in
-      if turn.isUnderWay(framed: framed) { touch.wrappedValue = nil }
+      if turn.isUnderWay(framed: framed) {
+        touch.wrappedValue = nil
+        // The layer that would report the finger's lift is gone with the chart before.
+        if drawings.board.isHeld { drawings.board.cancel() }
+      }
       turn.stand(framed: framed)
       pinching?.stand(framed: framed)
     }
@@ -482,6 +489,20 @@ struct CandleChart: View {
       // The marks' plates, placed apart (`ChartMarkPlates`): Swift Charts' own annotations sat
       // on top of each other ("BUY" under "ENTER" on the same candle).
       markPlates(proxy, scale)
+      GeometryReader { geometry in
+        if let plot = proxy.plotFrame.map({ geometry[$0] }) {
+          // The part on screen: a scrolling chart's plot is as wide as the whole day.
+          let shown = plot.intersection(CGRect(origin: .zero, size: geometry.size))
+          if !shown.isNull, let plane = plane(proxy, scale, across: plot.minX - shown.minX, size: shown.size) {
+            DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth,
+              tags: tagMiddles(scale, plane), tagHeight: Double(tagRoom),
+              touched: selectedCandle.map { plane.y($0.close) }) { price, color in
+              pricePlate(price, color)
+            }
+            .offset(x: shown.minX, y: shown.minY)
+          }
+        }
+      }
       if let start = growing, lines.kind == .candles, let candle = series.candles.last(where: { $0.start == start }) {
         GeometryReader { geometry in
           if let plot = proxy.plotFrame.map({ geometry[$0] }), let frame = growthFrame(candle, proxy) {
@@ -511,7 +532,7 @@ struct CandleChart: View {
           .foregroundStyle(Palette.separator)
         AxisValueLabel {
           if let price = value.as(Double.self), AxisLabels.shows(price, tags: shownAt, clearance: clearance) {
-            axisLabel(value, Palette.textQuaternary)
+            ScalePrice(price, session: drawings, clearance: clearance) { axisLabel(value, Palette.textQuaternary) }
           }
         }
       }
@@ -537,8 +558,11 @@ struct CandleChart: View {
     // A tap on a mark holds its candle, so its label and the readout say what it is
     // (the marks alone are too small to tap); any other tap lets a held candle go.
     .simultaneousGesture(SpatialTapGesture().onEnded { tap in
+      guard !drawings.isOpen else { return }
       held = markedCandle(atX: tap.location.x).map(middle)
     })
+    // While drawing, a tap beside the drawings lets the selected one go.
+    .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { drawings.tap($0.location) })
     .accessibilityLabel(Text(ChartText.title))
   }
 
@@ -1471,13 +1495,28 @@ struct CandleChart: View {
     }
   }
 
+  /// The middles of those tags and of the countdown under the first, in points from the plot's top.
+  private func tagMiddles(_ scale: PriceScale, _ plane: ChartPlane) -> [Double] {
+    var places: [Double] = []
+    for tag in priceTags(scale) {
+      places.append(tag.shownAt)
+      if let countdown = tag.countdownAt { places.append(countdown) }
+    }
+    return places.map { plane.y($0) }
+  }
+
   private func priceTag(_ tag: PriceTag) -> some View {
-    Text(verbatim: Money.price(tag.price))
+    pricePlate(Money.price(tag.price), tag.fill)
+  }
+
+  /// A price on the scale, on a plate of its line's colour.
+  private func pricePlate(_ price: String, _ fill: Color) -> some View {
+    Text(verbatim: price)
       .font(Tokens.Typography.annotationBold)
       .foregroundStyle(Palette.surface)
       .padding(.horizontal, Tokens.Space.xxs)
       .frame(width: axisWidth, alignment: .leading)
-      .background(tag.fill, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
+      .background(fill, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
   }
 
   /// An entry or exit marker, moved `lift` steps (up when positive) clear of the markers before it.
@@ -1652,6 +1691,8 @@ struct CandleChart: View {
     MagnifyGesture()
       .updating($isPinched) { _, pinched, _ in pinched = true }
       .onChanged { value in
+        // The first of the two fingers may have begun a drawing.
+        if drawings.board.isHeld { drawings.board.cancel() }
         var pinch = pinching ?? ChartPinch(from: viewport, framed: framed)
         pinch.stand(framed: framed)
         pinching = pinch
@@ -1855,6 +1896,21 @@ struct CandleChart: View {
     return GrowingCandle.Frame(left: left, right: right, high: high, open: open, close: close, low: low)
   }
 
+  /// Where the candles stand in the visible part of the plot, which begins `across` points after the
+  /// plot itself, for the drawings; nil without candles.
+  private func plane(_ proxy: ChartProxy, _ scale: PriceScale, across: CGFloat, size: CGSize) -> ChartPlane? {
+    let shown = visibleIndices.lowerBound
+    guard series.candles.indices.contains(shown), times.realCandles.count == series.candles.count else { return nil }
+    let candle = series.candles[shown]
+    guard let start = proxy.position(forX: candle.start), let end = proxy.position(forX: candle.end) else { return nil }
+    let step = Double(end - start)
+    let middle = Double(across + (start + end) / 2)
+    // The room of a scrolling chart takes in the price scale: the plot ends with the candles shown.
+    let width = min(size.width, step * window / series.timeframe.seconds)
+    return ChartPlane(candles: times.realCandles, origin: middle - Double(shown) * step, step: step,
+      prices: scale.domain, size: CGSize(width: width, height: size.height))
+  }
+
   /// The candles as the chosen type draws them (Heikin Ashi's own, else the candles), which also
   /// set the price scale and the high and low labels.
   private var drawnCandles: [Candle] {
@@ -1932,7 +1988,7 @@ extension CandleChart: @MainActor Equatable {
     lhs.series == rhs.series && lhs.times == rhs.times && lhs.studies == rhs.studies && lhs.atr == rhs.atr
       && lhs.trades == rhs.trades && lhs.position == rhs.position && lhs.events == rhs.events
       && lhs.lines == rhs.lines && lhs.livePrice == rhs.livePrice && lhs.viewport == rhs.viewport
-      && lhs.replaySlots == rhs.replaySlots && lhs.growsBars == rhs.growsBars
+      && lhs.replaySlots == rhs.replaySlots && lhs.growsBars == rhs.growsBars && lhs.drawings === rhs.drawings
       && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.heights == rhs.heights && lhs.framed == rhs.framed && lhs.chartWidth == rhs.chartWidth
       && (lhs.expand == nil) == (rhs.expand == nil) && (lhs.closePane == nil) == (rhs.closePane == nil)

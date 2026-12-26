@@ -28,18 +28,29 @@ public struct TradingDayPicker: View {
   /// Only these days can be picked (the Lab's replay days), recorded or not; nil: every recorded
   /// day and today. Without it there are no quick chips (no live today to go back to).
   let only: Set<WireDate>?
+  /// What the calendar fills. Lower than both, the calendar scrolls under its button in either.
+  let place: Place
   @State private var month: DayCalendar.Month
   @State private var chosen: WireDate
 
+  public enum Place {
+    /// A popover this wide, in points.
+    case popover(width: CGFloat)
+    /// A sheet of its own (`CardSheet`) with this title.
+    case sheet(LocalizedStringResource, close: @MainActor @Sendable () -> Void)
+  }
+
   /// `shown` the day shown now (today when live); `next` the day of the bot's next run by its
-  /// schedule; `marked` the day the calendar opens on where it was open before in another layout;
+  /// schedule; `marked` the day the calendar opens on where it was open before in another layout; `place` what it fills;
   /// `pick` shows a day (nil: today, live).
   public init(
     days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?,
-    only: Set<WireDate>? = nil, marked: WireDate? = nil, mark: @escaping @MainActor (WireDate) -> Void = { _ in },
+    only: Set<WireDate>? = nil, marked: WireDate? = nil, place: Place,
+    mark: @escaping @MainActor (WireDate) -> Void = { _ in },
     pick: @escaping @MainActor (WireDate?) -> Void
   ) {
     self.only = only
+    self.place = place
     self.days = days
     self.today = today
     self.next = next
@@ -58,28 +69,7 @@ public struct TradingDayPicker: View {
   private var nextMonth: DayCalendar.Month? { months.last { $0 > month } }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      if only == nil { chips }
-      header
-      DayPickGrid(month: month, days: days, today: today, next: next, only: only, chosen: chosen) { chosen = $0 }
-        .id(month)
-        // Five columns hold the month's figures up to `largestGridText`; past it a cell's figure
-        // would push the grid off the screen. The chips, the month, the summary and the button
-        // keep growing, and a long press on a day shows its words large.
-        .dynamicTypeSize(...Self.largestGridText)
-        .contentShape(Rectangle())
-        // A tap ends before the swipe's least distance, so the cells' own taps still pick a day.
-        .modifier(MonthSwipe(turn: turn))
-      DayPickLegend(days: DayPick.recordedDays(in: month, days: days),
-        total: DayCalendar.total(of: month, days: days.filter { $0.session != .closed }))
-      DayPickSummary(day: chosen, summary: days.first { $0.day == chosen }, today: today)
-      Button {
-        pick(picked)
-      } label: {
-        Text(DayPickWords.show).frame(maxWidth: .infinity)
-      }
-      .buttonStyle(.action(.primary))
-    }
+    arranged
     .animation(Tokens.Motion.standard, value: month)
     .sensoryFeedback(.selection, trigger: chosen)
     .onChange(of: chosen) { _, day in mark(day) }
@@ -96,6 +86,49 @@ public struct TradingDayPicker: View {
     #endif
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.id)
+  }
+
+  /// The calendar over its button. In a popover lower than both (the unfolded iPhone), and in a sheet
+  /// on a screen lower than both, the calendar scrolls under the button. The marked day's result stands
+  /// last: a pick brings it into view over the button.
+  @ViewBuilder private var arranged: some View {
+    switch place {
+    case .popover(let width):
+      FootedPage(shows: chosen) { page } foot: { show }
+        .frame(width: width)
+    case .sheet(let title, let close):
+      CardSheet(title: title, subtitle: nil, close: close) { page }
+        .footed(shows: chosen) { show }
+    }
+  }
+
+  /// Everything over the button.
+  private var page: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      if only == nil { chips }
+      header
+      DayPickGrid(month: month, days: days, today: today, next: next, only: only, chosen: chosen) { chosen = $0 }
+        .id(month)
+        // Five columns hold the month's figures up to `largestGridText`; past it a cell's figure
+        // would push the grid off the screen. The chips, the month, the summary and the button
+        // keep growing, and a long press on a day shows its words large.
+        .dynamicTypeSize(...Self.largestGridText)
+        .contentShape(Rectangle())
+        // A tap ends before the swipe's least distance, so the cells' own taps still pick a day.
+        .modifier(MonthSwipe(turn: turn))
+      DayPickLegend(days: DayPick.recordedDays(in: month, days: days),
+        total: DayCalendar.total(of: month, days: days.filter { $0.session != .closed }))
+      DayPickSummary(day: chosen, summary: days.first { $0.day == chosen }, today: today)
+    }
+  }
+
+  private var show: some View {
+    Button {
+      pick(picked)
+    } label: {
+      Text(DayPickWords.show).frame(maxWidth: .infinity)
+    }
+    .buttonStyle(.action(.primary))
   }
 
   /// Today, live, shown at once; the last trading day, picked in the grid for Show this day.
