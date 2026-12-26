@@ -44,6 +44,8 @@ public struct SentCommand: Identifiable, Equatable, Sendable {
 public struct SoldNotice: Identifiable, Equatable, Sendable {
   public let id = UUID()
   public let text: String
+  /// What each sale made, when it names several.
+  public let detail: String?
 }
 
 /// One open position as the app shows it, one row per position in the bot's status.
@@ -376,6 +378,8 @@ public final class AppModel {
   /// What a close that sold everything sold at and made ("ABCD sold at 12.55 · +$2.10"), shown
   /// for `Tokens.Hold.noticeSeconds` once its position left the list.
   public private(set) var soldNotice: SoldNotice?
+  /// The sales `soldNotice` names together.
+  @ObservationIgnored private var soldTogether = SoldTogether()
   /// When the toasts leave.
   @ObservationIgnored let toastTimers = ToastTimers()
   /// The bot command waiting for the operator's yes, and where it was asked (`BotControls`).
@@ -950,6 +954,7 @@ public final class AppModel {
     link += 1
     // Keys of the server before mean nothing at this one.
     entryWatch.forget()
+    soldTogether.forget()
     startWatch?.cancel()
     useServer()
     lostTitles = [:]
@@ -1799,11 +1804,16 @@ public final class AppModel {
       followStart()
     } catch {
       guard asked == link else { return }
-      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      // Start has no key and no receipt to find out by whether it arrived.
-      desk.failed(.start, CommandSend.startMayHaveArrived(error)
-        ? String(localized: L10n.Bot.outcomeNotKnown).sentence
-        : String(localized: CommandPress.start.note(ErrorText.text(error))))
+      let outcome = CommandSend.outcome(of: error)
+      if outcome.lostTheLink { reads.lostSend() }
+      if outcome == .neverLeft {
+        desk.failed(.start, String(localized: CommandCardText.notSentOffline(SignInDevice.current.connectionDevice)))
+      } else {
+        // Start has no key and no receipt to find out by whether it arrived.
+        desk.failed(.start, CommandSend.startMayHaveArrived(error)
+          ? String(localized: L10n.Bot.outcomeNotKnown).sentence
+          : String(localized: CommandPress.start.note(ErrorText.text(error))))
+      }
     }
     await refreshStatus()
   }
@@ -1996,6 +2006,7 @@ public final class AppModel {
       }
     }
     guard await refreshStatus(), asked == link else {
+      if asked == link, readFailure?.cause == .offline { return showOffline(command, title) }
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
         cause: String(localized: L10n.Bot.notSentUntrusted), warning: nil), of: command)
       return
@@ -2023,12 +2034,15 @@ public final class AppModel {
       lostTitles[key] = nil
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
         cause: String(localized: L10n.Bot.notSent(cause)), warning: nil), of: command)
-    case .unknown(let cause):
+    case .neverLeft:
+      reads.lostSend()
+      showOffline(command, title)
+    case .unknown:
       keys.lost(command, key: key, at: sentAt)
       reads.lostSend()
       lostTitles[key] = title
-      show(SentCommand(id: key, kind: command.kind, title: title, outcome: nil, cause: cause, warning: nil,
-        unknown: true), of: command)
+      show(SentCommand(id: key, kind: command.kind, title: title, outcome: nil,
+        cause: String(localized: CommandCardText.checkingSend), warning: nil, unknown: true), of: command)
     }
     await refreshStatus()
   }
@@ -2109,12 +2123,12 @@ public final class AppModel {
     }
   }
 
-  /// Says each sale a close finished with this read, once. Returns their symbols.
+  /// Says each sale a close finished with this read, once, with those of closes that worked together
+  /// with it. Returns their symbols.
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
-    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
-    for trade in trades {
-      let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
-        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
+    let trades = soldTogether.read(previous: previous, fresh: fresh)
+    if let words = SoldWords(trades, pastDay: !isLive) {
+      let notice = SoldNotice(text: String(localized: words.title), detail: words.detail)
       soldNotice = notice
       toastTimers.start(notice.id.uuidString) { [weak self] in self?.dismissToast(notice.id.uuidString) }
     }
@@ -2125,12 +2139,17 @@ public final class AppModel {
   /// and in a toast when no window shows that card, or with a warning to read.
   private func show(_ sent: SentCommand, of command: OperatorCommand) {
     let press = CommandPress.command(command)
-    if sent.unknown {
-      desk.failed(press, String(localized: L10n.Toast.unknown(sent.title)))
-    } else if sent.outcome == .refused {
-      desk.failed(press, (sent.cause ?? sent.title).sentence)
-    }
+    if sent.unknown || sent.outcome == .refused { desk.failed(press, (sent.cause ?? sent.title).sentence) }
     if !desk.shows(press) || sent.warning != nil { show(sent) }
+  }
+
+  /// Shows `command` pressed without a network on this device; an earlier send of it whose answer was
+  /// lost is still being found out.
+  private func showOffline(_ command: OperatorCommand, _ title: String) {
+    let lost = keys.unknown[command]?.key
+    let line = keys.offlineLine(command, on: SignInDevice.current.connectionDevice)
+    show(SentCommand(id: lost ?? UUID().uuidString, kind: command.kind, title: title,
+      outcome: lost == nil ? .refused : nil, cause: String(localized: line), warning: nil, unknown: lost != nil), of: command)
   }
 
   /// The toast `id` goes: its time is up, or a tap or a swipe down on it (iPad). Any other stays.

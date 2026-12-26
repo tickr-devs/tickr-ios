@@ -214,10 +214,10 @@ public enum Board {
     return refusal.time > event.time ? refusal : event
   }
 
-  /// Amber while the bot sells the position or the broker still has to confirm its stop.
+  /// Amber while the bot sells the position or the broker still owes an answer about its stop.
   private static func stopTone(_ position: Position, _ status: StatusV1) -> Event.Tone {
     if position.stop.state.isProtected { return .green }
-    return status.isClosing(position.symbol) || status.awaitsItsStop(position) ? .amber : .red
+    return status.isClosing(position.symbol) || status.awaitsTheBroker(position) ? .amber : .red
   }
 
   public static func stopTag(_ state: StopState) -> String {

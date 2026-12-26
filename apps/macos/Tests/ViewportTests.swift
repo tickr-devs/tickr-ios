@@ -67,6 +67,30 @@ struct ViewportTests {
     #expect(!viewport.canFit(total: 100))
   }
 
+  @Test("A window scrolled back stays put; one that shows the newest candle follows the next")
+  func follows() {
+    let end = Date(timeIntervalSinceReferenceDate: 0)
+    let length: TimeInterval = 600
+    let back = Viewport(visible: 10, position: end.addingTimeInterval(-length - 60))
+    var viewport = back
+    viewport.follow(end: end, length: length)
+    #expect(viewport == back)
+    viewport.position = end.addingTimeInterval(-length)
+    viewport.follow(end: end, length: length)
+    #expect(viewport == Viewport(visible: 10))
+  }
+
+  @Test("Older candles in front move a scrolled window, not one that follows the newest candle")
+  func moves() {
+    let start = Date(timeIntervalSinceReferenceDate: 0)
+    var viewport = Viewport(visible: 10, position: start)
+    viewport.move(by: 300)
+    #expect(viewport.position == start.addingTimeInterval(300))
+    var following = Viewport(visible: 10)
+    following.move(by: 300)
+    #expect(following == Viewport(visible: 10))
+  }
+
   @Test("Show whole day forgets the zoom and the scroll")
   func fit() {
     var viewport = Viewport(visible: 30, position: .now)

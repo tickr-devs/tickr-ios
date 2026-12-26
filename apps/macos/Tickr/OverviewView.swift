@@ -648,9 +648,7 @@ private struct LiveFlowCard: View {
 
   /// Today's symbols, each at its furthest stage.
   private var marks: [FlowMark] {
-    let status = model.isLive ? model.status : nil
-    return FlowBoard.marks(flow: model.flow, skipped: model.skipped, positions: status?.positions ?? [],
-      closing: Set((status?.positions ?? []).map(\.symbol).filter { status?.isClosing($0) ?? false }))
+    FlowBoard.marks(flow: model.flow, skipped: model.skipped, status: model.isLive ? model.status : nil)
   }
 
   /// A stage's count, else the status's words for it (`FlowStages.value`).
@@ -697,7 +695,7 @@ private struct LiveFlowCard: View {
         drop: counts.note(.order),
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
       .init(id: .stop, name: PipelineStage.stop.title,
-        value: unprotected.map { $0.stop.state.title }
+        value: unprotected.map { (status?.coverState($0) ?? $0.stop.state).title }
           ?? value(.stop, counts, words: positions.first.map { $0.stop.state.title }
             ?? status.map { _ in String(localized: L10n.Common.noPosition) }),
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
@@ -1260,14 +1258,16 @@ private struct PositionDetail: View {
       tiles
       // Close this position, as the library's held card. It keeps its place while its close works or
       // is stuck, so nothing takes it under a press. Once the broker holds none of the position there is
-      // nothing to sell: the held answer that closes the trade from the owner's own sale stands there
+      // nothing to sell: the question whether it was sold by hand stands there with both answers
       // instead, until the answer is "I did not sell it".
       CommandColumns(columns: BotControls.columns) {
         let card = model.closeCard(symbol)
         if !closeAsked, soldElsewhere != nil, card.symbol == symbol {
-          // Once sent, the held answer stays with its progress whatever is clicked above it.
+          // Once sent, the held answer stays with its progress.
           if !keptOpen.wrappedValue || answering {
-            BotCommandCard(action: .soldByHand(symbol: symbol), place: .window)
+            HandSaleChoice(kept: keptOpen, answering: answering) {
+              BotCommandCard(action: .soldByHand(symbol: symbol), place: .window)
+            }
           }
         } else {
           BotCommandCard(action: .flatten(symbol: card.symbol), place: .window, identifier: Self.closePrefix + card.symbol,
@@ -1283,7 +1283,7 @@ private struct PositionDetail: View {
     .animation(Tokens.Motion.standard, value: closing)
     .animation(Tokens.Motion.standard, value: closeAsked)
     .animation(Tokens.Motion.standard, value: soldElsewhere)
-    // The held answer comes and goes with "I did not sell it" and "Ask again".
+    // The question comes and goes with "I did not sell it" and "Ask again".
     .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
   }
 
@@ -1325,7 +1325,8 @@ private struct PositionDetail: View {
   }
 
   /// What protects the position now: its stop, the steps of the close that released it on purpose,
-  /// or, once the broker holds none of it, whether it was sold by hand.
+  /// or, once the broker holds none of it, that heading and both share counts. The question whether it
+  /// was sold by hand stands with the commands (`HandSaleChoice`).
   @ViewBuilder
   private func protection(width: CGFloat) -> some View {
     if let closing {
@@ -1338,7 +1339,7 @@ private struct PositionDetail: View {
           in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
         .transition(.opacity)
     } else if let soldElsewhere {
-      HandSaleQuestion(soldElsewhere, kept: keptOpen, answering: answering)
+      HandSaleQuestion(soldElsewhere, kept: keptOpen)
         .padding(.horizontal, Tokens.Space.m)
         .padding(.vertical, Tokens.Space.s)
         .frame(idealWidth: Self.closeWidth, maxWidth: width)
