@@ -218,9 +218,6 @@ struct CandleChart: View {
   /// Fingers pinch the chart. The system clears it also when it ends the pinch itself, without
   /// `onEnded`, so the next pinch starts from the window shown.
   @GestureState private var isPinched = false
-  /// Pinches ended so far. Each draws the panes anew: after a fast one Swift Charts places the new
-  /// window in the content's old width, and the pane stays on another stretch without its times.
-  @State private var pinchesEnded = 0
   /// Start of the newest candle the chart has taken in. A candle after it, a new minute bar that
   /// just arrived, is left out until it has grown in over the chart (the board's `grow`).
   @State private var grownThrough: Date?
@@ -248,8 +245,6 @@ struct CandleChart: View {
       // a card only a pane of words is higher at a large text size, by `paneGrowth`.
       GeometryReader { proxy in
         sized(proxy.size).panes
-          .id(pinchesEnded)
-          .transition(.identity)
           .onGeometryChange(for: CGFloat.self, of: { [panesHeight] in max($0.size.height - panesHeight, 0) },
             action: { paneGrowth = $0 })
       }
@@ -303,13 +298,7 @@ struct CandleChart: View {
     // Another chart (interval, range, day) opens on the whole range; a new read of the same
     // chart keeps the person's window (`ChartViewport.take`).
     .onChange(of: series.timeframe) { place() }
-    .onChange(of: isPinched) { _, pinched in
-      guard !pinched else { return }
-      pinching = nil
-      // A finger may still rest on the plot that would report its lift.
-      touch.wrappedValue = nil
-      pinchesEnded += 1
-    }
+    .onChange(of: isPinched) { _, pinched in if !pinched { pinching = nil } }
     .onChange(of: series.candles.first?.start) { place() }
     // A replay opened or ended on the very day shown.
     .onChange(of: replaySlots == nil) { place() }

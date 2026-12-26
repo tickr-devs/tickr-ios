@@ -111,7 +111,7 @@ final class LabModel {
     }
   }
 
-  /// Read the replay of the bot at `url`; a failed read clears it, so an old result never reads as
+  /// Read the replay of the bot at `url`; a refused read clears it, so an old result never reads as
   /// current.
   func refreshReplay(_ url: URL) async {
     resetReplay(for: url)
@@ -127,7 +127,7 @@ final class LabModel {
     } catch is CancellationError {
       return
     } catch {
-      guard url == replaySource else { return }
+      guard url == replaySource, !ErrorText.keepsShown(replay, after: error) else { return }
       replay = nil
       replayFailure = AppModel.describe(error) ?? replayFailure
     }

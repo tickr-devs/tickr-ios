@@ -58,9 +58,6 @@ struct CandleChart: View {
   /// Fingers pinch the chart. The system clears it also when it ends the pinch itself, without
   /// `onEnded`, so the next pinch starts from the window shown.
   @GestureState private var isPinched = false
-  /// Pinches ended so far. Each draws the panes anew: after a fast one Swift Charts places the new
-  /// window in the content's old width, and the pane stays on another stretch without its times.
-  @State private var pinchesEnded = 0
   /// The price pane's plot height, in points, without the time axis under it: where the tags sit
   /// on its scale (`AxisTags`), so the scale's own labels they would cover give way (`AxisLabels`).
   @State private var priceHeight: CGFloat = 0
@@ -154,8 +151,6 @@ struct CandleChart: View {
             .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         }
       }
-      .id(pinchesEnded)
-      .transition(.identity)
     }
     .environment(\.timeZone, Format.newYork)
     .opacity(appeared ? 1 : 0)
@@ -170,11 +165,7 @@ struct CandleChart: View {
       if plot.replaySlots != nil { viewport.follow(end: shown, length: visibleLength) }
     }
     .gesture(pinch)
-    .onChange(of: isPinched) { _, pinched in
-      guard !pinched else { return }
-      pinchStart = nil
-      pinchesEnded += 1
-    }
+    .onChange(of: isPinched) { _, pinched in if !pinched { pinchStart = nil } }
     // Esc lets a held crosshair go: the chart takes the keyboard while it is held.
     .focusable(pointer.pinned)
     .focusEffectDisabled()
