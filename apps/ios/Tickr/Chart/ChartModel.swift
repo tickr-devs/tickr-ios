@@ -118,6 +118,8 @@ final class ChartModel {
   private(set) var studies = CandleStudies(candles: [])
   /// The replay of a finished day; while it is open the chart shows its minute instead of the day.
   let replay = ReplaySession()
+  /// The person's drawings on the chosen symbol.
+  let drawings = DrawingSession()
   /// Candles of the whole replayed day in the chosen minutes; nil outside a replay.
   private(set) var replaySlots: Int?
   /// The period shown before the replay, which it goes back to.
@@ -204,6 +206,8 @@ final class ChartModel {
   /// Replays `day` of the chosen symbol, in minutes per candle.
   func playDay(_ day: WireDate, from url: URL) async {
     guard let symbol else { return }
+    // One tool at a time.
+    drawings.close()
     if !replay.isOpen {
       periodBefore = period
       symbolBefore = symbol
@@ -597,6 +601,7 @@ final class ChartModel {
   var holdsDayBars: Bool { symbol != nil && (dayChart?.symbol ?? bars?.symbol) == symbol }
 
   private func rebuild() {
+    drawings.show(symbol, timeframe)
     replaySlots = replay.slots(timeframe)
     if replay.isOpen {
       rebuildReplay()
