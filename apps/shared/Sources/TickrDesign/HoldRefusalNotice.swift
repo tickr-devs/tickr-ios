@@ -52,8 +52,8 @@ public struct HoldRefusalNotice: View {
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .glassEffect(.regular, in: Capsule())
-    .overlay(Capsule().strokeBorder(Palette.warning.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
+    .glassEffect(.regular, in: .notice)
+    .overlay(RoundedRectangle.notice.strokeBorder(Palette.warning.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
     .floatingNotice(touch, id: refusal.id.uuidString)
     .padding(.horizontal, Tokens.Space.xl)
     .onTapGesture { refusals.dismiss(refusal) }
