@@ -246,7 +246,9 @@ public struct FullChartSymbolList: View {
             pick(symbol)
           } label: {
             HStack(spacing: Tokens.Space.xs) {
+              // Its own width: a chip placed between two pixels is a hair narrower and would break it.
               Text(verbatim: symbol)
+                .fixedSize()
               if open.contains(symbol) {
                 Circle()
                   .fill(Palette.accent)
