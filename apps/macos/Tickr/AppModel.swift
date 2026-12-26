@@ -422,6 +422,8 @@ public final class AppModel {
   /// What says that something is allowed or in order now reads this one, never a silent bot's
   /// last status.
   var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
+  /// The bot's last told state is not known to be its state now.
+  var botUnheard: Bool { response?.unheard(readFailed: fetchError != nil) == true }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
@@ -1781,7 +1783,10 @@ public final class AppModel {
     } catch {
       guard asked == link else { return }
       if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      desk.failed(.start, String(localized: CommandPress.start.note(ErrorText.text(error))))
+      // Start has no key and no receipt to find out by whether it arrived.
+      desk.failed(.start, CommandSend.startMayHaveArrived(error)
+        ? String(localized: L10n.Bot.outcomeNotKnown).sentence
+        : String(localized: CommandPress.start.note(ErrorText.text(error))))
     }
     await refreshStatus()
   }

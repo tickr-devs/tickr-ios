@@ -267,6 +267,9 @@ struct BotPill: View {
           StatusPill(L10n.Bot.noAnswer(BotChecks.silence(since: status.writtenAt.date, now: model.botTime(context.date))),
             tone: .loss)
         }
+      } else if model.isLive, model.botUnheard {
+        // No connection: the state last read may no longer hold.
+        StatusPill(L10n.Settings.serviceNotReported, tone: .warning)
       } else {
         let running = status.botState == .running
         let isCurrent = model.isLive && model.fetchError == nil && model.response?.stale == false
