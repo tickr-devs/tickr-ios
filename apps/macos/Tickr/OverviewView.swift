@@ -802,6 +802,8 @@ private struct Pipeline: View {
     /// The small line under the value: how many the stage dropped and how many wait there
     /// ("−7 · 5 wait"), or the day's buys ("8 buys").
     var drop: String?
+    /// The line a silent bot took away, for its room alone (it can take two lines): the cards below stay.
+    var keptDrop: String?
     /// The stage's line glyph, as on the board.
     let glyph: DesignGlyph
     /// Fill colour of the stage (ring, glow) and the colour of its name.
@@ -809,10 +811,10 @@ private struct Pipeline: View {
     let text: Color
 
     /// The stage while the bot is silent and nothing about it is known to hold: its name and glyph,
-    /// grey, with no value.
+    /// grey, with no value. The line under the value keeps its room.
     var unknown: Stage {
-      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), glyph: glyph,
-        color: Palette.textQuaternary, text: Palette.textQuaternary)
+      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), keptDrop: drop,
+        glyph: glyph, color: Palette.textQuaternary, text: Palette.textQuaternary)
     }
 
     /// The stage with why its value is missing while the day's flow is `awaited` (`FlowStages.note`).
@@ -991,7 +993,7 @@ private struct Pipeline: View {
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
     let here = SymbolStage(rawValue: stage.id.pipeline.rawValue)
-    let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
+    let line = Text(verbatim: stage.drop ?? stage.keptDrop ?? FunnelCounts.sampleNote)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
