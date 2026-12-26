@@ -124,7 +124,8 @@ final class LayoutSweepUITests: XCTestCase {
   private func home(_ app: XCUIApplication, _ prefix: String) {
     for (index, id) in Self.homeSheets.enumerated() {
       let button = app.buttons[id].firstMatch
-      guard reach(button, in: app) else {
+      // The day switch stands in the bar itself.
+      guard reach(button, in: app, clearOfBar: id != Self.daySwitch) else {
         // There is no day switch where the day cannot change.
         if button.exists || id != Self.daySwitch { XCTFail("\(id) cannot be tapped (\(prefix))") }
         continue
@@ -137,7 +138,7 @@ final class LayoutSweepUITests: XCTestCase {
     for (index, id) in Self.homeScreens.enumerated() {
       if let sheet = Self.screenSheets[id] {
         let opener = app.buttons[sheet].firstMatch
-        guard reach(opener, in: app) else {
+        guard reach(opener, in: app, clearOfBar: true) else {
           XCTFail("\(sheet) cannot be tapped (\(prefix))")
           continue
         }
@@ -169,7 +170,10 @@ final class LayoutSweepUITests: XCTestCase {
   private func settingsPages(_ app: XCUIApplication, _ prefix: String) {
     for (index, id) in Self.settingsPages.enumerated().reversed() {
       let row = app.buttons[id].firstMatch
-      guard reach(row, in: app) else { continue }
+      guard reach(row, in: app, clearOfBar: true) else {
+        XCTFail("\(id) cannot be tapped (\(prefix))")
+        continue
+      }
       row.tap()
       sleep(Self.settle)
       capture(app, "\(prefix)-page\(index)")
@@ -238,24 +242,32 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// Scrolls until `element` is on the screen; false when it never is. One the screen has not built
-  /// yet is looked for further up, or further down for one `below`.
-  private func reach(_ element: XCUIElement, in app: XCUIApplication, below: Bool = false) -> Bool {
-    for _ in 0...Self.maxScrolls where !onScreen(element, in: app) {
+  /// yet is looked for further up, or further down for one `below`. A row of the content itself must
+  /// also be `clearOfBar`.
+  private func reach(
+    _ element: XCUIElement, in app: XCUIApplication, below: Bool = false, clearOfBar: Bool = false
+  ) -> Bool {
+    for _ in 0...Self.maxScrolls where !onScreen(element, in: app, clearOfBar: clearOfBar) {
       // An element that has a place is scrolled to slowly, from whichever side it is on.
       let lower = element.exists ? element.frame.midY > app.windows.firstMatch.frame.midY : below
       let speed: XCUIGestureVelocity = element.exists ? .slow : .default
       if lower { app.swipeUp(velocity: speed) } else { app.swipeDown(velocity: speed) }
     }
-    return onScreen(element, in: app)
+    return onScreen(element, in: app, clearOfBar: clearOfBar)
   }
 
   /// Whether `element` can be tapped inside the window: a scrolled-away one has no point to tap, and
-  /// one that stopped under the status bar is in the window but gets no touch.
-  private func onScreen(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+  /// one that stopped under the status bar is in the window but gets no touch. A row that stands under
+  /// the navigation bar counts as hittable, but a tap there scrolls the page to its top and opens
+  /// nothing: with `clearOfBar` it has to be below the bar.
+  private func onScreen(_ element: XCUIElement, in app: XCUIApplication, clearOfBar: Bool) -> Bool {
     guard element.exists else { return false }
     let frame = element.frame
     let inWindow = !frame.isEmpty && app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
-    return inWindow && element.isHittable
+    guard inWindow, element.isHittable else { return false }
+    guard clearOfBar else { return true }
+    let bar = app.navigationBars.firstMatch
+    return !bar.exists || frame.midY > bar.frame.maxY
   }
 
   /// Each of Activity's panes, scrolled through.
