@@ -4,6 +4,7 @@ import Testing
 @testable import Tickr
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// The bot's API that answers the status and the settings and loses the answer of all else: commands
 /// and their receipts too. With a `refusal` status it refuses every command with it instead.
@@ -179,7 +180,7 @@ private final class LosingBot: APITransport {
     await model.send(Self.pause)
     #expect(model.desk.note(.command(Self.pause)) == String(localized: CommandCardText.checkingSend))
     let named = CommandCardText.named(Board.commandTitle(for: Self.pause), CommandCardText.checkingSend)
-    #expect(model.notice.map { String(localized: $0.text) } == String(localized: named))
+    #expect(model.notice?.text == String(localized: named))
   }
 }
 
