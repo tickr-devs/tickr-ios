@@ -616,11 +616,12 @@ private struct LiveFlowCard: View {
         }
         // A silent bot: no counts, no colours, as on the iPhone. The stages keep their height.
         let silent = model.isLive && model.botSilent
-        let marks = silent ? [] : self.marks
-        let counts = silent ? FunnelCounts(flow: nil, symbols: nil)
-          : FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
+        let marks = self.marks
+        let counts = FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
+        // Made of the last counts for a silent bot too: `unknown` shows none and keeps their room.
         let stages = self.stages(counts).map { silent ? $0.unknown : $0.noted(awaited: model.flowAwaited) }
-        Pipeline(stages: stages, marks: marks, counts: counts,
+        Pipeline(stages: stages, marks: silent ? [] : marks,
+          counts: silent ? FunnelCounts(flow: nil, symbols: nil) : counts,
           moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
             status: model.isLive && !silent ? model.status : nil, settings: model.settings))
@@ -802,7 +803,9 @@ private struct Pipeline: View {
     /// The small line under the value: how many the stage dropped and how many wait there
     /// ("−7 · 5 wait"), or the day's buys ("8 buys").
     var drop: String?
-    /// The line a silent bot took away, for its room alone (it can take two lines): the cards below stay.
+    /// The value and the line under it that a silent bot took away, for their room alone (each can
+    /// take two lines): the cards below stay.
+    var keptValue: String?
     var keptDrop: String?
     /// The stage's line glyph, as on the board.
     let glyph: DesignGlyph
@@ -811,10 +814,10 @@ private struct Pipeline: View {
     let text: Color
 
     /// The stage while the bot is silent and nothing about it is known to hold: its name and glyph,
-    /// grey, with no value. The line under the value keeps its room.
+    /// grey, with no value. The value and the line under it keep their room.
     var unknown: Stage {
-      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), keptDrop: drop,
-        glyph: glyph, color: Palette.textQuaternary, text: Palette.textQuaternary)
+      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), keptValue: value,
+        keptDrop: drop, glyph: glyph, color: Palette.textQuaternary, text: Palette.textQuaternary)
     }
 
     /// The stage with why its value is missing while the day's flow is `awaited` (`FlowStages.note`).
@@ -967,10 +970,14 @@ private struct Pipeline: View {
           .foregroundStyle(Palette.textTertiary)
           .contentTransition(.numericText())
       } else {
-        Text(verbatim: Format.missing)
+        Text(verbatim: stage.keptValue ?? Format.missing)
+          .hidden()
+          .overlay(alignment: .top) {
+            Text(verbatim: Format.missing)
+              .foregroundStyle(Palette.textQuaternary)
+              .plainTip(stage.note ?? String(localized: L10n.Flow.notReported))
+          }
           .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-          .plainTip(stage.note ?? String(localized: L10n.Flow.notReported))
       }
       outLine(stage)
       let here = stage.id.flowStage.map { flowStage in
