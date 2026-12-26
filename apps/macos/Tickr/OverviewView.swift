@@ -666,6 +666,8 @@ private struct LiveFlowCard: View {
     // worst of the open and the day's stops.
     let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },
       day: (model.flow?.stops ?? []).map(\.state))
+    // The one rule of both apps too: amber in a close or a pause, red while the bot is stopped.
+    let riskTone = status?.riskTone
     let reconcileText = reconcile.agrees == nil ? Palette.textQuaternary : reconcile.tone?.text
     return [
       .init(id: .screeners, name: PipelineStage.screeners.title, value: counts.number(.screeners),
@@ -689,7 +691,8 @@ private struct LiveFlowCard: View {
           ?? value(.risk, counts, words: status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
             ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil)),
         drop: counts.note(.risk),
-        glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
+        glyph: .risk, color: riskTone?.fill ?? PipelineStage.risk.fill,
+        text: riskTone?.text ?? PipelineStage.risk.text),
       .init(id: .order, name: PipelineStage.order.title,
         value: value(.order, counts, words: status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) }),
         drop: counts.note(.order),
