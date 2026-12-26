@@ -1904,8 +1904,10 @@ struct CandleChart: View {
     guard let start = proxy.position(forX: candle.start), let end = proxy.position(forX: candle.end) else { return nil }
     let step = Double(end - start)
     let middle = Double(across + (start + end) / 2)
+    // The room of a scrolling chart takes in the price scale: the plot ends with the candles shown.
+    let width = min(size.width, step * window / series.timeframe.seconds)
     return ChartPlane(candles: times.realCandles, origin: middle - Double(shown) * step, step: step,
-      prices: scale.domain, size: size)
+      prices: scale.domain, size: CGSize(width: width, height: size.height))
   }
 
   /// The candles as the chosen type draws them (Heikin Ashi's own, else the candles), which also

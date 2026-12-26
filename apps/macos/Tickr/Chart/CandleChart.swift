@@ -649,8 +649,10 @@ struct CandleChart: View {
       let start = proxy.position(forX: candles[index].start), let end = proxy.position(forX: candles[index].end)
     else { return nil }
     let step = Double(end - start)
+    // The room of a scrolling chart may take in the price scale: the plot ends with the candles shown.
+    let width = min(size.width, step * visibleLength / plot.timeframe.seconds)
     return ChartPlane(candles: plot.real, origin: Double(across + (start + end) / 2) - Double(index) * step, step: step,
-      prices: priceScale, size: size)
+      prices: priceScale, size: CGSize(width: width, height: size.height))
   }
 
   /// Whether the decisions on screen are few enough to label.

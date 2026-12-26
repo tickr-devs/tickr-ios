@@ -9416,7 +9416,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige una herramienta"
+            "value" : "Herramientas"
           }
         }
       }
@@ -9620,7 +9620,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Línea de tendencia"
+            "value" : "Tendencia"
           }
         }
       }
