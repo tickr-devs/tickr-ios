@@ -48,33 +48,13 @@ jobs:
       - name: iPhone and iPad
         run: |
           curl -s "http://127.0.0.1:8811/f/silent/status" | head -c 300
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testConfiguration large iphone many
-          bash .github/frames/shoot.sh "^iPhone Duo" testTourUpright large tour-duo many
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testTourSideways large tour-side many
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testTourUpright accessibility-extra-extra-extra-large tour-largest many
-          bash .github/frames/shoot.sh "^iPad Pro 11" testWide large wide many
+          bash .github/frames/shoot.sh "^iPad Pro 11" testUprightChart large upright silent
           bash .github/frames/shoot.sh "^iPad Pro 11" testWideCut large widecut cut
+          bash .github/frames/shoot.sh "^iPad Pro 11" testWindowed "" windowed many
+          bash .github/frames/shoot.sh "^iPad Pro 11" testLowWindow large low many
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: frames
-          path: ${{ runner.temp }}/out
-  mac:
-    runs-on: xcode-27
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v7
-      - name: Select Xcode
-        run: apps/scripts/select-xcode.sh
-      - name: Draw
-        working-directory: apps/macos
-        run: |
-          swift build --build-tests
-          TICKR_FIXTURES=1 TICKR_FIXTURES_STATUS=status-response-v1.stale.json TICKR_SCREEN_PICTURES="$RUNNER_TEMP/out" \
-            TICKR_SCREEN_PICTURES_LANGUAGE=en swift test --skip-build --filter ScreenPicturesTests
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: mac
           path: ${{ runner.temp }}/out

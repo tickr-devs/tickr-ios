@@ -163,6 +163,43 @@ final class LayoutSweepUITests: XCTestCase {
     frame("advanced")
   }
 
+  /// The Chart of an iPad held upright, where the position card's column is narrowest.
+  func testUprightChart() {
+    launch()
+    press("Chart")
+    frame("chart")
+    app.swipeUp()
+    sleep(2)
+    frame("chart-scrolled")
+  }
+
+  /// A low, narrow window, as the unfolded iPhone: the day popover before and after a pick, the
+  /// Settings sheet's cards, and the end of the Overview.
+  func testLowWindow() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    let window = app.windows.firstMatch.frame
+    at(window.width - 6, window.height - 6).press(forDuration: 0.4,
+      thenDragTo: at(window.width * 0.68, window.height * 0.72), withVelocity: .slow, thenHoldForDuration: 0.4)
+    sleep(4)
+    frame("window")
+    let day = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'today' AND label CONTAINS '·'")).firstMatch
+    if day.waitForExistence(timeout: 10) {
+      day.tap()
+      sleep(3)
+      frame("days")
+      let last = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'last trading day'")).firstMatch
+      if last.exists { last.tap() }
+      sleep(3)
+      frame("days-picked")
+      at(8, 300).tap()
+      sleep(2)
+    } else { XCTFail("no day button") }
+    press("sidebar-settings")
+    press("Advanced")
+    frame("advanced")
+  }
+
   func testConfiguration() {
     launch()
     press("home.settings")
