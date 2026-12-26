@@ -569,15 +569,22 @@ public final class AppModel {
     case missingStop
   }
 
-  /// The alarm above the shown section. On Overview a stopped bot's positions have their own panel
-  /// (`StoppedPositionsPanel`), and its headline says a missing stop: both only while it shows today.
+  /// The alarm above the shown section. Overview says each itself while it shows today: a stopped
+  /// bot's positions in their own panel (`StoppedPositionsPanel`), a missing stop in its headline and
+  /// any other in the headline's place (`headlineAlarm`).
   var screenAlarm: ScreenAlarm? {
-    let saidThere = section == .overview && isLive
-    if let unattended = unattendedPositions {
-      return unattended.reason == .stopped && saidThere ? nil : .unattended(unattended)
-    }
+    // The Symbols screen in Overview's place has no headline.
+    let saidThere = section == .overview && symbolsTab == nil && isLive
+    if let unattended = unattendedPositions { return saidThere ? nil : .unattended(unattended) }
     let missing = fetchError == nil && response?.stopAlarmEverywhere == true && !saidThere
     return missing ? .missingStop : nil
+  }
+
+  /// The alarm that takes the place of Overview's headline, so nothing under it moves: open positions
+  /// of a bot that is silent or in a state this app does not know.
+  var headlineAlarm: ScreenAlarm? {
+    guard isLive, let unattended = unattendedPositions, unattended.reason != .stopped else { return nil }
+    return .unattended(unattended)
   }
 
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".

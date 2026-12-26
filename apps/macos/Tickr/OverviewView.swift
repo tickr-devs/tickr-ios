@@ -307,7 +307,11 @@ private struct Header: View {
         }
         // While the link is down the one connection banner above the screen says so; the
         // headline would only repeat it in red.
-        if !linkDown { banner }
+        if let alarm = model.headlineAlarm {
+          PositionsAlarm(alarm, headline: model.headline).tourTarget(.headline)
+        } else if !linkDown {
+          banner
+        }
       }
       Spacer(minLength: 0)
     }
@@ -385,9 +389,7 @@ private struct Header: View {
         title: title, detail: String(localized: L10n.Overview.recordedDetail),
         tone: .highlight, alarm: false, pulse: .text(title))
     }
-    // A silent bot with positions is explained once, by the banner above (`PositionsAlarm`).
-    let headline = model.unattendedPositions?.reason == .silent
-      ? model.headline.belowSilentBanner(ageSeconds: model.response?.ageSeconds) : model.headline
+    let headline = model.headline
     return Content(title: headline.text, detail: headline.detail, tone: headline.tone,
       alarm: headline.severity == .alarm, choosesAccount: headline.choosesAccount, pulse: headline.pulse)
   }
