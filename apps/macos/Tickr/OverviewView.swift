@@ -305,11 +305,13 @@ private struct Header: View {
             }
           }
         }
-        // While the link is down the one connection banner above the screen says so; the
-        // headline would only repeat it in red.
+        // While the link is down the title bar's status line says so; the headline would only
+        // repeat it in red. Its place stays, so nothing under it moves.
         if let alarm = model.headlineAlarm {
           PositionsAlarm(alarm, headline: model.headline).tourTarget(.headline)
-        } else if !linkDown {
+        } else if linkDown {
+          banner.hidden()
+        } else {
           banner
         }
       }
