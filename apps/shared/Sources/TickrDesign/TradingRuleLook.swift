@@ -148,17 +148,6 @@ enum RuleWords {
   }
 }
 
-/// This device's check of the owner, as the hold card shows it: "Face ID" and its symbol.
-public struct OwnerCheckLook: Hashable, Sendable {
-  public let name: String
-  public let symbol: String
-
-  public init(name: String, symbol: String) {
-    self.name = name
-    self.symbol = symbol
-  }
-}
-
 extension RuleEffect {
   var tone: Tone {
     switch self {
