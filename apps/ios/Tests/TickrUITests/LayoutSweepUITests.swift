@@ -423,7 +423,8 @@ final class LayoutSweepUITests: XCTestCase {
   // MARK: - the words of the command buttons, against `.github/frames/words.py`
 
   private static let wordsPort = 8795
-  private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+  /// The runner is an iPhone app, so on the iPad its own idiom says phone.
+  private var pad: Bool { ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("iPad") == true }
   private func word(_ english: String, _ spanish: String) -> String { language == "es" ? spanish : english }
 
   /// A new start of the app against the state `start`, as its own pretend bot.
@@ -575,7 +576,7 @@ final class LayoutSweepUITests: XCTestCase {
       cut(5, "no")
       follow("5-back", [8])
     }
-    closes()
+    // The iPad's closes are filmed.
     soldByHand()
   }
 
