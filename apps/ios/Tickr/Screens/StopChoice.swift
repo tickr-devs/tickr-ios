@@ -34,7 +34,6 @@ struct StopChoicePane: View {
   static let leaveSymbol = "stop.circle"
 
   var body: some View {
-    let list = symbols.formatted(.list(type: .and))
     VStack(spacing: Tokens.Space.m) {
       // Once an answer is on its way nothing is left to choose: its name stands there instead.
       Text(sent.map { $0 == .stopBotMode(.leaveOpen) ? StopText.leaveOpen(symbols.count) : StopText.closeAndStop }
@@ -45,7 +44,7 @@ struct StopChoicePane: View {
         .fixedSize(horizontal: false, vertical: true)
       // Close and stop stands first: the sheet's Stop was held where the second answer stands.
       answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.stopDone,
-        detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
+        detail: StopText.closeAndStopDetail(symbols), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
         // Other positions, another card: a hold begun for the earlier list sells nothing.
         .id(symbols)
@@ -124,11 +123,10 @@ struct StartBotCard: View {
   var body: some View {
     let live = BotControl.needsOwnerToStart(live: model.tradesLive)
     let card = model.startCard
+    let line = CommandCardText.startLine(open: model.status?.positions.count)
     FollowedCard(.start) {
       ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
-        consequence: Text(live
-          ? CommandCardText.thenBiometry(String(localized: CommandCardText.startLine), Biometrics.name)
-          : CommandCardText.startLine),
+        consequence: Text(live ? CommandCardText.thenBiometry(String(localized: line), Biometrics.name) : line),
         symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds),
         phase: card.phase, doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
         busyLine: Text(card.line), afterHold: .waitsForAPause) {

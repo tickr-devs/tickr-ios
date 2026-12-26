@@ -9,6 +9,7 @@ import TickrScreens
 struct SettingsView: View {
   /// Symbols of the rows' icons.
   static let statusSymbol = "power"
+  static let rulesSymbol = "chart.xyaxis.line"
   static let modeSymbol = "shield.fill" // symbol: the environment (Sandbox, Production), not a stop
   static let notificationsSymbol = "bell.fill"
   static let historySymbol = "cylinder.split.1x2.fill"
@@ -23,6 +24,7 @@ struct SettingsView: View {
   /// Accessibility ids of the rows, for the UI tests.
   static let accountID = "settings.account"
   static let statusID = "settings.status"
+  static let rulesID = "settings.tradingRules"
   static let modeID = "settings.mode"
   static let notificationsID = "settings.notifications"
   static let historyID = "settings.history"
@@ -59,6 +61,7 @@ struct SettingsView: View {
       .tourScroll(reader, on: .settings, scrollView: true)
     }
     .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
+    .task(id: model.connection.url) { if !prewarming { await model.refreshTradingRules() } }
     .task { if !prewarming { await notifications.refresh() } }
   }
 
@@ -85,6 +88,13 @@ struct SettingsView: View {
     SettingsCard(L10n.Settings.bot) {
       row(L10n.Settings.statusControl, Self.statusSymbol, status.tone, id: Self.statusID, value: Text(verbatim: status.word),
         color: status.tone == .neutral ? Palette.textTertiary : status.tone.text) { StatusScreen() }
+      // Only a bot that serves its settings has the row (an older bot and the demo day do not).
+      if model.tradingRules.served, model.tradingRules.rules != nil || model.tradingRules.readError != nil {
+        let waiting = model.tradingRules.rules?.waitingCount ?? 0
+        row(TradingRulesText.title, Self.rulesSymbol, .accent, id: Self.rulesID,
+          value: waiting > 0 ? Text(TradingRulesText.waiting(waiting)) : nil,
+          color: Palette.warningText) { TradingRulesScreen().pushedScreen() }
+      }
       let mode = self.mode
       row(L10n.Settings.mode, Self.modeSymbol, .info, id: Self.modeID, value: mode?.text,
         usual: Self.usualMode, color: mode?.color ?? Palette.textTertiary) { TradingModeScreen() }

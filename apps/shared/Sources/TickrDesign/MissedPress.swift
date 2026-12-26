@@ -17,7 +17,7 @@ struct MissedPress: Equatable {
 }
 
 extension EnvironmentValues {
-  /// Set by `SharedLineCards`: the group's one line says why a press inside it did not count.
+  /// The group's one line, which says why a press inside it did not count.
   @Entry var sharedMiss: Binding<MissedPress?>?
 }
 

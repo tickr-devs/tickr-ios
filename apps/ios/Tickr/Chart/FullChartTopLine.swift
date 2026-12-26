@@ -31,6 +31,8 @@ enum FullChartFit {
   /// The side column opens by itself on a screen at least this long, in points: every iPhone but
   /// a folded Duo and the smallest, where it would take a third of the chart.
   static let sideLength: CGFloat = 700
+  /// More than the tab slides while the phone turns (the upright screen's top safe area), in points.
+  static let turnSlide: CGFloat = 200
 
   /// The heights of the price pane and `panes` study panes that together fill `room`, never more.
   static func heights(room: CGFloat, panes: Int) -> PaneHeights {
