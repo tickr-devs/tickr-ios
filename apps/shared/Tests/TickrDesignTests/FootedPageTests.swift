@@ -14,9 +14,9 @@ import Testing
   nonisolated static let long: CGFloat = 700
   /// Height of the button and of the page's last row, in points.
   static let row: CGFloat = 44
-  /// How long a scroll may take, and how often it is looked at.
-  static let patience = Duration.seconds(5)
-  static let pause = Duration.milliseconds(20)
+  /// How often, and how many times at most, a test looks whether the page stands where it should.
+  static let poll = Duration.milliseconds(10)
+  static let polls = 500
 
   /// Where the button and the page's last row stand.
   @MainActor private final class Frames {
@@ -44,19 +44,24 @@ import Testing
     }
   }
 
-  private func host(_ popover: Popover) -> NSHostingView<Popover> {
+  /// The popover in a window that is never shown: outside a window a scroll view does not scroll.
+  private func host(_ popover: Popover) -> (NSWindow, NSHostingView<Popover>) {
+    let frame = CGRect(x: 0, y: 0, width: Self.width, height: Self.height)
+    let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: true)
+    // ARC owns the window.
+    window.isReleasedWhenClosed = false
     let view = NSHostingView(rootView: popover)
-    view.frame = CGRect(x: 0, y: 0, width: Self.width, height: Self.height)
-    view.layoutSubtreeIfNeeded()
-    return view
+    // The window keeps its height, whatever the page needs.
+    view.sizingOptions = []
+    window.contentView = view
+    return (window, view)
   }
 
-  /// Lays `view` out until `done`, or gives up after `patience`.
+  /// Lays `view` out until `done`, or gives up after `polls`.
   private func wait(_ view: NSView, until done: () -> Bool) async throws {
-    let deadline = ContinuousClock.now + Self.patience
-    while !done(), ContinuousClock.now < deadline {
+    for _ in 0..<Self.polls where !done() {
       view.layoutSubtreeIfNeeded()
-      try await Task.sleep(for: Self.pause)
+      try await Task.sleep(for: Self.poll)
     }
   }
 
@@ -67,23 +72,25 @@ import Testing
   @Test("In a low popover the button stays in view, and the page starts at its top")
   func buttonStays() async throws {
     let frames = Frames()
-    let view = host(Popover(page: Self.long, picked: 0, frames: frames))
+    let (window, view) = host(Popover(page: Self.long, picked: 0, frames: frames))
     try await wait(view) { frames.foot != .zero && frames.last != .zero }
     #expect(footIsInside(frames))
     #expect(frames.last.minY > frames.foot.maxY, "the page's end is further down")
+    window.close()
   }
 
   @Test("A pick brings the page's end into view, also when the pick made the page too tall",
     arguments: [FootedPageTests.short, FootedPageTests.long])
   func pickShowsTheEnd(before: CGFloat) async throws {
     let frames = Frames()
-    let view = host(Popover(page: before, picked: 0, frames: frames))
+    let (window, view) = host(Popover(page: before, picked: 0, frames: frames))
     try await wait(view) { frames.foot != .zero }
     frames.last = .zero
     view.rootView = Popover(page: Self.long, picked: 1, frames: frames)
     try await wait(view) { frames.last != .zero && frames.last.maxY <= frames.foot.minY }
     #expect(frames.last != .zero && frames.last.maxY <= frames.foot.minY)
     #expect(footIsInside(frames))
+    window.close()
   }
 }
 #endif
