@@ -939,7 +939,12 @@ struct SoldToast: View {
   var body: some View {
     HStack(spacing: Tokens.Space.m) {
       Image(systemName: Symbols.passed).foregroundStyle(Palette.profitText)
-      Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+        if let detail = notice.detail {
+          Text(verbatim: detail).font(Tokens.Typography.caption).foregroundStyle(Palette.textTertiary)
+        }
+      }
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)

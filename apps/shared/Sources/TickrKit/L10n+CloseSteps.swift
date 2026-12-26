@@ -93,6 +93,15 @@ public enum CloseStepText {
   public static var waitsStep: LocalizedStringResource {
     LocalizedStringResource("kit.close.waitsStep", defaultValue: "Not sold yet", bundle: L10n.bundle)
   }
+  /// The notice of `count` sales that belong together, two or more; `result`: their sum.
+  public static func soldTogether(_ count: Int, _ result: String, pastDay: Bool) -> LocalizedStringResource {
+    if pastDay {
+      return LocalizedStringResource("kit.close.soldTogetherToday",
+        defaultValue: "Today: \(count) positions closed · \(result)", bundle: L10n.bundle)
+    }
+    return LocalizedStringResource("kit.close.soldTogether", defaultValue: "\(count) positions closed · \(result)",
+      bundle: L10n.bundle)
+  }
   /// The notice once a close sold everything; arguments: symbol, the exit price, the result. With a
   /// past day on screen (`pastDay`) it says the sale is today's.
   public static func soldNotice(

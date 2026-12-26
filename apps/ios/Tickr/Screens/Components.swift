@@ -902,31 +902,39 @@ struct NoticeOverlay: ViewModifier {
   @ViewBuilder
   private var notice: some View {
     if let notice = model.notice {
-      Text(verbatim: notice.text)
-        .font(Tokens.Typography.subheadlineStrong)
-        .foregroundStyle(color(notice.tone))
-        .multilineTextAlignment(.center)
-        // A notice floats over the screen for a few seconds, and VoiceOver reads it out: past
-        // `largestText` it grew to a band of three lines over the list it covers.
-        .dynamicTypeSize(...Self.largestText)
-        .padding(.horizontal, Tokens.Space.l)
-        .padding(.vertical, Tokens.Space.m)
-        .glassEffect(.regular, in: Capsule())
-        .floatingNotice($touch, id: notice.id.uuidString)
-        .padding(.horizontal, Tokens.Space.xl)
-        .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
-        .id(notice.id)
-        // Keyed by the notice too: this modifier stands outside the `id` above, so a notice that
-        // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
-        // which woke to a newer notice, left it, and nothing ever took it away.
-        .task(id: NoticeTimer(notice: notice.id.uuidString, touching: touch.held == notice.id.uuidString)) {
-          guard touch.held != notice.id.uuidString else { return }
-          try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
-          if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
+      VStack(spacing: Tokens.Space.xxs) {
+        Text(verbatim: notice.text)
+          .font(Tokens.Typography.subheadlineStrong)
+          .foregroundStyle(color(notice.tone))
+        if let detail = notice.detail {
+          Text(verbatim: detail)
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(Palette.textSecondary)
         }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { model.notice = nil }
-        .accessibilityIdentifier(AccessibilityID.notice)
+      }
+      .multilineTextAlignment(.center)
+      .accessibilityElement(children: .combine)
+      // A notice floats over the screen for a few seconds, and VoiceOver reads it out: past
+      // `largestText` it grew to a band of three lines over the list it covers.
+      .dynamicTypeSize(...Self.largestText)
+      .padding(.horizontal, Tokens.Space.l)
+      .padding(.vertical, Tokens.Space.m)
+      .glassEffect(.regular, in: Capsule())
+      .floatingNotice($touch, id: notice.id.uuidString)
+      .padding(.horizontal, Tokens.Space.xl)
+      .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
+      .id(notice.id)
+      // Keyed by the notice too: this modifier stands outside the `id` above, so a notice that
+      // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
+      // which woke to a newer notice, left it, and nothing ever took it away.
+      .task(id: NoticeTimer(notice: notice.id.uuidString, touching: touch.held == notice.id.uuidString)) {
+        guard touch.held != notice.id.uuidString else { return }
+        try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
+        if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
+      }
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { model.notice = nil }
+      .accessibilityIdentifier(AccessibilityID.notice)
     }
   }
 
