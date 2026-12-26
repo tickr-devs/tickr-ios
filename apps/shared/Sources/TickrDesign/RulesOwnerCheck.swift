@@ -1,3 +1,4 @@
+import Foundation
 import TickrKit
 
 /// This device's check of the owner, as the hold card shows it: "Face ID" and its symbol.
