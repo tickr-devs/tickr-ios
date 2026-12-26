@@ -26,9 +26,6 @@ public final class TradingRulesStore {
   public private(set) var rules: TradingRules?
   /// When `rules` was read.
   public private(set) var readAt: Date?
-  /// The account document as last read with these rules (`keep`), for its dollars in force, shown
-  /// with `readAt` while the bot is out of reach; nil before, and after a change until it is read again.
-  public private(set) var account: AccountV1?
   /// Why the rules could not be read, if they could not.
   public private(set) var readError: String?
   /// False once the bot said it has no such settings (an older bot, a recorded day).
@@ -52,7 +49,6 @@ public final class TradingRulesStore {
   public func clear() {
     generation += 1
     rules = nil
-    account = nil
     readAt = nil
     readError = nil
     served = true
@@ -60,9 +56,6 @@ public final class TradingRulesStore {
     phase = .ready
     changed = []
   }
-
-  /// The account document was read: its dollars in force are kept for when the link is lost.
-  public func keep(_ read: AccountV1) { account = read }
 
   /// Read the rules; true once they are read.
   @discardableResult public func refresh(_ client: APIClient) async -> Bool {
@@ -158,7 +151,6 @@ public final class TradingRulesStore {
       return false
     }
     changes += 1
-    account = nil
     var outcome = CommandSendOutcome?.none
     do {
       _ = try await request(client, sent.needsOwner)

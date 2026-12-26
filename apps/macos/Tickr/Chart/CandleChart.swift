@@ -807,8 +807,10 @@ struct CandleChart: View {
       AxisValueLabel {
         if let price = value.as(Double.self), price >= lowest,
           AxisLabels.shows(price, tags: tagged, clearance: clearance) {
-          Text(verbatim: Money.price(price))
-            .frame(width: Self.axisLabelWidth, alignment: .leading)
+          ScalePrice(price, session: drawings, clearance: clearance) {
+            Text(verbatim: Money.price(price))
+              .frame(width: Self.axisLabelWidth, alignment: .leading)
+          }
         } else {
           Color.clear.frame(width: Self.axisLabelWidth)
         }
@@ -1350,9 +1352,10 @@ private struct SharedAxis: ViewModifier {
           if pane == .price { chart.markPlates(proxy) }
           AxisTags(tags: tags, proxy: proxy, botClockOffset: chart.botClockOffset, currentPrice: chart.currentPrice,
             redraw: chart.redraw(at:))
+          // Under the crosshair, whose price tag must be read beside a level.
+          if pane == .price { chart.drawingLayer(proxy, tags: tags) }
           Crosshair(pointer: pointer, plot: chart.plot, pane: pane, showsTime: showsTime, proxy: proxy,
             marks: { chart.pointedMarks(pane, $0) })
-          if pane == .price { chart.drawingLayer(proxy, tags: tags) }
         }
       }
   }

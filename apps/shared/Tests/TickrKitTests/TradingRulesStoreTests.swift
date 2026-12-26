@@ -221,7 +221,6 @@ private final class RulesAnswers: APITransport {
     #expect(bot.writes.count == 1)
     #expect(sent["changes"] as? [[String: String]] == [
       ["owner": "platform", "key": "risk.max_daily_loss_usd", "value": "5000"],
-      ["owner": "platform", "key": "risk.max_daily_loss_percent", "value": "0"],
     ])
     #expect(sent["biometric_confirmed"] as? Bool == false)
   }
@@ -238,24 +237,6 @@ private final class RulesAnswers: APITransport {
     #expect(store.readError != nil)
     store.clear()
     #expect(store.rules == nil)
-  }
-
-  /// The dollars in force stay with the rules when the link goes; a change makes them old.
-  @Test func theKeptDollarsGoWithAChangeAndTheAddress() async throws {
-    let account = try Rules.account(limits: NSNull())
-    let bot = RulesAnswers()
-    let store = TradingRulesStore()
-    await store.refresh(try client(bot))
-    store.keep(account)
-    bot.state.withLock { $0.down = true }
-    await store.refresh(try client(bot))
-    #expect(store.account == account)
-    bot.state.withLock { $0.down = false }
-    #expect(await store.set(.dailyLoss, to: RuleValue(amount: 4000), client: try client(bot)) { .confirmed })
-    #expect(store.account == nil)
-    store.keep(account)
-    store.clear()
-    #expect(store.account == nil)
   }
 
   @Test func puttingBackSendsTheVersion() async throws {

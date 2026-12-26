@@ -25,7 +25,7 @@ import Testing
   @Test func everyRuleReadsItsPresentValue() throws {
     let rules = try Rules.read()
     #expect(TradingRule.allCases.allSatisfy(rules.offers))
-    #expect(rules.value(.dailyLoss) == RuleValue(amount: 5000, share: 0))
+    #expect(rules.value(.dailyLoss) == RuleValue(amount: 5000))
     #expect(rules.value(.weeklyLoss) == RuleValue(amount: 0, isOn: false))
     #expect(rules.value(.premarket) == RuleValue(amount: nil))
     #expect(rules.nextDay == (try WireTime(Rules.day)).date)
@@ -187,11 +187,9 @@ import Testing
     let plan = try #require(rules.putBack(before: 2))
     #expect(plan.version == 1)
     #expect(plan.lines == [
-      PutBackPlan.Line(rule: .tradeLoss, now: RuleValue(amount: 40, share: 0),
-        then: RuleValue(amount: 50, share: 0),
+      PutBackPlan.Line(rule: .tradeLoss, now: RuleValue(amount: 40), then: RuleValue(amount: 50),
         effect: .nextDay(loosens: true)),
-      PutBackPlan.Line(rule: .positionSize, now: RuleValue(amount: 1000, share: 0),
-        then: RuleValue(amount: 1500, share: 0),
+      PutBackPlan.Line(rule: .positionSize, now: RuleValue(amount: 1000), then: RuleValue(amount: 1500),
         effect: .nextDay(loosens: true)),
     ])
     #expect(plan.effect.needsOwner)
@@ -206,8 +204,8 @@ import Testing
     ])
     let plan = try #require(rules.putBack(before: 2))
     #expect(plan.version == 0)
-    #expect(plan.lines == [PutBackPlan.Line(rule: .dailyLoss, now: RuleValue(amount: 5000, share: 0),
-      then: RuleValue(amount: 5000, share: 0), effect: .same)])
+    #expect(plan.lines == [PutBackPlan.Line(rule: .dailyLoss, now: RuleValue(amount: 5000),
+      then: RuleValue(amount: 5000), effect: .same)])
     #expect(!plan.effect.needsOwner)
   }
 }

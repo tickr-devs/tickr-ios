@@ -46,6 +46,8 @@ struct DrawingPlacesTests {
     #expect(plane.tagPlaces([50, 50], clearOf: [45], height: 20) == [65, 25])
     #expect(plane.tagPlaces([100, 120], clearOf: [], height: 20) == [10, nil])
     #expect(plane.tagPlaces([50], clearOf: [10, 30, 50, 70, 90], height: 20) == [nil])
+    // The touched candle's tag hides those under it and moves none.
+    #expect(plane.tagPlaces([50, 50, 90], clearOf: [], touched: 65, height: 20) == [nil, 30, 10])
   }
 
   @Test("A Fibonacci's words stay whole inside the plot at each of its edges")

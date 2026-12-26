@@ -81,8 +81,7 @@ extension TradingRules {
   private func changed(_ rule: TradingRule, _ text: (String) -> String?) -> RuleValue {
     let amount = rule.amountKey.flatMap(text).flatMap(Self.decimal)
     let on = rule.switchKey.flatMap(text).map { $0 == Self.yes }
-    return RuleValue(amount: amount, isOn: on ?? !(rule.zeroIsOff && amount == 0),
-      share: rule.shareKey.flatMap(text).flatMap(Self.decimal))
+    return RuleValue(amount: amount, isOn: on ?? !(rule.zeroIsOff && amount == 0))
   }
 
   private static func plain(_ text: String) -> RuleValue {
@@ -131,9 +130,7 @@ extension TradingRules {
   private func movesOthers(_ then: [SettingID: String]) -> Bool {
     let pending = Set(versions.filter(\.isDone).flatMap(\.changes).filter(\.isWaiting).map(\.id))
     return then.contains { id, value in
-      if id.owner == SettingKey.owner, let rule = TradingRule.holding(id.key), offers(rule), understands(id.key) {
-        return false
-      }
+      if id.owner == SettingKey.owner, let rule = TradingRule.holding(id.key), offers(rule) { return false }
       return pending.contains(id) || !Self.same(held[id], value)
     }
   }

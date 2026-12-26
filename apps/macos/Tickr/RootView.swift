@@ -367,7 +367,7 @@ struct Sidebar: View {
     .background(Palette.sidebar)
     // The design's hairlines: under the title bar and between the sidebar and the screen.
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }
-    .overlay(alignment: .trailing) { Hairline(axis: .vertical).ignoresSafeArea(.container, edges: .bottom) }
+    .overlay(alignment: .trailing) { Hairline(axis: .vertical) }
   }
 
   #if os(macOS)
@@ -432,7 +432,7 @@ private struct SidebarRail: View {
     .frame(maxHeight: .infinity, alignment: .top)
     .background(Palette.sidebar)
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }
-    .overlay(alignment: .trailing) { Hairline(axis: .vertical).ignoresSafeArea(.container, edges: .bottom) }
+    .overlay(alignment: .trailing) { Hairline(axis: .vertical) }
   }
 }
 

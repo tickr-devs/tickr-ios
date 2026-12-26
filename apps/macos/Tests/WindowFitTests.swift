@@ -87,15 +87,6 @@ struct WindowFitTests {
     #expect(OverviewView.leastSize.height == 0)
   }
 
-  @Test("A screen runs down through the home indicator's strip, never under an open keyboard")
-  func runsThroughTheStrip() {
-    #expect(ScreenRoomFrame.below(covered: 20, strip: 20) == 20)
-    // A banner of a fractional height leaves the two measures a rounding apart.
-    #expect(ScreenRoomFrame.below(covered: 20.33, strip: 20) == 20)
-    #expect(ScreenRoomFrame.below(covered: 340, strip: 20) == 0)
-    #expect(ScreenRoomFrame.below(covered: 0, strip: 0) == 0)
-  }
-
   @Test("The day's counts are measured with a line that changes only past 99 trades")
   func dayCountsSample() {
     #expect(OverviewView.sampleCount(trades: 0) == 99)

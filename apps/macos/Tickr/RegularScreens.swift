@@ -47,7 +47,6 @@ public struct RegularScreens: View {
   /// Where the Overview's wordmark stands on screen, for the opening to land on.
   let markMoved: (CGPoint) -> Void
   let ownerCheck: (name: String, ask: @MainActor (String) async -> Bool)
-  let rulesOwner: RulesOwner
   /// The iPad's "Demo day" switch, which its connection keeps.
   let demoDay: Binding<Bool>
   /// Whether Settings is open, kept by the app across its layouts like the section.
@@ -62,14 +61,13 @@ public struct RegularScreens: View {
   ///   - opening: whether the launch's wordmark flies, and whether it has landed.
   ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
   ///   - ownerCheck: Face ID or the passcode, as a card names it and the check (`AppModel.protect`).
-  ///   - rulesOwner: the same check before a looser trading rule.
   ///   - demoDay: the "Demo day" switch of the iPad's connection.
   ///   - settingsShown: whether Settings is open over the screens, shared with the iPhone screens'.
   public init(
     endpoint: APIClient.Endpoint, section: Binding<AppSection>, day: Binding<WireDate?>,
     fullChart: Binding<Bool>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
-    ownerCheck: (name: String, ask: @MainActor (String) async -> Bool), rulesOwner: RulesOwner,
+    ownerCheck: (name: String, ask: @MainActor (String) async -> Bool),
     demoDay: Binding<Bool>, settingsShown: Binding<Bool>
   ) {
     self.endpoint = endpoint
@@ -80,7 +78,6 @@ public struct RegularScreens: View {
     self.opening = opening
     self.markMoved = markMoved
     self.ownerCheck = ownerCheck
-    self.rulesOwner = rulesOwner
     self.demoDay = demoDay
     _settingsShown = settingsShown
   }
@@ -138,10 +135,7 @@ public struct RegularScreens: View {
     .onChange(of: model.overviewMarkCentre, initial: true) { _, centre in
       if let centre { markMoved(centre) }
     }
-    .onAppear {
-      model.protect(name: ownerCheck.name, ask: ownerCheck.ask)
-      model.rulesOwner = rulesOwner
-    }
+    .onAppear { model.protect(name: ownerCheck.name, ask: ownerCheck.ask) }
     .onChange(of: endpoint, initial: true) { _, new in model.connect(to: new) }
     // After the connection: a new one starts on today.
     .onChange(of: day, initial: true) { _, new in

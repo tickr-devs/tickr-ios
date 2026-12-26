@@ -51,8 +51,6 @@ public struct ChoiceSheet<ID: Hashable>: View {
   let close: @MainActor () -> Void
   let choose: @MainActor (ID) -> Void
   @State private var query = ""
-  /// Whether the search field is typed in.
-  @FocusState private var typing: Bool
 
   public init(
     title: LocalizedStringResource, groups: [ChoiceGroup<ID>], selected: ID?, popover: Bool,
@@ -127,7 +125,6 @@ public struct ChoiceSheet<ID: Hashable>: View {
             .accessibilityHidden(true)
         }
         TextField(text: $query, prompt: Text(verbatim: ChoiceLook.noPrompt)) { Text(ChoiceWords.search) }
-          .focused($typing)
           .accessibilityLabel(Text(ChoiceWords.search))
           .autocorrectionDisabled()
           .textFieldStyle(.plain)
@@ -137,10 +134,7 @@ public struct ChoiceSheet<ID: Hashable>: View {
     .padding(.horizontal, Tokens.Space.m)
     .frame(minHeight: Tokens.Size.touchTarget)
     .background(Palette.chipFill, in: Capsule())
-    .overlay { Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin).allowsHitTesting(false) }
-    // A plain field answers in its own line of text only: the whole capsule starts typing.
-    .contentShape(Capsule())
-    .onTapGesture { typing = true }
+    .overlay { Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin) }
   }
 }
 

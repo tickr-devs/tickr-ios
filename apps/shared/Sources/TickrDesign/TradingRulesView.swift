@@ -28,7 +28,6 @@ public struct TradingRulesActions {
 public struct TradingRulesView: View {
   let store: TradingRulesStore
   let hours: SessionTimesV1?
-  let account: AccountV1?
   let reachable: Bool
   let owner: OwnerCheckLook
   let actions: TradingRulesActions
@@ -41,25 +40,19 @@ public struct TradingRulesView: View {
 
   /// - Parameters:
   ///   - hours: today's sessions as the bot sends them (`/jobs`).
-  ///   - account: the bot's account document (`/account`), for the dollars in force; nil before it
-  ///     is read.
   ///   - reachable: false while the bot does not answer.
   ///   - owner: this device's check, asked before a looser rule.
   public init(
-    _ store: TradingRulesStore, hours: SessionTimesV1?, account: AccountV1?, reachable: Bool,
-    owner: OwnerCheckLook, actions: TradingRulesActions, openHistory: @escaping @MainActor () -> Void
+    _ store: TradingRulesStore, hours: SessionTimesV1?, reachable: Bool, owner: OwnerCheckLook,
+    actions: TradingRulesActions, openHistory: @escaping @MainActor () -> Void
   ) {
     self.store = store
     self.hours = hours
-    self.account = account
     self.reachable = reachable
     self.owner = owner
     self.actions = actions
     self.openHistory = openHistory
   }
-
-  /// The account; the last one read, as the rules beside it, while the bot is out of reach.
-  private var shownAccount: AccountV1? { account ?? (reachable ? nil : store.account) }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
@@ -85,8 +78,7 @@ public struct TradingRulesView: View {
       }
     }
     .sheet(item: $editing, onDismiss: closed) { rule in
-      TradingRuleSheet(rule: rule, store: store, hours: hours, account: shownAccount, reachable: reachable, owner: owner,
-        actions: actions) {
+      TradingRuleSheet(rule: rule, store: store, hours: hours, reachable: reachable, owner: owner, actions: actions) {
         editing = nil
       }
       .ruleSheet(store)
@@ -136,8 +128,8 @@ public struct TradingRulesView: View {
   /// The history row's accessibility identifier, for the UI tests.
   public static let historyID = "tradingRules.history"
 
-  /// A rule's row: its name, the waiting value, both figures of a limit with a share, or the hours
-  /// under it, and the present value (what counts now of the two; a session's as a switch's picture).
+  /// A rule's row: its name, the waiting value or the hours under it, and the present value (a
+  /// session's as a switch's picture).
   private func row(_ rule: TradingRule, _ rules: TradingRules) -> some View {
     let value = rules.value(rule) ?? RuleValue(amount: nil, isOn: false)
     return Button { open(rule) } label: {
@@ -146,15 +138,13 @@ public struct TradingRulesView: View {
       } detail: {
         if let waiting = rules.waitingValue(rule) {
           Label {
-            Text(TradingRulesText.from(RuleWords.opening(rule.words(waiting)), RuleWords.short(rules.nextDay)))
+            Text(TradingRulesText.from(rule.words(waiting), RuleWords.short(rules.nextDay)))
           } icon: {
             Image(systemName: RuleSymbol.waits)
           }
           .labelStyle(ControlLabelStyle())
           .fontWeight(.semibold)
           .foregroundStyle(Palette.warningText)
-        } else if let share = value.share, share != 0 {
-          Text(verbatim: rule.words(value))
         } else if let span = rule.span(hours) {
           Text(span)
         }
@@ -165,7 +155,7 @@ public struct TradingRulesView: View {
             .opacity(reachable ? 1 : Tokens.Opacity.border)
             .accessibilityHidden(true)
         } else {
-          Text(verbatim: inForce(rule, rules, value)).foregroundStyle(value.isOn ? Palette.textPrimary : Palette.textQuaternary)
+          Text(verbatim: rule.words(value)).foregroundStyle(value.isOn ? Palette.textPrimary : Palette.textQuaternary)
         }
       }
       .arrivalFlash(flashing.contains(rule), color: rule.colour,
@@ -173,25 +163,8 @@ public struct TradingRulesView: View {
     }
     .buttonStyle(.washPress(rule.colour))
     .allowsHitTesting(reachable)
-    .accessibilityValue(Text(verbatim: spoken(rule, rules, value)))
+    .accessibilityValue(Text(verbatim: rule.words(value)))
     .accessibilityIdentifier(Self.rowID(rule))
-  }
-
-  /// What the rule comes to now, a dash while the bot has not said it.
-  private func inForce(_ rule: TradingRule, _ rules: TradingRules, _ value: RuleValue) -> String {
-    switch rules.inForce(rule, shownAccount) {
-    case .amount: rule.words(value)
-    case .known(let amount): rule.words(.amount, amount)
-    case .unread, .unknown: Money.missing
-    }
-  }
-
-  /// The value VoiceOver reads: both figures, and what they come to.
-  private func spoken(_ rule: TradingRule, _ rules: TradingRules, _ value: RuleValue) -> String {
-    let words = rule.words(value)
-    // Without the bot a missing amount is the link's, which the screen says itself.
-    guard reachable || shownAccount != nil, let now = rules.inForceWords(rule, shownAccount) else { return words }
-    return words + RuleWords.separator + now
   }
 
   /// A rule row's accessibility identifier, for the UI tests.
@@ -266,20 +239,17 @@ struct RuleRow<Title: View, Detail: View, Value: View>: View {
   let symbol: String
   let colour: Color
   let opens: Bool
-  /// The value stands under the name at every text size: one too long for the row's end.
-  let stacked: Bool
   let title: Title
   let detail: Detail
   let value: Value
 
   init(
-    symbol: String, colour: Color, opens: Bool, stacked: Bool = false, @ViewBuilder title: () -> Title,
-    @ViewBuilder detail: () -> Detail, @ViewBuilder value: () -> Value
+    symbol: String, colour: Color, opens: Bool, @ViewBuilder title: () -> Title, @ViewBuilder detail: () -> Detail,
+    @ViewBuilder value: () -> Value
   ) {
     self.symbol = symbol
     self.colour = colour
     self.opens = opens
-    self.stacked = stacked
     self.title = title()
     self.detail = detail()
     self.value = value()
@@ -295,12 +265,12 @@ struct RuleRow<Title: View, Detail: View, Value: View>: View {
         detail
           .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.textTertiary)
-        if valueUnderName { figure }
+        if typeSize.isAccessibilitySize { figure }
       }
       .multilineTextAlignment(.leading)
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
-      if !valueUnderName { figure.fixedSize() }
+      if !typeSize.isAccessibilitySize { figure.fixedSize() }
       if opens {
         Image(systemName: Symbols.next)
           .font(Tokens.Typography.chevron)
@@ -311,8 +281,6 @@ struct RuleRow<Title: View, Detail: View, Value: View>: View {
     .padding(.vertical, Tokens.Space.s)
     .touchTarget()
   }
-
-  private var valueUnderName: Bool { stacked || typeSize.isAccessibilitySize }
 
   /// Largest text size the value follows: over it "Desactivado" broke inside the word on an iPhone.
   static var largestValue: DynamicTypeSize { .accessibility2 }

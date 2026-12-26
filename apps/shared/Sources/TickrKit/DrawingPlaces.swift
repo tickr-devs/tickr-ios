@@ -10,8 +10,11 @@ public extension ChartPlane {
 
   /// The middles of the levels' tags on the scale, for levels at `prices`: each at its level, else at
   /// the nearest place a whole tag (`height`) away from the tags at `taken` and from the levels'
-  /// tags before it. Nil for a level off the scale, and where no place is left.
-  func tagPlaces(_ prices: [Double], clearOf taken: [Double], height: Double) -> [Double?] {
+  /// tags before it. Nil for a level off the scale, where no place is left, and for a tag that would
+  /// cover the `touched` candle's one, which comes and goes: the levels' tags do not move for it.
+  func tagPlaces(
+    _ prices: [Double], clearOf taken: [Double], touched: Double? = nil, height: Double
+  ) -> [Double?] {
     let first = height / 2, last = size.height - height / 2
     guard first <= last else { return prices.map { _ in nil } }
     var taken = taken
@@ -24,7 +27,9 @@ public extension ChartPlane {
       let least = height - Self.tagRounding
       let free = inside.filter { place in taken.allSatisfy { tag in abs(tag - place) > least } }
       let nearest = free.min { one, other in abs(one - level) < abs(other - level) }
-      if let nearest { taken.append(nearest) }
+      guard let nearest else { return nil }
+      taken.append(nearest)
+      if let touched, abs(touched - nearest) <= least { return nil }
       return nearest
     }
   }

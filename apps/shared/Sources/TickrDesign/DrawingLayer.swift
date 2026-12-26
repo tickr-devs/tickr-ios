@@ -13,6 +13,8 @@ public struct DrawingLayer<Tag: View>: View {
   /// points: the levels' tags keep clear of them.
   let tags: [Double]
   let tagHeight: Double
+  /// The middle of the touched candle's tag, where the chart draws one under this layer.
+  let touched: Double?
   /// A level's price on the scale, drawn as the chart draws its own tags.
   let tag: (_ price: String, _ color: Color) -> Tag
   /// A touch is on the layer.
@@ -22,13 +24,14 @@ public struct DrawingLayer<Tag: View>: View {
 
   public init(
     session: DrawingSession, plane: ChartPlane, scaleWidth: CGFloat, tags: [Double], tagHeight: Double,
-    @ViewBuilder tag: @escaping (_ price: String, _ color: Color) -> Tag
+    touched: Double? = nil, @ViewBuilder tag: @escaping (_ price: String, _ color: Color) -> Tag
   ) {
     self.session = session
     self.plane = plane
     self.scaleWidth = scaleWidth
     self.tags = tags
     self.tagHeight = tagHeight
+    self.touched = touched
     self.tag = tag
   }
 
@@ -76,7 +79,7 @@ public struct DrawingLayer<Tag: View>: View {
   /// level off the scale.
   private var levelPrices: some View {
     let levels = session.board.shown.filter { $0.kind == .level }
-    let places = plane.tagPlaces(levels.map(\.start.price), clearOf: tags, height: tagHeight)
+    let places = plane.tagPlaces(levels.map(\.start.price), clearOf: tags, touched: touched, height: tagHeight)
     return ZStack {
       ForEach(Array(zip(levels, places)), id: \.0.id) { level, place in
         if let place {
@@ -86,6 +89,7 @@ public struct DrawingLayer<Tag: View>: View {
       }
     }
     .allowsHitTesting(false)
+    .onChange(of: places.compactMap { $0.map(plane.price) }, initial: true) { _, tagged in session.tagged = tagged }
   }
 
   private var touch: some Gesture {
@@ -161,6 +165,30 @@ public struct DrawingLayer<Tag: View>: View {
       context.fill(circle, with: .color(Palette.surface))
       context.stroke(circle, with: .color(drawing.ink.color), lineWidth: Tokens.Stroke.bold)
     }
+  }
+}
+
+/// A plain price of the scale, hidden while a level's tag stands over it (`DrawingSession.tagged`).
+/// It reads the session itself, so a level under a finger does not draw the chart again.
+public struct ScalePrice<Label: View>: View {
+  let session: DrawingSession
+  let price: Double
+  /// How near a tag may come before the two overlap, in prices (`AxisLabels.clearance`).
+  let clearance: Double
+  @ViewBuilder let label: Label
+
+  public init(_ price: Double, session: DrawingSession, clearance: Double, @ViewBuilder label: () -> Label) {
+    self.price = price
+    self.session = session
+    self.clearance = clearance
+    self.label = label()
+  }
+
+  public var body: some View {
+    let shows = AxisLabels.shows(price, tags: session.tagged, clearance: clearance)
+    label
+      .opacity(shows ? 1 : 0)
+      .accessibilityHidden(!shows)
   }
 }
 

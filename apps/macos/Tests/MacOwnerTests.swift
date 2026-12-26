@@ -2,17 +2,16 @@ import FactoryTesting
 import Foundation
 import Synchronization
 import Testing
-@testable import TickrDesign
-@testable import TickrKit
+import TickrDesign
+import TickrKit
 @testable import TickrScreens
 
 /// The Mac's owner check after a card's hold: only resuming entries and starting the bot, and
 /// only while the bot trades live. In the app model suite, which runs one test at a time,
 /// because the sends answer through `RouteProtocol`.
-/// The reasons the owner was asked with, in order, and what they answer before a looser rule.
+/// The reasons the owner was asked with, in order.
 @MainActor final class OwnerAsks {
   var reasons: [String] = []
-  var answer = OwnerCheck.declined
 }
 
 extension AppModelTests {
@@ -133,61 +132,6 @@ extension AppModelTests {
     #expect(asked.reasons == ["Resume entries"])
     #expect(Self.sentCount() == 1)
   }
-
-  @MainActor @Test("Until the device sets its check, nothing that needs the owner is confirmed")
-  func unsetRulesCheckRefuses() async {
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    #expect(await model.rulesOwner.check("reason") != .confirmed)
-    MacOwner.protect(model, name: "Touch ID")
-    #expect(model.rulesOwner.look.name == "Touch ID")
-  }
-
-  @MainActor @Test("A looser trading rule asks after the hold and a no sends nothing; a stricter one asks nothing")
-  func looserRuleAsksTheOwner() async throws {
-    try Self.serveTradingRules()
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    let asked = OwnerAsks()
-    MacOwner.protect(model, name: "Touch ID", ask: { _ in true }, rules: { reason in
-      asked.reasons.append(reason)
-      return asked.answer
-    })
-    await model.refreshTradingRules()
-    let held = try #require(model.tradingRules.rules?.value(.dailyLoss)?.amount)
-    let looser = RuleValue(amount: held + 1)
-    let reason = String(localized: TradingRulesText.reason)
-    #expect(await !model.tradingRulesActions.set(.dailyLoss, looser))
-    asked.answer = .unavailable("no password")
-    #expect(await !model.tradingRulesActions.set(.dailyLoss, looser))
-    #expect(asked.reasons == [reason, reason])
-    #expect(Self.sentCount() == 0)
-    asked.answer = .confirmed
-    #expect(await model.tradingRulesActions.set(.dailyLoss, looser))
-    #expect(asked.reasons == [reason, reason, reason])
-    #expect(Self.sentCount() == 1)
-    model.tradingRules.settle()
-    #expect(await model.tradingRulesActions.set(.dailyLoss, RuleValue(amount: held - 1)))
-    #expect(asked.reasons.count == 3, "a stricter rule is sent unasked")
-    #expect(Self.sentCount() == 2)
-  }
-
-  /// Serves the bot's settings from the contract's fixtures and takes every change.
-  static func serveTradingRules() throws {
-    let answers = [
-      "/settings/schema": "settings-schema-v1.json",
-      "/settings/values": "settings-values-v1.json",
-      "/settings/history": "settings-history-v1.json",
-      "/settings/apply": "settings-applied-v1.json",
-    ]
-    for (path, file) in answers {
-      let body = try Data(contentsOf: fixturesDir.appendingPathComponent(file))
-      RouteProtocol.routes.withLock { $0.bodies[path] = body }
-    }
-    // A change of the settings is made at once: 200, not a queued command's 202 (docs/api.md).
-    RouteProtocol.routes.withLock { $0.statuses["/settings/apply"] = settingsMade }
-  }
-
-  /// The HTTP status of a settings change the bot made.
-  static let settingsMade = 200
 
   @MainActor @Test("The iPad's check (`protect`) asks only for a live Resume or Start; what lowers the risk goes out unasked")
   func protectAsksOnlyForWhatLetsTheBotTrade() async throws {

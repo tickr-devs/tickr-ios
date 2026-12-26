@@ -148,11 +148,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   private var dimsContent = true
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
-  /// The page's width, once it is laid out.
-  @State private var width: CGFloat?
-  private var titleWraps: Bool {
-    titleShown && tab == nil && ScreenBarMetrics.titleWraps(title, page: width, at: typeSize)
-  }
+  private var titleWraps: Bool { titleShown && ScreenBarMetrics.titleWraps(pushed: tab == nil, at: typeSize) }
 
   init(
     _ title: LocalizedStringResource, tab: AppTab? = nil, back: LocalizedStringResource? = nil,
@@ -212,7 +208,6 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
-    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
       back: tab == nil ? back ?? L10n.Common.back : nil, leading: leading, actions: actions))
     if let tab {
@@ -235,15 +230,10 @@ enum ScreenBarMetrics {
   /// The gap the old title row left above the first card, in points (measured as above).
   static let oldGap: CGFloat = 13
 
-  /// Whether a pushed screen shows its title over the content, where it wraps. The bar keeps a large
-  /// title on one line and cuts one wider than the `page` (nil before it is laid out); at an
-  /// accessibility text size every pushed screen's title wraps. A tab's name is one short word.
-  static func titleWraps(_ title: LocalizedStringResource, page: CGFloat?, at size: DynamicTypeSize) -> Bool {
-    if size.isAccessibilitySize { return true }
-    guard let page else { return false }
-    let font = UIFont.systemFont(ofSize: TextMeasure.pointSize(.largeTitle, at: size), weight: .bold)
-    return TextMeasure.width(String(localized: title), font: font) > page - Tokens.Space.l - Tokens.Space.l
-  }
+  /// Whether a screen shows its title over the content, where it wraps. The bar keeps a large title
+  /// on one line and cuts a pushed screen's longer name at an accessibility text size; a tab's name
+  /// is one short word.
+  static func titleWraps(pushed: Bool, at size: DynamicTypeSize) -> Bool { pushed && size.isAccessibilitySize }
 }
 
 /// A screen's top in the system navigation bar (mockup p-refresh, option A). With
@@ -493,14 +483,12 @@ private struct FormMargins: ViewModifier {
 /// A screen's title over its content, where it wraps (`ScreenBarMetrics.titleWraps`).
 struct ContentTitle: View {
   let title: LocalizedStringResource
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   init(_ title: LocalizedStringResource) { self.title = title }
 
   var body: some View {
     Text(title)
-      // As large as the bar's own titles on the pages beside it, until the text is an accessibility size.
-      .font(typeSize.isAccessibilitySize ? Tokens.Typography.heading : Tokens.Typography.largeTitle)
+      .font(Tokens.Typography.heading)
       .foregroundStyle(Palette.textPrimary)
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityAddTraits(.isHeader)

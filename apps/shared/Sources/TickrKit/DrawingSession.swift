@@ -17,6 +17,9 @@ public final class DrawingSession {
   /// written over them.
   public private(set) var unreadable: DrawingStore.Unreadable?
 
+  /// Where the levels' tags stand on the price scale, in prices: its plain labels give way to them.
+  public var tagged: [Double] = []
+
   @ObservationIgnored @Injected(\.drawingStore) private var store
   /// Where the candles stand in the plot, and the plot's corner on the screen, as drawn last.
   @ObservationIgnored public var plane: ChartPlane?

@@ -495,7 +495,8 @@ struct CandleChart: View {
           let shown = plot.intersection(CGRect(origin: .zero, size: geometry.size))
           if !shown.isNull, let plane = plane(proxy, scale, across: plot.minX - shown.minX, size: shown.size) {
             DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth,
-              tags: tagMiddles(scale, plane), tagHeight: Double(tagRoom)) { price, color in
+              tags: tagMiddles(scale, plane), tagHeight: Double(tagRoom),
+              touched: selectedCandle.map { plane.y($0.close) }) { price, color in
               pricePlate(price, color)
             }
             .offset(x: shown.minX, y: shown.minY)
@@ -531,7 +532,7 @@ struct CandleChart: View {
           .foregroundStyle(Palette.separator)
         AxisValueLabel {
           if let price = value.as(Double.self), AxisLabels.shows(price, tags: shownAt, clearance: clearance) {
-            axisLabel(value, Palette.textQuaternary)
+            ScalePrice(price, session: drawings, clearance: clearance) { axisLabel(value, Palette.textQuaternary) }
           }
         }
       }

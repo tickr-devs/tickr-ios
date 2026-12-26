@@ -180,7 +180,7 @@ private struct PutBackSheet: View {
     VStack(alignment: .leading, spacing: 0) {
       ForEach(plan.lines, id: \.rule) { line in
         if line.rule != plan.lines.first?.rule { Divider().overlay(Palette.separator) }
-        RuleRow(symbol: line.rule.symbol, colour: line.rule.colour, opens: false, stacked: line.namesShare) {
+        RuleRow(symbol: line.rule.symbol, colour: line.rule.colour, opens: false) {
           Text(line.rule.title)
         } detail: {
           Text(when(line.effect)).foregroundStyle(line.effect.tone.text)
@@ -226,9 +226,4 @@ private struct PutBackSheet: View {
 
   /// The hold card's accessibility identifier, for the UI tests.
   static let putBackID = "tradingRules.putBack"
-}
-
-private extension PutBackPlan.Line {
-  /// A share of the account stands in either value: both figures twice are longer than a row's end.
-  var namesShare: Bool { [now, then].contains { ($0.share ?? 0) != 0 } }
 }

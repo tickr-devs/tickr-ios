@@ -304,8 +304,8 @@ public struct HeadlineBanner: View {
 
   /// The countdown and the gate badge. On one line they are one group that never splits; `wraps`
   /// (the last fallback, the largest text sizes) they flow onto as many lines as the width needs,
-  /// breaking between the clock with its label, the time left and the badge; a label or a badge
-  /// wider than the row wraps between its own words too. Only the time left stays on one line.
+  /// breaking only between the clock with its label, the time left and the badge, so the banner
+  /// never asks for more width than it is offered.
   @ViewBuilder
   private func factsRow(countdown: SessionCountdown?, gate: EntryGate?, wraps: Bool = false) -> some View {
     let parts = wraps ? AnyLayout(ChipFlow(spacing: Tokens.Headline.factsGap))
@@ -321,7 +321,7 @@ public struct HeadlineBanner: View {
               .accessibilityHidden(true)
             Text(verbatim: countdown.label).foregroundStyle(Palette.textTertiary)
           }
-          .fixedSize(horizontal: !wraps, vertical: true)
+          .fixedSize()
           Text(verbatim: countdown.value())
             .font(Tokens.Headline.countdownValue)
             .foregroundStyle(Palette.textPrimary)
@@ -329,8 +329,7 @@ public struct HeadlineBanner: View {
         }
         .font(Tokens.Headline.countdown)
       }
-      // A badge wider than the whole row wraps between its words (`Badge` at the accessibility sizes).
-      if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone).fixedSize(horizontal: !wraps, vertical: true) }
+      if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone).fixedSize() }
     }
     if wraps { row } else { row.fixedSize() }
   }

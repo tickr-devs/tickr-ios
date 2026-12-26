@@ -180,18 +180,11 @@ import TickrScreens
     #expect(ScreenBarMetrics.systemMargin + ScreenBarMetrics.gapBelow >= ScreenBarMetrics.oldGap)
   }
 
-  /// A pushed screen's title leaves the bar where it would be cut: a name wider than the page, and
-  /// every name at an accessibility text size.
-  @Test func aPushedScreensTitleIsNeverCut() {
-    let small: CGFloat = 375
-    let large: CGFloat = 440
-    let long = L10n.Settings.historyBackups
-    #expect(ScreenBarMetrics.titleWraps(long, page: small, at: .xxxLarge))
-    #expect(!ScreenBarMetrics.titleWraps(long, page: small, at: .large))
-    #expect(!ScreenBarMetrics.titleWraps(long, page: large, at: .xxxLarge))
-    #expect(!ScreenBarMetrics.titleWraps(L10n.Settings.account, page: small, at: .xxxLarge))
-    #expect(!ScreenBarMetrics.titleWraps(long, page: nil, at: .xxxLarge))
-    #expect(ScreenBarMetrics.titleWraps(L10n.Settings.account, page: large, at: .accessibility1))
+  /// Only a pushed screen at an accessibility text size takes its title out of the bar.
+  @Test func aPushedScreensLargestTitleWraps() {
+    #expect(ScreenBarMetrics.titleWraps(pushed: true, at: .accessibility1))
+    #expect(!ScreenBarMetrics.titleWraps(pushed: true, at: .xxxLarge))
+    #expect(!ScreenBarMetrics.titleWraps(pushed: false, at: .accessibility5))
   }
 }
 
