@@ -12,5 +12,5 @@ jobs:
       - run: apps/scripts/select-xcode.sh
       - working-directory: apps/shared
         run: |
-          swift test --filter FootedProbeTests > out.log 2>&1 || true
-          grep -E 'PROBE|error:|Test run' out.log | tail -n 80
+          swift test --filter FootedPageTests > out.log 2>&1 || true
+          grep -E '✔|✘|error:|Test run' out.log | tail -n 80
