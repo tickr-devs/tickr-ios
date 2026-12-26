@@ -102,8 +102,17 @@ extension StatusV1 {
   /// selling counts as pending (amber, under way), never as a missing stop; so does one whose close
   /// waits for the broker about a stop nothing confirms, as in the headline.
   public func coverState(_ position: Position) -> StopState {
-    let waits = !position.stop.state.isProtected && waitsForItsStop(position)
-    return isClosing(position.symbol) || waits ? .pending : position.stop.state
+    isClosing(position.symbol) || closeWaitsOverItsStop(position) ? .pending : position.stop.state
+  }
+
+  /// Whether the broker still owes an answer about the stop of `position`, a new one (`awaitsItsStop`)
+  /// or one that a waiting close takes off: amber on the position's own row, not the red of no stop.
+  public func awaitsTheBroker(_ position: Position) -> Bool {
+    awaitsItsStop(position) || closeWaitsOverItsStop(position)
+  }
+
+  private func closeWaitsOverItsStop(_ position: Position) -> Bool {
+    !position.stop.state.isProtected && waitsForItsStop(position)
   }
 
   /// How the open positions stand with their stops, for a row that counts those under one.
