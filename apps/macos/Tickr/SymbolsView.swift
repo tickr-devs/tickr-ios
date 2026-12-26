@@ -130,7 +130,7 @@ struct SymbolsView: View {
       FastRuleButton(rule: rule)
     }
     TextField(text: $places.symbolsSearch, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
-      .textFieldStyle(.roundedBorder)
+      .boxedField()
       .frame(width: Self.searchWidth)
   }
 
