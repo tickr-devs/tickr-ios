@@ -163,11 +163,15 @@ struct FunnelCard: View {
 
 extension FunnelCard {
   /// The nine stages as the rings and bars draw them. Nothing live while the status is not
-  /// current: no counts, no colours.
+  /// current: no counts, no colours but a stopped bot's red Risk.
   fileprivate var stages: [FunnelStage] {
     guard current || recorded else {
-      return PipelineStage.allCases.map {
-        FunnelStage(stage: $0, color: Palette.textQuaternary, text: Palette.textQuaternary, count: nil, value: nil)
+      // A bot that said it stopped stays stopped, however old its last status: Risk stays red.
+      let risk = Tone.risk(model.response, readFailed: model.fetchError != nil, run: model.botRun)
+      return PipelineStage.allCases.map { stage in
+        let red = stage == .risk && risk == .loss
+        return FunnelStage(stage: stage, color: red ? Tone.loss.fill : Palette.textQuaternary,
+          text: red ? Tone.loss.text : Palette.textQuaternary, count: nil, value: nil)
       }
     }
     let positions = recorded ? [] : status.positions

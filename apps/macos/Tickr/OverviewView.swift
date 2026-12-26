@@ -666,6 +666,10 @@ private struct LiveFlowCard: View {
     // worst of the open and the day's stops.
     let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },
       day: (model.flow?.stops ?? []).map(\.state))
+    // The one rule of both apps too: amber in a close or a pause, red while the bot is stopped. A
+    // recorded day keeps the stage's own colour.
+    let riskTone = model.isLive
+      ? Tone.risk(model.response, readFailed: model.fetchError != nil, run: model.botRun) : nil
     let reconcileText = reconcile.agrees == nil ? Palette.textQuaternary : reconcile.tone?.text
     return [
       .init(id: .screeners, name: PipelineStage.screeners.title, value: counts.number(.screeners),
@@ -689,7 +693,8 @@ private struct LiveFlowCard: View {
           ?? value(.risk, counts, words: status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
             ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil)),
         drop: counts.note(.risk),
-        glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
+        glyph: .risk, color: riskTone?.fill ?? PipelineStage.risk.fill,
+        text: riskTone?.text ?? PipelineStage.risk.text),
       .init(id: .order, name: PipelineStage.order.title,
         value: value(.order, counts, words: status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) }),
         drop: counts.note(.order),
@@ -972,8 +977,10 @@ private struct Pipeline: View {
         FlowMark.problemsFirst(marks.filter { $0.stage == flowStage && !$0.refused })
       } ?? []
       // A stop dot is green unless its own stop is waiting or unconfirmed: one unprotected
-      // position reddens the stage, never the day's other stops.
-      pool(here, color: stage.id.flowStage == .stop ? Palette.profit : stage.color)
+      // position reddens the stage, never the day's other stops. Nor does what holds up buying
+      // now recolour the symbols that passed the risk check.
+      pool(here, color: stage.id.flowStage == .stop ? Palette.profit
+        : stage.id == .risk ? PipelineStage.risk.fill : stage.color)
       Text(L10n.Flow.more(max(here.count - Self.poolCap, 0)))
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
