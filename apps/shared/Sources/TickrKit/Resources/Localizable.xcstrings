@@ -4450,13 +4450,54 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preflight first, then trading if every check passes"
+            "value" : "Checks first. Then the bot may buy"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primero la verificación previa, luego el trading si todo pasa"
+            "value" : "Primero las comprobaciones. Luego el bot puede comprar"
+          }
+        }
+      }
+    },
+    "kit.card.startLineOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Checks first. Then the bot looks after the position and may buy"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Checks first. Then the bot looks after the %lld positions and may buy"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Primero las comprobaciones. Luego el bot se ocupa de la posición y puede comprar"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Primero las comprobaciones. Luego el bot se ocupa de las %lld posiciones y puede comprar"
+                }
+              }
+            }
           }
         }
       }
@@ -23969,6 +24010,23 @@
         }
       }
     },
+    "kit.riskRoom.limitOfDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %1$@, the limit on %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %1$@, el límite del %2$@"
+          }
+        }
+      }
+    },
     "kit.riskRoom.limits" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25668,7 +25726,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejecutada"
+            "value" : "Ejecutadas"
           }
         }
       }
@@ -25923,7 +25981,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aprobado"
+            "value" : "Aprobadas"
           }
         }
       }
@@ -26025,7 +26083,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechazada"
+            "value" : "Rechazadas"
           }
         }
       }
@@ -26229,7 +26287,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verificado"
+            "value" : "Verificados"
           }
         }
       }
@@ -26332,6 +26390,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vigilado por el bot"
+          }
+        }
+      }
+    },
+    "kit.status.writtenAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "at %@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a las %@ ET"
+          }
+        }
+      }
+    },
+    "kit.status.writtenOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a las %2$@ ET"
           }
         }
       }
@@ -27584,7 +27676,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aprobado"
+            "value" : "Aprobados"
           }
         }
       }

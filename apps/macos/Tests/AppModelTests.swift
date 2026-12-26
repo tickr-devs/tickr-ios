@@ -551,8 +551,11 @@ struct AppModelTests {
     #expect(model.screenAlarm == .unattended(stopped))
     model.section = .overview
     #expect(model.screenAlarm == nil, "its own panel says it")
-    model.section = .risk
+    model.selectedDay = try WireDate("2026-11-13")
+    #expect(model.screenAlarm == .unattended(stopped), "a recorded day has no such panel")
     try await read("running", "missing")
+    #expect(model.screenAlarm == .missingStop, "a recorded day's header does not say it")
+    model.section = .risk
     RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
     for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
     #expect(model.screenAlarm == nil, "the connection banner speaks")
@@ -656,6 +659,18 @@ struct AppModelTests {
     RouteProtocol.routes.withLock { $0.down = false }
     await model.refreshStatus()
     #expect(model.commandsEnabled && model.canStartBot && !model.linkLost)
+  }
+
+  @Test("Start stands on the open positions' panel only while the bot is stopped with some open",
+    arguments: [("stopped", true, true), ("stopped", false, false), ("starting", true, false), ("running", true, false)])
+  func startStandsOnPanel(state: String, open: Bool, stands: Bool) async throws {
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: state) { if !open { $0["positions"] = [Any]() } }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    #expect(model.status?.positions.isEmpty == !open)
+    #expect(model.startStandsOnPanel == stands)
   }
 
   @Test("A Start whose answer was lost says its outcome is not known; only a refused one says it was not sent",

@@ -44,6 +44,13 @@ import Testing
     for none in [0, nil] { #expect(CommandCardText.pauseLine(open: none).key == "kit.card.pauseLineFlat") }
   }
 
+  @Test("Start says that the bot takes the open positions back only while some are known to be open")
+  func startLineCounts() {
+    for none in [0, nil] { #expect(CommandCardText.startLine(open: none).key == "kit.card.startLine") }
+    #expect(String(localized: CommandCardText.startLine(open: 1)).contains("the position and"))
+    #expect(String(localized: CommandCardText.startLine(open: 2)).contains("the 2 positions"))
+  }
+
   @Test func stopBotAsksToChooseOnlyWithPositionsOpen() throws {
     let open = try status(Self.closing)
     #expect(StopQuestion.asked(positions: open.positions) == .choose(symbols: ["ABCD"]))
