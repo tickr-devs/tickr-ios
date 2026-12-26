@@ -42,7 +42,8 @@ extension APIClient {
 }
 
 /// What became of one send of an operator command: the API queued it, the API refused it (nothing
-/// was queued), or its answer was lost, so whether it was queued is not known yet.
+/// was queued), it never left the device (nothing was queued and the API never saw it), or its answer
+/// was lost, so whether it was queued is not known yet.
 public enum CommandSendOutcome: Sendable, Equatable {
   case queued(CommandAcceptedV1)
   /// The API's cause in the person's language, without its status or error code.

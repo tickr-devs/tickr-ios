@@ -30,8 +30,8 @@ public final class TradingRulesStore {
   public private(set) var readError: String?
   /// False once the bot said it has no such settings (an older bot, a recorded day).
   public private(set) var served = true
-  /// What went wrong with the last change, as a whole sentence: it was refused, its answer was
-  /// lost, or the rules could not be read after it; cleared by the next one.
+  /// What went wrong with the last change, as a whole sentence: it was refused, it never
+  /// left the device, its answer was lost, or the rules could not be read after it; cleared by the next one.
   public private(set) var changeError: String?
   public private(set) var phase = Phase.ready
   /// The rules the last change moved, for one flash of their rows, and a count that tells two
@@ -176,7 +176,8 @@ public final class TradingRulesStore {
   private func failure(of sent: Sent, _ outcome: CommandSendOutcome?, read: Bool) -> LocalizedStringResource? {
     switch outcome {
     case .refused(let cause): return TradingRulesText.notChanged(cause)
-    case .unknown, .neverLeft:
+    case .neverLeft: return TradingRulesText.notSentOffline
+    case .unknown:
       if read, rules?.holds(sent.drafts) == true { return nil }
       return TradingRulesText.answerLost
     case .queued, nil: return read ? nil : TradingRulesText.savedUnread
