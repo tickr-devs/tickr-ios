@@ -114,8 +114,10 @@ struct BotStatusLine: View {
     TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       let now = model.botTime(context.date)
       if let status = model.status {
-        // A bot at rest reads no broker: the age of its last read is not judged.
-        let checks = BotChecks.checks(status, limits: atRest ? nil : BrokerReadAge.Limits(model.settings), now: now)
+        // A bot at rest reads no broker, and without a connection the app cannot know its reads: the
+        // age of the last one is not judged.
+        let checks = BotChecks.checks(status, limits: hearing?.judgesReads == false ? nil : BrokerReadAge.Limits(model.settings),
+          now: now)
         Button { open = true } label: {
           face(checks, status: status, now: now)
         }
@@ -135,20 +137,23 @@ struct BotStatusLine: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// The status is old and that is expected: the bot said it stopped, or is off by its schedule.
-  private var atRest: Bool {
-    model.response?.stale == true && (model.restsBySchedule || model.response?.restsStopped == true)
+  /// What is known of the bot now (TickrKit `BotHearing`); nil before the first status.
+  private var hearing: BotHearing? {
+    model.response?.hearing(readFailed: model.fetchError != nil, offBySchedule: model.restsBySchedule)
   }
 
+  /// Without a connection a check that failed in the last status is still said, but never that all pass.
   /// At rest with nothing failing the line is grey and says when the broker was last read, never
   /// that all checks pass now or that the bot does not answer.
   private func face(_ checks: [BotCheck], status: StatusV1, now: Date) -> some View {
     let summary = BotChecks.summary(checks)
     let failing = checks.first { $0.id == summary.worst }
-    let worst = failing ?? (atRest ? checks.first { $0.id == .read } : nil)
-    let silent = model.response?.silent == true && !atRest
-    let tone: Tone = silent ? .loss : worst?.tone ?? .profit
+    let worst = failing ?? (hearing == .resting ? checks.first { $0.id == .read } : nil)
+    let silent = hearing == .silent
+    let unheard = hearing == .linkLost && worst == nil
+    let tone: Tone = silent ? .loss : unheard ? .warning : worst?.tone ?? .profit
     let head = silent ? String(localized: L10n.Bot.notAnswering)
+      : unheard ? String(localized: L10n.Settings.serviceNotReported)
       : worst.map { [String(localized: $0.label), $0.value].joined(separator: Format.itemSeparator) }
         ?? String(localized: L10n.Bot.checksPass)
     // Said once: not under a line that is the last read itself.
@@ -156,12 +161,12 @@ struct BotStatusLine: View {
     let sub = read.map { L10n.Bot.checksCountRead(summary.passed, summary.total, Format.age(since: $0, now: now)) }
       ?? L10n.Bot.checksCount(summary.passed, summary.total)
     return HStack(spacing: Tokens.Space.m) {
-      StateGlyph(silent ? BotCheck.readSymbol : worst?.symbol ?? Self.passSymbol, tone: tone,
+      StateGlyph(silent || unheard ? BotCheck.readSymbol : worst?.symbol ?? Self.passSymbol, tone: tone,
         label: Text(verbatim: head))
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         Text(verbatim: head)
           .font(Tokens.Typography.statusHead)
-          .foregroundStyle(silent || worst != nil ? tone.text : Palette.textPrimary)
+          .foregroundStyle(silent || unheard || worst != nil ? tone.text : Palette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
         Text(sub)
           .font(Tokens.Typography.captionMono)
@@ -265,6 +270,9 @@ struct BotPill: View {
           StatusPill(L10n.Bot.noAnswer(BotChecks.silence(since: status.writtenAt.date, now: model.botTime(context.date))),
             tone: .loss)
         }
+      } else if model.botUnheard {
+        // No connection: the state last read may no longer hold.
+        StatusPill(L10n.Settings.serviceNotReported, tone: .warning)
       } else {
         let running = status.botState == .running
         let isCurrent = model.fetchError == nil && model.response?.stale == false

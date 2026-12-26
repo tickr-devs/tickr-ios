@@ -11137,6 +11137,23 @@
         }
       }
     },
+    "settings.linkNotCurrent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reached, status not current"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado, estado no actual"
+          }
+        }
+      }
+    },
     "settings.look" : {
       "extractionState" : "manual",
       "localizations" : {
