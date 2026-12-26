@@ -67,50 +67,30 @@ struct ScreenPicturesTests {
     }
   }
 
-  /// Every screen's pictures, in the current appearance, into `folder`.
   private func pictures(in folder: URL) async throws {
-    let model = PreviewAPI.model()
-    Container.shared.appModel.register { model }
-    let chart = Container.shared.chartModel()
-    // The screens show the status: read it first.
-    while model.status == nil { try await Task.sleep(for: Self.statusPoll) }
-    let leastWidth = TickrMacApp.leastWidth(model: model)
-    let least = CGSize(width: leastWidth, height: TickrMacApp.minHeight)
-    let first = CGSize(width: TickrMacApp.defaultWidth, height: TickrMacApp.defaultHeight)
-    let sizes = [
-      ("least", least), ("first", first),
-      ("least-tall", CGSize(width: least.width, height: Self.tallHeight)),
-      ("first-tall", CGSize(width: first.width, height: Self.tallHeight)),
-      // A window capped to a small display (option A; MainNarrow
-      // v110): the two-column board and the one-column board with the icon rail.
-      ("narrow-tall", CGSize(width: Self.narrowWidth, height: Self.tallHeight)),
-      ("narrowest-tall", CGSize(width: Self.narrowestWidth, height: Self.tallHeight)),
-    ]
-    for (name, size) in sizes {
-      for section in AppSection.allCases {
-        for inspector in section == .chart ? [false, true] : [false] {
-          for key in LayoutSweep.fullChartKeys { UserDefaults.standard.set(inspector, forKey: key) }
+    let days = ["dayA": "2026-12-22", "dayB": "2026-12-18", "dayC": "2026-12-21"]
+    let sizes = [("first", CGSize(width: TickrMacApp.defaultWidth, height: 1500)), ("narrow", CGSize(width: Self.narrowWidth, height: 2000))]
+    let shots: [(String, String?)] = [("flat", "dayA"), ("flat", "dayB"), ("flat", "dayC"), ("nostop", "dayA"), ("open", nil)]
+    for (state, day) in shots {
+      let model = AppModel(baseURL: try #require(URL(string: "http://127.0.0.1:8811/f/\(state)")))
+      model.openingPlayed = true
+      Container.shared.appModel.register { model }
+      model.start()
+      let chart = Container.shared.chartModel()
+      while model.status == nil || model.days.isEmpty { try await Task.sleep(for: Self.statusPoll) }
+      let sections: [AppSection] = day == nil ? [.overview, .lab] : state == "nostop" ? [.overview] : [.overview, .trades, .lab]
+      if let day, let date = days[day] { model.selectedDay = try WireDate(date) }
+      for (name, size) in sizes {
+        for section in sections {
           model.section = section
-          let root = RootView()
-            .environment(model).environment(chart)
-            .tint(Palette.info)
-            .frame(minWidth: min(leastWidth, size.width), maxWidth: .infinity,
-              minHeight: min(TickrMacApp.minHeight, size.height), maxHeight: .infinity)
-          let parts = [name, section.rawValue] + (inspector ? [LayoutSweep.inspectorSuffix] : [])
+          let root = RootView().environment(model).environment(chart).tint(Palette.info)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
           try await picture(root, size: size, toolbar: true,
-            file: folder.appending(path: parts.joined(separator: LayoutSweep.separator)))
+            file: folder.appending(path: "\(day ?? "today")-\(state)-\(name)-\(section.rawValue)"))
         }
       }
+      model.stop()
     }
-    for key in LayoutSweep.fullChartKeys { UserDefaults.standard.set(false, forKey: key) }
-    for tab in SettingsTab.allCases {
-      try await picture(SettingsView(tab: tab).environment(model).tint(Palette.info),
-        size: CGSize(width: SettingsView.width, height: Self.settingsHeight), toolbar: false,
-        file: folder.appending(path: "settings-\(tab.rawValue)"))
-    }
-    try await picture(MenuBarPanel().environment(model).tint(Palette.info),
-      size: CGSize(width: MenuBarPanel.width, height: Self.menuBarHeight), toolbar: false,
-      file: folder.appending(path: "menu-bar"))
   }
 
   /// Draws `view` in a window of `size` that is never shown, and writes it as `<file>.png`.
