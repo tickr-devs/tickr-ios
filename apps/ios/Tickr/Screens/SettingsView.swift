@@ -282,12 +282,8 @@ struct BotLink: Equatable {
 /// configuration are read (`AppModel.readsSettings`).
 struct SettingsForm<Content: View>: View {
   @Environment(\.dynamicTypeSize) private var typeSize
-<<<<<<< HEAD
-  @State private var counted = false
   /// The page's width, once it is laid out.
   @State private var width: CGFloat?
-=======
->>>>>>> origin/claude/day-popover-button-in-view
   let title: LocalizedStringResource
   let back: LocalizedStringResource
   let content: Content
