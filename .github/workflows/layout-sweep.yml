@@ -163,12 +163,21 @@ jobs:
           bash .github/frames/shoot.sh "iPad Pro 13" testLinkPad es dark link-pad-es-dark
       - name: Without a link, iPhone, from Positions on
         if: contains(inputs.sets, 'linkrest')
+        timeout-minutes: 125
+        env:
+          SETS: ${{ inputs.sets }}
         run: |
           python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
           sleep 2; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkPhoneRest en light rest-en-light
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkPhoneRest es dark rest-es-dark
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkSizes en light rest-sizes
+          case "$SETS" in
+            *linkrest-a*)
+              bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkPositions en light rest-en-light
+              bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkPositions es dark rest-es-dark;;
+            *linkrest-b*)
+              bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkPages en light pages-en-light
+              bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkPages es dark pages-es-dark;;
+            *linkrest-c*) bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkSizes en light rest-sizes;;
+          esac
       - name: Dark iPad, and blocked entries at the largest text on the iPhone
         if: contains(inputs.sets, 'tabdark')
         run: |
@@ -258,6 +267,7 @@ jobs:
           sleep 2; curl -sf http://127.0.0.1:8811/try/open/status > /dev/null
       - name: Mac window
         env:
+          GLIDE_ONLY: ${{ contains(inputs.sets, 'maclink-glide') && 'yes' || '' }}
           SCREENS_ONLY: ${{ contains(inputs.sets, 'maclink-screens') && 'yes' || '' }}
         run: bash .github/frames/${{ contains(inputs.sets, 'maclink') && 'mac-link' || 'mac' }}.sh
       - name: Keep the pictures

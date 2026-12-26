@@ -35,6 +35,13 @@ states() {
   shot "$1-0-up"; turn silent 7; shot "$1-1-silent"; turn up 8; shot "$1-2-up"; turn unknown 7; shot "$1-3-unknown"
   turn up 8; turn down 4; shot "$1-4-connecting"; sleep 25; shot "$1-5-down"; turn up 20; shot "$1-6-up"
 }
+# The change itself, picture after picture: the message comes, the cards glide.
+glide() {
+  shot "glide-0-up"; turn silent 0; end=$((SECONDS + 9)); n=100
+  while [ $SECONDS -lt $end ]; do shot "glide-1-silent-$n"; n=$((n + 1)); done
+  turn up 8; shot "glide-2-up"; turn down 4; shot "glide-3-connecting"; sleep 30; shot "glide-4-down"
+  turn up 20; turn lost 8; shot "glide-5-unknown-without-a-stop"; turn up 8
+}
 section() {
   osascript - "sidebar-$1" <<'A'
 on run arguments
@@ -59,6 +66,7 @@ for pair in "en light" "es dark"; do
     -apiBaseURL "$base/$name/open" -appearance "$2" > "$dir/app.log" 2>&1 &
   pid=$!
   sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
+  if [ -n "$GLIDE_ONLY" ]; then sleep 2; glide; kill $pid; wait $pid 2>/dev/null; continue; fi
   sleep 2; [ -n "$SCREENS_ONLY" ] || states overview
   for screen in risk trades; do section $screen; states $screen; done
   if [ -n "$SCREENS_ONLY" ]; then kill $pid; wait $pid 2>/dev/null; continue; fi

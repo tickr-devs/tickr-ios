@@ -3,7 +3,7 @@ that obeys each command in the steps and order the real one does (runtime/servic
 demo's commands. Address: http://127.0.0.1:8795/<session>/<start>, start = flat | open (two positions) | refuse (two
 positions, every command refused) | stuck (two positions; the broker never confirms that the stop of a closed
 one is off: step stop_unconfirmed) | gone (two positions, the broker holds none of the first: sold by hand) | buy (one position, a second bought every BUY seconds while
-fewer than two are held: its stop is pending for CONFIRM seconds under one fence unprotected:<trade>). GET /<session>/__silent | __down | __unknown | __nostop | __up switches the session while the app runs: the bot stops writing its status, the server closes every connection unanswered, the bot reports a state no app knows, the first position loses its stop, all fine again. GET /<session>/__reset starts over; GET /<session>/__log = what happened and when.
+fewer than two are held: its stop is pending for CONFIRM seconds under one fence unprotected:<trade>). GET /<session>/__silent | __down | __unknown | __nostop | __lost | __up switches the session while the app runs: the bot stops writing its status, the server closes every connection unanswered, the bot reports a state no app knows, the first position loses its stop, both of these, all fine again. GET /<session>/__reset starts over; GET /<session>/__log = what happened and when.
 Seconds: TAKE a command waits for the loop pass, DRAIN stopping to stopped, HOST start accepted to the bot's first
 status, RECOVER starting to running, SELL close taken to sold (no stop meanwhile, one fence closing:<trade> a position). A stopped bot writes no status: its age grows."""
 import argparse, json, threading, time, urllib.error, urllib.request, uuid
@@ -160,8 +160,8 @@ def status(doc, state, name):
         st["stop_progress"] = dict(s["progress"], open_trades=len(ps)) if s["progress"] else None
         st["recent_commands"] = [c["result"] for c in s["cmds"] if c["result"]][::-1]
         mode, since = s.get("mode", ("up", None))
-        if mode == "unknown": st["bot_state"] = "resting"
-        if mode == "nostop" and ps:
+        if mode in ("unknown", "lost"): st["bot_state"] = "resting"
+        if mode in ("nostop", "lost") and ps:
             ps[0]["stop"].update(state="missing", price=None, client_order_id=None)
         if mode == "silent":
             at = s.setdefault("silent_at", now - timedelta(seconds=40)); age = (now - at).total_seconds()
@@ -190,7 +190,7 @@ class H(BaseHTTPRequestHandler):
         name, state, path = self.route(); bare = path.split("?")[0]
         if state == "__reset":
             S.pop(name, None); return self.send(200, {"reset": name})
-        if state in ("__silent", "__down", "__unknown", "__nostop", "__up"):
+        if state in ("__silent", "__down", "__unknown", "__nostop", "__lost", "__up"):
             if name not in S: return self.error(404, "not_found", "open the app on this session first")
             S[name]["mode"] = (state[2:], time.time()); S[name].pop("silent_at", None); say(S[name], state[2:])
             return self.send(200, {name: state[2:]})

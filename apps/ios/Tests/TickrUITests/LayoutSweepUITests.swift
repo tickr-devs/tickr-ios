@@ -58,10 +58,19 @@ final class LayoutSweepUITests: XCTestCase {
       .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", id, id)).firstMatch
   }
 
+  /// Where the named elements stand, from one reading of the whole screen: a reading takes seconds.
   private func place(_ names: [String]) {
+    guard let screen = try? app.snapshot() else { return say("no reading of the screen") }
+    var open: [any XCUIElementSnapshot] = [screen]
+    var found: [String: any XCUIElementSnapshot] = [:]
+    while let element = open.popLast() {
+      for name in names where found[name] == nil && (element.identifier == name || element.label.hasPrefix(name)) {
+        found[name] = element
+      }
+      open.append(contentsOf: element.children.reversed())
+    }
     for name in names {
-      // One reading: the element may leave the screen between two of them.
-      guard let element = try? find(name).snapshot() else { continue }
+      guard let element = found[name] else { continue }
       let box = element.frame
       print("AT \(String(format: "%.2f", Date().timeIntervalSince(began))) \(name) y \(box.minY) h \(box.height) on \(element.isEnabled) '\(element.label)'")
     }
@@ -761,6 +770,11 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   func testLinkPhoneRest() {
+    testLinkPositions()
+    testLinkPages()
+  }
+
+  func testLinkPositions() {
     linkStart("b")
     go("tab.positions")
     linkStates("positions")
@@ -788,7 +802,9 @@ final class LayoutSweepUITests: XCTestCase {
     app.swipeUp()
     sleep(2)
     linkStates("scrolled")
+  }
 
+  func testLinkPages() {
     linkStart("d")
     go("tab.activity")
     linkStates("activity", ["nostop"])
