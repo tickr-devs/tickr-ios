@@ -613,6 +613,12 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(3)
   }
 
+  /// What the shown password field holds: made-up words of this test.
+  private func sayPassword(_ moment: String) {
+    let text = app.textFields.element(boundBy: 1).value as? String
+    say("PASSWORD \(moment) '\(text ?? "")'")
+  }
+
   private func tapEye() {
     let names = language == "es" ? ["Mostrar contraseña", "Ocultar contraseña"] : ["Show password", "Hide password"]
     let eye = app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
@@ -647,14 +653,13 @@ final class LayoutSweepUITests: XCTestCase {
       }
       if !more.isEmpty { app.typeText(more); sleep(1); focus(step + "-typed") }
     }
-    let shown = { print("PASSWORD \($0) '\(self.app.textFields.element(boundBy: 1).value as? String ?? "")'") }
-    shown("after c")
+    sayPassword("after c")
     // Hidden again, a delete takes one character only.
     tapEye()
     app.typeText(XCUIKeyboardKey.delete.rawValue)
     tapEye()
     focus("6-shown-after-delete")
-    shown("after delete")
+    sayPassword("after delete")
     // The keyboard goes away: by a scroll, else by a tap on the title.
     app.swipeDown()
     sleep(2)
