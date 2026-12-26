@@ -936,19 +936,24 @@ struct PositionsAlarm: View {
 }
 
 /// The result of a command the operator sent, shown at the bottom of the window.
-/// A close that sold everything: what it sold at and made, in the command toast's capsule.
+/// A close that sold everything: what it sold at and made, in the command toast's shape.
 struct SoldToast: View {
   let notice: SoldNotice
 
   var body: some View {
     HStack(spacing: Tokens.Space.m) {
       Image(systemName: Symbols.passed).foregroundStyle(Palette.profitText)
-      Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+        if let detail = notice.detail {
+          Text(verbatim: detail).font(Tokens.Typography.caption).foregroundStyle(Palette.textTertiary)
+        }
+      }
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .glassEffect(.regular, in: Capsule())
-    .overlay(Capsule().strokeBorder(Palette.profit.opacity(Tokens.Opacity.border)))
+    .glassEffect(.regular, in: .notice)
+    .overlay(RoundedRectangle.notice.strokeBorder(Palette.profit.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
   }
 }
@@ -971,8 +976,8 @@ struct CommandToast: View {
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .glassEffect(.regular, in: Capsule())
-    .overlay(Capsule().strokeBorder(color.opacity(Tokens.Opacity.border)))
+    .glassEffect(.regular, in: .notice)
+    .overlay(RoundedRectangle.notice.strokeBorder(color.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
   }

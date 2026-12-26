@@ -9,11 +9,14 @@ public struct ChoiceHeader: View {
   let close: @MainActor () -> Void
   /// A panel opened inside another: the way back, with its name for VoiceOver.
   let back: (label: LocalizedStringResource, action: @MainActor () -> Void)?
+  /// False while the panel must stay open: the X is dimmed.
+  let closes: Bool
 
   public init(
     title: LocalizedStringResource, close: @escaping @MainActor () -> Void,
-    back: (label: LocalizedStringResource, action: @MainActor () -> Void)? = nil
+    back: (label: LocalizedStringResource, action: @MainActor () -> Void)? = nil, closes: Bool = true
   ) {
+    self.closes = closes
     self.title = title
     self.close = close
     self.back = back
@@ -74,6 +77,7 @@ public struct ChoiceHeader: View {
       Image(systemName: ListCap.closeSymbol)
     }
     .buttonStyle(.icon(compact: true))
+    .disabled(!closes)
     .keyboardShortcut(.cancelAction)
     .help(Text(ListWords.closeHelp))
     .accessibilityLabel(Text(ListWords.close))
@@ -148,18 +152,21 @@ public struct ChoicePanel<Content: View>: View {
   let popover: Bool
   let close: @MainActor () -> Void
   let back: (label: LocalizedStringResource, action: @MainActor () -> Void)?
+  let closes: Bool
   let content: Content
 
-  /// `back`, for a panel opened inside another, puts the way back before the title.
+  /// `back`, for a panel opened inside another, puts the way back before the title. `closes` false
+  /// dims the X, for a sheet that stays while its command is on its way.
   public init(
     title: LocalizedStringResource, popover: Bool, close: @escaping @MainActor () -> Void,
-    back: (label: LocalizedStringResource, action: @MainActor () -> Void)? = nil,
+    back: (label: LocalizedStringResource, action: @MainActor () -> Void)? = nil, closes: Bool = true,
     @ViewBuilder content: () -> Content
   ) {
     self.title = title
     self.popover = popover
     self.close = close
     self.back = back
+    self.closes = closes
     self.content = content()
   }
 
@@ -172,7 +179,7 @@ public struct ChoicePanel<Content: View>: View {
     .scrollBounceBehavior(.basedOnSize)
     // Tells a fitted sheet its content's height (`sheetFitsContent`).
     .scrollEdgeHints()
-    .sheetHead { ChoiceHeader(title: title, close: close, back: back) }
+    .sheetHead { ChoiceHeader(title: title, close: close, back: back, closes: closes) }
     .frame(width: popover ? Tokens.Size.popover : nil)
     .frame(maxHeight: popover ? ChoiceLook.popoverHeight : nil)
     .background(Palette.surface)
