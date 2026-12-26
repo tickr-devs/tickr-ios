@@ -155,13 +155,17 @@ struct ScreenRoomReader: NSViewRepresentable {
 struct ScreenRoomFrame: ViewModifier {
   let least: CGSize
   @State private var position = ScrollPosition(edge: .top)
+  /// How far apart, in points, two measures of the strip can be and still be the same: under a banner of
+  /// a fractional height they differ by a rounding.
+  static let rounding: CGFloat = 1
+
   /// The height of the home indicator's strip under the room, in points; none on the Mac.
   @State private var strip: CGFloat = 0
 
   func body(content: Content) -> some View {
     GeometryReader { room in
       // An open keyboard covers the strip.
-      let below = room.safeAreaInsets.bottom > strip ? 0 : strip
+      let below = room.safeAreaInsets.bottom > strip + Self.rounding ? 0 : strip
       ScrollView([.horizontal, .vertical]) {
         content
           // The room runs to the screen's edge and hands the strip on as the screen's own safe area:
