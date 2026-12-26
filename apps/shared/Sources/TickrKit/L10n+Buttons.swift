@@ -102,6 +102,14 @@ public enum CommandRest: Hashable, Sendable {
     }
   }
 
+  /// No running bot answers now: every command is off until one does.
+  public var cutOff: Bool {
+    switch self {
+    case .noLink, .silent, .stopped: true
+    case .pastDay, .stopping, .closing, .waits: false
+    }
+  }
+
   /// Why the last read allows no command; nil with a fresh status. `failed`: that read got no
   /// answer; `offBySchedule`: the bot is meant to be off now.
   public static func link(_ response: StatusResponseV1?, failed: Bool, offBySchedule: Bool) -> CommandRest? {
