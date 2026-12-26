@@ -29,12 +29,11 @@ public struct TradingDayPicker: View {
   /// day and today. Without it there are no quick chips (no live today to go back to).
   let only: Set<WireDate>?
   /// The width of the popover the calendar fills, in points: it then brings its own inset and, given
-  /// less height than it needs, scrolls under its button. nil: in a sheet, which does that itself.
+  /// less height than it needs, scrolls under its button. nil: in a sheet, which brings the inset and
+  /// scrolls the calendar and the button together.
   let popover: CGFloat?
   @State private var month: DayCalendar.Month
   @State private var chosen: WireDate
-  /// Where the calendar of a low popover is scrolled.
-  @State private var place = ScrollPosition(edge: .top)
 
   /// `shown` the day shown now (today when live); `next` the day of the bot's next run by its
   /// schedule; `marked` the day the calendar opens on where it was open before in another layout; `popover` the
@@ -85,28 +84,13 @@ public struct TradingDayPicker: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// The calendar over its button. In a popover lower than both (the unfolded iPhone) the button
-  /// stands as a bar and the calendar scrolls under it: scrolled together, the button lay below the
-  /// popover's edge with nothing to say so.
+  /// The calendar over its button. In a popover lower than both (the unfolded iPhone) the calendar
+  /// scrolls under the button.
   @ViewBuilder private var arranged: some View {
     if let popover {
-      ViewThatFits(in: .vertical) {
-        VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          page
-          show
-        }
-        .padding(Tokens.Space.l)
-        ScrollView(.vertical) { page.padding([.horizontal, .top], Tokens.Space.l) }
-          .scrollBounceBehavior(.basedOnSize)
-          .scrollEdgeHints()
-          .scrollPosition($place)
-          // The marked day's result stands last: a pick brings it into view over the button.
-          .onChange(of: chosen) { withAnimation(Tokens.Motion.standard) { place.scrollTo(edge: .bottom) } }
-          .safeAreaBar(edge: .bottom, spacing: Tokens.Space.m) {
-            show.padding([.horizontal, .bottom], Tokens.Space.l)
-          }
-      }
-      .frame(width: popover)
+      // The marked day's result stands last: a pick brings it into view over the button.
+      FootedPage(shows: chosen) { page } foot: { show }
+        .frame(width: popover)
     } else {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
         page
