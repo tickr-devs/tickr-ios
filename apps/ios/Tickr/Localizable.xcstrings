@@ -7275,23 +7275,6 @@
         }
       }
     },
-    "notice.outcomeUnknown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: not confirmed yet (%@). Checking; pressing it again cannot queue it twice."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: aún sin confirmar (%@). Comprobando; pulsarlo de nuevo no lo pondrá en cola dos veces."
-          }
-        }
-      }
-    },
     "notice.ownerDeclined" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7366,13 +7349,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start requested: the bot runs its preflight first."
+            "value" : "Start requested: the bot runs its checks first."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inicio solicitado: el bot hace primero su verificación previa."
+            "value" : "Inicio solicitado: el bot hace primero sus comprobaciones."
           }
         }
       }

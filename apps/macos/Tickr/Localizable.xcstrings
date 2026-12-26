@@ -14175,23 +14175,6 @@
         }
       }
     },
-    "toast.unknownDetail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Checking whether it was queued; pressing it again cannot queue it twice."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Comprobando si quedó en cola; pulsarlo de nuevo no lo pondrá en cola dos veces."
-          }
-        }
-      }
-    },
     "toast.warning" : {
       "extractionState" : "manual",
       "localizations" : {

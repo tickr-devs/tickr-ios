@@ -46,6 +46,8 @@ struct ChartView: View {
   /// The chart tools are open.
   @State private var showsTools = false
   @AppStorage(Keys.decisions) private var showDecisions = true
+  /// The window before the replay, which it goes back to.
+  @State private var viewportBefore = Viewport.opening
 
   typealias Keys = ChartKeys
 
@@ -139,20 +141,29 @@ struct ChartView: View {
     // (a recorded day or a daily range has no next reload of its own).
     .onChange(of: model.connectionState.failure == nil) { _, up in
       if up, chart.error != nil { recoveries += 1 }
+      if up, case .failed = chart.replay.phase { replayAgain() }
     }
     .task(id: LoadKey(
-      endpoint: model.endpoint, symbol: symbol, day: model.shownDay, live: model.isLive, range: range,
-      interval: interval, recoveries: recoveries)
+      endpoint: model.endpoint, symbol: daySymbol, day: model.shownDay, live: model.isLive, range: range,
+      interval: dayInterval, recoveries: recoveries)
     ) {
       await keepLoading()
     }
+    // The replay's clock runs while the chart is on screen.
+    .task(id: chart.replay.pace) { await chart.replay.run() }
+    // Another day or another bot chosen, here or while another screen was open: the replay was of
+    // the one before. A replay that goes on after another screen takes its own window again.
+    .onChange(of: replayGround, initial: true) { old, new in
+      guard replayed else { return }
+      if !chart.keepsReplay(over: new) { reopen(viewportBefore) } else if old == new { reopen(Viewport.replay) }
+    }
     // The bot's newest minutes over the live day's market data (every range reaches today).
-    .task(id: LiveMinutesKey(endpoint: model.endpoint, symbol: symbol, live: model.isLive)) {
-      guard model.isLive, let symbol else {
+    .task(id: LiveMinutesKey(endpoint: model.endpoint, symbol: daySymbol, live: model.isLive)) {
+      guard model.isLive, let daySymbol else {
         chart.forgetLiveMinutes()
         return
       }
-      await chart.followLiveMinutes(endpoint: model.endpoint, symbol: symbol)
+      await chart.followLiveMinutes(endpoint: model.endpoint, symbol: daySymbol)
     }
     // Scrolled back to within a screen of the first candle while zoomed in: the page before it is
     // read and put in front, beyond one day.
@@ -178,8 +189,9 @@ struct ChartView: View {
         choosing: $choosesSymbol, close: { fullChart?.wrappedValue = false },
         quote: { fullQuote },
         symbols: { popover in
-          FullChartSymbolList(symbols: symbols, selected: symbol, open: Set(model.positionSymbols), popover: popover,
-            pick: { picked = $0 }, close: { choosesSymbol = false })
+          FullChartSymbolList(symbols: symbols, selected: symbol,
+            open: replayed ? [] : Set(model.positionSymbols), popover: popover, pick: { pick($0) },
+            close: { choosesSymbol = false })
         },
         status: {
           HStack(spacing: Tokens.Space.s) {
@@ -189,6 +201,7 @@ struct ChartView: View {
             if barsAreLive, plot != nil {
               FullChartLive(event: chart.newestBar, botClockOffset: model.botClockOffset)
             }
+            replayDay
           }
         })
         // In a window the system's window buttons stand in this corner once the bar is away.
@@ -199,7 +212,7 @@ struct ChartView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           .clipped()
         FullChartSide(quote: quote, holding: holding,
-          trades: model.shownTrades.filter { $0.symbol == symbol }, today: model.isLive, replayed: nil, open: fullSide) {
+          trades: trades, today: isLive, replayed: chart.replay.player?.minute, open: fullSide) {
           fullSide.toggle()
         }
       }
@@ -232,24 +245,25 @@ struct ChartView: View {
   /// the link to the bot is down, or the bot is stopped, silent or has no status, with or without
   /// a position open; nor before the first bar was read.
   private var barsAreLive: Bool {
-    chart.barsAreLive(model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
+    chart.barsAreLive(isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
       && !model.pricesStand)
   }
 
-  /// The open position on the shown symbol.
+  /// The open position on the shown symbol; in a replay what the bot held at its minute.
   private var holding: ChartHolding? {
-    model.positions.first { $0.id == symbol }.map { ChartHolding($0.position, in: model.status) }
+    if replayed { return chart.replay.frame?.position.map { ChartHolding($0) } }
+    return model.positions.first { $0.id == symbol }.map { ChartHolding($0.position, in: model.status) }
   }
 
   /// The shown symbol's live bid and ask while the live day is shown.
   private var quote: LivePrice? {
-    guard model.isLive, let symbol else { return nil }
+    guard isLive, let symbol else { return nil }
     return model.livePrice(symbol)
   }
 
   /// The shown symbol's previous close while the chart shows the live day.
   private var previousClose: Decimal? {
-    guard model.isLive, showsDay, let symbol else { return nil }
+    guard isLive, showsDay, let symbol else { return nil }
     return DayChange.previousClose(symbol, flow: model.flow)
   }
 
@@ -274,14 +288,15 @@ struct ChartView: View {
           .overlay(
             RoundedRectangle(cornerRadius: Tokens.Radius.card)
               .strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
+        // A replay has its own bar of the day; the scroller keeps its room.
         historyScroller
+          .opacity(replayed ? 0 : 1)
+          .allowsHitTesting(!replayed)
+          .accessibilityHidden(replayed)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       if showDecisions {
-        ChartRail(
-          symbol: symbol, symbols: symbols, pick: { picked = $0 }, plot: showsDay ? plot : nil, pointer: pointer,
-          decisions: chart.decisions, error: chart.decisionsError, showsDay: showsDay,
-          position: model.positions.first { $0.id == symbol })
+        rail
           .frame(width: ChartRail.width)
           .frame(maxHeight: .infinity, alignment: .top)
           .transition(.moving(from: .trailing, reduceMotion: reduceMotion))
@@ -289,6 +304,19 @@ struct ChartView: View {
     }
     .padding(Tokens.Space.l)
     .animation(Tokens.Motion.standard, value: showDecisions)
+  }
+
+  /// The symbols, what the strategy decided and the open position; in a replay what the bot held
+  /// and had done by its minute.
+  @ViewBuilder private var rail: some View {
+    if replayed {
+      ReplayRail(session: chart.replay) { pick($0) }
+    } else {
+      ChartRail(
+        symbol: symbol, symbols: symbols, pick: { pick($0) }, plot: showsDay ? plot : nil, pointer: pointer,
+        decisions: chart.decisions, error: chart.decisionsError, showsDay: showsDay,
+        position: model.positions.first { $0.id == symbol })
+    }
   }
 
   /// Reads the page before the first candle when the zoomed window is within one screen of it,
@@ -303,10 +331,9 @@ struct ChartView: View {
     let asked = (endpoint: model.endpoint, interval: interval, range: range)
     Task {
       await chart.loadOlder(endpoint: asked.endpoint, symbol: symbol, interval: asked.interval, range: asked.range)
-      guard let after = self.plot?.series, let shift = ChartPaging.shift(after, after: before),
-        let held = viewport.position
-      else { return }
-      viewport.position = held.addingTimeInterval(shift)
+      guard let after = dayPlot?.series, let shift = ChartPaging.shift(after, after: before) else { return }
+      // A replay opened meanwhile: the window it goes back to moves.
+      if replayed { viewportBefore.move(by: shift) } else { viewport.move(by: shift) }
     }
   }
 
@@ -322,6 +349,7 @@ struct ChartView: View {
   /// then symbols traded on the shown day, then the watched symbols and the screeners'
   /// candidates (the rail lists them).
   private var symbols: [String] {
+    if replayed, let record = chart.replay.record { return record.barSymbols }
     let document = model.isLive ? model.todayDocument : model.dayDocument
     let all = model.positionSymbols + (document?.barSymbols ?? []) + model.shownTrades.map(\.symbol)
       + ChartRail.watched(model.watching) + ChartRail.candidates(model.flow).map(\.symbol)
@@ -329,9 +357,12 @@ struct ChartView: View {
     return all.filter { seen.insert($0).inserted }
   }
 
+  /// The symbol drawn: the replay's, else the day's.
+  private var symbol: String? { replayed ? chart.replay.symbol : daySymbol }
+
   /// The picked symbol, the one already shown on this day, or the first of the day's
   /// (`ChartSymbol.shown`), the sources in `symbols`' order.
-  private var symbol: String? {
+  private var daySymbol: String? {
     let document = model.isLive ? model.todayDocument : model.dayDocument
     return ChartSymbol.shown(picked: picked, kept: kept, endpoint: model.endpoint, day: model.shownDay, sources: [
       { model.positionSymbols }, { document?.barSymbols ?? [] }, { model.shownTrades.map(\.symbol) },
@@ -341,19 +372,32 @@ struct ChartView: View {
 
   /// The symbol shown, once the day's document, and on the live day the status, are read.
   private var settled: ChartSymbol? {
-    ChartSymbol.settled(symbol, endpoint: model.endpoint, day: model.shownDay,
+    ChartSymbol.settled(daySymbol, endpoint: model.endpoint, day: model.shownDay,
       read: model.isLive ? model.todayDocument != nil && model.status != nil : model.dayDocument != nil)
   }
 
   /// The picked interval while the range offers it, else the one the range opens on.
-  private var interval: Timeframe { range.interval(keeping: timeframe) }
+  private var dayInterval: Timeframe { range.interval(keeping: timeframe) }
+  /// The candles drawn: a replay's are the minutes chosen last, whatever period it was opened from.
+  private var interval: Timeframe { replayed ? shownMinutes : dayInterval }
 
-  /// Whether the chart shows the shown day (with its trades and decisions), not a longer range.
-  private var showsDay: Bool { range == .oneDay }
+  /// Whether the chart shows one day (with its trades and decisions), not a longer range.
+  private var showsDay: Bool { replayed || range == .oneDay }
+
+  /// A finished day is played again in the place of the shown one, which is read on meanwhile.
+  private var replayed: Bool { chart.replay.isOpen }
+  /// The chart follows the live day; never in a replay, which takes nothing live.
+  private var isLive: Bool { model.isLive && !replayed }
+
+  /// The bot's closed trades on the shown symbol; in a replay those closed by its minute.
+  private var trades: [DayTrade] {
+    if replayed { return chart.replay.frame?.closed ?? [] }
+    return model.shownTrades.filter { $0.symbol == symbol }
+  }
 
   /// The shown symbol's live bid (GET /quotes) while today is shown, whatever the period; nil
   /// otherwise or without a live quote, and then the last closed candle stands for the price.
-  private var livePrice: Double? { Self.livePrice(of: symbol, in: model) }
+  private var livePrice: Double? { replayed ? nil : Self.livePrice(of: symbol, in: model) }
 
   private static func livePrice(of symbol: String?, in model: AppModel) -> Double? {
     guard model.isLive, let symbol, let live = model.livePrice(symbol) else { return nil }
@@ -362,17 +406,16 @@ struct ChartView: View {
 
   private func keepLoading() async {
     chart.clear()
-    chart.hasSymbol = symbol != nil
-    viewport = Viewport.opening
-    pointer.unpin()
-    pointer.index = nil
-    guard let symbol else { return }
+    chart.hasSymbol = daySymbol != nil
+    // The replay keeps its own window; the day it goes back to opens anew.
+    if replayed { viewportBefore = Viewport.opening } else { reopen(Viewport.opening) }
+    guard let symbol = daySymbol else { return }
     let endpoint = model.endpoint
     let day = model.shownDay
     let live = model.isLive
-    guard showsDay else {
+    guard range == .oneDay else {
       let shownRange = range
-      let shownInterval = interval
+      let shownInterval = dayInterval
       // Market data over several sessions or months, ending on the shown day: only today's intraday
       // candles (five sessions) still change.
       repeat {
@@ -383,7 +426,7 @@ struct ChartView: View {
       } while !Task.isCancelled
       return
     }
-    let shownInterval = interval
+    let shownInterval = dayInterval
     repeat {
       // Today's session from market data, every session of it; a recorded day from the capture.
       if live {
@@ -397,6 +440,79 @@ struct ChartView: View {
       // the bars' pace.
       try? await Task.sleep(for: .seconds(chart.dayChart != nil ? Pace.chartSeconds : Pace.barsSeconds))
     } while !Task.isCancelled
+  }
+
+  // MARK: Replay
+
+  /// The days that can be replayed, newest first.
+  private var replayDays: [DaySummary] { ReplaySession.days(model.days, today: model.today) }
+
+  /// Opens the replay of the shown day when it is over, else of the last finished one; nil while
+  /// no finished day is recorded or no symbol is shown.
+  private var openReplay: (@MainActor () -> Void)? {
+    let days = replayDays
+    guard let symbol, let day = days.first(where: { $0.day == model.shownDay }) ?? days.first else { return nil }
+    return {
+      showsTools = false
+      viewportBefore = viewport
+      play(symbol, day: day.day)
+    }
+  }
+
+  private func play(_ symbol: String, day: WireDate) {
+    reopen(Viewport.replay)
+    let ground = replayGround
+    Task { await chart.openReplay(symbol, day: day, over: ground) }
+  }
+
+  /// The bot and the day the Chart shows, under a replay too.
+  private var replayGround: ChartModel.ReplayGround {
+    ChartModel.ReplayGround(endpoint: model.endpoint, day: model.shownDay)
+  }
+
+  /// Reads the replay's day again after a failed read.
+  private func replayAgain() {
+    if let symbol = chart.replay.symbol, let day = chart.replay.day { play(symbol, day: day) }
+  }
+
+  /// Back to the shown day and period, in the window they were left in.
+  private func endReplay() {
+    guard replayed else { return }
+    chart.replay.close()
+    reopen(viewportBefore)
+  }
+
+  /// Shows `window` with nothing pointed: the candles under the pointer are others.
+  private func reopen(_ window: Viewport) {
+    viewport = window
+    pointer.unpin()
+    pointer.index = nil
+  }
+
+  /// Shows another symbol; a replay goes on with it on the same day.
+  private func pick(_ symbol: String) {
+    picked = symbol
+    if let day = chart.replay.day { play(symbol, day: day) }
+  }
+
+  /// The replayed day, in the live mark's place: a press chooses another one.
+  @ViewBuilder private var replayDay: some View {
+    if let day = chart.replay.day {
+      ReplayDayButton(day: day, days: replayDays) { chosen in
+        if let symbol { play(symbol, day: chosen) }
+      }
+    }
+  }
+
+  /// The replay's controls, or the way out while its day is read or could not be.
+  @ViewBuilder private var replayBar: some View {
+    let session = chart.replay
+    if let player = session.player {
+      ReplayBar(player: Binding(get: { session.player ?? player }, set: { session.player = $0 }), wide: true,
+        done: endReplay)
+    } else {
+      ReplayWaitingBar(done: endReplay)
+    }
   }
 
   // MARK: Header
@@ -473,6 +589,7 @@ struct ChartView: View {
       .fixedSize()
       .plainTip(change.period == .today ? L10n.Chart.dayChangeHelp : L10n.Chart.rangeChangeHelp)
     }
+    replayDay
   }
 
   /// The pointed candle's values (`ChartReadout`), or their skeleton while the bars load.
@@ -495,6 +612,7 @@ struct ChartView: View {
 
   /// Whether the shown symbol's bars are being read (nothing of them is on screen yet).
   private var loadingBars: Bool {
+    if replayed { return chart.replay.phase == .loading }
     guard let symbol, plot == nil, chart.error == nil else { return false }
     return chart.loading || !chart.holds(symbol) || !chart.hasRead(timeframe: interval, range: range)
   }
@@ -508,7 +626,7 @@ struct ChartView: View {
   /// Webull shows it; nil unless today's session is shown live and a screener listed the symbol
   /// today (the bars carry no previous close).
   private func dayChange(_ price: Double) -> Decimal? {
-    guard model.isLive, showsDay, let symbol else { return nil }
+    guard isLive, showsDay, let symbol else { return nil }
     return DayChange.fraction(price: Money.decimal(price), previousClose: DayChange.previousClose(symbol, flow: model.flow))
   }
 
@@ -516,7 +634,7 @@ struct ChartView: View {
   /// sent its list back to the top under the finger (Duo, 2026-11-26: a tap meant for ZNTH picked
   /// PRQX).
   private var symbolMenu: some View {
-    SymbolMenu(symbol: symbol, symbols: symbols, pick: { picked = $0 }).equatable()
+    SymbolMenu(symbol: symbol, symbols: symbols, pick: { pick($0) }).equatable()
   }
 
   // MARK: Controls
@@ -525,6 +643,18 @@ struct ChartView: View {
   /// and the chart tools, with zoom, the rail and the live pill on the right; in a narrow window
   /// the chart type and everything after it wrap onto a second row.
   private var controls: some View {
+    ZStack {
+      // Kept under the replay's controls: the row keeps its height, the zoom its keys, and the
+      // tools' popover that opened the replay closes from where it stands.
+      chartControls
+        .opacity(replayed ? 0 : 1)
+        .allowsHitTesting(!replayed)
+        .accessibilityHidden(replayed)
+      if replayed { replayBar }
+    }
+  }
+
+  private var chartControls: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: Tokens.Space.xs) {
         periodChips.fixedSize()
@@ -664,14 +794,14 @@ struct ChartView: View {
     chip(Self.toolsSymbol, title: L10n.Chart.tools, selected: showsTools) { showsTools = true }
       .tip(Text(L10n.Chart.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, showsDay: showsDay, backToLive: backToLive) { showsTools = false }
+        ChartToolsPanel(popover: popover, showsDay: showsDay, replay: openReplay, backToLive: backToLive) { showsTools = false }
       }
   }
 
   /// Back to the whole live day with the newest candle, the view the chart opens on; nil off the
   /// live day, without candles, or while the chart already shows that view.
   private var backToLive: (@MainActor () -> Void)? {
-    guard model.isLive, showsDay, candleCount > 0, viewport != Viewport.opening else { return nil }
+    guard isLive, showsDay, candleCount > 0, viewport != Viewport.opening else { return nil }
     return {
       showsTools = false
       withAnimation(Tokens.Motion.quick) { viewport.fit() }
@@ -764,13 +894,16 @@ struct ChartView: View {
 
   // MARK: Content
 
-  /// The shown bars or range as candles and lines; built once per new read, range or interval
-  /// (ChartModel).
+  /// What is drawn: the replay's minute, else the shown day or range.
+  private var plot: ChartPlot? { replayed ? chart.replayPlot(timeframe: interval) : dayPlot }
+
+  /// The shown bars or range as candles and lines, under a replay too; built once per new read,
+  /// range or interval (ChartModel).
   /// On a recorded day a range beyond one day ends on that day, not today. Nil while the candles
   /// read last are another symbol's.
-  private var plot: ChartPlot? {
-    guard let symbol, chart.holds(symbol) else { return nil }
-    return chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
+  private var dayPlot: ChartPlot? {
+    guard let daySymbol, chart.holds(daySymbol) else { return nil }
+    return chart.plot(timeframe: dayInterval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
   }
 
   /// Today's session from the calendar (GET /jobs) while the shown day is today: the Day chart
@@ -780,7 +913,8 @@ struct ChartView: View {
     return SessionSpan(session)
   }
 
-  private var candleCount: Int { plot?.candles.count ?? 0 }
+  /// Candles the zoom counts with.
+  private var candleCount: Int { plot?.slots ?? 0 }
 
   /// Whether the trades and decisions are drawn: one day only, while Trades is on.
   private var marked: Bool { showsDay && showMarks }
@@ -796,27 +930,29 @@ struct ChartView: View {
           movingAverages: showMovingAverages, bollinger: showBollinger, volume: showVolume,
           macd: showMACD, rsi: showRSI, stochastic: showStochastic, obv: showOBV, atr: showATR,
           extremes: showExtremes),
-        marks: marked ? ChartMarkers.marks(trades: model.shownTrades.filter { $0.symbol == symbol },
-          place: plot.drawnTime) : [],
+        marks: marked ? ChartMarkers.marks(trades: trades, place: plot.drawnTime) : [],
         // The position's lines start at its entry minute: on one day only, as its trades.
-        levels: ordersDrawn ? ChartMarkers.levels(position: model.positions.first { $0.id == symbol },
-          place: plot.drawnTime) : [],
-        decisions: marked
+        levels: ordersDrawn ? ChartMarkers.levels(holding: holding, place: plot.drawnTime) : [],
+        // The strategy's reasons are the whole day's: in a replay they would tell what comes.
+        decisions: marked && !replayed
           ? ChartMarkers.decisionMarks(decisions: chart.decisions?.decisions ?? [], real: plot.real,
-            fills: EntryFill.all(trades: model.shownTrades.filter { $0.symbol == symbol },
+            fills: EntryFill.all(trades: trades,
               position: model.isLive ? model.positions.first { $0.id == symbol }?.position : nil),
             place: plot.drawnTime) : [],
         // Only the shown live day and intraday ranges reaching today still change.
-        live: model.isLive && (showsDay || interval.isIntraday),
+        live: isLive && (showsDay || interval.isIntraday),
         livePrice: livePrice,
-        currentPrice: { [model, symbol] in Self.livePrice(of: symbol, in: model) },
+        currentPrice: { [model, symbol, replayed] in replayed ? nil : Self.livePrice(of: symbol, in: model) },
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
         viewport: $viewport, pointer: pointer, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself
         // only when what it draws changed.
         .equatable()
-        .id(ChartID(symbol: symbol, day: model.shownDay, timeframe: interval, range: range))
+        .id(ChartID(symbol: symbol, day: chart.replay.day ?? model.shownDay, timeframe: interval,
+          range: replayed ? .oneDay : range, replayed: replayed))
         .tourTarget(.chart)
+    } else if replayed {
+      notReplayed
     } else if symbol == nil, let cause = model.dayUnreadCause {
       // The day's document could not be read: why, never "nothing to chart".
       inSlot {
@@ -845,6 +981,23 @@ struct ChartView: View {
       inSlot { empty(L10n.Chart.noBars, detail: L10n.Chart.noCandlesDetail(cause), symbol: "chart.bar.xaxis") }
     } else {
       inSlot { empty(L10n.Chart.noBars, detail: L10n.Chart.noBarsDetail, symbol: "chart.bar.xaxis") }
+    }
+  }
+
+  /// What stands in the chart's place while a day to replay is read, and why it is not played.
+  @ViewBuilder private var notReplayed: some View {
+    switch chart.replay.phase {
+    case .failed(let cause):
+      inSlot { UnavailableState(ReplayWords.failed, message: ReplayWords.tryAnother, cause: cause) }
+    case .empty:
+      inSlot { empty(L10n.Chart.noBars, detail: ReplayWords.noBars, symbol: "chart.bar.xaxis") }
+    case .closed, .loading, .open:
+      AfterGrace {
+        LoadingChart(
+          caption: symbol.map { L10n.Chart.loadingBars($0, interval: String(localized: Self.title(interval))) }
+            ?? L10n.Common.loading,
+          studies: studyCount)
+      }
     }
   }
 
@@ -936,6 +1089,7 @@ private struct ChartID: Hashable {
   let day: WireDate
   let timeframe: Timeframe
   let range: ChartRange
+  let replayed: Bool
 }
 
 /// Which lines and panes the chart draws, and how it draws the price.
@@ -970,6 +1124,10 @@ struct Viewport: Equatable {
   /// The window a chart opens on: the whole range (mockup v113: Day opens on its whole extended
   /// session in 5-minute candles, 5D on its five days in 30-minute ones); zoom in to read closer.
   static let opening = Viewport()
+  /// Candles a replay opens on, following its newest one: about the iPhone's room for each
+  /// (`ChartViewport.defaultVisible`) on a chart this wide.
+  static let replayVisible = 90.0
+  static let replay = Viewport(visible: replayVisible)
 
   /// Candles on screen out of `total`; nil when the window holds them all (a range shorter than
   /// the window shows whole).
@@ -1009,6 +1167,16 @@ struct Viewport: Equatable {
   mutating func show(_ count: Double, total: Int) {
     let next = max(Double(Self.minimumVisible), count)
     visible = next >= Double(total) ? nil : next
+  }
+
+  /// Moves a scrolled window by `shift` seconds, with its candles; one that follows the newest
+  /// candle keeps following it.
+  mutating func move(by shift: TimeInterval) { position = position?.addingTimeInterval(shift) }
+
+  /// Before a new candle comes: a window `length` seconds long that shows the `end` of the newest
+  /// one follows the next; one scrolled back from it stays where it is.
+  mutating func follow(end: Date, length: TimeInterval) {
+    if let position, position.addingTimeInterval(length) >= end { self.position = nil }
   }
 
   /// Shows the whole day.
