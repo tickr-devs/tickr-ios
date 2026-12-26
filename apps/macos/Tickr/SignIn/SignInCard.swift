@@ -69,7 +69,7 @@ struct SignInCard: View {
       .textContentType(.password)
       .focused($typing, equals: .password)
       .onSubmit { Task { await model.signInWithPassword() } }
-      Button { model.showsPassword.toggle() } label: {
+      Button { showOrHidePassword() } label: {
         Image(systemName: model.showsPassword ? Self.hiddenSymbol : Self.shownSymbol)
           .foregroundStyle(Palette.textTertiary)
           .frame(minWidth: SignInLayout.control, minHeight: SignInLayout.control)
@@ -184,6 +184,15 @@ struct SignInCard: View {
     .buttonStyle(.command(tier))
     .inFlight(model.busy == action ? Text(L10n.SignIn.signing) : nil)
     .disabled(model.busy != nil && model.busy != action)
+  }
+
+  /// Shows or hides the password. The two fields are different views, so the one that comes in
+  /// takes the cursor back when the password was being typed, once it is on screen.
+  private func showOrHidePassword() {
+    let wasTyping = typing == .password
+    model.showsPassword.toggle()
+    guard wasTyping else { return }
+    Task { typing = .password }
   }
 
   /// The footer rows reach the card's edges, as every card's footer links do.
