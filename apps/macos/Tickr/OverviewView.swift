@@ -1274,7 +1274,8 @@ private struct PositionDetail: View {
   }
 
   /// What protects the position now: its stop, the steps of the close that released it on purpose,
-  /// or, once the broker holds none of it, whether it was sold by hand.
+  /// or, once the broker holds none of it, that heading and both share counts. The question whether it
+  /// was sold by hand stands with the commands (`HandSaleChoice`).
   @ViewBuilder
   private func protection(width: CGFloat) -> some View {
     if let closing {
