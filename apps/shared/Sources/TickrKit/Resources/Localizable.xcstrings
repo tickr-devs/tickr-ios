@@ -31130,23 +31130,6 @@
         }
       }
     },
-    "kit.tradingRules.rowLine" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "limits and hours"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "límites y horario"
-          }
-        }
-      }
-    },
     "kit.tradingRules.saved" : {
       "extractionState" : "manual",
       "localizations" : {

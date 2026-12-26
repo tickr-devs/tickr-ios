@@ -98,6 +98,8 @@ final class AppModel {
   /// The notification settings (GET /alerts) and the owner's changes on their way, read while
   /// Settings is on screen.
   let alertRouting = AlertRouting()
+  /// The bot's trading rules and the owner's change on its way ("Trading rules").
+  let tradingRules = TradingRulesStore()
   /// The bot day whose jobs were read for the headline's countdown (today's session); nil until
   /// they are, so a failed read is tried again at the next status.
   @ObservationIgnored private var jobsReadDay: WireDate?
@@ -439,6 +441,7 @@ final class AppModel {
     system = nil
     systemError = nil
     alertRouting.clear()
+    tradingRules.clear()
     config = nil
     configError = nil
     flow = nil
@@ -785,6 +788,33 @@ final class AppModel {
     await alertRouting.set(all: cells, on: on, client: Container.shared.apiClient(connection.endpoint(for: url)))
   }
 
+  /// Reads the trading rules.
+  func refreshTradingRules() async {
+    guard let url = connection.url else { return }
+    await tradingRules.refresh(Container.shared.apiClient(connection.endpoint(for: url)))
+  }
+
+  /// What the "Trading rules" screens ask for, each sent once to the bot; a looser rule asks for
+  /// Face ID (or the passcode) first.
+  var tradingRulesActions: TradingRulesActions {
+    TradingRulesActions { [weak self] rule, value in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.set(rule, to: value, client: Container.shared.apiClient(connection.endpoint(for: url)),
+        confirm: Self.confirmLooserRule)
+    } cancelWaiting: { [weak self] rule in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.cancelWaiting(rule, client: Container.shared.apiClient(connection.endpoint(for: url)))
+    } putBack: { [weak self] plan in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.putBack(plan, client: Container.shared.apiClient(connection.endpoint(for: url)),
+        confirm: Self.confirmLooserRule)
+    }
+  }
+
+  private static func confirmLooserRule() async -> OwnerCheck {
+    await Biometrics.confirm(String(localized: TradingRulesText.reason))
+  }
+
   func refreshConfig() async {
     guard let url = connection.url else { return }
     do {
@@ -1080,7 +1110,7 @@ final class AppModel {
   /// dialog or Face ID, or a read that failed, never gets the command. The send carries one
   /// idempotency key per decision; a lost answer keeps it, says the outcome is unknown and is
   /// settled by the API's receipt, never by a send under a new key (backlog A3).
-  func send(_ command: OperatorCommand, confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
+  func send(_ command: OperatorCommand, confirmOwner: (() async -> OwnerCheck)? = nil) async {
     let title = Board.commandTitle(for: command)
     let press = CommandPress.command(command)
     desk.pressed(press)
@@ -1217,7 +1247,7 @@ final class AppModel {
   /// Asks the API to start the bot job on its host (POST /commands/start-bot), once, after the
   /// owner's Face ID when `confirmOwner` is given (live trading, `BotControl.needsOwnerToStart`): Start
   /// clears an operator stop and lets the bot trade again.
-  func startBot(confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
+  func startBot(confirmOwner: (() async -> OwnerCheck)? = nil) async {
     let title = String(localized: L10n.Control.startBot)
     desk.pressed(.start)
     guard canStartBot, let url = connection.url else { return failed(.start, L10n.Notice.notCurrent(title)) }
