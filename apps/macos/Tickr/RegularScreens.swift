@@ -238,11 +238,32 @@ private struct RegularToolbar: ToolbarContent {
     if let settings {
       ToolbarItem(placement: .topBarTrailing) {
         Button(action: settings) {
-          Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: Self.settingsSymbol) }
+          Label { Text(L10n.Toolbar.settings) } icon: { BarSymbol(name: Self.settingsSymbol) }
         }
         .tint(Palette.textTertiary)
       }
     }
+  }
+}
+
+/// A symbol of the iPad's bar at one size of its own. The bar draws a bare symbol larger while no text
+/// stands beside it, so the calendar and the gear shrank whenever the status's age came. It takes only
+/// the image out of a label and passes over its font and frame; the size an image itself carries it keeps.
+struct BarSymbol: View {
+  let name: String
+
+  /// The size the bar gives a symbol that stands alone: the body text's, in points, at the large scale.
+  static let pointSize: CGFloat = 17
+
+  /// The symbol with its size; nil when the system has no symbol of that name.
+  static func image(_ name: String) -> UIImage? {
+    UIImage(
+      systemName: name,
+      withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular, scale: .large))
+  }
+
+  var body: some View {
+    if let image = Self.image(name) { Image(uiImage: image) } else { Image(systemName: name) }
   }
 }
 
@@ -259,7 +280,7 @@ private struct DayCalendarButton: View {
 
   var body: some View {
     Button { open.wrappedValue = true } label: {
-      Label { Text(L10n.Toolbar.pickDayHelp) } icon: { Image(systemName: Self.calendarSymbol) }
+      Label { Text(L10n.Toolbar.pickDayHelp) } icon: { BarSymbol(name: Self.calendarSymbol) }
     }
     .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
     .disabled(model.dayLocked)

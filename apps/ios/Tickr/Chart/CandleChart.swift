@@ -490,17 +490,14 @@ struct CandleChart: View {
       // on top of each other ("BUY" under "ENTER" on the same candle).
       markPlates(proxy, scale)
       GeometryReader { geometry in
-        if let plot = proxy.plotFrame.map({ geometry[$0] }) {
-          // The part on screen: a scrolling chart's plot is as wide as the whole day.
-          let shown = plot.intersection(CGRect(origin: .zero, size: geometry.size))
-          if !shown.isNull, let plane = plane(proxy, scale, across: plot.minX - shown.minX, size: shown.size) {
-            DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth,
-              tags: tagMiddles(scale, plane), tagHeight: Double(tagRoom),
-              touched: selectedCandle.map { plane.y($0.close) }) { price, color in
-              pricePlate(price, color)
-            }
-            .offset(x: shown.minX, y: shown.minY)
+        if let plot = proxy.plotFrame.map({ geometry[$0] }), let shown = proxy.shownPlot(in: geometry, window: window),
+          let plane = plane(proxy, scale, across: plot.minX - shown.minX, size: shown.size) {
+          DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth,
+            tags: tagMiddles(scale, plane), tagHeight: Double(tagRoom),
+            touched: selectedCandle.map { plane.y($0.close) }) { price, color in
+            pricePlate(price, color)
           }
+          .offset(x: shown.minX, y: shown.minY)
         }
       }
       if let start = growing, lines.kind == .candles, let candle = series.candles.last(where: { $0.start == start }) {
@@ -1373,7 +1370,7 @@ struct CandleChart: View {
     }
     return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, glyphs: glyphs,
       levels: positionLevels, spots: extremeSpots(scale), proxy: proxy, glyphSide: Self.markerSide,
-      cover: expandFrame)
+      cover: expandFrame, window: window)
   }
 
   /// The high's and low's labels as `extremes` draws them, for the plates to go around.
@@ -1905,10 +1902,8 @@ struct CandleChart: View {
     guard let start = proxy.position(forX: candle.start), let end = proxy.position(forX: candle.end) else { return nil }
     let step = Double(end - start)
     let middle = Double(across + (start + end) / 2)
-    // The room of a scrolling chart takes in the price scale: the plot ends with the candles shown.
-    let width = min(size.width, step * window / series.timeframe.seconds)
     return ChartPlane(candles: times.realCandles, origin: middle - Double(shown) * step, step: step,
-      prices: scale.domain, size: CGSize(width: width, height: size.height))
+      prices: scale.domain, size: size)
   }
 
   /// The candles as the chosen type draws them (Heikin Ashi's own, else the candles), which also

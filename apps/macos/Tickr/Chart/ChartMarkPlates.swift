@@ -119,6 +119,8 @@ public struct ChartMarkPlates: View {
   let glyphSide: CGFloat?
   /// The button over the plot (`coversPlates`), in `space`: the labels and plates keep clear of it.
   let cover: CGRect?
+  /// The stretch of time a scrolling chart shows at once (`ChartProxy.shownPlot`).
+  let window: TimeInterval?
   /// The coordinate space `cover` is in: the view that holds both the chart and the button names it.
   public nonisolated static let space = "chart.plates"
   /// The text size the plates are drawn at: a chart caps it below the system's setting, and the
@@ -127,7 +129,8 @@ public struct ChartMarkPlates: View {
 
   public init(
     plates: [Plate], columns: [Column], glyphs: [Glyph], levels: [Level] = [], spots: [Spot] = [],
-    proxy: ChartProxy, glyphSide: CGFloat? = nil, cover: CGRect? = nil
+    proxy: ChartProxy, glyphSide: CGFloat? = nil, cover: CGRect? = nil,
+    window: TimeInterval? = nil
   ) {
     self.plates = plates
     self.columns = columns
@@ -137,6 +140,7 @@ public struct ChartMarkPlates: View {
     self.proxy = proxy
     self.glyphSide = glyphSide
     self.cover = cover
+    self.window = window
   }
 
   public var body: some View {
@@ -144,8 +148,7 @@ public struct ChartMarkPlates: View {
       if let plotFrame = proxy.plotFrame {
         let plot = geometry[plotFrame]
         // The part of the plot on screen: the price pane's plot is as wide as the whole day.
-        let frame = plot.intersection(CGRect(origin: .zero, size: geometry.size))
-        if !frame.isNull {
+        if let frame = proxy.shownPlot(in: geometry, window: window) {
           let origin = geometry.frame(in: .named(Self.space)).origin
           let button = cover.map { $0.offsetBy(dx: -origin.x, dy: -origin.y) }
           let lines = levelRects(origin: plot.origin, in: frame, before: button)
