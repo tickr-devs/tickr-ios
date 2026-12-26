@@ -3,7 +3,7 @@ import TickrKit
 
 /// The one colour of each live-flow stage (mockup v151): nine stages, nine
 /// hues, in the order a symbol passes them. Mac Overview and iOS Home read this map, never a colour
-/// of their own. A stage whose state can change its colour (the broker stop, the reconciliation)
+/// of their own. A stage whose state can change its colour (risk, the broker stop, the reconciliation)
 /// takes this one while healthy and the app's tone of the state otherwise.
 public extension PipelineStage {
   /// Found teal, Stocks pink, Priced cyan, Liquid blue, Model violet, Risk amber, Bought orange,
