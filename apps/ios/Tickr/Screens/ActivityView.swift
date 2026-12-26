@@ -823,12 +823,12 @@ private struct SkippedRow: View {
   var arrived = false
   @Binding var isOpen: Bool
 
-  /// "16:27" or, for repeats, "16:27–16:29 ×3"; repeats within one minute (or on one bar)
+  /// When the bot decided: "16:27" or, for repeats, "16:27–16:29 ×3"; repeats within one minute (or on one bar)
   /// read "16:27 ×3", never "16:27–16:27".
   private var when: String {
-    let first = Format.time(group.first.at.date)
+    let first = Format.time(group.first.decidedAt)
     guard group.count > 1 else { return first }
-    let last = Format.time(group.latest.at.date)
+    let last = Format.time(group.latest.decidedAt)
     let span = last == first ? first : first + Format.timeRange + last
     return span + ChartFormat.space + String(localized: L10n.Activity.repeats(group.count))
   }

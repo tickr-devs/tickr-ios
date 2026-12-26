@@ -49,18 +49,3 @@ public struct ChoiceCell<Drawing: View>: View {
     .accessibilityAddTraits(chosen ? .isSelected : [])
   }
 }
-
-/// An SF Symbol as a cell's drawing: every symbol takes the same height, so cells side by side are
-/// equally tall.
-public struct ChoiceSymbol: View {
-  let image: Image
-  @ScaledMetric(relativeTo: .title3) private var height = Tokens.Size.choiceSymbol
-
-  public init(_ image: Image) { self.image = image }
-
-  public var body: some View {
-    image
-      .font(Tokens.Typography.headerSymbol)
-      .frame(height: height)
-  }
-}

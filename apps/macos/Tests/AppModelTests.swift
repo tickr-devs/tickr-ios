@@ -551,8 +551,11 @@ struct AppModelTests {
     #expect(model.screenAlarm == .unattended(stopped))
     model.section = .overview
     #expect(model.screenAlarm == nil, "its own panel says it")
-    model.section = .risk
+    model.selectedDay = try WireDate("2026-11-13")
+    #expect(model.screenAlarm == .unattended(stopped), "a recorded day has no such panel")
     try await read("running", "missing")
+    #expect(model.screenAlarm == .missingStop, "a recorded day's header does not say it")
+    model.section = .risk
     RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
     for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
     #expect(model.screenAlarm == nil, "the connection banner speaks")
