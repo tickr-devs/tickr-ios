@@ -15,9 +15,11 @@ struct ConfigView: View {
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
 
   var body: some View {
-    let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
+    let titleWraps = ScreenBarMetrics.titleWraps(L10n.Settings.configuration, page: width, at: typeSize)
     Form {
       if titleWraps { FormTitle(L10n.Settings.configuration) }
       if let config = model.config {
@@ -88,6 +90,7 @@ struct ConfigView: View {
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .pullRefreshRing()
     .pushedScreen(L10n.Settings.configuration)
     .formBar(back: L10n.Settings.advanced, titleInContent: titleWraps)

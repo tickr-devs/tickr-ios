@@ -31,6 +31,64 @@ public extension View {
     let bar = SheetHead(head: head())
     return sheetFitArea().safeAreaInset(edge: .top, spacing: .zero) { bar }
   }
+
+  /// The button at the foot of a popover as a bar over this scroll view, with a ground of its own as
+  /// `sheetHead`: the rows dissolve over it.
+  internal func sheetFoot(@ViewBuilder _ foot: () -> some View) -> some View {
+    let bar = SheetFoot(foot: foot())
+    return safeAreaInset(edge: .bottom, spacing: .zero) { bar }
+  }
+}
+
+/// A popover's page over its one button (`foot`). With height for both nothing scrolls; with less the
+/// button stands as a bar and the page scrolls under it: scrolled together, the button lay below the
+/// popover's edge with nothing to say so. When `shows` changes the page's end comes into view over the
+/// button, also where the change itself made the page too tall.
+struct FootedPage<Shown: Equatable, Page: View, Foot: View>: View {
+  let shows: Shown
+  @ViewBuilder let page: Page
+  @ViewBuilder let foot: Foot
+  @State private var place = ScrollPosition(edge: .top)
+
+  var body: some View {
+    ViewThatFits(in: .vertical) {
+      VStack(alignment: .leading, spacing: Tokens.Space.m) {
+        page
+        foot
+      }
+      .padding(Tokens.Space.l)
+      ScrollView(.vertical) { page.padding([.horizontal, .top], Tokens.Space.l) }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollEdgeHints()
+        .scrollPosition($place)
+        .sheetFoot { foot }
+        // The ground of the foot.
+        .background(Palette.surface)
+    }
+    // Outside the scroll view, which may appear only with this change.
+    .onChange(of: shows) { withAnimation(Tokens.Motion.standard) { place.scrollTo(edge: .bottom) } }
+  }
+}
+
+/// A popover's foot under a gap that begins where the last row stands at the page's end.
+private struct SheetFoot<Foot: View>: View {
+  let foot: Foot
+  /// Grows with the text, as the head's.
+  @ScaledMetric(relativeTo: .body) private var gap = Tokens.Space.m
+
+  var body: some View {
+    foot
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding([.horizontal, .bottom], Tokens.Space.l)
+      .padding(.top, gap)
+      .background {
+        VStack(spacing: .zero) {
+          LinearGradient(colors: [Palette.surface.opacity(0), Palette.surface], startPoint: .top, endPoint: .bottom)
+            .frame(height: gap)
+          Palette.surface
+        }
+      }
+  }
 }
 
 /// A sheet's head over a gap that ends where the first row stands at rest.

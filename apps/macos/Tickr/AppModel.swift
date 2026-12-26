@@ -143,6 +143,9 @@ public final class AppModel {
   /// The check asked after a card's hold where `needsOwner` says so ("Touch ID"), named on the
   /// card; nil until one is set.
   @ObservationIgnored public var ownerName: String?
+  /// The same check before a looser trading rule, with why it could not be asked: Touch ID or the
+  /// password on the Mac, Face ID or the passcode on the iPad.
+  @ObservationIgnored public var rulesOwner = RulesOwner.unset
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
   /// "Demo day" switch is on, and the app shows no bot.
   public var botEndpoint: APIClient.Endpoint? {
@@ -153,7 +156,7 @@ public final class AppModel {
   public var endpoint: APIClient.Endpoint {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
   }
-  @ObservationIgnored private var client: APIClient
+  @ObservationIgnored private(set) var client: APIClient
   /// What the account's devices are read and signed out with.
   var devicesClient: APIClient { client }
   /// The current moment (Container.now; tests pin it).
@@ -229,6 +232,8 @@ public final class AppModel {
   /// The notification settings (GET /alerts) and the owner's changes on their way, read when
   /// Settings › Notifications opens.
   public let alertRouting = AlertRouting()
+  /// The bot's trading rules and the owner's change on its way (Settings › Trading).
+  public let tradingRules = TradingRulesStore()
   /// The bot day whose jobs were read for the headline's countdown (today's session); nil until
   /// they are, so a failed read is tried again at the next status.
   private var jobsReadDay: WireDate?
@@ -983,6 +988,7 @@ public final class AppModel {
     system = nil
     systemError = nil
     alertRouting.clear()
+    tradingRules.clear()
     config = nil
     configError = nil
     labReplay = nil
@@ -1278,6 +1284,11 @@ public final class AppModel {
     await alertRouting.set(all: cells, on: on, client: client)
   }
 
+  /// Reads the trading rules.
+  public func refreshTradingRules() async {
+    await tradingRules.refresh(client)
+  }
+
   public func refreshConfig() async {
     let asked = link
     do {
@@ -1317,6 +1328,7 @@ public final class AppModel {
       let read = try await client.account()
       guard asked == link else { return }
       account = read
+      tradingRules.keep(read.account)
       accountError = nil
     } catch {
       guard asked == link else { return }
