@@ -191,7 +191,8 @@ struct CandleChart: View {
   /// the marks. Set by `body` from the panes' own layout (`sized(_:)`); callers leave it at 0.
   /// Read in the layout pass itself, so a new width (the phone turning) draws the chart once at
   /// its new width; a width measured after layout drew it once more, a second full Swift Charts
-  /// pass while the rotation waited.
+  /// pass while the rotation waited. Only a zoomed chart is drawn again, scrolling, once the turn
+  /// is over (`turning`).
   var chartWidth: CGFloat = 0
 
   /// Where the finger is on the chart while it touches.
@@ -201,7 +202,8 @@ struct CandleChart: View {
   @State private var held: Date?
   /// The candle the readout, legends and crosshair show: the touched one, else the held one.
   private var selected: Date? { touched ?? held }
-  /// The chart's selection: a touch moves it, and lifting the finger holds its last candle.
+  /// The chart's selection: a touch moves it, and lifting the finger holds its last candle. So does
+  /// drawing the chart anew under the finger, as the plot that would report the lift is gone.
   private var touch: Binding<Date?> {
     Binding(get: { touched }, set: { time in
       if time == nil, let last = touched { held = last }
@@ -220,11 +222,11 @@ struct CandleChart: View {
   /// Core Animation scales the small view, where an animated mark redrew the whole chart on every
   /// frame and the growth showed as a jump.
   @State private var growing: Date?
-  /// `framed` once the last turn of the phone was over; nil before the chart is first on screen.
-  @State private var settled: Bool?
+  /// The phone's turn to or from the whole screen.
+  @State private var turn = ChartTurn()
   /// The phone is turning and the chart is zoomed: its panes stand still (`Scrolling`). A chart that
   /// shows its whole range has nowhere to slide from.
-  private var turning: Bool { settled.map { $0 != framed } ?? false && !viewport.isFitted }
+  private var turning: Bool { turn.isUnderWay(framed: framed) && !viewport.isFitted }
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// The theme on screen: the extended-hours band is stronger in dark (mockup v114).
   @Environment(\.colorScheme) private var colorScheme
@@ -256,9 +258,19 @@ struct CandleChart: View {
     // remembers (the zoom, the held candle) belongs to the view around, which stays.
     .id(framed)
     .transition(.identity)
+    .onChange(of: framed, initial: true) { _, framed in
+      if turn.isUnderWay(framed: framed) { touch.wrappedValue = nil }
+      turn.stand(framed: framed)
+      pinching?.stand(framed: framed)
+    }
     .task(id: framed) {
-      if settled != nil { try? await Task.sleep(for: Self.turnTime) }
-      if !Task.isCancelled { settled = framed }
+      guard turn.isUnderWay(framed: framed) else { return }
+      try? await Task.sleep(for: Self.turnTime)
+      // Turned again meanwhile: that turn's wait ends both.
+      guard !Task.isCancelled else { return }
+      // A zoomed chart is drawn anew here, scrolling.
+      if turning { touch.wrappedValue = nil }
+      turn.end(framed: framed)
     }
     .animation(Tokens.Motion.standard, value: lines)
     .onAppear {
@@ -279,7 +291,6 @@ struct CandleChart: View {
     // Another chart (interval, range, day) opens on the whole range; a new read of the same
     // chart keeps the person's window (`ChartViewport.take`).
     .onChange(of: series.timeframe) { place() }
-    .onChange(of: framed) { _, framed in pinching?.stand(framed: framed) }
     .onChange(of: isPinched) { _, pinched in if !pinched { pinching = nil } }
     .onChange(of: series.candles.first?.start) { place() }
     // A replay opened or ended on the very day shown.
@@ -292,7 +303,8 @@ struct CandleChart: View {
   private var panesHeight: CGFloat { heights.total(panes: lines.panes.count) }
 
   /// This chart with its panes laid out in `room`: as wide (`chartWidth`), and without a card also
-  /// as tall. In the layout pass itself, so a turn of the phone draws the chart once.
+  /// as tall. In the layout pass itself, so the turn itself draws the chart once; a zoomed one is
+  /// drawn again, scrolling, when the turn is over.
   private func sized(_ room: CGSize) -> CandleChart {
     var chart = self
     chart.chartWidth = room.width
