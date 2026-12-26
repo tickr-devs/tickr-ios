@@ -124,11 +124,10 @@ struct StartBotCard: View {
   var body: some View {
     let live = BotControl.needsOwnerToStart(live: model.tradesLive)
     let card = model.startCard
+    let line = CommandCardText.startLine(open: model.status?.positions.count)
     FollowedCard(.start) {
       ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
-        consequence: Text(live
-          ? CommandCardText.thenBiometry(String(localized: CommandCardText.startLine), Biometrics.name)
-          : CommandCardText.startLine),
+        consequence: Text(live ? CommandCardText.thenBiometry(String(localized: line), Biometrics.name) : line),
         symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds),
         phase: card.phase, doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
         busyLine: Text(card.line), afterHold: .waitsForAPause) {

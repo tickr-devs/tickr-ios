@@ -4450,13 +4450,54 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preflight first, then trading if every check passes"
+            "value" : "Checks first. Then the bot may buy"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primero la verificación previa, luego el trading si todo pasa"
+            "value" : "Primero las comprobaciones. Luego el bot puede comprar"
+          }
+        }
+      }
+    },
+    "kit.card.startLineOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Checks first. Then the bot looks after the position and may buy"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Checks first. Then the bot looks after the %lld positions and may buy"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Primero las comprobaciones. Luego el bot se ocupa de la posición y puede comprar"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Primero las comprobaciones. Luego el bot se ocupa de las %lld posiciones y puede comprar"
+                }
+              }
+            }
           }
         }
       }
