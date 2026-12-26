@@ -86,6 +86,8 @@ struct FlowStagesTests {
     status["positions"] = [Any]()
     status["position"] = NSNull()
     status["working_entries"] = [Any]()
+    // Written at the end of the last session: a stop before a missed run counts as silence.
+    status["written_at"] = "2026-11-21T01:00:00.123Z"
     object["status"] = status
     let off = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: object))
     let run = try #require(BotRun.make(response: off, staleSeconds: nil, now: off.servedAt.date))
