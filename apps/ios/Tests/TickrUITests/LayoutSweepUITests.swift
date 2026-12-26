@@ -245,6 +245,22 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// The iPhone's Symbols: a tap on the search capsule's glass starts typing.
+  func testTitles() {
+    let es = (env["SWEEP_NAME"] ?? "").hasPrefix("es")
+    launch()
+    press("home.settings")
+    frame("settings")
+    press("settings.history")
+    frame("history")
+    press("nav.back")
+    press("settings.advanced")
+    press(es ? "Trabajos" : "Jobs")
+    frame("jobs")
+    app.swipeUp()
+    sleep(2)
+    frame("jobs-scrolled")
+  }
+
   func testSearch() {
     launch()
     app.buttons["home.funnel"].firstMatch.tap()
