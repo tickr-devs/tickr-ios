@@ -135,10 +135,8 @@ extension ScreenTourUITests {
     origin.withOffset(xAt).tap(); quick(name + "-4-x-tapped"); step("\(name) sheet stays after X", card.exists)
     grab.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: app.frame.midX, dy: app.frame.maxY - 40)), withVelocity: .fast, thenHoldForDuration: 0)
     quick(name + "-5-swiped"); step("\(name) sheet stays after the swipe", card.exists)
-    var last = ""
     for i in 0..<90 where card.exists {
       quick(String(format: "%@-6-wait-%02d", name, i))
-      let now = says(card); if now != last { note("\(name) wait \(i): \(now)"); last = now }
       usleep(200_000)
     }
     step("\(name) sheet closes by itself", card.waitForNonExistence(timeout: 25)); sleep(2)

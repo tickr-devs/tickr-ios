@@ -31,7 +31,7 @@ for i in 1 2 3 4 5 6; do xcrun simctl spawn $sim notifyutil -s com.apple.Biometr
 if [ $part = ipad ]; then for c in light-en dark-es; do O=$OUT/ipad-$c; mkdir -p "$O"; fresh; look large ${c%-*}; film "$O"
   echo "##### ipad $c"; t ipad-$c $API ${c#*-} wide testWideRules || bad=1; quiet; done; exit $bad; fi
 [ "${ONLY:-}" = again ] || { echo "##### testTradingRules"; mkdir -p "$OUT/repo"; fresh; t repo $API en - testTradingRules || bad=1; }
-echo "##### menu row"; mkdir -p "$OUT/row"; fresh; t row $API en row testRulesRow || bad=1
+[ "${ONLY:-}" = again ] || { echo "##### menu row"; mkdir -p "$OUT/row"; fresh; t row $API en row testRulesRow || bad=1; }
 echo "##### card states, saves delayed 12 s"; O=$OUT/states; mkdir -p "$O"; fresh
 python3 "$HERE/rules-walk-slow-proxy.py" 12 > "$L/proxy.log" 2>&1 & proxy=$!
 ( while :; do if [ -e "$O/burst" ]; then n=$(cat "$O/burst" 2>/dev/null); xcrun simctl io $sim screenshot "$O/$n-$(python3 -c 'import time;print(int(time.time()*1000))').png" >/dev/null 2>&1; else sleep 0.1; fi; done ) & shots=$!
