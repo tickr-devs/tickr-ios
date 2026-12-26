@@ -7366,13 +7366,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start requested: the bot runs its preflight first."
+            "value" : "Start requested: the bot runs its checks first."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inicio solicitado: el bot hace primero su verificación previa."
+            "value" : "Inicio solicitado: el bot hace primero sus comprobaciones."
           }
         }
       }

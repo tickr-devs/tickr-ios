@@ -179,7 +179,7 @@ enum L10n {
     }
     static var startRequested: LocalizedStringResource {
       LocalizedStringResource("notice.startRequested",
-        defaultValue: "Start requested: the bot runs its preflight first.",
+        defaultValue: "Start requested: the bot runs its checks first.",
         bundle: L10n.bundle)
     }
     static func busy(_ command: String) -> LocalizedStringResource {

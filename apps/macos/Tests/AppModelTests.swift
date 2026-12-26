@@ -661,6 +661,18 @@ struct AppModelTests {
     #expect(model.commandsEnabled && model.canStartBot && !model.linkLost)
   }
 
+  @Test("Start stands on the open positions' panel only while the bot is stopped with some open",
+    arguments: [("stopped", true, true), ("stopped", false, false), ("starting", true, false), ("running", true, false)])
+  func startStandsOnPanel(state: String, open: Bool, stands: Bool) async throws {
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: state) { if !open { $0["positions"] = [Any]() } }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    #expect(model.status?.positions.isEmpty == !open)
+    #expect(model.startStandsOnPanel == stands)
+  }
+
   @Test("A Start whose answer was lost says its outcome is not known; only a refused one says it was not sent",
     arguments: [nil, 409, 503])
   func startNotDone(status: Int?) async throws {

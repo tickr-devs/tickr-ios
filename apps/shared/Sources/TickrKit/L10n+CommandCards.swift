@@ -46,9 +46,15 @@ public enum CommandCardText {
   public static var startDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.startDone", defaultValue: "Bot running", bundle: L10n.bundle)
   }
-  public static var startLine: LocalizedStringResource {
-    LocalizedStringResource("kit.card.startLine",
-      defaultValue: "Preflight first, then trading if every check passes", bundle: L10n.bundle)
+  /// The line under Start the bot: what it does with `count` positions open; nil while their number
+  /// is not known, so nothing is said about them.
+  public static func startLine(open count: Int?) -> LocalizedStringResource {
+    guard let count, count > 0 else {
+      return LocalizedStringResource("kit.card.startLine", defaultValue: "Checks first. Then the bot may buy",
+        bundle: L10n.bundle)
+    }
+    return LocalizedStringResource("kit.card.startLineOpen",
+      defaultValue: "Checks first. Then the bot looks after the \(count) positions and may buy", bundle: L10n.bundle)
   }
   public static var stopTitle: LocalizedStringResource {
     LocalizedStringResource("kit.card.stopTitle", defaultValue: "Stop the bot", bundle: L10n.bundle)

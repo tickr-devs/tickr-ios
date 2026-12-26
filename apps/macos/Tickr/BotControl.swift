@@ -250,15 +250,20 @@ struct BotControls: View {
       // A stopped bot has nothing to pause: Start stands there. A recorded day keeps the two
       // cards, off.
       switch model.botCards {
-      case .start: OverviewStartButton()
+      case .start: start
       case .stop: BotCommandCard(action: .stopBot, place: place)
       // Stopped, and the link is down: Start waits for it, off.
-      case .none where stopped: OverviewStartButton()
+      case .none where stopped: start
       case .entriesAndStop, .none:
         BotCommandCard(action: model.shownPauseAction, place: place)
         if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: place) }
       }
     }
+  }
+
+  /// Start the bot; on Overview not while the panel of the open positions beside it has it.
+  @ViewBuilder private var start: some View {
+    if place != .window || !model.startStandsOnPanel { OverviewStartButton() }
   }
 
   /// A confirmation's message: what the command does, and that it goes to the bot. On the demo
