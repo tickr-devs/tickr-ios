@@ -451,6 +451,10 @@ extension View {
       .modifier(PushedTourRoom())
   }
 
+  /// Gives a form's cards the side margins a `Screen` gives its own. Left to itself a form measures from
+  /// the display's edge, so on the folded Duo its cards end closer to the clock beside them.
+  func formMargins() -> some View { contentMargins(.horizontal, Tokens.Space.l, for: .scrollContent) }
+
   /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`". With
   /// `titleInContent` the form shows the title itself (`FormTitle`).
   func formBar(back: LocalizedStringResource, titleInContent: Bool) -> some View {
