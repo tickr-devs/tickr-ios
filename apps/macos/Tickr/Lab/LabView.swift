@@ -474,7 +474,7 @@ private struct ReplayCard: View {
   /// has read it, and a day recorded there shows its result.
   private func calendar(_ pool: [WireDate]) -> some View {
     TradingDayPicker(days: model.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
-      only: Set(pool), popover: TradingDaysPopover.width) { picked in
+      only: Set(pool), place: .popover(width: TradingDaysPopover.width)) { picked in
       choosing = nil
       if let picked, pool.contains(picked) { day = picked }
     }
