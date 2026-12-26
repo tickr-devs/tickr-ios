@@ -62,7 +62,8 @@ public struct FunnelStops: Hashable, Sendable {
     let settled = held.filter { status?.isClosing($0.symbol) == false }
     let refused = Set((flow?.stops ?? []).filter { $0.closedAt == nil && $0.state == .refused }.map(\.symbol))
     let kinds = settled.map { position -> Kind in
-      position.stop.state == .missing && refused.contains(position.symbol) ? .refused : Kind(position.stop.state)
+      let state = status?.coverState(position) ?? position.stop.state
+      return state == .missing && refused.contains(position.symbol) ? .refused : Kind(state)
     }
     let known = status != nil && settled.count == held.count
     self.init(kinds, bought: bought, known: known)

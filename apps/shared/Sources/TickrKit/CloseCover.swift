@@ -99,9 +99,11 @@ extension StatusV1 {
   }
 
   /// The stop state each position counts with in a colour that sums them up: a position the bot is
-  /// selling counts as pending (amber, under way), never as a missing stop.
+  /// selling counts as pending (amber, under way), never as a missing stop; so does one whose close
+  /// waits for the broker about a stop nothing confirms, as in the headline.
   public func coverState(_ position: Position) -> StopState {
-    isClosing(position.symbol) ? .pending : position.stop.state
+    let waits = !position.stop.state.isProtected && waitsForItsStop(position)
+    return isClosing(position.symbol) || waits ? .pending : position.stop.state
   }
 
   /// How the open positions stand with their stops, for a row that counts those under one.
@@ -110,7 +112,7 @@ extension StatusV1 {
     public enum Mark: Sendable {
       /// Every position is under a stop.
       case passed
-      /// The only positions without one are those the bot is selling.
+      /// The only positions without one are those the bot is selling, or whose close waits for the broker.
       case underWay
       /// A position has neither a stop nor a sale under way.
       case failed
@@ -127,7 +129,7 @@ extension StatusV1 {
     guard !positions.isEmpty else { return nil }
     let covered = positions.count { $0.stop.state.isProtected }
     let mark: StopsCheck.Mark = covered == positions.count ? .passed
-      : positions.allSatisfy(isCovered) ? .underWay : .failed
+      : positions.allSatisfy { isCovered($0) || waitsForItsStop($0) } ? .underWay : .failed
     return StopsCheck(covered: covered, total: positions.count, mark: mark)
   }
 
