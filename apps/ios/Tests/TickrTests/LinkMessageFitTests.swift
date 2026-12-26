@@ -36,12 +36,15 @@ import UIKit
     return width(BotDownPill.face(headline, place: .bar), locale)
   }
 
-  @Test("The bot's alarm fits the bar beside Close all, in both languages")
+  @Test("A silent bot's alarm fits the bar beside Close all, off then, in both languages")
   func besideCloseAll() {
     for (locale, alarm) in Self.alarms {
       let short = Text(verbatim: words(CommandCardText.closeAllShort, locale))
       let done = Text(verbatim: words(CommandCardText.closeAllDone, locale))
-      let closeAll = width(CompactCardRoom(short, done: done), locale)
+      let card = ActionCard(short, done: done, consequence: short, symbol: Symbols.failure, tone: .loss,
+        press: .hold(seconds: Tokens.Hold.closeAllSeconds), compact: short) {}
+      let closeAll = width(card.commandOff(true, .silent), locale)
+      #expect(closeAll < width(CompactCardRoom(short, done: done), locale), "off it hugs its title")
       #expect(LinkMessage.fits(pill(alarm, locale), beside: [0, closeAll], in: Self.usual, at: .large),
         "\(locale.identifier)")
     }
