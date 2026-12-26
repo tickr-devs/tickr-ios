@@ -99,8 +99,8 @@ enum BotChecks {
 
 /// The Bot card's one big status line (mockup Main): "All checks pass", or the check that fails,
 /// or "Bot not answering", with "Checks 6 of 6 · broker read 3 s ago" under it. A click opens
-/// every check in plain words (`BotChecksPopover`). On a recorded day, or before a status, it is
-/// a plain line: nothing to open.
+/// every check in plain words (`BotChecksPopover`). Before a status it is a plain line: nothing
+/// to open.
 struct BotStatusLine: View {
   @Environment(AppModel.self) private var model
   @State private var open = false
@@ -113,7 +113,7 @@ struct BotStatusLine: View {
   var body: some View {
     TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       let now = model.botTime(context.date)
-      if model.isLive, let status = model.status {
+      if let status = model.status {
         // A bot at rest reads no broker, and without a connection the app cannot know its reads: the
         // age of the last one is not judged.
         let checks = BotChecks.checks(status, limits: atRest || linkLost ? nil : BrokerReadAge.Limits(model.settings), now: now)
@@ -130,7 +130,7 @@ struct BotStatusLine: View {
           }
         }
       } else {
-        plain(model.isLive ? L10n.Common.unavailable : L10n.Position.recordedDay)
+        plain(L10n.Common.unavailable)
       }
     }
     .accessibilityIdentifier(Self.id)
@@ -242,17 +242,15 @@ private struct BotChecksPopover: View {
 struct BotPill: View {
   @Environment(AppModel.self) private var model
 
-  /// The pill's tone: amber while new entries wait for Resume, green while running, grey otherwise. A
-  /// recorded day's state is history, so it is grey whatever it was.
-  static func tone(running: Bool, held: Bool, live: Bool) -> Tone {
-    guard live else { return .neutral }
-    return held ? .warning : running ? .accent : .neutral
+  /// The pill's tone: amber while new entries wait for Resume, green while running, grey otherwise.
+  static func tone(running: Bool, held: Bool) -> Tone {
+    held ? .warning : running ? .accent : .neutral
   }
 
-  /// What holds the entries of a bot that is up. A stopped bot buys nothing, held or not: being
-  /// stopped is what the pill says of it.
+  /// What holds the entries of a bot that is up. A bot that stopped or is stopping buys nothing,
+  /// held or not: that state is what the pill says of it.
   static func hold(_ status: StatusV1) -> EntriesHold? {
-    status.botState == .stopped ? nil : status.entriesHold
+    status.botState == .stopped || status.botState == .stopping ? nil : status.entriesHold
   }
 
   /// What holds new entries, else the bot's state.
@@ -266,22 +264,22 @@ struct BotPill: View {
 
   var body: some View {
     if let status = model.status {
-      if model.isLive, let calm = model.botRun?.shortText {
+      if let calm = model.botRun?.shortText {
         // Off by the schedule (mockup v190, page p-off): grey, never "no answer".
         StatusPill(verbatim: calm, tone: .neutral)
-      } else if model.isLive, model.response?.silent == true {
+      } else if model.response?.silent == true {
         TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
           StatusPill(L10n.Bot.noAnswer(BotChecks.silence(since: status.writtenAt.date, now: model.botTime(context.date))),
             tone: .loss)
         }
-      } else if model.isLive, model.botUnheard {
+      } else if model.botUnheard {
         // No connection: the state last read may no longer hold.
         StatusPill(L10n.Settings.serviceNotReported, tone: .warning)
       } else {
         let running = status.botState == .running
-        let isCurrent = model.isLive && model.fetchError == nil && model.response?.stale == false
+        let isCurrent = model.fetchError == nil && model.response?.stale == false
         StatusPill(verbatim: Self.title(status),
-          tone: Self.tone(running: running, held: Self.hold(status) != nil, live: model.isLive),
+          tone: Self.tone(running: running, held: Self.hold(status) != nil),
           live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(Self.hold(status))])
       }
     }

@@ -157,7 +157,7 @@ struct TradesView: View {
 
   /// Positions of the two parts in a `CardGrid` of this screen: the first (the days column, the
   /// selected trade) and the second (the day's detail, Not taken).
-  private enum Part: Int { case side = 0, day }
+  enum Part: Int, CaseIterable { case side = 0, day }
 
   /// The calendar and the 30-day performance: beside the day as in the design, or
   /// after it in a narrow window, so the day's trades are on the first screen.
@@ -232,14 +232,38 @@ struct TradesView: View {
 
   /// As on the board, the selected trade beside the signals that did not become one, each at its
   /// own height; one above the other in a narrow window.
-  private var selectedAndNotTaken: some View {
-    CardGrid(arrangements: Self.detailArrangements, spacing: Tokens.Space.l) {
-      TradeDetailCard(trade: model.shownTrades.first { $0.id == selection })
-        .rise(step: Order.detail.rawValue)
-      NotTakenCard(showOnChart: showOnChart)
-        .rise(step: Order.notTaken.rawValue)
+  /// A recorded day leaves out what it has nothing for (`hidden`).
+  @ViewBuilder private var selectedAndNotTaken: some View {
+    let hidden = Self.hidden(live: model.isLive, trades: model.shownTrades.count, decisions: model.recorded(.decisions))
+    if hidden.count < Part.allCases.count {
+      CardGrid(arrangements: Self.detailArrangements.map { $0.without(Set(hidden.map(\.rawValue))) },
+        spacing: Tokens.Space.l) {
+        // An empty view keeps a left-out card's place in the grid's order.
+        if hidden.contains(.side) {
+          Color.clear
+        } else {
+          TradeDetailCard(trade: model.shownTrades.first { $0.id == selection })
+            .rise(step: Order.detail.rawValue)
+        }
+        if hidden.contains(.day) {
+          Color.clear
+        } else {
+          NotTakenCard(showOnChart: showOnChart)
+            .rise(step: Order.notTaken.rawValue)
+        }
+      }
+      .filling()
     }
-    .filling()
+  }
+
+  /// The cards under the trades that a recorded day has nothing for: the selected trade (`side`)
+  /// on a day without trades, the signals not taken (`day`) without the day's decisions.
+  static func hidden(live: Bool, trades: Int, decisions: Bool) -> Set<Part> {
+    guard !live else { return [] }
+    var parts: Set<Part> = []
+    if trades == 0 { parts.insert(.side) }
+    if !decisions { parts.insert(.day) }
+    return parts
   }
 
   /// Opens the Chart on `symbol` (the shown day stays).
