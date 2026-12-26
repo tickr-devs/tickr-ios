@@ -210,12 +210,22 @@ struct SignInCard: View {
     Task { typing = .password }
   }
 
-  /// The first key in the hidden field after it took the cursor goes after the password, as the
-  /// dots on screen suggest, instead of replacing it. iOS may report the emptying and the key as
-  /// two changes, so an empty field waits for the key; text that grows from the kept password is
-  /// plain typing, and anything else (a paste, AutoFill) stands.
+  /// The first key in the hidden field after it took the cursor acts on the password as the dots
+  /// on screen suggest, instead of replacing it: a character goes after it, a delete takes its
+  /// last character. iOS may report its emptying and a typed character as two changes in one
+  /// turn, so an emptied field waits for the end of the turn: a character by then is typing, none
+  /// is a delete. Text that grows from the kept password is plain typing, and anything else (a
+  /// paste, AutoFill) stands.
   private func keepPassword(_ new: String) {
-    guard let kept = keptPassword, !kept.isEmpty, new != kept, !new.isEmpty else { return }
+    guard let kept = keptPassword, !kept.isEmpty, new != kept else { return }
+    if new.isEmpty {
+      Task {
+        guard keptPassword == kept, model.password.isEmpty else { return }
+        keptPassword = nil
+        model.password = String(kept.dropLast())
+      }
+      return
+    }
     keptPassword = nil
     if new.count == 1 { model.password = kept + new }
   }
