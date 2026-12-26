@@ -348,6 +348,7 @@ extension CloseCoverTests {
     let position = try #require(status.positions.first)
     // The live flow, the marks and the checks agree with the headline: nothing red beside its amber.
     #expect(status.coverState(position) == (position.stop.state == .unknown ? .pending : position.stop.state))
+    #expect(status.awaitsTheBroker(position) == (position.stop.state == .unknown))
     #expect((FunnelStops(status: status, flow: nil, bought: 1)?.problem?.kind == .waiting) == (line != nil && stop == "unknown"))
     #expect((status.stopsCheck?.mark == .failed) == (line == nil || other != nil))
   }
@@ -359,6 +360,9 @@ extension CloseCoverTests {
     let position = try #require(status.positions.first)
     #expect(status.closeSteps(position)?.step == .stopUnconfirmed)
     #expect(status.coverState(position) == .pending)
+    // Its row on Home and its stop's event are amber as well.
+    #expect(status.awaitsTheBroker(position) && !status.awaitsItsStop(position))
+    #expect(Board.events(status).first { $0.tag == Board.stopTag(position.stop.state) }?.tone == .amber)
     let flow = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.json"))
     #expect(FlowBoard.marks(flow: flow, skipped: nil, status: status).first { $0.id == "ABCD" }?.tone == .pending)
     let headline = Headline.make(response: response, readFailed: false)
