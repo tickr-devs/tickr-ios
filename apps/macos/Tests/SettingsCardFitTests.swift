@@ -21,8 +21,10 @@ import TickrDesign
     }
   }
 
+  private var title: LocalizedStringResource { L10n.Settings.configFile("config/bot.toml") }
+
   private var card: some View {
-    SettingsCard(L10n.Settings.configFile("config/bot.toml")) { EmptyView() } trailing: { badges }
+    SettingsCard(title) { EmptyView() } trailing: { badges }
   }
 
   /// The size `view` takes in `width` points, or on its own.
@@ -37,8 +39,9 @@ import TickrDesign
   @Test("In a narrow sheet the badges add one line under the title", arguments: languages)
   func narrowSheet(language: String) {
     let beside = size(card, width: Self.roomy, language: language).height
-    // Just wide enough for the badges alone, so the title does not fit beside them.
-    let narrow = size(badges, language: language).width + 2 * Tokens.Space.l + Self.rounding
+    // Just wide enough for the wider of the two alone, so they do not fit side by side.
+    let content = max(size(badges, language: language).width, size(CardLabel(title), language: language).width)
+    let narrow = content + 2 * Tokens.Space.l + Self.rounding
     let under = size(card, width: narrow, language: language).height
     #expect(under > beside)
     #expect(under <= beside + size(badges, language: language).height + Tokens.Space.s + Self.rounding)
