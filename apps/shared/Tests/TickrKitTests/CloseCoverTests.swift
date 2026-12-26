@@ -344,5 +344,11 @@ extension CloseCoverTests {
     #expect((headline.text == "ABCD: the close is waiting") == (line != nil))
     #expect(headline.severity == (line == nil ? .alarm : .attention))
     if let line { #expect(headline.detail == line) }
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    // The live flow, the marks and the checks agree with the headline: nothing red beside its amber.
+    #expect(status.coverState(position) == (position.stop.state == .unknown ? .pending : position.stop.state))
+    #expect((FunnelStops(status: status, flow: nil, bought: 1)?.problem?.kind == .waiting) == (line != nil && stop == "unknown"))
+    #expect((status.stopsCheck?.mark == .failed) == (line == nil || other != nil))
   }
 }
