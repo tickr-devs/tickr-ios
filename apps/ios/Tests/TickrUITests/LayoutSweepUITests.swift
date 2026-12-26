@@ -237,11 +237,14 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(Self.settle)
   }
 
-  /// Scrolls back up, or on down for one `below`, until `element` is on the screen; false when it
-  /// never is.
+  /// Scrolls until `element` is on the screen; false when it never is. One the screen has not built
+  /// yet is looked for further up, or further down for one `below`.
   private func reach(_ element: XCUIElement, in app: XCUIApplication, below: Bool = false) -> Bool {
     for _ in 0...Self.maxScrolls where !onScreen(element, in: app) {
-      if below { app.swipeUp() } else { app.swipeDown() }
+      // An element that has a place is scrolled to slowly, from whichever side it is on.
+      let lower = element.exists ? element.frame.midY > app.windows.firstMatch.frame.midY : below
+      let speed: XCUIGestureVelocity = element.exists ? .slow : .default
+      if lower { app.swipeUp(velocity: speed) } else { app.swipeDown(velocity: speed) }
     }
     return onScreen(element, in: app)
   }
