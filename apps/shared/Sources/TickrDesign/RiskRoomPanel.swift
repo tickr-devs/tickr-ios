@@ -60,8 +60,8 @@ public struct RiskRoomPanel: View {
   let summary: Bool
   /// Why the room shows a dash, under the bar (`RiskRoomText.roomNote`).
   let roomNote: LocalizedStringResource?
-  /// Whether the status that says the room still stands; the room of a silent bot is grey, and the
-  /// card's title says when it was written.
+  /// Whether the status that says the room still stands; the room of an old one is grey, and
+  /// the card's title says when it was written (`StatusAge`).
   let current: Bool
 
   public init(
@@ -92,7 +92,7 @@ public struct RiskRoomPanel: View {
           .foregroundStyle(Palette.textQuaternary)
           .fixedSize(horizontal: false, vertical: true)
       }
-      RoomBar(room: share(room), reserved: share(reserved), current: current)
+      RoomBar(room: share(room), reserved: share(reserved), tint: current ? Palette.accent : Palette.textTertiary)
       if let roomNote {
         InfoCaption(roomNote)
           .fixedSize(horizontal: false, vertical: true)
@@ -112,19 +112,57 @@ public struct RiskRoomPanel: View {
   }
 }
 
-/// The room left in the accent (grey in a silent bot's last status), then the reservations in amber
-/// after it, on the sunken track.
+/// A recorded day's risk: its result and, when that day's daily loss limit was recorded, the limit
+/// beside it and the share of it the day's loss took. Never today's limit in its place.
+public struct RecordedRiskPanel: View {
+  let result: Decimal
+  let limit: Decimal?
+  let day: String
+
+  public init(result: Decimal, limit: Decimal?, day: String) {
+    self.result = result
+    self.limit = limit
+    self.day = day
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(verbatim: Money.signedUSD(result))
+          .font(Tokens.Typography.metric)
+          .foregroundStyle(Palette.result(result))
+          .fixedSize()
+        if let limit {
+          Text(RiskRoomText.limitOfDay(Money.usd(limit), day))
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(Palette.textQuaternary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      if let limit { RoomBar(room: Self.lost(result, of: limit), reserved: 0, tint: Palette.result(result)) }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// The share of `limit` a day's loss took; none for a day that lost nothing.
+  static func lost(_ result: Decimal, of limit: Decimal) -> Double {
+    guard result < 0, limit > 0 else { return 0 }
+    return RoomBar.share(NSDecimalNumber(decimal: -result / limit).doubleValue)
+  }
+}
+
+/// The room left in `tint` (grey in a status that no longer stands), then the reservations in amber after it, on the sunken track.
 struct RoomBar: View {
   let room: Double
   let reserved: Double
-  let current: Bool
+  var tint = Palette.accent
 
   var body: some View {
     let shownRoom = Self.share(room)
     let shownReserved = min(max(reserved, 0), max(1 - shownRoom, 0))
     GeometryReader { proxy in
       HStack(spacing: 0) {
-        Rectangle().fill(current ? Palette.accent : Palette.textTertiary).frame(width: proxy.size.width * shownRoom)
+        Rectangle().fill(tint).frame(width: proxy.size.width * shownRoom)
         Rectangle().fill(Palette.warning).frame(width: proxy.size.width * shownReserved)
         Spacer(minLength: 0)
       }

@@ -127,6 +127,10 @@ public enum RiskRoomText {
   public static func left(_ limit: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.left", defaultValue: "of \(limit) left", bundle: L10n.bundle)
   }
+  /// Beside a recorded day's result: "of $5,000.00, the limit on Dec 16".
+  public static func limitOfDay(_ limit: String, _ day: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.riskRoom.limitOfDay", defaultValue: "of \(limit), the limit on \(day)", bundle: L10n.bundle)
+  }
   /// Today's result: the closed trades and the open positions at their current price.
   public static var netResult: LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.netResult", defaultValue: "Day result", bundle: L10n.bundle)
