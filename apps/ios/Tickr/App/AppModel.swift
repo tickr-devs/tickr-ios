@@ -1288,8 +1288,8 @@ final class AppModel {
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
     let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
     for trade in trades {
-      notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
-        Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive), tone: .success)
+      notice = Notice(CloseStepText.soldNotice(trade.symbol, at: trade.exitPrice.value,
+        result: trade.resultGrossUsd.value, pastDay: !isLive), tone: .success)
     }
     return Set(trades.map(\.symbol))
   }

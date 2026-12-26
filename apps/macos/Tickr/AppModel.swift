@@ -2114,7 +2114,7 @@ public final class AppModel {
     let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
     for trade in trades {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
-        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
+        at: trade.exitPrice.value, result: trade.resultGrossUsd.value, pastDay: !isLive)))
       soldNotice = notice
       toastTimers.start(notice.id.uuidString) { [weak self] in self?.dismissToast(notice.id.uuidString) }
     }
