@@ -401,11 +401,10 @@ private struct PositionDetail: View {
       let closing = status.closeSteps(position)
       let cover = (state: status.coverState(position), title: status.coverTitle(position))
       let soldElsewhere = status.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
-      let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: status.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
         waiting: status.awaitsItsStop(position), cover: cover, soldElsewhere: soldElsewhere,
-        kept: keptOpen, answering: answering)
+        kept: keptOpen)
         .rise(step: Order.protection.rawValue)
     }
   }
@@ -569,12 +568,11 @@ private struct ProtectionCard: View {
   /// Its stop's state and name for the steps of "How it was protected": pending and "closing" while
   /// the bot sells the position.
   let cover: (state: StopState, title: String)
-  /// The broker holds none of the position: the question whether it was sold by hand stands in
-  /// place of the stop's line and figures (`HandSaleQuestion`).
+  /// The broker holds none of the position: that heading and both share counts stand in place of the
+  /// stop's line and figures (`HandSaleQuestion`). The question whether it was sold by hand is in the
+  /// close card (`HandSaleChoice`).
   let soldElsewhere: PositionMismatchV1?
   @Binding var kept: Bool
-  /// The held answer "I sold it" is on its way or done (`HandSaleQuestion`).
-  let answering: Bool
 
   /// "−0.6 / +1.2 R", or in dollars while R is undefined; a dash without bars (a live bid alone
   /// cannot say how far the price went).
@@ -598,7 +596,7 @@ private struct ProtectionCard: View {
         CloseProgress(closing, quantity: position.quantity.value)
           .transition(.opacity)
       } else if let soldElsewhere {
-        HandSaleQuestion(soldElsewhere, kept: $kept, answering: answering)
+        HandSaleQuestion(soldElsewhere, kept: $kept)
           .transition(.opacity)
       } else {
         Label {

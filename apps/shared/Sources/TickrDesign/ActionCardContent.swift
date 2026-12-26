@@ -14,6 +14,15 @@ struct ActionCardContent {
   let doneLine: Text
   let busy: Text
   let busyLine: Text
+  /// `doneLine` stands under the button from the send on, not only once the command is done.
+  var doneLineOnceSent = false
+
+  /// The line under the button in `phase`, and the one it also keeps room for: the line changes and
+  /// nothing below it moves.
+  func lines(in phase: ActionCard.Phase) -> (shown: Text, kept: Text) {
+    let past = phase == .done || (phase == .loading && doneLineOnceSent)
+    return past ? (doneLine, consequence) : (consequence, doneLine)
+  }
 
   func title(in phase: ActionCard.Phase) -> Text {
     switch phase {

@@ -4,8 +4,8 @@ import TickrKit
 
 /// The held card that closes the position on screen. It keeps its place for as long as any position
 /// is open, whatever the close is doing, so no other card takes it under a finger. Once the broker
-/// holds none of the position there is nothing to sell: the held answer that closes the trade from
-/// the owner's own sale stands there instead, until the answer is "I did not sell it".
+/// holds none of the position there is nothing to sell: the question whether it was sold by hand
+/// stands there with both answers instead, until the answer is "I did not sell it".
 struct PositionCloseCard: View {
   @Environment(AppModel.self) private var model
   let position: Position
@@ -18,9 +18,13 @@ struct PositionCloseCard: View {
     let kept = model.handSale.isKept(symbol)
     Group {
       if soldElsewhere, card.symbol == symbol {
-        // Once sent, the held answer stays with its progress whatever is tapped above it.
-        if !kept || model.phase(.soldByHand(symbol)) != .ready {
-          handSaleCard.transition(.opacity)
+        // Once sent, the held answer stays with its progress.
+        let answering = model.phase(.soldByHand(symbol)) != .ready
+        if !kept || answering {
+          HandSaleChoice(kept: Binding { kept } set: { model.handSale.set(symbol, kept: $0) }, answering: answering) {
+            soldCard
+          }
+          .transition(.opacity)
         }
       } else {
         closeCard(card)
@@ -30,7 +34,7 @@ struct PositionCloseCard: View {
           .transition(.identity)
       }
     }
-    // The held answer comes and goes with "I did not sell it" and "Ask again".
+    // The question comes and goes with "I did not sell it" and "Ask again".
     .animation(Tokens.Motion.standard, value: kept)
   }
 
@@ -49,24 +53,18 @@ struct PositionCloseCard: View {
     }
   }
 
-  /// "Did you sell it by hand?" over the held answer that closes the trade from the broker's fills.
-  private var handSaleCard: some View {
+  /// The held answer that closes the trade from the broker's fills.
+  private var soldCard: some View {
     let command = OperatorCommand.soldByHand(position.symbol)
     let phase = model.phase(command)
-    return VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      Text(HandSaleText.question)
-        .font(Tokens.Typography.subheadlineStrong)
-        .foregroundStyle(Palette.textPrimary)
-        .padding(.horizontal, Tokens.Space.xxs)
-      let sent = CommandPress.command(command)
-      FollowedCard(sent) {
-        ActionCard(Text(HandSaleText.yes), done: Text(HandSaleText.yesDone), consequence: Text(HandSaleText.yesLine),
-          symbol: HandSaleQuestion.answerSymbol, tone: .warning, press: .hold(seconds: Tokens.Hold.closeSeconds),
-          phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent))) {
-          Task { await BotControl.send(command, model: model) }
-        }
-        .commandOff(phase == .ready && !model.canCommand, model.linkRest)
+    let sent = CommandPress.command(command)
+    return FollowedCard(sent) {
+      ActionCard(Text(HandSaleText.yes), done: Text(HandSaleText.yesDone), consequence: Text(HandSaleText.yesLine),
+        symbol: HandSaleQuestion.answerSymbol, tone: .warning, press: .hold(seconds: Tokens.Hold.closeSeconds),
+        phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent))) {
+        Task { await BotControl.send(command, model: model) }
       }
+      .commandOff(phase == .ready && !model.canCommand, model.linkRest)
     }
   }
 }
