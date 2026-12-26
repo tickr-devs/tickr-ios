@@ -74,8 +74,10 @@ struct ConfigView: View {
         }
       } else if let error = model.configError {
         ReadFailureNote(L10n.ReadFailed.config, detail: error, standsAlone: true)
+          .listRowBackground(Palette.surface)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines) }
+          .listRowBackground(Palette.surface)
       }
     }
     // The tables take the skeleton's place without rising in (design-system "Loading").
