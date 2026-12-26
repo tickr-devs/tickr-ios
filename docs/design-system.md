@@ -523,7 +523,8 @@ is drawn.
 The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types).
 
 On the Mac, the iPad and the unfolded Duo the bar takes the whole controls row, the day stands in the header after
-the price, and the chart opens on the last 90 candles (`Viewport.replay`). The rail shows what the bot held and had
+the price, and the chart opens on the last 90 candles (`Viewport.replay`). Scrolled back it stays put;
+scrolled to the newest candle it follows again. Another day or bot chosen on any screen closes the replay. The rail shows what the bot held and had
 done by the minute (`ChartFacts`, the whole-screen chart's side column) and the symbols it traded that day.
 
 | Token | pt | Use |

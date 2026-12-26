@@ -1,3 +1,4 @@
+import FactoryTesting
 import Foundation
 import Testing
 @testable import TickrKit
@@ -18,7 +19,7 @@ private struct ReplayDayStub: APITransport {
 }
 
 @MainActor
-@Suite("The Mac and iPad chart while a day is replayed")
+@Suite("The Mac and iPad chart while a day is replayed", .container)
 struct ChartReplayTests {
   @Test("It draws the candles closed by the replay's minute, built anew for each minute; Done leaves none")
   func drawsTheMinute() async throws {
@@ -35,5 +36,27 @@ struct ChartReplayTests {
     #expect(earlier.revision != whole.revision)
     chart.replay.close()
     #expect(chart.replayPlot(timeframe: .m1) == nil)
+  }
+
+  @Test("The replay goes on over the day and the bot it opened over; another of either closes it")
+  func closesOverAnotherDayOrBot() async throws {
+    Container.shared.apiClient.register { APIClient(baseURL: $0.baseURL, transport: ReplayDayStub()) }
+    let today = try WireDate("2026-11-17")
+    let bot = APIClient.Endpoint(baseURL: try #require(URL(string: "http://replay.test")))
+    let other = APIClient.Endpoint(baseURL: try #require(URL(string: "http://other.test")))
+    let opened = ChartModel.ReplayGround(endpoint: bot, day: today)
+    let replayed = try WireDate("2026-11-16")
+    let changes = [
+      ChartModel.ReplayGround(endpoint: bot, day: try WireDate("2026-11-13")),
+      ChartModel.ReplayGround(endpoint: other, day: today)
+    ]
+    for changed in changes {
+      let chart = ChartModel()
+      #expect(!chart.keepsReplay(over: opened))
+      await chart.openReplay("ABCD", day: replayed, over: opened)
+      #expect(chart.keepsReplay(over: opened) && chart.replay.day == replayed)
+      #expect(!chart.keepsReplay(over: changed) && !chart.replay.isOpen)
+      #expect(chart.replayPlot(timeframe: .m1) == nil)
+    }
   }
 }

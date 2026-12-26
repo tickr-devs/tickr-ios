@@ -157,6 +157,10 @@ struct CandleChart: View {
     .animation(Tokens.Motion.standard, value: lines)
     // The zoom buttons ease the window; a pinch moves it with the fingers, 1:1.
     .animation(pinchStart == nil ? Tokens.Motion.quick : nil, value: viewport.visible)
+    // A replay has no scroller to go back to its newest candle with: scrolled there, it follows.
+    .onChange(of: newestEnd) { shown, _ in
+      if plot.replaySlots != nil { viewport.follow(end: shown, length: visibleLength) }
+    }
     .gesture(pinch)
     .onChange(of: isPinched) { _, pinched in if !pinched { pinchStart = nil } }
     // Esc lets a held crosshair go: the chart takes the keyboard while it is held.

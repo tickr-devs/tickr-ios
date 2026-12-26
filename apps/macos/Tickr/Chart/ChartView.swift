@@ -151,9 +151,12 @@ struct ChartView: View {
     }
     // The replay's clock runs while the chart is on screen.
     .task(id: chart.replay.pace) { await chart.replay.run() }
-    // Another day or another bot chosen: the replay was of the one before.
-    .onChange(of: model.shownDay) { endReplay() }
-    .onChange(of: model.endpoint) { endReplay() }
+    // Another day or another bot chosen, here or while another screen was open: the replay was of
+    // the one before. A replay that goes on after another screen takes its own window again.
+    .onChange(of: replayGround, initial: true) { old, new in
+      guard replayed else { return }
+      if !chart.keepsReplay(over: new) { reopen(viewportBefore) } else if old == new { reopen(Viewport.replay) }
+    }
     // The bot's newest minutes over the live day's market data (every range reaches today).
     .task(id: LiveMinutesKey(endpoint: model.endpoint, symbol: daySymbol, live: model.isLive)) {
       guard model.isLive, let daySymbol else {
@@ -328,10 +331,9 @@ struct ChartView: View {
     let asked = (endpoint: model.endpoint, interval: interval, range: range)
     Task {
       await chart.loadOlder(endpoint: asked.endpoint, symbol: symbol, interval: asked.interval, range: asked.range)
-      guard let after = self.plot?.series, let shift = ChartPaging.shift(after, after: before),
-        let held = viewport.position
-      else { return }
-      viewport.position = held.addingTimeInterval(shift)
+      guard let after = dayPlot?.series, let shift = ChartPaging.shift(after, after: before) else { return }
+      // A replay opened meanwhile: the window it goes back to moves.
+      if replayed { viewportBefore.move(by: shift) } else { viewport.move(by: shift) }
     }
   }
 
@@ -459,8 +461,13 @@ struct ChartView: View {
 
   private func play(_ symbol: String, day: WireDate) {
     reopen(Viewport.replay)
-    let client = Container.shared.apiClient(model.endpoint)
-    Task { await chart.replay.open(symbol, day: day, from: client) }
+    let ground = replayGround
+    Task { await chart.openReplay(symbol, day: day, over: ground) }
+  }
+
+  /// The bot and the day the Chart shows, under a replay too.
+  private var replayGround: ChartModel.ReplayGround {
+    ChartModel.ReplayGround(endpoint: model.endpoint, day: model.shownDay)
   }
 
   /// Reads the replay's day again after a failed read.
@@ -887,14 +894,16 @@ struct ChartView: View {
 
   // MARK: Content
 
-  /// The shown bars or range as candles and lines; built once per new read, range or interval
-  /// (ChartModel).
+  /// What is drawn: the replay's minute, else the shown day or range.
+  private var plot: ChartPlot? { replayed ? chart.replayPlot(timeframe: interval) : dayPlot }
+
+  /// The shown bars or range as candles and lines, under a replay too; built once per new read,
+  /// range or interval (ChartModel).
   /// On a recorded day a range beyond one day ends on that day, not today. Nil while the candles
   /// read last are another symbol's.
-  private var plot: ChartPlot? {
-    if replayed { return chart.replayPlot(timeframe: interval) }
-    guard let symbol, chart.holds(symbol) else { return nil }
-    return chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
+  private var dayPlot: ChartPlot? {
+    guard let daySymbol, chart.holds(daySymbol) else { return nil }
+    return chart.plot(timeframe: dayInterval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
   }
 
   /// Today's session from the calendar (GET /jobs) while the shown day is today: the Day chart
@@ -1158,6 +1167,16 @@ struct Viewport: Equatable {
   mutating func show(_ count: Double, total: Int) {
     let next = max(Double(Self.minimumVisible), count)
     visible = next >= Double(total) ? nil : next
+  }
+
+  /// Moves a scrolled window by `shift` seconds, with its candles; one that follows the newest
+  /// candle keeps following it.
+  mutating func move(by shift: TimeInterval) { position = position?.addingTimeInterval(shift) }
+
+  /// Before a new candle comes: a window `length` seconds long that shows the `end` of the newest
+  /// one follows the next; one scrolled back from it stays where it is.
+  mutating func follow(end: Date, length: TimeInterval) {
+    if let position, position.addingTimeInterval(length) >= end { self.position = nil }
   }
 
   /// Shows the whole day.
