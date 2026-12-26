@@ -25,7 +25,7 @@ final class LayoutSweepUITests: XCTestCase {
 
   private func launch() {
     app.launchArguments = ["-apiBaseURL", env["SWEEP_API"] ?? "", "-askForNotifications", "NO", "-showTour", "NO",
-      "-demoDay", "NO", "-AppleLanguages", "(en)"]
+      "-demoDay", "NO", "-AppleLanguages", (env["SWEEP_NAME"] ?? "").hasPrefix("es") ? "(es)" : "(en)"]
     app.launchEnvironment["OS_ACTIVITY_DT_MODE"] = "NO"
     app.launch()
     let connecting = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'connecting'")).firstMatch
@@ -190,7 +190,7 @@ final class LayoutSweepUITests: XCTestCase {
     }
     print("ROOM", app.windows.firstMatch.frame)
     frame("window")
-    let day = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'today' AND label CONTAINS '·'")).firstMatch
+    let day = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pick a recorded' OR label BEGINSWITH 'Elige un día'")).firstMatch
     if day.waitForExistence(timeout: 10) {
       day.tap()
       sleep(3)
@@ -225,6 +225,43 @@ final class LayoutSweepUITests: XCTestCase {
     XCTAssertEqual(field.value as? String, "q", "a tap on the box's edge starts typing")
     sleep(2)
     frame("symbols-search")
+  }
+
+  /// The day popover in a full window, and the Settings sheet's Advanced page.
+  func testTall() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    let day = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pick a recorded' OR label BEGINSWITH 'Elige un día'")).firstMatch
+    if day.waitForExistence(timeout: 10) {
+      day.tap()
+      sleep(3)
+      frame("days")
+      at(8, 300).tap()
+      sleep(2)
+    } else { XCTFail("no day button") }
+    press("sidebar-settings")
+    press((env["SWEEP_NAME"] ?? "").hasPrefix("es") ? "Avanzado" : "Advanced")
+    frame("advanced")
+  }
+
+  /// The iPhone's Symbols: a tap on the search capsule's glass starts typing.
+  func testSearch() {
+    launch()
+    let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Found'")).firstMatch
+    guard found.waitForExistence(timeout: 10) else {
+      print("ROOM", app.buttons.allElementsBoundByIndex.map(\.label))
+      return XCTFail("no Found")
+    }
+    found.tap()
+    sleep(4)
+    let field = app.textFields.firstMatch
+    print("ROOM", field.frame)
+    field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: -18, dy: 0)).tap()
+    sleep(1)
+    frame("search-tapped")
+    app.typeText("q")
+    XCTAssertEqual(field.value as? String, "Q", "a tap on the glass starts typing")
+    frame("search")
   }
 
   func testLab() {
@@ -262,7 +299,7 @@ final class LayoutSweepUITests: XCTestCase {
   private func tour(_ turn: UIDeviceOrientation) {
     XCUIDevice.shared.orientation = turn
     app.launchArguments = ["-apiBaseURL", env["SWEEP_API"] ?? "", "-askForNotifications", "NO", "-showTour", "YES",
-      "-tourSeen", "NO", "-demoDay", "NO", "-AppleLanguages", "(en)"]
+      "-tourSeen", "NO", "-demoDay", "NO", "-AppleLanguages", (env["SWEEP_NAME"] ?? "").hasPrefix("es") ? "(es)" : "(en)"]
     app.launch()
     let next = app.buttons["Next"].firstMatch
     XCTAssertTrue(next.waitForExistence(timeout: 30), "no tour")
