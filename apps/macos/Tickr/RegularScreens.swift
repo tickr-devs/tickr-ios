@@ -246,15 +246,25 @@ private struct RegularToolbar: ToolbarContent {
   }
 }
 
-/// A symbol of the iPad's bar at one size of its own: the bar draws a bare symbol larger while no text
-/// stands beside it, and the calendar and the gear shrank whenever the status's age came.
-private struct BarSymbol: View {
+/// A symbol of the iPad's bar at one size of its own. The bar draws a bare symbol larger while no text
+/// stands beside it, so the calendar and the gear shrank whenever the status's age came. It takes only
+/// the image out of a label and passes over its font and frame; the size an image itself carries it keeps.
+struct BarSymbol: View {
   let name: String
 
-  /// The size the bar gives a symbol that stands alone.
-  static let font = Font.title3
+  /// The size the bar gives a symbol that stands alone: the body text's, in points, at the large scale.
+  static let pointSize: CGFloat = 17
 
-  var body: some View { Image(systemName: name).font(Self.font) }
+  /// The symbol with its size; nil when the system has no symbol of that name.
+  static func image(_ name: String) -> UIImage? {
+    UIImage(
+      systemName: name,
+      withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular, scale: .large))
+  }
+
+  var body: some View {
+    if let image = Self.image(name) { Image(uiImage: image) } else { Image(systemName: name) }
+  }
 }
 
 /// The shown day's calendar in the iPad's bar (board PCalIPad, variant A): it opens the trading
