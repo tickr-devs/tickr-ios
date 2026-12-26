@@ -64,6 +64,36 @@ struct FlowStagesTests {
     #expect(FlowStages.reconcile(liveFences: fences, latest: latest).tone == .loss)
   }
 
+  @Test("Risk is red for a stopped bot, however old its status, and grey while nothing is known of now")
+  func riskOfTheLastAnswer() throws {
+    let answer = { (name: String) in try fixture(StatusResponseV1.self, "status-response-v1.\(name).json") }
+    let tone = { (response: StatusResponseV1?, failed: Bool) in Tone.risk(response, readFailed: failed, run: nil) }
+    let stopped = try answer("operator-stopped")
+    #expect(stopped.stale && tone(stopped, false) == .loss && tone(stopped, true) == .loss)
+    let current = try fixture(StatusResponseV1.self, "status-response-v1.json")
+    #expect(tone(current, false) == current.status?.riskTone)
+    #expect(tone(current, true) == .neutral)
+    #expect(try tone(answer("stale"), false) == .neutral)
+    #expect(try tone(answer("unavailable"), false) == .neutral)
+    #expect(tone(nil, false) == .neutral)
+  }
+
+  @Test("Risk is grey while a bot that holds nothing is off by its schedule")
+  func riskOffBySchedule() throws {
+    let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.off-schedule.json"))
+    var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    var status = try #require(object["status"] as? [String: Any])
+    status["positions"] = [Any]()
+    status["position"] = NSNull()
+    status["working_entries"] = [Any]()
+    object["status"] = status
+    let off = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: object))
+    let run = try #require(BotRun.make(response: off, staleSeconds: nil, now: off.servedAt.date))
+    #expect(run.calm)
+    #expect(Tone.risk(off, readFailed: false, run: run) == .neutral)
+    #expect(Tone.risk(off, readFailed: false, run: nil) == .loss, "without a run at rest it is an alarm")
+  }
+
   @Test("Without live fences a match reads as a match")
   func match() throws {
     let stage = FlowStages.reconcile(liveFences: [], latest: try latest("flow-v1.json"))
