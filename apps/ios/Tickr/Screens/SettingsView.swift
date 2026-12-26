@@ -285,6 +285,8 @@ struct SettingsForm<Content: View>: View {
   @Environment(\.prewarming) private var prewarming
   @Environment(\.dynamicTypeSize) private var typeSize
   @State private var counted = false
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
   let title: LocalizedStringResource
   let back: LocalizedStringResource
   let content: Content
@@ -296,7 +298,7 @@ struct SettingsForm<Content: View>: View {
   }
 
   var body: some View {
-    let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
+    let titleWraps = ScreenBarMetrics.titleWraps(title, page: width, at: typeSize)
     Form {
       if titleWraps { FormTitle(title) }
       content
@@ -306,6 +308,7 @@ struct SettingsForm<Content: View>: View {
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .pushedScreen(title)
     .pushedScreen()
     .formBar(back: back, titleInContent: titleWraps)
