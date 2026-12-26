@@ -1373,7 +1373,7 @@ struct CandleChart: View {
     }
     return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, glyphs: glyphs,
       levels: positionLevels, spots: extremeSpots(scale), proxy: proxy, glyphSide: Self.markerSide,
-      cover: expandFrame)
+      cover: expandFrame, window: window)
   }
 
   /// The high's and low's labels as `extremes` draws them, for the plates to go around.

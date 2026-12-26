@@ -24,6 +24,15 @@ struct PaneAlignmentTests {
     #expect(domain.upperBound == origin.addingTimeInterval(2000))
   }
 
+  @Test("A scrolled plot that slides under the value scale ends at the scale")
+  func underScale() throws {
+    let origin = Date(timeIntervalSince1970: 1_000_000)
+    let plot = CGRect(x: -1200, y: 0, width: 3000, height: 300)
+    let domain = try #require(ShownWindow.domain(plot: plot, bounds: CGSize(width: 800, height: 300), length: 744,
+      value: Self.scale(origin)))
+    #expect(domain == origin.addingTimeInterval(1200)...origin.addingTimeInterval(1944))
+  }
+
   @Test("An unscrolled plot inside the pane gives its own edges")
   func wholePlot() throws {
     let origin = Date(timeIntervalSince1970: 1_000_000)
