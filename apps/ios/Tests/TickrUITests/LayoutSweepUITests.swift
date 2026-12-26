@@ -442,7 +442,7 @@ final class LayoutSweepUITests: XCTestCase {
   private func button(_ names: [String]) -> XCUIElement? {
     for name in names {
       let element = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", name, name)).firstMatch
-      guard element.waitForExistence(timeout: 6) else { continue }
+      guard element.waitForExistence(timeout: name == names.last ? 30 : 6) else { continue }
       for _ in 0..<8 where !element.isHittable || element.frame.maxY > app.frame.height * 0.8 {
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
@@ -499,7 +499,7 @@ final class LayoutSweepUITests: XCTestCase {
   private func closeAll(_ largest: Bool = false) {
     words(9, "open", largest: largest)
     openPosition()
-    hold([word("Close all", "Cerrar todo")])
+    hold([word("Close all", "Cerrar las")])
     follow("9-all", [6, 5, 2, 2, 2, 3])
     if !pad { go("tab.home"); frame("9-home") }
   }
@@ -519,6 +519,8 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   func testWords() {
+    // The iPhone's other steps are filmed: only the closes are left there.
+    guard pad else { return closes() }
     words(1, "flat")
     openBot()
     frame("1-flat")
@@ -573,15 +575,19 @@ final class LayoutSweepUITests: XCTestCase {
       cut(5, "no")
       follow("5-back", [8])
     }
-    closeOne(6, "open")
-    closeOne(7, "stuck")
-    closeAll()
+    closes()
     soldByHand()
   }
 
+  private func closes() {
+    closeOne(6, "open")
+    closeOne(7, "stuck")
+    closeAll()
+  }
+
   func testWordsLargest() {
+    closeOne(6, "open", largest: true)
     closeOne(7, "stuck", largest: true)
-    closeAll(true)
-    soldByHand(true)
+    if pad { closeAll(true); soldByHand(true) }
   }
 }

@@ -106,7 +106,8 @@ def status(doc, state, name):
         for p in s["held"]:
             sym, qty = p[0], p[1]
             bought = s["bought"].get(sym)
-            opened = now - timedelta(seconds=time.time() - bought + 1.6) if bought else now - timedelta(minutes=9)
+            # One time for the whole life of a position: a new one is another trade to the app, with a new close card.
+            opened = s.setdefault("opened", {}).setdefault((sym, bought), now - (timedelta(seconds=time.time() - bought + 1.6) if bought else timedelta(minutes=9)))
             if sym in s["closing"]:
                 p = p[:5] + ("missing",)
                 fences.append(fence("closing", sym, f"a close sells {qty} of {qty}; no stop while it works", "close_selling",
