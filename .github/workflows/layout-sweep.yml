@@ -6,7 +6,7 @@ permissions:
 jobs:
   frames:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
@@ -49,6 +49,9 @@ jobs:
         run: |
           curl -s "http://127.0.0.1:8811/f/silent/status" | head -c 300
           bash .github/frames/shoot.sh "^iPhone \\d+$" testConfiguration large iphone many
+          bash .github/frames/shoot.sh "^iPhone Duo" testTourUpright large tour-duo many
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testTourSideways large tour-side many
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testTourUpright accessibility-extra-extra-extra-large tour-largest many
           bash .github/frames/shoot.sh "^iPad Pro 11" testWide large wide many
           bash .github/frames/shoot.sh "^iPad Pro 11" testWideCut large widecut cut
       - name: Keep the pictures

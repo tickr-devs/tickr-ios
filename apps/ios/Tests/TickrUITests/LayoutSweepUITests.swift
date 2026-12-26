@@ -167,4 +167,25 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(2)
     frame("configuration-scrolled")
   }
+
+  private func tour(_ turn: UIDeviceOrientation) {
+    XCUIDevice.shared.orientation = turn
+    app.launchArguments = ["-apiBaseURL", env["SWEEP_API"] ?? "", "-askForNotifications", "NO", "-showTour", "YES",
+      "-tourSeen", "NO", "-demoDay", "NO", "-AppleLanguages", "(en)"]
+    app.launch()
+    let next = app.buttons["Next"].firstMatch
+    XCTAssertTrue(next.waitForExistence(timeout: 30), "no tour")
+    sleep(5)
+    for tip in 1...7 {
+      let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      picture.name = "\(env["SWEEP_NAME"] ?? "")-tip\(tip)"
+      picture.lifetime = .keepAlways
+      add(picture)
+      next.tap()
+      sleep(4)
+    }
+  }
+
+  func testTourUpright() { tour(.portrait) }
+  func testTourSideways() { tour(.landscapeLeft) }
 }
