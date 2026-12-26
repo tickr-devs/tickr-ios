@@ -4,6 +4,7 @@ import Testing
 @testable import Tickr
 import TickrDesign
 import TickrKit
+
 import enum TickrScreens.SignInDevice
 
 /// The bot's API that answers the status and the settings and loses the answer of all else: commands
