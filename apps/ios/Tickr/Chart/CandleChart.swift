@@ -206,8 +206,11 @@ struct CandleChart: View {
       touched = time
     })
   }
-  /// The window when the pinch began: the pinch scales it, not the window it last set.
-  @State private var pinchStart: ChartViewport?
+  /// The pinch under way, from the window it began at.
+  @State private var pinching: ChartPinch?
+  /// Fingers pinch the chart. The system clears it also when it ends the pinch itself, without
+  /// `onEnded`, so the next pinch starts from the window shown.
+  @GestureState private var isPinched = false
   /// Start of the newest candle the chart has taken in. A candle after it, a new minute bar that
   /// just arrived, is left out until it has grown in over the chart (the board's `grow`).
   @State private var grownThrough: Date?
@@ -259,6 +262,8 @@ struct CandleChart: View {
     // Another chart (interval, range, day) opens on the whole range; a new read of the same
     // chart keeps the person's window (`ChartViewport.take`).
     .onChange(of: series.timeframe) { place() }
+    .onChange(of: framed) { _, framed in pinching?.stand(framed: framed) }
+    .onChange(of: isPinched) { _, pinched in if !pinched { pinching = nil } }
     .onChange(of: series.candles.first?.start) { place() }
     // A replay opened or ended on the very day shown.
     .onChange(of: replaySlots == nil) { place() }
@@ -1617,14 +1622,15 @@ struct CandleChart: View {
   /// Pinch: spread to zoom in, pinch to zoom out down to the whole range, as the − and + do.
   private var pinch: some Gesture {
     MagnifyGesture()
+      .updating($isPinched) { _, pinched, _ in pinched = true }
       .onChanged { value in
-        let start = pinchStart ?? viewport
-        pinchStart = start
-        var zoomed = start
-        zoomed.zoom(to: start.visible / value.magnification, keeping: value.startAnchor.x, series)
-        viewport = zoomed
+        var pinch = pinching ?? ChartPinch(from: viewport, framed: framed)
+        pinch.stand(framed: framed)
+        pinching = pinch
+        if let zoomed = pinch.window(magnification: value.magnification, anchor: value.startAnchor.x, series) {
+          viewport = zoomed
+        }
       }
-      .onEnded { _ in pinchStart = nil }
   }
 
   /// The touched candle's open, high, low, close, volume and change, the newest candle's while

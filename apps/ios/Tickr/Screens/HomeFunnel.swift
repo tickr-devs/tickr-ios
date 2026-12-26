@@ -119,8 +119,9 @@ struct FunnelCard: View {
   @ViewBuilder
   private func bar(_ stage: FunnelStage, in stages: [FunnelStage]) -> some View {
     let row = FunnelBarRow(stage, in: stages).contentShape(Rectangle())
-    if stage.stage == .risk {
-      // The Risk screen's way in on iPhone.
+    if stage.stage == .risk && !recorded {
+      // The Risk screen's way in on iPhone; a recorded day's opens the symbols that got there, as
+      // the room is today's.
       Button { pick(.risk) } label: { row }
         .buttonStyle(.washPress(stage.color))
         .accessibilityHint(Text(L10n.Flow.riskHint))
@@ -211,17 +212,19 @@ extension FunnelCard {
   /// check has no count of its own.
   private var checkStage: FunnelStage {
     let fences = liveFences
-    let agreement = flow?.reconcile.agreement
+    // A recorded day's check comes from its own verdict: its flow has no reconciliation.
+    let check = recorded ? BrokerCheck(recorded: sources.clean)
+      : BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: flow?.reconcile.agreement)
     let value: LocalizedStringResource? = if !fences.isEmpty {
       L10n.FlowStages.fences(fences.count)
     } else {
-      switch agreement {
-      case .match: L10n.FlowStages.match
-      case .mismatch: L10n.FlowStages.mismatch
+      switch check.agrees {
+      case true?: L10n.FlowStages.match
+      case false?: L10n.FlowStages.mismatch
       case nil: nil
       }
     }
-    let tone = BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: agreement).tone
+    let tone = check.tone
     return FunnelStage(stage: .reconcile, color: tone?.fill ?? PipelineStage.reconcile.fill,
       text: tone?.text ?? PipelineStage.reconcile.text, count: nil, value: value.map { String(localized: $0) })
   }

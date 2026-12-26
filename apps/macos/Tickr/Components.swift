@@ -478,6 +478,10 @@ extension AppModel {
     return events.map { TickerItem(id: $0.id, tag: $0.tag, text: $0.text, tone: $0.tone.tickerTone) }
   }
 
+  /// Whether the strip has something to carry: not on a recorded day known to have no closed
+  /// trade. While that day still loads the strip keeps its place, so the screen never jumps.
+  var hasEventStrip: Bool { isLive || dayDocument?.trades.isEmpty != true }
+
   /// Whether a click on the strip's items can open anything: not on the quiet item alone.
   static func tickerOpens(_ items: [TickerItem]) -> Bool {
     items.contains { $0.id != quietTickerID }

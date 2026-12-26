@@ -5,6 +5,8 @@ import TickrKit
 /// "Which version trades" (MacLab board, mockup v159): the active version's name with the Active
 /// badge, the shown day's result big with its trades under it and the day's curve beside it, then
 /// the version's latest replay over past days when the Lab has one. On a card edged in the accent.
+/// A recorded day's is "Traded that day": the versions its own trades name, without the badge and
+/// the replay, which are about the version of now.
 struct ActiveVersionCard: View {
   @Environment(AppModel.self) private var model
 
@@ -15,15 +17,16 @@ struct ActiveVersionCard: View {
   private var name: String { model.status?.strategy.name ?? model.settings?.activeStrategy ?? Format.missing }
 
   var body: some View {
-    Card(L10n.Lab.active, tint: Palette.accent) {
+    Card(model.isLive ? L10n.Lab.active : L10n.Lab.tradedThatDay, tint: Palette.accent) {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          Text(verbatim: LabFigures.versionTitle(name, model.status?.strategy.version))
-            .font(Tokens.Typography.quote)
-            .foregroundStyle(Palette.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-          Badge(L10n.Lab.tagActive, tone: .accent)
-          Spacer(minLength: 0)
+        if model.isLive {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            title(name, model.status?.strategy.version)
+            Badge(L10n.Lab.tagActive, tone: .accent)
+            Spacer(minLength: 0)
+          }
+        } else {
+          ForEach(model.dayDocument?.strategies ?? [], id: \.self) { title($0.name, $0.version) }
         }
         // The curve beside the result, or under it where the card is too narrow for both: the
         // figure is never broken over lines.
@@ -37,7 +40,7 @@ struct ActiveVersionCard: View {
             curve
           }
         }
-        if let test = LabFigures.activeTest(model.labReplay) {
+        if model.isLive, let test = LabFigures.activeTest(model.labReplay) {
           Divider()
           HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
             Text(L10n.Lab.testedOn(test.sessions))
@@ -51,6 +54,13 @@ struct ActiveVersionCard: View {
         }
       }
     }
+  }
+
+  private func title(_ name: String, _ version: String?) -> some View {
+    Text(verbatim: LabFigures.versionTitle(name, version))
+      .font(Tokens.Typography.quote)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   /// The day's result over what it counts.
@@ -77,11 +87,14 @@ struct ActiveVersionCard: View {
     }
   }
 
-  private var curve: some View {
-    DrawnSparkline(values: model.cumulativeResults,
-      color: model.shownDayTotal.map(Palette.result) ?? Palette.textQuaternary)
-      .frame(width: Self.curveWidth, height: Self.curveHeight)
-      .accessibilityHidden(true)
+  /// Nothing without a closed trade: the line would be flat and say nothing.
+  @ViewBuilder private var curve: some View {
+    let values = model.cumulativeResults
+    if values.count > 1 {
+      DrawnSparkline(values: values, color: model.shownDayTotal.map(Palette.result) ?? Palette.textQuaternary)
+        .frame(width: Self.curveWidth, height: Self.curveHeight)
+        .accessibilityHidden(true)
+    }
   }
 
   private var summary: String {

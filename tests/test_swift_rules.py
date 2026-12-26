@@ -524,6 +524,25 @@ def test_truncation_rule_flags_modifiers_that_cut_or_shrink_text(tmp_path):
     assert [line for line, _ in found] == [1, 2, 3, 4, 5]
 
 
+def test_clock_rule_flags_a_time_the_device_formats(tmp_path):
+    source = (
+        "Text(time, style: .time)\n"
+        "Text(day, style: .date)\n"
+        "Text(decision.at.date, format: ChartFormat.time)\n"
+        "Text(day, format: Date.FormatStyle.dateTime.day())\n"
+        "// Text(time, style: .time) in a comment\n"
+        "Text(verbatim: ClockText.minutes(time))\n"
+        "Text(time.formatted(ChartFormat.time))\n"
+        "Text(count, format: .number)\n"
+        "Text(share, format: .percent.precision(.fractionLength(1)))\n"
+        "Text(cost, format: .currency(code: code))\n"
+        "Text(time, format: .dateTime.hour().minute())\n"
+        "Text(first, format: Self.monthStyle)\n"
+    )
+    found = load().clock_violations(write(tmp_path, source))
+    assert [line for line, _ in found] == [1, 2, 3, 4, 11, 12]
+
+
 def test_result_rule_flags_a_hand_picked_result_colour(tmp_path):
     source = (
         "Text(t).foregroundStyle(value >= 0 ? Palette.profitText : Palette.lossText)\n"

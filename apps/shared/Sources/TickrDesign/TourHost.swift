@@ -47,9 +47,10 @@ public extension View {
 
   /// Scrolls the screen's content so that the current tip's target shows: put on the content of
   /// a `ScrollView`, inside a `ScrollViewReader` whose `proxy` this is; `scrollView`: put on the
-  /// scrolling view itself (a `Form`), whose content it cannot reach.
-  func tourScroll(_ proxy: ScrollViewProxy, scrollView: Bool = false) -> some View {
-    modifier(TourScroll(proxy: proxy, scrollView: scrollView))
+  /// scrolling view itself (a `Form`), whose content it cannot reach. `screen`: the tour's name of
+  /// the screen; nil for one no tip shows on.
+  func tourScroll(_ proxy: ScrollViewProxy, on screen: TourScreen?, scrollView: Bool = false) -> some View {
+    modifier(TourScroll(proxy: proxy, screen: screen, scrollView: scrollView))
   }
 }
 
@@ -169,7 +170,8 @@ struct TourLayer: View {
 
   var body: some View {
     ZStack {
-      // The dim reaches under the status bar and the home indicator; the tip keeps to the safe area.
+      // The dim reaches under the status bar and the home indicator; the tip keeps to the safe area,
+      // except at a target in the screen's side margin, which takes the tip out to its own edge.
       GeometryReader { proxy in
         let global = proxy.frame(in: .global)
         let shown = light
@@ -206,7 +208,9 @@ struct TourLayer: View {
         let global = proxy.frame(in: .global)
         // The new tip shows only once its target holds still (`settling`), beside the target
         // itself; until then the last tip fades beside the last target, never travelling.
-        let beside = tour.settling ? Self.place(tour.held, in: global) : Self.spot(tour.spot, in: global)
+        // The gear of an iPhone on its side stands in the safe area's margin, on screen all the same.
+        let margins = proxy.safeAreaInsets
+        let beside = tour.settling ? Self.place(tour.held, in: global) : Self.spot(tour.spot, in: global, margins: margins)
         let room = Self.room(usesRoom ? (tour.settling ? tour.heldRoom : tour.room) : nil, in: global)
         // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
         let top = barHeight.map { room.maxY - Tokens.Tour.barMargin - $0 } ?? proxy.size.height
@@ -228,7 +232,7 @@ struct TourLayer: View {
             tipHeight = height
             tour.clearance.tip = height + reach
           }
-        TourTipPlacement(target: beside, below: below, floor: floor, design: tipWidth) {
+        TourTipPlacement(target: beside, below: below, floor: floor, design: tipWidth, margins: margins) {
           // From one tip to the next the last tip fades where it is; the new one shows at its own
           // place once its target has settled, while the ring moves alone: a tip that travelled
           // with the ring would cross its new target on the way to the side it stands on.
@@ -383,15 +387,5 @@ struct TourLayer: View {
     guard let frame else { return whole }
     let local = whole.intersection(frame.offsetBy(dx: -space.minX, dy: -space.minY))
     return local.isNull || local.isEmpty ? whole : local
-  }
-
-  /// The lit area in a layer at `space` (global coordinates): the target's frame grown by the
-  /// spot's padding, or nil when less than half of the target is on screen (the tip then stands
-  /// in the middle with no arrow).
-  static func spot(_ frame: CGRect?, in space: CGRect) -> CGRect? {
-    guard let local = place(frame, in: space) else { return nil }
-    let shown = CGRect(origin: .zero, size: space.size).intersection(local)
-    guard !shown.isNull, shown.height >= local.height / 2, shown.width >= local.width / 2 else { return nil }
-    return local
   }
 }

@@ -117,7 +117,7 @@ struct SettingsPages: View {
             pane
               .padding([.horizontal, .bottom], Tokens.Space.l)
               .padding(.top, Tokens.Space.xxs)
-              .tourScroll(reader)
+              .tourScroll(reader, on: .settings)
           }
         }
         .scrollPosition($scroll)
@@ -232,9 +232,11 @@ struct StatusSettings: View {
       : Text(verbatim: model.address.host() ?? model.address.absoluteString)
   }
 
-  /// The link's words and tone: the app at it by itself is not a lost bot.
-  static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone) {
+  /// The link's words and tone: the app at it by itself is not a lost bot, and an answer that carries
+  /// no current status (`silent`) is not a bot in order.
+  static func words(_ link: LinkAnswer, silent: Bool = false) -> (text: LocalizedStringResource, tone: Tone) {
     switch link {
+    case .connected where silent: (L10n.Settings.linkNotCurrent, .warning)
     case .connected: (L10n.Settings.linkConnected, .profit)
     case .connecting: (LinkAnswer.connectingWords, .neutral)
     case .reconnecting: (LinkAnswer.reconnectingWords, .warning)
@@ -247,7 +249,9 @@ struct StatusSettings: View {
   private var linkLine: some View {
     let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
       message: model.connectionMessage)
-    let (words, tone) = Self.words(link)
+    // Off by its schedule the bot is expected to be silent.
+    let silent = model.botRun?.calm != true && (model.status == nil || model.response?.silent == true)
+    let (words, tone) = Self.words(link, silent: silent)
     return HStack(spacing: Tokens.Space.s) {
       address
         .font(Tokens.Typography.calloutMono)
@@ -255,7 +259,7 @@ struct StatusSettings: View {
         .textSelection(.enabled)
       Spacer(minLength: Tokens.Space.s)
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(tone.fill, event: link)
+        PulseDot(tone.fill, event: words.key)
         if let error = model.fetchError {
           ReadFailureNote(words, detail: error, tone: tone, defersToConnection: false)
         } else {
@@ -308,7 +312,7 @@ private struct AppSettings: View {
             .frame(maxWidth: .infinity, alignment: .leading)
           Chevron().foregroundStyle(Palette.textQuaternary)
         }
-        .contentShape(Rectangle())
+        .touchTarget()
       }
       .buttonStyle(.plain)
     }
@@ -731,7 +735,7 @@ private struct BotServiceCard: View {
     }
   }
 
-  private var stale: Bool { model.response?.silent == true }
+  private var stale: Bool { model.botUnheard }
   private var running: Bool { model.status?.botState == .running && !stale }
 
   private var tone: Tone {
@@ -881,10 +885,6 @@ struct SessionSection: View {
 struct JobsSection: View {
   @Environment(AppModel.self) private var model
 
-  /// Widths of the name and "when" columns, in points (the design's 86 and 130, the name widened
-  /// for the longer translated names).
-  static let nameWidth: CGFloat = 180
-  static let whenWidth: CGFloat = 112
   /// Days in a week; launchd numbers them 0 (or 7) Sunday, 1 Monday … 6 Saturday.
   static let week = 7
   /// Shortest run of days written as a range ("Mon–Fri") rather than a list.
@@ -895,10 +895,11 @@ struct JobsSection: View {
   var body: some View {
     SettingsCard(L10n.Settings.jobs) {
       if let jobs = model.jobs {
-        ForEach(jobs.launchd, id: \.name) { job in launchd(job, jobs: jobs) }
-        reconcile(jobs.reconcile)
-        backup(jobs.backup)
-        api
+        // One arrangement for the whole list, so its columns stay in line.
+        ViewThatFits(in: .horizontal) {
+          rows(jobs)
+          rows(jobs).environment(\.jobRowsStacked, true)
+        }
       } else if let error = model.jobsError {
         ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
@@ -911,6 +912,15 @@ struct JobsSection: View {
     }
   }
 
+  private func rows(_ jobs: JobsV1) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      ForEach(jobs.launchd, id: \.name) { job in launchd(job, jobs: jobs) }
+      reconcile(jobs.reconcile)
+      backup(jobs.backup)
+      api
+    }
+  }
+
   /// Whether the session strip's planned stripes drift: an ornament that reads as "the bot is at
   /// work", so only while it is (`OrnamentGate`: running, live and fresh status, motion allowed).
   static func stripesMove(reduceMotion: Bool, model: AppModel) -> Bool {
@@ -919,41 +929,23 @@ struct JobsSection: View {
 
   /// One job: dot (its tone, and whether it pulses), name, when, state, times.
   private func row(
-    _ dot: (tone: Tone, live: Bool), name: Text, when: Text, state: Text,
+    _ dot: (tone: Tone, live: Bool), name: Text, when: Text, state: Text?,
     @ViewBuilder meta: () -> some View
   ) -> some View {
-    let (tone, live) = dot
-    return HStack(spacing: Tokens.Space.s) {
-      // One pulse when the job's state changes (its tone or whether it runs), never per read.
-      PulseDot(tone.fill, event: JobDot(tone: tone, live: live))
-      name
-        .font(Tokens.Typography.bodyMono)
-        .foregroundStyle(Palette.textPrimary)
-        .frame(width: Self.nameWidth, alignment: .leading)
-      when
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textSecondary)
-        .frame(width: Self.whenWidth, alignment: .leading)
-      state
-        .font(Tokens.Typography.body)
-        .foregroundStyle(Palette.textTertiary)
-      Spacer(minLength: Tokens.Space.s)
-      meta()
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textQuaternary)
-    }
-    .accessibilityElement(children: .combine)
+    JobRow(dot: JobDot(tone: dot.tone, live: dot.live), name: name, when: when, state: state, meta: meta())
   }
 
   /// A launchd job; the bot's own job carries the bot's state, as its status reports it. A stale
-  /// status proves nothing about the bot now, so it says so instead of repeating the last state.
+  /// status, or one the app can no longer read, proves nothing about the bot now, so it says so
+  /// instead of repeating the last state.
   @ViewBuilder private func launchd(_ job: LaunchdJobV1, jobs: JobsV1) -> some View {
     let when = Text(verbatim: job.localTime + Format.itemSeparator + Self.days(job.weekdays))
-    let name = Text(verbatim: Self.title(job.name))
+    let name = Text(Self.title(job.name))
     if LaunchdJob(rawValue: job.name) == .bot {
-      let running = jobs.botState == .running && !jobs.statusStale
-      let tone: Tone = jobs.statusStale ? .warning : running ? .accent : .neutral
-      let state = jobs.statusStale ? String(localized: L10n.Settings.notReported)
+      let unheard = jobs.botUnheard(model.response, readFailed: model.fetchError != nil)
+      let running = jobs.botState == .running && !unheard
+      let tone: Tone = unheard ? .warning : running ? .accent : .neutral
+      let state = unheard ? String(localized: L10n.Settings.notReported)
         : jobs.botState?.title.localizedLowercase ?? String(localized: L10n.Settings.notRunning)
       row((tone, running), name: name, when: when, state: Text(verbatim: state)) {
         if running, let started = jobs.botStartedAt {
@@ -961,7 +953,7 @@ struct JobsSection: View {
         }
       }
     } else {
-      row((.info, false), name: name, when: when, state: Text(verbatim: "")) { EmptyView() }
+      row((.info, false), name: name, when: when, state: nil) { EmptyView() }
     }
   }
 
@@ -973,13 +965,13 @@ struct JobsSection: View {
 
   /// A launchd job's name in the person's language; a job this app does not know reads as
   /// "Other job", never as its launchd name.
-  static func title(_ name: String) -> String {
-    guard let job = LaunchdJob(rawValue: name) else { return String(localized: L10n.Settings.jobOther) }
+  static func title(_ name: String) -> LocalizedStringResource {
+    guard let job = LaunchdJob(rawValue: name) else { return L10n.Settings.jobOther }
     switch job {
-    case .preflight: return String(localized: L10n.Settings.jobPreflight)
-    case .bot: return String(localized: L10n.Settings.jobBot)
-    case .watchdog: return String(localized: L10n.Settings.jobWatchdog)
-    case .nightlyFetch: return String(localized: L10n.Settings.jobNightlyFetch)
+    case .preflight: return L10n.Settings.jobPreflight
+    case .bot: return L10n.Settings.jobBot
+    case .watchdog: return L10n.Settings.jobWatchdog
+    case .nightlyFetch: return L10n.Settings.jobNightlyFetch
     }
   }
 
@@ -1044,6 +1036,80 @@ struct JobsSection: View {
       return symbols[first] + rangeDash + symbols[last]
     }
     return order.map { symbols[$0] }.joined(separator: Format.listSeparator)
+  }
+}
+
+private extension EnvironmentValues {
+  /// The scheduled jobs' rows take two lines each: the sheet is too narrow for their columns.
+  @Entry var jobRowsStacked = false
+}
+
+/// The columns of the scheduled jobs' list.
+private enum JobColumns {
+  /// Width of the name, in points (the design's 86, widened for the longer translated names).
+  static let name: CGFloat = 180
+  /// Width of when a job runs, in points (the design's 130).
+  static let when: CGFloat = 112
+}
+
+/// One scheduled job: its dot, name, when it runs, its state and last or next time. In columns on one
+/// line, or where the list has no room for them (`jobRowsStacked`) the state and the time on a line
+/// under the name.
+private struct JobRow<Meta: View>: View {
+
+  @Environment(\.jobRowsStacked) private var stacked
+  let dot: JobDot
+  let name: Text
+  let when: Text
+  /// nil for a job that reports none.
+  let state: Text?
+  let meta: Meta
+
+  var body: some View {
+    HStack(alignment: stacked ? .firstTextBaseline : .center, spacing: Tokens.Space.s) {
+      // One pulse when the job's state changes (its tone or whether it runs), never per read.
+      PulseDot(dot.tone.fill, event: dot)
+      if stacked { lines } else { columns }
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder private var columns: some View {
+    nameText.frame(width: JobColumns.name, alignment: .leading)
+    whenText.frame(width: JobColumns.when, alignment: .leading)
+    stateText
+    Spacer(minLength: Tokens.Space.s)
+    metaText
+  }
+
+  private var lines: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        nameText
+        Spacer(minLength: Tokens.Space.s)
+        whenText
+      }
+      if state != nil {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          stateText
+          Spacer(minLength: Tokens.Space.s)
+          metaText.multilineTextAlignment(.trailing)
+        }
+      }
+    }
+  }
+
+  private var nameText: some View {
+    name.font(Tokens.Typography.bodyMono).foregroundStyle(Palette.textPrimary)
+  }
+  private var whenText: some View {
+    when.font(Tokens.Typography.annotation).foregroundStyle(Palette.textSecondary)
+  }
+  private var stateText: some View {
+    state.font(Tokens.Typography.body).foregroundStyle(Palette.textTertiary)
+  }
+  private var metaText: some View {
+    meta.font(Tokens.Typography.annotation).foregroundStyle(Palette.textQuaternary)
   }
 }
 
