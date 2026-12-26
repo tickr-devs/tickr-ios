@@ -4342,6 +4342,23 @@
         }
       }
     },
+    "kit.card.pauseLineFlat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new buys until you resume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin compras nuevas hasta que las reanudes"
+          }
+        }
+      }
+    },
     "kit.card.pauseTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4628,19 +4645,19 @@
         }
       }
     },
-    "kit.card.stopLine" : {
+    "kit.card.stopLineFlat" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Positions stay at the broker with their stops"
+            "value" : "No position is open. No new trades until you start it"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las posiciones siguen en el bróker con sus stops"
+            "value" : "No hay posiciones abiertas. Sin operaciones nuevas hasta que lo inicies"
           }
         }
       }
