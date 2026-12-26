@@ -6,6 +6,8 @@ import TickrKit
 /// ways in; an emailed code; the second step; a recovery code; the reset email; the reset sent.
 struct SignInCard: View {
   @Environment(SignInModel.self) private var model
+  /// The field being typed in: a tap anywhere in a field's box puts the cursor there.
+  @FocusState private var typing: SignInFieldID?
 
   /// SF Symbols of the card's commands and fields.
   static let passkeySymbol = "person.badge.key"
@@ -51,11 +53,12 @@ struct SignInCard: View {
       await model.signInWithPasskey()
     }
     OrDivider()
-    SignInField(symbol: Self.emailSymbol, tone: .info) {
+    SignInField(symbol: Self.emailSymbol, tone: .info, focus: { typing = .email }) {
       TextField(text: $model.email) { Text(L10n.SignIn.email) }
         .signInEmail()
+        .focused($typing, equals: .email)
     }
-    SignInField(symbol: Self.passwordSymbol, tone: .highlight) {
+    SignInField(symbol: Self.passwordSymbol, tone: .highlight, focus: { typing = .password }) {
       Group {
         if model.showsPassword {
           TextField(text: $model.password) { Text(L10n.SignIn.password) }
@@ -64,6 +67,7 @@ struct SignInCard: View {
         }
       }
       .textContentType(.password)
+      .focused($typing, equals: .password)
       .onSubmit { Task { await model.signInWithPassword() } }
       Button { model.showsPassword.toggle() } label: {
         Image(systemName: model.showsPassword ? Self.hiddenSymbol : Self.shownSymbol)
@@ -120,9 +124,10 @@ struct SignInCard: View {
 
   @ViewBuilder private var recovery: some View {
     @Bindable var model = model
-    SignInField(symbol: Self.recoverySymbol, tone: .warning) {
+    SignInField(symbol: Self.recoverySymbol, tone: .warning, focus: { typing = .recovery }) {
       TextField(text: $model.recoveryCode) { Text(L10n.SignIn.recoveryCard) }
         .textContentType(.oneTimeCode)
+        .focused($typing, equals: .recovery)
         .font(Tokens.Typography.bodyMono)
         .onSubmit { Task { await model.verify() } }
     }
@@ -139,9 +144,10 @@ struct SignInCard: View {
 
   @ViewBuilder private var forgot: some View {
     @Bindable var model = model
-    SignInField(symbol: Self.emailSymbol, tone: .info) {
+    SignInField(symbol: Self.emailSymbol, tone: .info, focus: { typing = .email }) {
       TextField(text: $model.email) { Text(L10n.SignIn.email) }
         .signInEmail()
+        .focused($typing, equals: .email)
         .onSubmit { Task { await model.sendReset() } }
     }
     command(L10n.SignIn.sendReset, symbol: Self.emailSymbol, tier: .primary, action: .reset) {
@@ -205,15 +211,24 @@ struct OrDivider: View {
   }
 }
 
-/// A field row: a tile with the field's symbol in its tone, then the field.
+/// The card's text fields, for its focus.
+enum SignInFieldID: Hashable {
+  case email, password, recovery
+}
+
+/// A field row: a tile with the field's symbol in its tone, then the field. A plain field answers
+/// taps in its own line of text only, so `focus`, when given, makes the whole box start typing
+/// (the symbol tile and the padding too); a button inside the box keeps its own tap.
 struct SignInField<Content: View>: View {
   let symbol: String
   let tone: Tone
+  let focus: (() -> Void)?
   let content: Content
 
-  init(symbol: String, tone: Tone, @ViewBuilder content: () -> Content) {
+  init(symbol: String, tone: Tone, focus: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
     self.symbol = symbol
     self.tone = tone
+    self.focus = focus
     self.content = content()
   }
 
@@ -229,7 +244,9 @@ struct SignInField<Content: View>: View {
     .padding(.horizontal, Tokens.Space.m)
     .frame(minHeight: SignInLayout.control)
     .background(Palette.surfaceSunken, in: shape)
-    .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
+    .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin).allowsHitTesting(false))
+    .contentShape(shape)
+    .onTapGesture { focus?() }
   }
 }
 
