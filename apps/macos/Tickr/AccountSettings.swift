@@ -225,7 +225,7 @@ struct SettingsTile: View {
 
   var body: some View {
     SymbolTile(systemImage, font: Tokens.Typography.body, ink: Palette.infoText,
-      fill: Palette.info.opacity(Tokens.Opacity.glow), side: Self.side)
+      fill: Palette.info.opacity(Tokens.Opacity.glow), side: Self.side, style: .body)
   }
 }
 
