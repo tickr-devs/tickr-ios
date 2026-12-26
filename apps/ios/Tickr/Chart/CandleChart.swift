@@ -93,7 +93,7 @@ struct CandleChart: View {
   /// out, so a busy day never piles dots off their candles (`ChartMarkerLayout.Scale.reach`).
   static let markerReach = 1
   /// Longer than the system takes to turn the screen.
-  static let turnTime = Duration.milliseconds(500)
+  static let turnTime = Duration.milliseconds(UserDefaults.standard.bool(forKey: "slowTurn") ? 5_000 : 500)
   /// Side of the strategy's watch, entry and refused dots, in points: smaller than a trade's
   /// marker, which carries its direction inside.
   static let eventSide: CGFloat = 10
