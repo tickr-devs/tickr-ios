@@ -253,7 +253,8 @@ struct WatchingCard: View {
         .frame(maxWidth: .infinity)
         .rise(step: index)
     }
-    if layout == .twoColumns || layout == .twoColumnsResultBelow {
+    // On a recorded day the card has a column of that board, not its width.
+    if model.isLive && (layout == .twoColumns || layout == .twoColumnsResultBelow) {
       HStack(alignment: .top, spacing: Self.rowSpacing) { links }
     } else {
       VStack(spacing: Self.rowSpacing) { links }
@@ -279,7 +280,7 @@ struct WatchingRow: View {
         Spacer(minLength: 0)
         // The symbol's live bid, as every other place shows it (the check below is the decision's
         // own measurement, once a minute).
-        if let live = model.livePrice(row.symbol) {
+        if let live = model.shownPrice(row.symbol) {
           Text(verbatim: Money.price(live.bid))
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textPrimary)
@@ -493,7 +494,7 @@ extension AppModel {
   /// The shown day's reconcile stage: live fences and the latest reconciliation today; a
   /// recorded day's clean-day verdict otherwise (its flow carries no reconciliation).
   var shownReconcile: FlowStages.Reconcile {
-    if !isLive, let clean = days.first(where: { $0.day == shownDay })?.clean {
+    if let clean = shownSummary?.clean {
       return FlowStages.reconcile(recorded: clean)
     }
     return FlowStages.reconcile(liveFences: isLive ? status?.fences : nil, calm: status?.fencesRaiseNoAlarm == true,
