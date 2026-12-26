@@ -30355,6 +30355,23 @@
         }
       }
     },
+    "kit.tradingRules.notSentOffline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not changed: this device has no network. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se cambió: este dispositivo no tiene red. Inténtalo de nuevo."
+          }
+        }
+      }
+    },
     "kit.tradingRules.now" : {
       "extractionState" : "manual",
       "localizations" : {
