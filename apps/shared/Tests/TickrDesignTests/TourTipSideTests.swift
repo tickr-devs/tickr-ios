@@ -1,4 +1,4 @@
-import CoreGraphics
+import SwiftUI
 import Testing
 @testable import TickrDesign
 
@@ -41,5 +41,28 @@ import Testing
     #expect(TourTipPlacement.width(in: 1024) == Tokens.Tour.tipWidth)
     #expect(TourTipPlacement.width(in: 1024, design: Tokens.Tour.tipWidth * 3) == Tokens.Tour.tipWidth * 3)
     #expect(TourTipPlacement.width(in: 400, design: Tokens.Tour.tipWidth * 3) == 400 - Tokens.Tour.gap * 2)
+  }
+
+  /// A layer of an iPhone on its side, and the gear standing over its trailing edge.
+  private let space = CGRect(x: 62, y: 0, width: 750, height: 382)
+  private let margins = EdgeInsets(top: 0, leading: 62, bottom: 20, trailing: 62)
+  private let gear = CGRect(x: 790, y: 4, width: 44, height: 44)
+
+  @Test("A target in the screen's side margin is on screen, and its tip stands under it")
+  func targetInTheSideMargin() throws {
+    #expect(TourLayer.spot(gear.offsetBy(dx: 6, dy: 0), in: space) == nil)
+    let local = try #require(TourLayer.spot(gear.offsetBy(dx: 6, dy: 0), in: space, margins: margins))
+    let width: CGFloat = 270
+    let x = TourTipPlacement.leading(local, width: width, room: space.width, margins: margins)
+    #expect(x < local.minX && x + width == local.maxX)
+  }
+
+  @Test("Any other tip keeps a gap off the layer's sides")
+  func gapOffTheSides() {
+    let width: CGFloat = 270
+    let end = CGRect(x: 700, y: 4, width: 40, height: 40)
+    #expect(TourTipPlacement.leading(end, width: width, room: 750, margins: margins) == 750 - Tokens.Tour.gap - width)
+    let start = CGRect(x: 10, y: 4, width: 40, height: 40)
+    #expect(TourTipPlacement.leading(start, width: width, room: 750, margins: margins) == Tokens.Tour.gap)
   }
 }
