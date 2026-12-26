@@ -1205,12 +1205,12 @@ private struct SkippedRow: View {
   let showOnChart: (String) -> Void
   @State private var open = false
 
-  /// "16:27" or, for repeats, "16:27–16:29 · ×3"; repeats within one minute (or on one bar)
+  /// When the bot decided: "16:27" or, for repeats, "16:27–16:29 · ×3"; repeats within one minute (or on one bar)
   /// read "16:27 · ×3", never "16:27–16:27".
   private var when: String {
-    let first = Format.marketMinute(group.first.at.date)
+    let first = Format.marketMinute(group.first.decidedAt)
     guard group.count > 1 else { return first }
-    let last = Format.marketMinute(group.latest.at.date)
+    let last = Format.marketMinute(group.latest.decidedAt)
     guard last != first else { return String(localized: L10n.Trades.repeatAt(first, group.count)) }
     return String(localized: L10n.Trades.repeatRange(first, last, group.count))
   }
