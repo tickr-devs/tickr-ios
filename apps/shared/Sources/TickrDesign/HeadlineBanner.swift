@@ -304,8 +304,8 @@ public struct HeadlineBanner: View {
 
   /// The countdown and the gate badge. On one line they are one group that never splits; `wraps`
   /// (the last fallback, the largest text sizes) they flow onto as many lines as the width needs,
-  /// breaking only between the clock with its label, the time left and the badge, so the banner
-  /// never asks for more width than it is offered.
+  /// breaking between the clock with its label, the time left and the badge; a label or a badge
+  /// wider than the row wraps between its own words too. Only the time left stays on one line.
   @ViewBuilder
   private func factsRow(countdown: SessionCountdown?, gate: EntryGate?, wraps: Bool = false) -> some View {
     let parts = wraps ? AnyLayout(ChipFlow(spacing: Tokens.Headline.factsGap))
