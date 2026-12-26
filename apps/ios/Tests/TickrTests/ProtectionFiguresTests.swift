@@ -23,7 +23,7 @@ import UIKit
 
   @Test("In R while there is a stop, else in the whole position's dollars, never those of one share")
   func excursion() throws {
-    #expect(ProtectionFigures.excursion(try marks(stop: 9)) == "−0.5 / +27.7 R")
+    #expect(ProtectionFigures.excursion(try marks(stop: 9)) == "−0.5 / +27.7\u{00A0}R")
     let dollars = Money.unbroken(Money.signedUSD(-2_000)) + " / " + Money.unbroken(Money.signedUSD(110_720))
     #expect(ProtectionFigures.excursion(try marks(stop: nil)) == dollars)
     #expect(ProtectionFigures.excursion(nil) == Format.missing)
