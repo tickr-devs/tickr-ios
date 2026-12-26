@@ -54,8 +54,9 @@ public struct TradingRules: Sendable {
   }
 
   /// The value that waits for the next trading day, without a figure that stays; nil when none does.
+  /// A waiting setting this app does not understand counts for nothing: it can neither say nor cancel it.
   public func waitingValue(_ rule: TradingRule) -> RuleValue? {
-    guard rule.keys.contains(where: { waiting[$0] != nil }) else { return nil }
+    guard rule.keys.contains(where: { waiting[$0] != nil && understands($0) }) else { return nil }
     guard var value = read(rule, from: { waiting[$0] ?? present[$0] }) else { return nil }
     if let key = rule.shareKey {
       if waiting[key] == nil { value.share = nil }

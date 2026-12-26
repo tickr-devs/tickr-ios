@@ -26,15 +26,19 @@ extension TradingRules {
     }
   }
 
-  /// The share a person typed ("5%", "0.5", "0,5"); nil without a digit.
+  /// The share a person typed ("5%", "0.5", "0,5"); nil without a digit or with a second mark.
   public static func typedShare(_ text: String) -> Decimal? {
     let parts = text.split(omittingEmptySubsequences: false) { marks.contains($0) }
       .map { $0.filter { $0.isASCII && $0.isNumber } }
-    guard let whole = parts.first, parts.contains(where: { !$0.isEmpty }) else { return nil }
+    guard let whole = parts.first, parts.count <= wholeAndCents, parts.contains(where: { !$0.isEmpty }) else {
+      return nil
+    }
     let cents = parts.dropFirst().first ?? ""
     return decimal((whole.isEmpty ? noWhole : whole) + (cents.isEmpty ? "" : decimalMark + cents))
   }
 
+  /// The most parts one mark makes of a share.
+  private static let wholeAndCents = 2
   /// Before the decimals, as the bot writes them.
   private static let decimalMark = "."
   /// Before the mark of a share typed without a whole part (".5").
@@ -67,15 +71,25 @@ public enum RuleInForce: Hashable, Sendable {
   case amount
   /// What the bot says counts.
   case known(Decimal)
-  /// A share is on, and the bot has not said what it comes to.
+  /// A share is on, and the bot cannot say what it comes to before it has read the account.
+  case unread
+  /// A share is on, and this app has no answer of the bot for the present rules yet.
   case unknown
 }
 
 extension TradingRules {
-  /// What `rule` comes to now, by the bot's own account document; `limits` nil before it is read.
-  public func inForce(_ rule: TradingRule, _ limits: AccountLimitsInForce?) -> RuleInForce {
+  /// What `rule` comes to now, by the bot's own account document; `account` nil before it is read.
+  /// A document from before the last change has the dollars of the rules before it, so it says nothing.
+  public func inForce(_ rule: TradingRule, _ account: AccountV1?) -> RuleInForce {
     guard let share = value(rule)?.share, share != 0 else { return .amount }
-    guard case .known(let amounts) = limits, let amount = amounts.amount(rule) else { return .unknown }
-    return .known(amount)
+    guard let account, changedAt.map({ account.readAt.date > $0 }) ?? true else { return .unknown }
+    switch account.limitsInForce {
+    case .known(let amounts): return amounts.amount(rule).map(RuleInForce.known) ?? .unknown
+    case .unknown: return .unread
+    case .unsupported: return .unknown
+    }
   }
+
+  /// When the bot last wrote a change, by its own clock, as the account document's time is.
+  private var changedAt: Date? { versions.filter(\.isDone).map(\.at.date).max() }
 }

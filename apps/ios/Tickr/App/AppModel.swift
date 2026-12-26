@@ -610,7 +610,7 @@ final class AppModel {
       let read = try await Container.shared.apiClient(connection.endpoint(for: url)).account()
       guard connection.url == url else { return }
       account = read
-      tradingRules.keep(read.account.limitsInForce)
+      tradingRules.keep(read.account)
       accountError = nil
     } catch is CancellationError {
       return

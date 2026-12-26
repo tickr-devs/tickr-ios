@@ -446,7 +446,7 @@ private struct TradingSettings: View {
           TradingRulesHistoryView(store, reachable: reachable, owner: model.rulesOwner.look, actions: model.tradingRulesActions)
         }
       } else {
-        TradingRulesView(store, hours: model.jobs?.session, limits: model.account?.account.limitsInForce,
+        TradingRulesView(store, hours: model.jobs?.session, account: model.account?.account,
           reachable: reachable, owner: model.rulesOwner.look, actions: model.tradingRulesActions) {
           showsHistory = true
         }

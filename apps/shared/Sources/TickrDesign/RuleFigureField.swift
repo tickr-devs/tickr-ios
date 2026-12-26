@@ -150,10 +150,11 @@ struct RuleFigureField: View {
 
 extension TradingRules {
   /// The dollars in force for a rule with a share on, in words; nil without one.
-  func inForceWords(_ rule: TradingRule, _ limits: AccountLimitsInForce?) -> String? {
-    switch inForce(rule, limits) {
+  func inForceWords(_ rule: TradingRule, _ account: AccountV1?) -> String? {
+    switch inForce(rule, account) {
     case .amount: nil
     case .known(let amount): String(localized: TradingRulesText.inForce(rule.words(.amount, amount)))
+    case .unread: String(localized: TradingRulesText.inForceUnread)
     case .unknown: String(localized: TradingRulesText.inForceUnknown)
     }
   }

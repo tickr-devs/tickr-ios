@@ -27,9 +27,13 @@ extension TradingRulesText {
   public static func inForce(_ value: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.inForce", defaultValue: "in force: \(value)", bundle: L10n.bundle)
   }
-  /// The same before the bot has said it.
+  /// The same while the app has no answer for the present rules.
   public static var inForceUnknown: LocalizedStringResource {
-    LocalizedStringResource("kit.tradingRules.inForceUnknown",
+    LocalizedStringResource("kit.tradingRules.inForceUnknown", defaultValue: "in force: not known yet", bundle: L10n.bundle)
+  }
+  /// The same while the bot cannot work it out.
+  public static var inForceUnread: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.inForceUnread",
       defaultValue: "the bot has not read the account yet", bundle: L10n.bundle)
   }
   /// The hold card's title when it sets both figures; arguments: dollars and percent.

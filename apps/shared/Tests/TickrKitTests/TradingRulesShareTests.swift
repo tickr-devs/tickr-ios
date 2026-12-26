@@ -8,14 +8,16 @@ import Testing
 
   private func percent(_ text: String) throws -> Decimal { try DecimalString(text).value }
 
-  private func limits(day: String) throws -> AccountLimitsInForce {
-    let object = ["planned_loss_usd": "50", "position_notional_cap_usd": "1000", "max_daily_loss_usd": day]
-    return .known(try Wire.decoder().decode(AccountLimitsV1.self, from: JSONSerialization.data(withJSONObject: object)))
+  /// The bot's account document with the daily loss `day` in force, nil before it read the balance.
+  private func account(day: String?, readAt: String = "2026-11-16T15:00:00.000Z") throws -> AccountV1 {
+    try Rules.account(readAt: readAt, limits: day.map {
+      ["planned_loss_usd": "50", "position_notional_cap_usd": "1000", "max_daily_loss_usd": $0]
+    } ?? NSNull())
   }
 
   @Test(arguments: [
     ("5%", "5"), ("0.5", "0.5"), ("0,5%", "0.5"), (".5", "0.5"), ("7.", "7"), ("12.5 %", "12.5"), ("", nil), ("%", nil),
-    (".", nil),
+    (".", nil), ("1.2.3", nil), ("12,5,5", nil), ("1,000.5", nil), ("5..", nil),
   ] as [(String, String?)])
   func aTypedShareKeepsItsDecimals(text: String, share: String?) throws {
     #expect(try TradingRules.typedShare(text) == share.map(percent))
@@ -94,10 +96,32 @@ import Testing
   /// The dollars that count come from the bot, never from the app's own arithmetic.
   @Test func theDollarsInForceAreTheBots() throws {
     let on = try Rules.read([Self.dayKey: "5"])
-    #expect(on.inForce(.dailyLoss, try limits(day: "512.34")) == .known(try percent("512.34")))
-    #expect(on.inForce(.dailyLoss, .unknown) == .unknown)
+    #expect(on.inForce(.dailyLoss, try account(day: "512.34")) == .known(try percent("512.34")))
+    #expect(on.inForce(.dailyLoss, try account(day: nil)) == .unread)
+    #expect(on.inForce(.dailyLoss, try Rules.account(limits: nil)) == .unknown)
     #expect(on.inForce(.dailyLoss, nil) == .unknown)
-    #expect(on.inForce(.weeklyLoss, try limits(day: "512.34")) == .amount)
-    #expect(try Rules.read().inForce(.dailyLoss, try limits(day: "512.34")) == .amount)
+    #expect(on.inForce(.weeklyLoss, try account(day: "512.34")) == .amount)
+    #expect(try Rules.read().inForce(.dailyLoss, try account(day: "512.34")) == .amount)
+  }
+
+  /// The account the bot wrote before a change has the dollars of the rules before it.
+  @Test func dollarsFromBeforeTheLastChangeSayNothing() throws {
+    let rules = try Rules.read([Self.dayKey: "5"], versions: [Rules.version(1, [.init(Self.dayKey, "0", "5", "written")])])
+    let before = try account(day: "5000", readAt: "2026-11-16T11:00:00.000Z")
+    #expect(rules.inForce(.dailyLoss, before) == .unknown)
+    let after = try account(day: "512.34", readAt: "2026-11-16T11:00:01.000Z")
+    #expect(rules.inForce(.dailyLoss, after) == .known(try percent("512.34")))
+  }
+
+  /// The app can neither say what a waiting share it does not understand means nor cancel it.
+  @Test func aWaitingShareWithAnUnknownEffectIsNotShownAsWaiting() throws {
+    let share = Rules.Change(Self.dayKey, "5", "6", "pending")
+    let words = [Self.dayKey: ["loosens": "sideways"]]
+    let alone = try Rules.read([Self.dayKey: "5"], versions: [Rules.version(1, [share])], words: words)
+    #expect(alone.waitingValue(.dailyLoss) == nil)
+    #expect(alone.waitingCount == 0)
+    let amount = Rules.Change("risk.max_daily_loss_usd", "5000", "6000", "pending")
+    let both = try Rules.read([Self.dayKey: "5"], versions: [Rules.version(1, [amount, share])], words: words)
+    #expect(both.waitingValue(.dailyLoss) == RuleValue(amount: 6000))
   }
 }

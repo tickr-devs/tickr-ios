@@ -28,7 +28,7 @@ public struct TradingRulesActions {
 public struct TradingRulesView: View {
   let store: TradingRulesStore
   let hours: SessionTimesV1?
-  let limits: AccountLimitsInForce?
+  let account: AccountV1?
   let reachable: Bool
   let owner: OwnerCheckLook
   let actions: TradingRulesActions
@@ -41,25 +41,25 @@ public struct TradingRulesView: View {
 
   /// - Parameters:
   ///   - hours: today's sessions as the bot sends them (`/jobs`).
-  ///   - limits: the dollars in force as the bot's account document has them (`/account`); nil
-  ///     before it is read.
+  ///   - account: the bot's account document (`/account`), for the dollars in force; nil before it
+  ///     is read.
   ///   - reachable: false while the bot does not answer.
   ///   - owner: this device's check, asked before a looser rule.
   public init(
-    _ store: TradingRulesStore, hours: SessionTimesV1?, limits: AccountLimitsInForce?, reachable: Bool,
+    _ store: TradingRulesStore, hours: SessionTimesV1?, account: AccountV1?, reachable: Bool,
     owner: OwnerCheckLook, actions: TradingRulesActions, openHistory: @escaping @MainActor () -> Void
   ) {
     self.store = store
     self.hours = hours
-    self.limits = limits
+    self.account = account
     self.reachable = reachable
     self.owner = owner
     self.actions = actions
     self.openHistory = openHistory
   }
 
-  /// The dollars in force; the last ones read, as the rules beside them, while the bot is out of reach.
-  private var shownLimits: AccountLimitsInForce? { limits ?? (reachable ? nil : store.limits) }
+  /// The account; the last one read, as the rules beside it, while the bot is out of reach.
+  private var shownAccount: AccountV1? { account ?? (reachable ? nil : store.account) }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
@@ -85,7 +85,7 @@ public struct TradingRulesView: View {
       }
     }
     .sheet(item: $editing, onDismiss: closed) { rule in
-      TradingRuleSheet(rule: rule, store: store, hours: hours, limits: shownLimits, reachable: reachable, owner: owner,
+      TradingRuleSheet(rule: rule, store: store, hours: hours, account: shownAccount, reachable: reachable, owner: owner,
         actions: actions) {
         editing = nil
       }
@@ -179,10 +179,10 @@ public struct TradingRulesView: View {
 
   /// What the rule comes to now, a dash while the bot has not said it.
   private func inForce(_ rule: TradingRule, _ rules: TradingRules, _ value: RuleValue) -> String {
-    switch rules.inForce(rule, shownLimits) {
+    switch rules.inForce(rule, shownAccount) {
     case .amount: rule.words(value)
     case .known(let amount): rule.words(.amount, amount)
-    case .unknown: Money.missing
+    case .unread, .unknown: Money.missing
     }
   }
 
@@ -190,7 +190,7 @@ public struct TradingRulesView: View {
   private func spoken(_ rule: TradingRule, _ rules: TradingRules, _ value: RuleValue) -> String {
     let words = rule.words(value)
     // Without the bot a missing amount is the link's, which the screen says itself.
-    guard reachable || shownLimits != nil, let now = rules.inForceWords(rule, shownLimits) else { return words }
+    guard reachable || shownAccount != nil, let now = rules.inForceWords(rule, shownAccount) else { return words }
     return words + RuleWords.separator + now
   }
 

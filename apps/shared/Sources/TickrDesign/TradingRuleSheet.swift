@@ -8,7 +8,7 @@ struct TradingRuleSheet: View {
   let rule: TradingRule
   let store: TradingRulesStore
   let hours: SessionTimesV1?
-  let limits: AccountLimitsInForce?
+  let account: AccountV1?
   let reachable: Bool
   let owner: OwnerCheckLook
   let actions: TradingRulesActions
@@ -27,13 +27,13 @@ struct TradingRuleSheet: View {
   @State private var sent: RuleEffect?
 
   init(
-    rule: TradingRule, store: TradingRulesStore, hours: SessionTimesV1?, limits: AccountLimitsInForce?,
+    rule: TradingRule, store: TradingRulesStore, hours: SessionTimesV1?, account: AccountV1?,
     reachable: Bool, owner: OwnerCheckLook, actions: TradingRulesActions, close: @escaping @MainActor () -> Void
   ) {
     self.rule = rule
     self.store = store
     self.hours = hours
-    self.limits = limits
+    self.account = account
     self.reachable = reachable
     self.owner = owner
     self.actions = actions
@@ -132,9 +132,11 @@ struct TradingRuleSheet: View {
     Divider().overlay(Palette.separator)
     SwitchRow(TradingRulesText.useShare, detail: TradingRulesText.useShareNote, isOn: $sharesAccount)
       .disabled(store.phase != .ready)
+      // The switch takes the field away or brings a new one: digits half typed in the old one are gone.
+      .onChange(of: sharesAccount) { shareSettled = true }
       .accessibilityIdentifier(Self.shareID)
     if sharesAccount {
-      let facts = [present == 0 ? nowOff : now(Percent.set(present)), rules.inForceWords(rule, limits)]
+      let facts = [present == 0 ? nowOff : now(Percent.set(present)), rules.inForceWords(rule, account)]
       RuleFigureField(rule: rule, figure: .share, rules: rules, line: facts.compactMap { $0 }, isOn: true,
         amount: $share, settled: $shareSettled)
         .disabled(store.phase != .ready)

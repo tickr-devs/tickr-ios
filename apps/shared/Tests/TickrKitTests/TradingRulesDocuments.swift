@@ -108,6 +108,14 @@ enum Rules {
     try JSONSerialization.data(withJSONObject: ["api_version": 1, "versions": versions] as [String: Any])
   }
 
+  /// The account document the bot wrote at `readAt`, with `limits` in force; nil as an older bot has it.
+  static func account(readAt: String = "2026-11-16T15:00:00.000Z", limits: Any?) throws -> AccountV1 {
+    var object = try JSONSerialization.jsonObject(with: fixture("account-v1.json")) as? [String: Any] ?? [:]
+    object["read_at"] = readAt
+    object["limits_in_force"] = limits
+    return try Wire.decoder().decode(AccountV1.self, from: JSONSerialization.data(withJSONObject: object))
+  }
+
   static func read(
     _ changed: [String: String] = [:], without: String? = nil, versions: [[String: Any]] = [],
     limits: [[String: Any]] = [], words: [String: [String: Any]] = [:]

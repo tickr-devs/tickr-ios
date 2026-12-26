@@ -30473,6 +30473,23 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "in force: not known yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en vigor: aún no se sabe"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.inForceUnread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "the bot has not read the account yet"
           }
         },
