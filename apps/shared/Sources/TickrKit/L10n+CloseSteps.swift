@@ -69,6 +69,30 @@ public enum CloseStepText {
   public static var stopKept: LocalizedStringResource {
     LocalizedStringResource("kit.close.stopKept", defaultValue: "Stop stays", bundle: L10n.bundle)
   }
+  /// The heading while the broker has not confirmed that the stop is off.
+  public static var waits: LocalizedStringResource {
+    LocalizedStringResource("kit.close.waits", defaultValue: "The close is waiting", bundle: L10n.bundle)
+  }
+  /// Under it; `partSold`: the close sold a part before it had to wait.
+  public static func waitsLine(partSold: Bool) -> LocalizedStringResource { partSold ? waitsPartLine : waitsAllLine }
+  private static var waitsAllLine: LocalizedStringResource {
+    LocalizedStringResource("kit.close.waitsLine",
+      defaultValue: "The broker has not confirmed that the stop is off, so nothing is sold. Look in the broker app.",
+      bundle: L10n.bundle)
+  }
+  private static var waitsPartLine: LocalizedStringResource {
+    LocalizedStringResource("kit.close.waitsPartLine",
+      defaultValue: "The broker has not confirmed that the stop is off, so nothing more is sold. Look in the broker app.",
+      bundle: L10n.bundle)
+  }
+  /// The first step while the broker has not confirmed that the stop is off.
+  public static var stopUnconfirmed: LocalizedStringResource {
+    LocalizedStringResource("kit.close.stopUnconfirmed", defaultValue: "Stop not confirmed off", bundle: L10n.bundle)
+  }
+  /// The second step then.
+  public static var waitsStep: LocalizedStringResource {
+    LocalizedStringResource("kit.close.waitsStep", defaultValue: "Not sold yet", bundle: L10n.bundle)
+  }
   /// The notice once a close sold everything; arguments: symbol, the exit price, the result. With a
   /// past day on screen (`pastDay`) it says the sale is today's.
   public static func soldNotice(

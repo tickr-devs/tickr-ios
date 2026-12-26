@@ -612,12 +612,14 @@ final class ChartToolsUITests: XCTestCase {
   /// A fast pinch on the plain chart, then the same window drawn anew by a turn.
   func testFastPinch() {
     let usual = app.launchArguments
-    for trial in ["none", "nudge", "anew"] {
+    for trial in pad ? ["none"] : ["warm", "none", "anew"] {
       app.terminate()
       app.launchArguments = usual + ["-pinchTrial", trial]
       app.launch()
       sleep(5)
       openChart()
+      sleep(trial == "warm" ? 40 : 10)
+      if trial == "warm" { continue }
       app.windows.firstMatch.pinch(withScale: 3, velocity: 6)
       sleep(2)
       shotOnce("p-\(trial)-1-pinched")

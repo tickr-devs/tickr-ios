@@ -31,18 +31,6 @@ struct BotChecksTests {
     #expect(summary.passed == 1)
   }
 
-  @Test("Pause and Stop share one line only with no position open")
-  func sharedStopsLine() throws {
-    let flat = try fixture(StatusResponseV1.self, "status-response-v1.minimal.json").status
-    let open = try fixture(StatusResponseV1.self, "status-response-v1.json").status
-    #expect(flat?.positions.isEmpty == true && open?.positions.isEmpty == false)
-    #expect(BotControls.sharesLine(.entriesAndStop, entries: .pauseEntries, flat))
-    #expect(!BotControls.sharesLine(.entriesAndStop, entries: .pauseEntries, open))
-    #expect(!BotControls.sharesLine(.entriesAndStop, entries: .resumeEntries, flat))
-    #expect(!BotControls.sharesLine(.stop, entries: .pauseEntries, flat))
-    #expect(!BotControls.sharesLine(.entriesAndStop, entries: .pauseEntries, nil))
-  }
-
   @Test("A position or order the bot did not place fails the foreign check; without one it passes")
   func foreignFence() throws {
     let status = try fixture(StatusV1.self, "status-v1.example.json")

@@ -870,20 +870,24 @@ struct ConnectionStatus: View {
 }
 
 /// Open positions with no running bot behind them, or one without a stop: a row above every screen
-/// for as long as the status says so.
+/// for as long as the status says so. Red, but for a close that waits for the broker about its stop,
+/// which is amber as in the headline.
 struct PositionsAlarm: View {
   private let title: Text
   private let detail: Text?
+  let tone: Tone
 
-  /// A missing stop is said in the words of Overview's `headline`.
+  /// A missing stop is said in the words and the tone of Overview's `headline`.
   init(_ alarm: AppModel.ScreenAlarm, headline: Headline) {
     switch alarm {
     case .unattended(let unattended):
       title = Text(Self.title(unattended))
       detail = Text(Self.detail(unattended))
+      tone = .loss
     case .missingStop:
       title = Text(verbatim: headline.text)
       detail = headline.detail.map { Text(verbatim: $0) }
+      tone = headline.tone
     }
   }
 
@@ -894,7 +898,7 @@ struct PositionsAlarm: View {
     HStack(alignment: .top, spacing: Tokens.Space.m) {
       Image(systemName: Self.symbol)
         .font(Tokens.Typography.symbol)
-        .foregroundStyle(Palette.loss)
+        .foregroundStyle(tone.fill)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         // Its own colour: a text without one takes the glass's, which follows what lies behind it.
         title
@@ -910,7 +914,7 @@ struct PositionsAlarm: View {
     }
     .padding(Tokens.Space.m)
     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
-    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.loss.opacity(Tokens.Opacity.border)))
+    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(tone.fill.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
   }
 
@@ -983,7 +987,6 @@ struct CommandToast: View {
   }
 
   private var detail: String? {
-    if command.unknown { return String(localized: L10n.Toast.unknownDetail(command.cause ?? ApiText.missing)) }
     if let cause = command.cause { return cause }
     if let warning = command.warning { return String(localized: L10n.Toast.warning(warning)) }
     return command.outcome == nil ? String(localized: L10n.Toast.resultLater) : nil
