@@ -198,31 +198,6 @@ struct CloseCoverTests {
     #expect((status.closeSteps(position) != nil) == shown)
   }
 
-  @Test("The headline names a close that waits for the broker about its stop, unless a stop is missing", arguments: [
-    ("unknown", "0", nil, "Nothing is sold yet. Look in the Webull app."),
-    ("verified", "4", nil, "Nothing more is sold. Look in the Webull app."),
-    ("unknown", "0", "pending", "Nothing is sold yet. Look in the Webull app."),
-    ("missing", "0", nil, nil), ("unknown", "0", "missing", nil),
-  ])
-  func aWaitingCloseIsSaid(stop: String, sold: String, other: String?, line: String?) throws {
-    let response = try served(fences: ["cancel-unknown:s1"]) { status in
-      let close: [String: Any] = ["symbol": "ABCD", "step": "stop_unconfirmed", "sold_quantity": sold, "since": NSNull()]
-      status["closes"] = [close]
-      guard let held = (status["positions"] as? [[String: Any]])?.first, let old = held["stop"] as? [String: Any]
-      else { return }
-      func position(_ symbol: String, _ state: String) -> [String: Any] {
-        held.merging(["symbol": symbol, "stop": old.merging(["state": state]) { $1 }]) { $1 }
-      }
-      status["positions"] = [position("ABCD", stop)] + (other.map { [position("EFGH", $0)] } ?? [])
-    }
-    #expect(response.status?.close(of: "ABCD")?.step.stuck == true)
-    #expect(response.status?.isClosing("ABCD") == false)
-    let headline = Headline.make(response: response, readFailed: false)
-    #expect((headline.text == "ABCD: the close is waiting") == (line != nil))
-    #expect(headline.severity == (line == nil ? .alarm : .attention))
-    if let line { #expect(headline.detail == line) }
-  }
-
   @Test("A sale works on while the broker holds none of the position: its steps stay", arguments: [("0", true), ("4", false)])
   func stepsStayOnceNothingIsHeld(held: String, shown: Bool) throws {
     let response = try served(fences: ["quantity-mismatch:t1"]) { status in
@@ -342,5 +317,32 @@ extension CloseCoverTests {
   private func entriesTone(_ status: StatusV1) -> StageDetail.Tone? {
     let sources = StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil)
     return StageDetail.make(.risk, from: sources).facts.first { $0.label == String(localized: L10n.stageEntries) }?.tone
+  }
+}
+
+extension CloseCoverTests {
+  @Test("The headline names a close that waits for the broker about its stop, unless a stop is missing", arguments: [
+    ("unknown", "0", nil, "Nothing is sold yet. Look in the Webull app."),
+    ("verified", "4", nil, "Nothing more is sold. Look in the Webull app."),
+    ("unknown", "0", "pending", "Nothing is sold yet. Look in the Webull app."),
+    ("missing", "0", nil, nil), ("unknown", "0", "missing", nil),
+  ])
+  func aWaitingCloseIsSaid(stop: String, sold: String, other: String?, line: String?) throws {
+    let response = try served(fences: ["cancel-unknown:s1"]) { status in
+      let close: [String: Any] = ["symbol": "ABCD", "step": "stop_unconfirmed", "sold_quantity": sold, "since": NSNull()]
+      status["closes"] = [close]
+      guard let held = (status["positions"] as? [[String: Any]])?.first, let old = held["stop"] as? [String: Any]
+      else { return }
+      func position(_ symbol: String, _ state: String) -> [String: Any] {
+        held.merging(["symbol": symbol, "stop": old.merging(["state": state]) { $1 }]) { $1 }
+      }
+      status["positions"] = [position("ABCD", stop)] + (other.map { [position("EFGH", $0)] } ?? [])
+    }
+    #expect(response.status?.close(of: "ABCD")?.step.stuck == true)
+    #expect(response.status?.isClosing("ABCD") == false)
+    let headline = Headline.make(response: response, readFailed: false)
+    #expect((headline.text == "ABCD: the close is waiting") == (line != nil))
+    #expect(headline.severity == (line == nil ? .alarm : .attention))
+    if let line { #expect(headline.detail == line) }
   }
 }
