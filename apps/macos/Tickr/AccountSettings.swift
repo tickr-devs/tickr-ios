@@ -196,7 +196,7 @@ struct LineBesidePlace: Layout {
 
   /// nil without its two views. `width` nil: as wide as both ask for.
   private func frames(_ width: CGFloat?, _ subviews: Subviews) -> Frames? {
-    guard subviews.count == 2, let command = subviews.first, let line = subviews.last else { return nil }
+    guard let command = subviews.first, let line = subviews.dropFirst().first else { return nil }
     let width = width ?? .infinity
     let commandWidth = min(command.sizeThatFits(.unspecified).width, width)
     let commandSize = CGSize(width: commandWidth,
