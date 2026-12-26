@@ -266,14 +266,14 @@ final class LayoutSweepUITests: XCTestCase {
     frame("search")
   }
 
-  func testOverview() {
+  func testOverviewLine() {
     XCUIDevice.shared.orientation = .landscapeLeft
     launch()
     frame("overview")
   }
 
   /// A window about as wide as an unfolded iPhone: a pick in the day popover, then Settings › Advanced.
-  func testNarrow() {
+  func testNarrowWindow() {
     let es = (env["SWEEP_NAME"] ?? "").hasPrefix("es")
     XCUIDevice.shared.orientation = .landscapeLeft
     launch()

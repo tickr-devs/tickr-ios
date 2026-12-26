@@ -54,10 +54,10 @@ jobs:
         run: |
           shoot() { bash .github/frames/shoot.sh "$@"; }
           shoot "^iPhone \d+$" testSearch large search many
-          shoot "^iPad Pro 11" testOverview large overview many
+          shoot "^iPad Pro 11" testOverviewLine large overview many
           shoot "^iPad Pro 11" testWindowed "" windowed many light
-          shoot "^iPad Pro 11" testNarrow extra-extra-extra-large es-narrow many
-          shoot "^iPad Pro 11" testNarrow large narrow many light
+          shoot "^iPad Pro 11" testNarrowWindow extra-extra-extra-large es-narrow many
+          shoot "^iPad Pro 11" testNarrowWindow large narrow many light
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
