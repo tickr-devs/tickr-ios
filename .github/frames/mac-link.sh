@@ -40,7 +40,8 @@ glide() {
   shot "glide-0-up"; turn silent 0; end=$((SECONDS + 9)); n=100
   while [ $SECONDS -lt $end ]; do shot "glide-1-silent-$n"; n=$((n + 1)); done
   turn up 8; shot "glide-2-up"; turn down 4; shot "glide-3-connecting"; sleep 30; shot "glide-4-down"
-  turn up 20; turn lost 8; shot "glide-5-unknown-without-a-stop"; turn up 8
+  turn up 20; turn lost 8; shot "glide-5-unknown-without-a-stop"
+  turn down 4; shot "glide-6-connecting"; sleep 30; shot "glide-7-down"; turn up 8
 }
 section() {
   osascript - "sidebar-$1" <<'A'
