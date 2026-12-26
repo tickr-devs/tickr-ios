@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [one, two]
+        part: [three]
     steps:
       - run: date +%s > "$RUNNER_TEMP/began"
       - uses: actions/checkout@v7
@@ -53,16 +53,7 @@ jobs:
       - name: iPhone and iPad
         run: |
           shoot() { bash .github/frames/shoot.sh "$@"; }
-          if [ "${{ matrix.part }}" = one ]; then
-            shoot "^iPhone \\d+$" testClosing large closing closing
-            shoot "^iPhone \\d+$" testHome accessibility-extra-extra-extra-large home blocked
-            shoot "^iPad Pro 11" testUprightChart large upright silent
-          else
-            shoot "^iPad Pro 11" testLab large lab many
-            shoot "^iPad Pro 11" testWideCut large widecut cut
-            shoot "^iPad Pro 11" testWindowed "" windowed many light
-            shoot "^iPad Pro 11" testLowWindow large low many
-          fi
+          shoot "^iPhone \d+$" testSilent large silent silent
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
