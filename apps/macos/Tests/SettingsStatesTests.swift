@@ -36,6 +36,8 @@ struct SettingsStatesTests {
   @Test("The bot's line says reconnecting while the app is at it by itself, as the status line does")
   func linkWords() {
     #expect(StatusSettings.words(.connected).tone == .profit)
+    let silent = StatusSettings.words(.connected, silent: true)
+    #expect(silent.text.key == L10n.Settings.linkNotCurrent.key && silent.tone == .warning)
     #expect(StatusSettings.words(.connecting).tone == .neutral)
     let reconnecting = StatusSettings.words(.reconnecting)
     #expect(reconnecting.text.key == "kit.connection.status.reconnecting" && reconnecting.tone == .warning)
