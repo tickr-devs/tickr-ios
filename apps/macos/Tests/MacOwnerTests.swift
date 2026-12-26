@@ -182,7 +182,12 @@ extension AppModelTests {
       let body = try Data(contentsOf: fixturesDir.appendingPathComponent(file))
       RouteProtocol.routes.withLock { $0.bodies[path] = body }
     }
+    // A change of the settings is made at once: 200, not a queued command's 202 (docs/api.md).
+    RouteProtocol.routes.withLock { $0.statuses["/settings/apply"] = settingsMade }
   }
+
+  /// The HTTP status of a settings change the bot made.
+  static let settingsMade = 200
 
   @MainActor @Test("The iPad's check (`protect`) asks only for a live Resume or Start; what lowers the risk goes out unasked")
   func protectAsksOnlyForWhatLetsTheBotTrade() async throws {
