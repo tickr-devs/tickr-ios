@@ -613,6 +613,14 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(3)
   }
 
+  private func tapEye() {
+    let names = language == "es" ? ["Mostrar contraseña", "Ocultar contraseña"] : ["Show password", "Hide password"]
+    let eye = app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
+    guard eye.waitForExistence(timeout: 5) else { say("MISS eye"); return print(app.debugDescription) }
+    eye.tap()
+    sleep(2)
+  }
+
   /// Made-up words only: the app's two addresses are the stub and a name that leads nowhere.
   func testSignInFields() {
     app.launchArguments = ["-askForNotifications", "NO", "-showTour", "NO", "-demoDay", "NO", "-AppleLanguages", "(\(language))"]
@@ -629,18 +637,20 @@ final class LayoutSweepUITests: XCTestCase {
     tapTile(of: password)
     focus("3-password-tile")
     app.typeText("made-up")
-    let eye = app.buttons[language == "es" ? "Mostrar contraseña" : "Show password"].firstMatch
-    if eye.waitForExistence(timeout: 5) { eye.tap() } else { say("MISS eye"); print(app.debugDescription) }
-    sleep(2)
-    focus("4-eye")
-    if app.keyboards.firstMatch.exists { app.typeText("-more"); sleep(1); focus("5-typed-on") } else {
-      say("the eye closed the keyboard")
-      tapTile(of: app.textFields.element(boundBy: 1))
-      focus("5-tapped-again")
+    // Shown, two characters more, hidden, one more, shown: "made-up", "ab", "c" must all stay.
+    for (step, more) in [("4-shown", "ab"), ("5-hidden", "c"), ("6-shown", "")] {
+      tapEye()
+      focus(step)
+      if !app.keyboards.firstMatch.exists {
+        say("the eye closed the keyboard at \(step)")
+        tapTile(of: app.secureTextFields.firstMatch.exists ? app.secureTextFields.firstMatch : app.textFields.element(boundBy: 1))
+      }
+      if !more.isEmpty { app.typeText(more); sleep(1); focus(step + "-typed") }
     }
+    print("PASSWORD shown as '\(app.textFields.element(boundBy: 1).value as? String ?? "")'")
     app.typeText("\n")
     sleep(6)
-    focus("6-second-step")
+    focus("7-second-step")
     print(app.debugDescription)
   }
 
