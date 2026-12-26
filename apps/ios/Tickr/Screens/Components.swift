@@ -465,15 +465,18 @@ extension View {
 
 /// A form's side margins (`formMargins()`): the safe area's inset and `Space.l`. A margin set on a form
 /// takes the place of the one the system adds for the safe area, so the inset (the clock's column on the
-/// folded Duo) is part of it.
+/// folded Duo) is part of it. Only the sides are kept: the top changes on every frame while a large
+/// title folds under a scroll, and would run this again each time.
 private struct FormMargins: ViewModifier {
-  @State private var insets = EdgeInsets()
+  @State private var sides = EdgeInsets()
 
   func body(content: Content) -> some View {
     content
-      .contentMargins(.leading, insets.leading + Tokens.Space.l, for: .scrollContent)
-      .contentMargins(.trailing, insets.trailing + Tokens.Space.l, for: .scrollContent)
-      .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+      .contentMargins(.leading, sides.leading + Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.trailing, sides.trailing + Tokens.Space.l, for: .scrollContent)
+      .onGeometryChange(for: EdgeInsets.self) { page in
+        EdgeInsets(top: 0, leading: page.safeAreaInsets.leading, bottom: 0, trailing: page.safeAreaInsets.trailing)
+      } action: { sides = $0 }
   }
 }
 
