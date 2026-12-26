@@ -219,7 +219,8 @@ private struct PositionCard: View {
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
       Text(label)
       Spacer(minLength: Tokens.Space.xs)
-      value()
+      // Asked before the spacer, so the value gets the whole rest of the line.
+      value().layoutPriority(1)
     }
   }
 
@@ -230,9 +231,18 @@ private struct PositionCard: View {
     if let price = row.stop {
       let said = status?.stopSaid(row.position, current: current)
       let state = said?.state ?? row.position.stop.state
-      HStack(spacing: Tokens.Space.xs) {
-        Text(verbatim: Format.price(price)).foregroundStyle(Palette.lossText)
-        Badge(verbatim: said?.title ?? Board.stopStateTitle(state), color: state.tone.text)
+      let amount = Text(verbatim: Format.price(price)).foregroundStyle(Palette.lossText)
+      let badge = Badge(verbatim: said?.title ?? Board.stopStateTitle(state), color: state.tone.text)
+      // The badge goes under a price it leaves no room for: a price never breaks.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Tokens.Space.xs) {
+          amount
+          badge
+        }
+        VStack(alignment: .trailing, spacing: Tokens.Space.xs) {
+          amount
+          badge
+        }
       }
     } else if let status, status.isClosing(row.position.symbol) {
       // The bot took the stop off for the sale.
