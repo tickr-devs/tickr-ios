@@ -647,7 +647,25 @@ final class LayoutSweepUITests: XCTestCase {
       }
       if !more.isEmpty { app.typeText(more); sleep(1); focus(step + "-typed") }
     }
-    print("PASSWORD shown as '\(app.textFields.element(boundBy: 1).value as? String ?? "")'")
+    let shown = { print("PASSWORD \($0) '\(self.app.textFields.element(boundBy: 1).value as? String ?? "")'") }
+    shown("after c")
+    // Hidden again, a delete takes one character only.
+    tapEye()
+    app.typeText(XCUIKeyboardKey.delete.rawValue)
+    tapEye()
+    focus("6-shown-after-delete")
+    shown("after delete")
+    // The keyboard goes away: by a scroll, else by a tap on the title.
+    app.swipeDown()
+    sleep(2)
+    say("keyboard after a scroll \(app.keyboards.firstMatch.exists)")
+    if app.keyboards.firstMatch.exists {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09)).tap()
+      sleep(2)
+      say("keyboard after a tap outside \(app.keyboards.firstMatch.exists)")
+    }
+    focus("6-without-keyboard")
+    if !app.keyboards.firstMatch.exists { tapTile(of: app.textFields.element(boundBy: 1)) }
     app.typeText("\n")
     sleep(6)
     focus("7-second-step")
