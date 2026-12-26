@@ -305,9 +305,18 @@ private struct Header: View {
             }
           }
         }
-        // While the link is down the one connection banner above the screen says so; the
-        // headline would only repeat it in red.
-        if !linkDown { banner }
+        // While the link is down the title bar's status line says so; the headline would only
+        // repeat it in red. The one it replaces keeps its place, so nothing under it moves.
+        if let alarm = model.headlineAlarm {
+          PositionsAlarm(alarm, headline: model.headline).tourTarget(.headline)
+        }
+        if model.headlineAlarm == nil || model.headlineAddsToAlarm {
+          if linkDown {
+            banner(model.headlineBeforeLoss).hidden()
+          } else {
+            banner(model.headline)
+          }
+        }
       }
       Spacer(minLength: 0)
     }
@@ -350,12 +359,13 @@ private struct Header: View {
     }
   }
 
+  /// `headline`: the live day's; a recorded day says which day it is.
   @ViewBuilder
-  private var banner: some View {
-    let content = content
+  private func banner(_ headline: Headline) -> some View {
+    let content = self.content(headline)
     // The gate badge sits with the countdown beside the headline (mockup v108), live only.
     let banner = HeadlineBanner(content.title, detail: content.detail, tone: content.tone, alarm: content.alarm,
-      pulse: model.isLive ? AnyHashable(content.pulse) : nil, facts: model.isLive ? model.headlineFacts : nil)
+      pulse: model.isLive ? AnyHashable(content.pulse) : nil, facts: model.isLive ? model.headlineFacts(headline) : nil)
       .tourMarked()
       .modifier(AlarmPulse(active: content.alarm))
     // A missing broker account: the headline opens Settings, where the account is chosen.
@@ -378,16 +388,13 @@ private struct Header: View {
     let pulse: Headline.Pulse
   }
 
-  private var content: Content {
+  private func content(_ headline: Headline) -> Content {
     if !model.isLive {
       let title = String(localized: L10n.Common.recordedDay(DayText.day(model.shownDay)))
       return Content(
         title: title, detail: String(localized: L10n.Overview.recordedDetail),
         tone: .highlight, alarm: false, pulse: .text(title))
     }
-    // A silent bot with positions is explained once, by the banner above (`PositionsAlarm`).
-    let headline = model.unattendedPositions?.reason == .silent
-      ? model.headline.belowSilentBanner(ageSeconds: model.response?.ageSeconds) : model.headline
     return Content(title: headline.text, detail: headline.detail, tone: headline.tone,
       alarm: headline.severity == .alarm, choosesAccount: headline.choosesAccount, pulse: headline.pulse)
   }
@@ -590,7 +597,9 @@ private struct LiveFlowCard: View {
       // The day's buys and their stops in the title row, before the time (board PFlowStopTitle,
       // variant C); in a narrow card the whole line goes under the title.
       if !model.dayPending && !model.flowPending, let stops = stopLine {
-        FunnelStopTitleLine(stops, live: model.isLive) { time }
+        // Nothing of the positions and stops of a bot that is silent, as on the iPhone; the line keeps
+        // its place, so nothing under it moves.
+        FunnelStopTitleLine(stops, live: model.isLive, current: model.isCurrent || !model.isLive) { time }
       } else {
         time
       }
@@ -610,11 +619,12 @@ private struct LiveFlowCard: View {
         }
         // A silent bot: no counts, no colours, as on the iPhone. The stages keep their height.
         let silent = model.isLive && model.botSilent
-        let marks = silent ? [] : self.marks
-        let counts = silent ? FunnelCounts(flow: nil, symbols: nil)
-          : FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
+        let marks = self.marks
+        let counts = FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
+        // Made of the last counts for a silent bot too: `unknown` shows none and keeps their room.
         let stages = self.stages(counts).map { silent ? $0.unknown : $0.noted(awaited: model.flowAwaited) }
-        Pipeline(stages: stages, marks: marks, counts: counts,
+        Pipeline(stages: stages, marks: silent ? [] : marks,
+          counts: silent ? FunnelCounts(flow: nil, symbols: nil) : counts,
           moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
             status: model.isLive && !silent ? model.status : nil, settings: model.settings))
@@ -726,12 +736,9 @@ extension LiveFlowCard {
 
   fileprivate var reconcile: FlowStages.Reconcile { model.shownReconcile }
 
-  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy
-  /// and while today's status is not current.
+  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy.
   fileprivate var stopLine: FunnelStops? {
-    // Nothing of the positions and stops of a bot that is silent, as on the iPhone.
-    guard model.isCurrent || !model.isLive else { return nil }
-    return FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
+    FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
   }
 }
 
@@ -804,6 +811,10 @@ private struct Pipeline: View {
     /// The small line under the value: how many the stage dropped and how many wait there
     /// ("−7 · 5 wait"), or the day's buys ("8 buys").
     var drop: String?
+    /// The value and the line under it that a silent bot took away, for their room alone (each can
+    /// take two lines): the cards below stay.
+    var keptValue: String?
+    var keptDrop: String?
     /// The stage's line glyph, as on the board.
     let glyph: DesignGlyph
     /// Fill colour of the stage (ring, glow) and the colour of its name.
@@ -811,10 +822,10 @@ private struct Pipeline: View {
     let text: Color
 
     /// The stage while the bot is silent and nothing about it is known to hold: its name and glyph,
-    /// grey, with no value.
+    /// grey, with no value. The value and the line under it keep their room.
     var unknown: Stage {
-      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), glyph: glyph,
-        color: Palette.textQuaternary, text: Palette.textQuaternary)
+      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), keptValue: value,
+        keptDrop: drop, glyph: glyph, color: Palette.textQuaternary, text: Palette.textQuaternary)
     }
 
     /// The stage with why its value is missing while the day's flow is `awaited` (`FlowStages.note`).
@@ -896,7 +907,9 @@ private struct Pipeline: View {
   static let ringBand = Tokens.Space.xs + Tokens.Size.stage + Tokens.Space.xs
 
   private var leastCellWidth: CGFloat {
-    StageRows.leastCellWidth(names: stages.map { String(localized: $0.name) }, values: stages.compactMap(\.value))
+    // A silent bot's hidden values too: without them the stages could stand in fewer rows.
+    StageRows.leastCellWidth(names: stages.map { String(localized: $0.name) },
+      values: stages.compactMap { $0.value ?? $0.keptValue })
   }
 
   /// A stage as a button: hovering highlights it, a click opens its symbols (or reconcile's detail).
@@ -967,10 +980,14 @@ private struct Pipeline: View {
           .foregroundStyle(Palette.textTertiary)
           .contentTransition(.numericText())
       } else {
-        Text(verbatim: Format.missing)
+        Text(verbatim: stage.keptValue ?? Format.missing)
+          .hidden()
+          .overlay(alignment: .top) {
+            Text(verbatim: Format.missing)
+              .foregroundStyle(Palette.textQuaternary)
+              .plainTip(stage.note ?? String(localized: L10n.Flow.notReported))
+          }
           .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-          .plainTip(stage.note ?? String(localized: L10n.Flow.notReported))
       }
       outLine(stage)
       let here = stage.id.flowStage.map { flowStage in
@@ -995,7 +1012,7 @@ private struct Pipeline: View {
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
     let here = SymbolStage(rawValue: stage.id.pipeline.rawValue)
-    let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
+    let line = Text(verbatim: stage.drop ?? stage.keptDrop ?? FunnelCounts.sampleNote)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
