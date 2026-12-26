@@ -855,7 +855,8 @@ private struct ChartControls: View {
       }
       .accessibilityLabel(Text(ChartText.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, lines: $lines, draw: openDrawing, replay: openReplay, backToLive: backToLive) {
+        ChartToolsPanel(popover: popover, lines: $lines, drawings: chart.drawings, draw: openDrawing,
+          replay: openReplay, backToLive: backToLive) {
           showsTools = false
         }
       }
@@ -914,6 +915,7 @@ private struct ChartControls: View {
 private struct ChartToolsPanel: View {
   let popover: Bool
   @Binding var lines: CandleChart.Lines
+  let drawings: DrawingSession
   /// Opens the drawing tool; nil leaves its cell out, as there are no candles to draw on.
   let draw: (@MainActor () -> Void)?
   /// Opens the replay; nil leaves its cell out, as there is no day to replay.
@@ -962,7 +964,7 @@ private struct ChartToolsPanel: View {
               .accessibilityIdentifier(ReplayID.open)
             }
           }
-          DrawingsUnreadable(chart.drawings)
+          DrawingsUnreadable(drawings)
           ActionRow(ChartText.indicators, detail: ChartText.indicatorsOn(indicatorsOn), symbol: Symbols.next) {
             withAnimation(Tokens.Motion.quick) { showsIndicators = true }
           }

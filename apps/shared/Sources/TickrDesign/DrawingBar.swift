@@ -21,21 +21,23 @@ public struct DrawingBar: View {
     // One line while everything fits whole; at large text the end buttons take a line of their own.
     ViewThatFits(in: .horizontal) {
       HStack(spacing: Tokens.Space.xs) {
-        leading
+        leading(wraps: false)
         Spacer(minLength: .zero)
-        trailing
+        HStack(spacing: Tokens.Space.xs) { endButtons }
+          .fixedSize()
       }
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
-        leading
-        trailing
+        leading(wraps: true)
+        ChipFlow(spacing: Tokens.Space.xs) { endButtons }
       }
     }
     .sensoryFeedback(.selection, trigger: board.selection)
   }
 
-  @ViewBuilder private var leading: some View {
+  /// The kinds or the colours; on a line of their own a long kind's name `wraps` at large text.
+  @ViewBuilder private func leading(wraps: Bool) -> some View {
     if let selected = board.selected {
-      HStack(spacing: Tokens.Space.xs) {
+      HStack(spacing: Tokens.Drawing.inkGap) {
         ForEach(ChartDrawing.Ink.allCases, id: \.self) { ink in inkButton(ink, chosen: ink == selected.ink) }
       }
       .fixedSize()
@@ -48,7 +50,7 @@ public struct DrawingBar: View {
       }
       .fixedSize()
     } else {
-      kindChip
+      kindChip.fixedSize(horizontal: !wraps, vertical: true)
     }
   }
 
@@ -62,7 +64,6 @@ public struct DrawingBar: View {
       }
     }
     .buttonStyle(.chip(selected: board.tool != nil))
-    .fixedSize()
     .choicePanel(isPresented: $choosing) { popover in
       ChoicePanel(title: DrawingWords.choose, popover: popover) { choosing = false } content: {
         LazyVGrid(columns: columns, spacing: Tokens.Space.s) {
@@ -85,26 +86,23 @@ public struct DrawingBar: View {
       count: typeSize.isAccessibilitySize ? 1 : Tokens.Drawing.kindColumns)
   }
 
-  private var trailing: some View {
-    HStack(spacing: Tokens.Space.xs) {
-      if board.selected != nil {
-        icon(DrawingSymbols.delete, DrawingWords.delete) { board.deleteSelected() }
-          .keyboardShortcut(.delete, modifiers: [])
-      } else {
-        icon(board.hidden ? DrawingSymbols.hidden : DrawingSymbols.shown,
-          board.hidden ? DrawingWords.show : DrawingWords.hide) { board.toggleHidden() }
-          .disabled(board.isEmpty)
-        icon(DrawingSymbols.delete, DrawingWords.deleteAll) { board.deleteAll() }
-          .disabled(board.isEmpty)
-      }
-      icon(DrawingSymbols.undo, DrawingWords.undo) { board.undo() }
-        .keyboardShortcut(Self.undoKey, modifiers: .command)
-        .disabled(!board.canUndo)
-      Button(action: done) { Text(ReplayWords.done) }
-        .buttonStyle(.action(.primary, size: .compact))
-        .accessibilityIdentifier(Self.doneID)
+  @ViewBuilder private var endButtons: some View {
+    if board.selected != nil {
+      icon(DrawingSymbols.delete, DrawingWords.delete) { board.deleteSelected() }
+        .keyboardShortcut(.delete, modifiers: [])
+    } else {
+      icon(board.hidden ? DrawingSymbols.hidden : DrawingSymbols.shown,
+        board.hidden ? DrawingWords.show : DrawingWords.hide) { board.toggleHidden() }
+        .disabled(board.isEmpty)
+      icon(DrawingSymbols.delete, DrawingWords.deleteAll) { board.deleteAll() }
+        .disabled(board.isEmpty)
     }
-    .fixedSize()
+    icon(DrawingSymbols.undo, DrawingWords.undo) { board.undo() }
+      .keyboardShortcut(Self.undoKey, modifiers: .command)
+      .disabled(!board.canUndo)
+    Button(action: done) { Text(ReplayWords.done) }
+      .buttonStyle(.action(.primary, size: .compact))
+      .accessibilityIdentifier(Self.doneID)
   }
 
   private func inkButton(_ ink: ChartDrawing.Ink, chosen: Bool) -> some View {
@@ -114,9 +112,8 @@ public struct DrawingBar: View {
         .frame(width: Tokens.Drawing.ink, height: Tokens.Drawing.ink)
         .padding(Tokens.Space.xs)
         .overlay(Circle().strokeBorder(chosen ? Palette.textPrimary : .clear, lineWidth: Tokens.Stroke.bold))
-        .contentShape(Circle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.glyph)
     .accessibilityLabel(Text(ink.title))
     .accessibilityAddTraits(chosen ? .isSelected : [])
   }

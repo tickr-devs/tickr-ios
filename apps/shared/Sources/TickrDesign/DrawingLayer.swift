@@ -9,15 +9,21 @@ public struct DrawingLayer: View {
   let plane: ChartPlane
   /// The price scale's width beside the plot, in points.
   let scaleWidth: CGFloat
+  /// The middles of the chart's own tags on that scale, from the plot's top, and a tag's height, in
+  /// points: the levels' tags keep clear of them.
+  let tags: [Double]
+  let tagHeight: Double
   /// A touch is on the layer.
   @GestureState private var touching = false
   /// The board knows of that touch.
   @State private var began = false
 
-  public init(session: DrawingSession, plane: ChartPlane, scaleWidth: CGFloat) {
+  public init(session: DrawingSession, plane: ChartPlane, scaleWidth: CGFloat, tags: [Double], tagHeight: Double) {
     self.session = session
     self.plane = plane
     self.scaleWidth = scaleWidth
+    self.tags = tags
+    self.tagHeight = tagHeight
   }
 
   private var editing: Bool { session.isOpen }
@@ -50,35 +56,24 @@ public struct DrawingLayer: View {
   }
 
   /// Where a touch is the drawings': everywhere while a kind to draw is chosen, else on and near
-  /// each drawing, and never past the plot.
+  /// each drawing (`ChartPlane.reach`), and never past the plot.
   private var reach: Path {
     guard editing else { return Path() }
     let plot = Path(CGRect(origin: .zero, size: plane.size))
     guard session.board.tool == nil else { return plot }
-    var reach = Path()
-    for drawing in session.board.shown {
-      let lines = Path { path in
-        for (from, to) in plane.lines(drawing) {
-          path.move(to: from)
-          path.addLine(to: to)
-        }
-      }
-      reach.addPath(lines.strokedPath(StrokeStyle(lineWidth: ChartPlane.lineReach + ChartPlane.lineReach, lineCap: .round)))
-      if let inside = inside(drawing, plane.lines(drawing)) { reach.addPath(inside) }
-      for (_, point) in plane.handles(drawing) {
-        reach.addEllipse(in: CGRect(origin: point, size: .zero)
-          .insetBy(dx: -ChartPlane.handleReach, dy: -ChartPlane.handleReach))
-      }
-    }
-    return reach.intersection(plot)
+    var reach: CGPath = CGMutablePath()
+    for drawing in session.board.shown { reach = reach.union(plane.reach(of: drawing)) }
+    return Path(reach).intersection(plot)
   }
 
-  /// Each level's price on the scale, in its colour; none for a level off the scale.
+  /// Each level's price on the scale, in its colour and clear of the chart's own tags; none for a
+  /// level off the scale.
   private var levelPrices: some View {
-    ZStack {
-      ForEach(session.board.shown.filter { $0.kind == .level }) { level in
-        let height = plane.y(level.start.price)
-        if (0...plane.size.height).contains(height) {
+    let levels = session.board.shown.filter { $0.kind == .level }
+    let places = plane.tagPlaces(levels.map(\.start.price), clearOf: tags, height: tagHeight)
+    return ZStack {
+      ForEach(Array(zip(levels, places)), id: \.0.id) { level, place in
+        if let place {
           Text(verbatim: Money.price(Money.decimal(level.start.price)))
             .font(Tokens.Typography.annotationBold)
             .foregroundStyle(Palette.surface)
@@ -86,7 +81,7 @@ public struct DrawingLayer: View {
             .frame(width: scaleWidth, alignment: .leading)
             .fixedSize()
             .background(level.ink.color, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
-            .position(x: plane.size.width + scaleWidth / 2, y: height)
+            .position(x: plane.size.width + scaleWidth / 2, y: place)
         }
       }
     }
@@ -140,17 +135,20 @@ public struct DrawingLayer: View {
     }
   }
 
-  /// "61.8%  12.34" over each retracement.
+  /// "61.8%  12.34" at each retracement (`ChartPlane.namePlaces`).
   private func name(
     _ drawing: ChartDrawing, _ lines: [(from: CGPoint, to: CGPoint)], in context: inout GraphicsContext
   ) {
-    for (share, line) in zip(ChartDrawing.retracements, lines) {
+    let words = ChartDrawing.retracements.map { share in
       let price = Money.price(Money.decimal(drawing.price(at: share)))
       let words = DrawingWords.retracement(
         Percent.plain(fraction: Money.decimal(share), fractionDigits: Tokens.Drawing.retracementDigits), price)
-      context.draw(
-        Text(words).font(Tokens.Typography.annotation).foregroundStyle(drawing.ink.color),
-        at: CGPoint(x: line.from.x + Tokens.Space.xs, y: line.from.y), anchor: .bottomLeading)
+      return context.resolve(
+        Text(words).font(Tokens.Typography.annotation).foregroundStyle(drawing.ink.color))
+    }
+    let places = plane.namePlaces(lines, words: words.map { $0.measure(in: plane.size) }, margin: Tokens.Space.xs)
+    for (words, place) in zip(words, places) {
+      if let place { context.draw(words, at: place.origin, anchor: .topLeading) }
     }
   }
 
@@ -190,6 +188,14 @@ public extension Tokens {
     public static let handle: CGFloat = 12
     /// A colour's circle in the bar.
     public static let ink: CGFloat = 22
+    #if os(iOS)
+    /// Between two colours' faces: their centres stand a touch target apart, so a finger's areas
+    /// meet and never overlap.
+    static let inkGap = Tokens.Size.touchTarget - ink - Tokens.Space.xs - Tokens.Space.xs
+    #else
+    /// Between two colours' faces: the Mac clicks the face itself.
+    static let inkGap = Tokens.Space.xs
+    #endif
     /// Decimals of a retracement's percent ("61.8%").
     public static let retracementDigits = 1
     /// Kinds across in the narrow bar's choice.

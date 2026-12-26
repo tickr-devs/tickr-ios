@@ -73,6 +73,46 @@ private struct ReplayDayStub: APITransport {
   }
 }
 
+/// The bar of the drawing tool stands in the period row's place: were it taller than the row, the chart
+/// would jump when the tool opens.
+@MainActor
+@Suite struct DrawingBarFitTests {
+  /// The narrowest iPhone's width less the page's insets on both sides, in points.
+  static let room: CGFloat = 375 - 2 * Tokens.Space.l
+
+  /// The bar as it opens, with nothing chosen, and with a selected drawing.
+  private static func boards() throws -> [DrawingBoard] {
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    let candle = Candle(start: start, end: start.addingTimeInterval(60), open: 45, high: 60, low: 40, close: 55, volume: 1)
+    let plane = try #require(ChartPlane(candles: [candle], origin: 10, step: 20, prices: 0...100,
+      size: CGSize(width: 200, height: 100)))
+    var idle = DrawingBoard(), selected = DrawingBoard()
+    idle.choose(.trend)
+    selected.choose(.level)
+    _ = selected.touch(CGPoint(x: 10, y: 10), on: plane)
+    selected.release(on: plane)
+    #expect(idle.tool == nil && selected.selected != nil)
+    return [DrawingBoard(), idle, selected]
+  }
+
+  private static func size(_ board: DrawingBoard, _ text: DynamicTypeSize) -> CGSize {
+    let bar = DrawingBar(board: .constant(board), wide: false) {}
+      .environment(\.dynamicTypeSize, text)
+      .environment(\.locale, Locale(identifier: "es_US"))
+    return UIHostingController(rootView: bar).sizeThatFits(in: CGSize(width: room, height: .greatestFiniteMagnitude))
+  }
+
+  @Test("The bar is no taller than the period row's round buttons")
+  func height() throws {
+    for board in try Self.boards() { #expect(Self.size(board, .large).height <= HeaderIcon.glassSide) }
+  }
+
+  @Test("At the largest text the bar wraps instead of running off the screen")
+  func largestText() throws {
+    for board in try Self.boards() { #expect(Self.size(board, .accessibility5).width <= Self.room) }
+  }
+}
+
 /// The Chart tab's row of symbols, drawn in a window: which part of it is on screen.
 @MainActor
 @Suite(.serialized) struct SymbolRowTests {

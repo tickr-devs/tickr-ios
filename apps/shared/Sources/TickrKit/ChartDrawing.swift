@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// A shape a person drew over the candles. Its ends are kept as time and price, so it stays on its
@@ -188,16 +189,40 @@ public extension ChartPlane {
       x: min(start.x, end.x), y: min(start.y, end.y), width: abs(end.x - start.x), height: abs(end.y - start.y))
   }
 
-  /// The part of `drawing` under `point`: a handle first, then the line or the filled inside.
+  /// Where a touch takes `drawing`: on and near its handles and lines, and inside an area or a
+  /// Fibonacci. A channel's inside is not its own: a touch there scrolls the chart.
+  func reach(of drawing: ChartDrawing) -> CGPath {
+    var reach: CGPath = CGMutablePath()
+    for (from, to) in lines(drawing) {
+      let line = CGMutablePath()
+      line.move(to: from)
+      line.addLine(to: to)
+      reach = reach.union(line.copy(
+        strokingWithWidth: Self.lineReach + Self.lineReach, lineCap: .round, lineJoin: .round, miterLimit: 0))
+    }
+    for (_, point) in ends(drawing) {
+      reach = reach.union(CGPath(ellipseIn: CGRect(origin: point, size: .zero)
+        .insetBy(dx: -Self.handleReach, dy: -Self.handleReach), transform: nil))
+    }
+    if drawing.kind == .area || drawing.kind == .fibonacci, let box = box(drawing) {
+      reach = reach.union(CGPath(rect: box, transform: nil))
+    }
+    return reach
+  }
+
+  /// The part of `drawing` under `point`: the nearest handle in reach, else the whole of it.
   func part(of drawing: ChartDrawing, at point: CGPoint) -> DrawingPart? {
-    let handle = handles(drawing).filter { $0.part != .whole }
+    guard reach(of: drawing).contains(point) else { return nil }
+    let handle = ends(drawing)
       .map { (part: $0.part, away: Self.distance($0.point, point)) }
       .filter { $0.away < Self.handleReach }
       .min { $0.away < $1.away }
-    if let handle { return handle.part }
-    if lines(drawing).contains(where: { Self.distance(point, $0.from, $0.to) < Self.lineReach }) { return .whole }
-    let filled = drawing.kind == .area || drawing.kind == .fibonacci
-    return filled && box(drawing)?.contains(point) == true ? .whole : nil
+    return handle?.part ?? .whole
+  }
+
+  /// The handles that move a part of a drawing; a level's only moves it whole, as its line does.
+  private func ends(_ drawing: ChartDrawing) -> [(part: DrawingPart, point: CGPoint)] {
+    handles(drawing).filter { $0.part != .whole }
   }
 
   /// Where the line from `start` through `end` leaves the plot's side; `end` itself while the two
@@ -212,14 +237,5 @@ public extension ChartPlane {
   static func distance(_ one: CGPoint, _ other: CGPoint) -> Double {
     let across = one.x - other.x, down = one.y - other.y
     return (across * across + down * down).squareRoot()
-  }
-
-  /// From `point` to the nearest point between `from` and `to`.
-  private static func distance(_ point: CGPoint, _ from: CGPoint, _ to: CGPoint) -> Double {
-    let across = to.x - from.x, down = to.y - from.y
-    let length = across * across + down * down
-    guard length > 0 else { return distance(point, from) }
-    let share = min(max(((point.x - from.x) * across + (point.y - from.y) * down) / length, 0), 1)
-    return distance(point, CGPoint(x: from.x + across * share, y: from.y + down * share))
   }
 }

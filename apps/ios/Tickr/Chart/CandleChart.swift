@@ -491,7 +491,9 @@ struct CandleChart: View {
       markPlates(proxy, scale)
       GeometryReader { geometry in
         if let plot = proxy.plotFrame.map({ geometry[$0] }), let plane = plane(proxy, scale, plot.size) {
-          DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth)
+          DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth,
+            tags: priceTags(scale).flatMap { [$0.shownAt, $0.countdownAt].compactMap(\.self) }.map(plane.y),
+            tagHeight: Double(tagRoom))
             .offset(x: plot.minX, y: plot.minY)
         }
       }

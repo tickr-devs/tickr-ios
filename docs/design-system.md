@@ -339,6 +339,7 @@ size unchanged.
 | `iconWell` / `iconWellSymbol` | 44 / 15 | Round icon wells |
 | `stage` | 52 | Stages of the live flow |
 | `stageGlyph` | 22 | The line glyph in a live-flow stage (`DesignGlyph`, the board's own paths, 2 grid units = 1.8 pt stroke) |
+| `choiceSymbol` | 24 | Height of a symbol over a choice cell's name (`ChoiceSymbol`) |
 | `menuGlyph` | 13 | The settings gear (`DesignGlyph.settings`) in the macOS menu-bar panel, at `Stroke.glyphHeavy` (2.2 grid units); elsewhere the gear is stroked at `Stroke.gear` (1.9). Both apps draw this one gear for Settings (iOS Home header, Mac menu bar, the Mac sidebar's foot), never an SF Symbol |
 | `dayResultWidth` | 300 | Overview's day result beside the header |
 | `gridColumnMin` | 300 | Narrowest column of a card grid before it stacks |
@@ -543,7 +544,8 @@ done by the minute (`ChartFacts`, the whole-screen chart's side column) and the 
 `highlight`, `orange` and `info`, in that order for new ones; `DrawingBar` takes the chart's period
 row while the tool is open: every kind in a row on a wide chart, the chosen one on the iPhone. A drawing whose time is not on the chart is not drawn.
 Touches on a drawing, and every touch while a kind to draw is chosen, are the drawing's; all others
-scroll and zoom the chart. A level's price stands on the scale in the level's colour.
+scroll and zoom the chart. A level's price stands on the scale in the level's colour, clear of the
+chart's own tags; a Fibonacci's words stay whole inside the plot, and those that would cover others are left out.
 
 | Token | Value | Use |
 |---|---|---|

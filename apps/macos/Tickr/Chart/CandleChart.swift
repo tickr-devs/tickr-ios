@@ -624,12 +624,16 @@ struct CandleChart: View {
   }
 
   /// The drawings over the part of the plot on screen; nil without candles or room.
-  func drawingLayer(_ proxy: ChartProxy) -> some View {
+  /// `tags` are the chart's own on the scale, which the levels' keep clear of.
+  fileprivate func drawingLayer(_ proxy: ChartProxy, tags: [AxisTag]) -> some View {
     GeometryReader { geometry in
       if let plot = proxy.plotFrame.map({ geometry[$0] }) {
         let frame = plot.intersection(CGRect(origin: .zero, size: geometry.size))
         if !frame.isNull, let plane = plane(proxy, across: plot.minX - frame.minX, size: frame.size) {
-          DrawingLayer(session: drawings, plane: plane, scaleWidth: Self.axisLabelWidth + Tokens.Space.s)
+          DrawingTags(tags: tags, proxy: proxy, height: plot.height, currentPrice: currentPrice) { places in
+            DrawingLayer(session: drawings, plane: plane, scaleWidth: Self.axisLabelWidth + Tokens.Space.s,
+              tags: places, tagHeight: Double(Self.tagSpacing))
+          }
             .offset(x: frame.minX, y: frame.minY)
         }
       }
@@ -1344,7 +1348,7 @@ private struct SharedAxis: ViewModifier {
             redraw: chart.redraw(at:))
           Crosshair(pointer: pointer, plot: chart.plot, pane: pane, showsTime: showsTime, proxy: proxy,
             marks: { chart.pointedMarks(pane, $0) })
-          if pane == .price { chart.drawingLayer(proxy) }
+          if pane == .price { chart.drawingLayer(proxy, tags: tags) }
         }
       }
   }
@@ -1513,6 +1517,23 @@ private struct AxisTags: View {
     return zip(inside, shown).compactMap { item, y in
       y.map { (tag: item.tag, y: CGFloat($0), countdown: item.axis.tall ? CGFloat($0 + spacing) : nil) }
     }
+  }
+}
+
+/// The drawings, told where the tags on the scale stand (`AxisTags.placed`) with the bid now: read
+/// here, so it redraws the drawings alone.
+private struct DrawingTags<Content: View>: View {
+  let tags: [AxisTag]
+  let proxy: ChartProxy
+  /// The plot's height, in points.
+  let height: CGFloat
+  let currentPrice: @MainActor () -> Double?
+  @ViewBuilder let content: ([Double]) -> Content
+
+  var body: some View {
+    let price = currentPrice()
+    let placed = AxisTags.placed(tags.map { $0.following(price) }, proxy: proxy, height: height)
+    content(placed.flatMap { [$0.y, $0.countdown].compactMap(\.self) }.map { Double($0) })
   }
 }
 
