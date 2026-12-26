@@ -178,6 +178,21 @@ private final class RulesAnswers: APITransport {
     #expect(store.phase == .done)
   }
 
+  /// Without a network the change never left the device: the bot cannot have made it, and it may be sent again.
+  @Test func aChangeWithoutANetworkIsNotSent() async throws {
+    let bot = RulesAnswers()
+    let store = TradingRulesStore()
+    await store.refresh(try client(bot))
+    bot.state.withLock { $0.down = true }
+    let sent = await store.set(.dailyLoss, to: RuleValue(amount: 4000), client: try client(bot)) { .confirmed }
+    #expect(!sent)
+    #expect(store.changeError == String(localized: TradingRulesText.notSentOffline))
+    #expect(store.phase == .ready)
+    bot.state.withLock { $0.down = false }
+    #expect(await store.set(.dailyLoss, to: RuleValue(amount: 4000), client: try client(bot)) { .confirmed })
+    #expect(store.changeError == nil)
+  }
+
   /// The bot took the change and then went quiet: the old values are not shown as the new ones.
   @Test func aChangeTakenButNotReadIsNotCalledDone() async throws {
     let bot = RulesAnswers()

@@ -98,7 +98,7 @@ struct TradingRuleSheet: View {
       send(effect)
     }
     // The banner above says what the change does.
-    .environment(\.commandLineShared, true)
+    .commandLineBeside()
     .commandOff(store.phase == .ready && (effect == .same || !reachable || !settled(rules)), reachable ? nil : .noLink)
     .accessibilityIdentifier(Self.setID)
   }

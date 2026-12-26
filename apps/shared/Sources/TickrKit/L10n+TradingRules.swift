@@ -245,6 +245,11 @@ public enum TradingRulesText {
   public static func notChanged(_ cause: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.notChanged", defaultValue: "Not changed. \(cause)", bundle: L10n.bundle)
   }
+  /// A change pressed without a network: it never left the device, so the bot cannot have made it.
+  public static var notSentOffline: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.notSentOffline",
+      defaultValue: "Not changed: this device has no network. Try again.", bundle: L10n.bundle)
+  }
   /// A change whose answer never came and which the rules read since do not show.
   public static var answerLost: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.answerLost",
