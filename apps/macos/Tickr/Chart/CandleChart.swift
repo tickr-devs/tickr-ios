@@ -1533,7 +1533,17 @@ private struct DrawingTags<Content: View>: View {
   var body: some View {
     let price = currentPrice()
     let placed = AxisTags.placed(tags.map { $0.following(price) }, proxy: proxy, height: height)
-    content(placed.flatMap { [$0.y, $0.countdown].compactMap(\.self) }.map { Double($0) })
+    content(Self.middles(placed))
+  }
+
+  /// The middles of the tags and of the countdown under the price's.
+  private static func middles(_ placed: [(tag: AxisTag, y: CGFloat, countdown: CGFloat?)]) -> [Double] {
+    var places: [Double] = []
+    for item in placed {
+      places.append(Double(item.y))
+      if let countdown = item.countdown { places.append(Double(countdown)) }
+    }
+    return places
   }
 }
 

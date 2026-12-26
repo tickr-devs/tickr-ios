@@ -18,12 +18,14 @@ public extension ChartPlane {
     return prices.map { price in
       let level = y(price)
       guard (0...size.height).contains(level) else { return nil }
-      let place = ([level] + taken.flatMap { [$0 - height, $0 + height] })
-        .map { min(max($0, first), last) }
-        .filter { place in taken.allSatisfy { abs($0 - place) > height - Self.tagRounding } }
-        .min { abs($0 - level) < abs($1 - level) }
-      if let place { taken.append(place) }
-      return place
+      var places = [level]
+      for tag in taken { places += [tag - height, tag + height] }
+      let inside = places.map { place in min(max(place, first), last) }
+      let least = height - Self.tagRounding
+      let free = inside.filter { place in taken.allSatisfy { tag in abs(tag - place) > least } }
+      let nearest = free.min { one, other in abs(one - level) < abs(other - level) }
+      if let nearest { taken.append(nearest) }
+      return nearest
     }
   }
 

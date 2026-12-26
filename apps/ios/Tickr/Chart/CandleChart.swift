@@ -492,8 +492,7 @@ struct CandleChart: View {
       GeometryReader { geometry in
         if let plot = proxy.plotFrame.map({ geometry[$0] }), let plane = plane(proxy, scale, plot.size) {
           DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth,
-            tags: priceTags(scale).flatMap { [$0.shownAt, $0.countdownAt].compactMap(\.self) }.map(plane.y),
-            tagHeight: Double(tagRoom))
+            tags: tagMiddles(scale, plane), tagHeight: Double(tagRoom))
             .offset(x: plot.minX, y: plot.minY)
         }
       }
@@ -1487,6 +1486,16 @@ struct CandleChart: View {
         PriceTag(price: pair.0.price, fill: pair.0.fill, shownAt: $0, countdownAt: counts && index == 0 ? $0 - height : nil)
       }
     }
+  }
+
+  /// The middles of those tags and of the countdown under the first, in points from the plot's top.
+  private func tagMiddles(_ scale: PriceScale, _ plane: ChartPlane) -> [Double] {
+    var places: [Double] = []
+    for tag in priceTags(scale) {
+      places.append(tag.shownAt)
+      if let countdown = tag.countdownAt { places.append(countdown) }
+    }
+    return places.map { plane.y($0) }
   }
 
   private func priceTag(_ tag: PriceTag) -> some View {
