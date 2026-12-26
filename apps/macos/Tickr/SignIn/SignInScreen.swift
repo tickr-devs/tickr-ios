@@ -94,6 +94,9 @@ public struct SignInScreen: View {
       .padding(.vertical, Tokens.Space.xl)
     }
     .scrollEdgeHints()
+    // When the keyboard rises, the column keeps its bottom in view: the card's last row (a
+    // second-step option, "Forgot password?") stays above the keyboard; the heading scrolls up.
+    .defaultScrollAnchor(.bottom, for: .sizeChanges)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom) { statusPill.padding(.bottom, Tokens.Space.s) }
   }

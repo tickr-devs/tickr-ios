@@ -6,6 +6,7 @@ import TickrKit
 /// paste and the system's one-time-code AutoFill (spaces and dashes dropped); the tiles show its
 /// digits, the next one outlined. `submit` runs once all digits are in.
 struct CodeCells: View {
+  @Environment(SignInModel.self) private var model
   @Binding var code: String
   let submit: () -> Void
   @FocusState private var focused: Bool
@@ -17,7 +18,7 @@ struct CodeCells: View {
         .textFieldStyle(.plain)
         .textContentType(.oneTimeCode)
         #if os(iOS)
-        .keyboardType(.numberPad)
+        .keyboardType(Self.keyboard(on: model.device))
         #endif
         // The tiles show the digits: the field's own text and caret are not drawn.
         .foregroundStyle(.clear)
@@ -41,6 +42,15 @@ struct CodeCells: View {
     .frame(height: SignInLayout.codeCell)
     .onAppear { focused = true }
   }
+
+  #if os(iOS)
+  /// The digits keyboard: the number pad on iPhone. On iPad the number pad is a small popover
+  /// pinned to the field, which the system may open above the tiles, over the step's back button,
+  /// title and line; the docked keyboard in its numbers layout leaves the top of the screen free.
+  static func keyboard(on device: SignInDevice) -> UIKeyboardType {
+    device == .iPad ? .numbersAndPunctuation : .numberPad
+  }
+  #endif
 
   private func cell(_ digit: String?, next: Bool) -> some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
