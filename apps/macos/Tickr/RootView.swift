@@ -12,6 +12,10 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
 
   public var id: String { rawValue }
 
+  /// The sidebar's sections: every one while today is shown (`live`); a recorded day has no Risk &
+  /// balance, whose room, limits and account are of now.
+  static func shown(live: Bool) -> [AppSection] { live ? allCases : allCases.filter { $0 != .risk } }
+
   public var title: LocalizedStringResource {
     switch self {
     case .overview: return L10n.Section.overview
@@ -21,10 +25,6 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     case .lab: return L10n.Section.lab
     }
   }
-
-  /// SF Symbol of the Overview's button that opens Trades & days (the sidebar draws its own
-  /// `glyph`s).
-  static let tradesSymbol = "text.alignleft"
 
   /// The section a tour tip's screen is on: positions live on the Overview.
   init(_ screen: TourScreen) {
@@ -205,7 +205,7 @@ struct ScreenColumn: View {
       // The strip stacked above the screen rather than a top safe-area inset whose content
       // comes and goes, which made the screen's safe area change during layout.
       VStack(spacing: 0) {
-        if section != .overview && !full { EventStrip() }
+        if section != .overview && !full && model.hasEventStrip { EventStrip() }
         // Stacked too: over the screen it covered a position's result and the bot's buttons, just
         // when both are needed.
         positionsAlarm.padding(.leading, full ? windowButtonsWidth : .zero)
@@ -337,7 +337,7 @@ struct Sidebar: View {
     // No label over the list (mockup v191, page p-machead: "Operator" is gone everywhere).
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        ForEach(AppSection.allCases) { item in
+        ForEach(AppSection.shown(live: model.isLive)) { item in
           Button {
             selection = item
             rowsFocused = true
@@ -373,7 +373,7 @@ struct Sidebar: View {
   #if os(macOS)
   /// Selects the section above or below the selected one; the ends stay where they are.
   private func move(_ direction: MoveCommandDirection) {
-    let sections = AppSection.allCases
+    let sections = AppSection.shown(live: model.isLive)
     guard let index = sections.firstIndex(of: selection) else { return }
     switch direction {
     case .up where index > sections.startIndex: selection = sections[sections.index(before: index)]
@@ -403,7 +403,7 @@ private struct SidebarRail: View {
 
   var body: some View {
     VStack(spacing: Tokens.Space.xs) {
-      ForEach(AppSection.allCases) { item in
+      ForEach(AppSection.shown(live: model.isLive)) { item in
         Button { selection = item } label: {
           ShellIcon(kind: item.glyph, size: Tokens.Size.rowSymbol)
             .foregroundStyle(selection == item ? Palette.textPrimary : Palette.textTertiary)
@@ -870,20 +870,24 @@ struct ConnectionStatus: View {
 }
 
 /// Open positions with no running bot behind them, or one without a stop: a row above every screen
-/// for as long as the status says so.
+/// for as long as the status says so. Red, but for a close that waits for the broker about its stop,
+/// which is amber as in the headline.
 struct PositionsAlarm: View {
   private let title: Text
   private let detail: Text?
+  let tone: Tone
 
-  /// A missing stop is said in the words of Overview's `headline`.
+  /// A missing stop is said in the words and the tone of Overview's `headline`.
   init(_ alarm: AppModel.ScreenAlarm, headline: Headline) {
     switch alarm {
     case .unattended(let unattended):
       title = Text(Self.title(unattended))
       detail = Text(Self.detail(unattended))
+      tone = .loss
     case .missingStop:
       title = Text(verbatim: headline.text)
       detail = headline.detail.map { Text(verbatim: $0) }
+      tone = headline.tone
     }
   }
 
@@ -894,7 +898,7 @@ struct PositionsAlarm: View {
     HStack(alignment: .top, spacing: Tokens.Space.m) {
       Image(systemName: Self.symbol)
         .font(Tokens.Typography.symbol)
-        .foregroundStyle(Palette.loss)
+        .foregroundStyle(tone.fill)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         // Its own colour: a text without one takes the glass's, which follows what lies behind it.
         title
@@ -910,7 +914,7 @@ struct PositionsAlarm: View {
     }
     .padding(Tokens.Space.m)
     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
-    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.loss.opacity(Tokens.Opacity.border)))
+    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(tone.fill.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
   }
 
@@ -988,7 +992,6 @@ struct CommandToast: View {
   }
 
   private var detail: String? {
-    if command.unknown { return String(localized: L10n.Toast.unknownDetail(command.cause ?? ApiText.missing)) }
     if let cause = command.cause { return cause }
     if let warning = command.warning { return String(localized: L10n.Toast.warning(warning)) }
     return command.outcome == nil ? String(localized: L10n.Toast.resultLater) : nil

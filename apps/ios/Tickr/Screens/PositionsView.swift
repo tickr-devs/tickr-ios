@@ -41,21 +41,7 @@ struct PositionsView: View {
         // the page; that one says itself why a press was not carried out.
         if barCloseAll { CommandNoteLine(.command(PositionsCloseAll.command)) } else { closeAll(compact: false) }
       }
-      if !model.isLive {
-        // A recorded day has no open positions: they are today's, live. What it watched follows.
-        Text(L10n.Home.pastDayNote(DayText.day(model.shownDay.noonInNewYork)))
-          .font(Tokens.Typography.subheadline)
-          .foregroundStyle(Palette.textTertiary)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(Tokens.Space.l)
-          .tickrCard()
-          .rise()
-        // Of a finished day only what it recorded: with nothing recorded, no card about waiting "now".
-        if watching.watching.map({ !$0.rows.isEmpty }) ?? true {
-          WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
-            .rise(step: PositionDetail.Order.watching.rawValue)
-        }
-      } else if let status = model.status {
+      if let status = model.status {
         let positions = Board.positions(status)
         if positions.isEmpty {
           ContentUnavailableView {
@@ -415,11 +401,10 @@ private struct PositionDetail: View {
       let closing = status.closeSteps(position)
       let cover = (state: status.coverState(position), title: status.coverTitle(position))
       let soldElsewhere = status.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
-      let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: status.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
         waiting: status.awaitsItsStop(position), cover: cover, soldElsewhere: soldElsewhere,
-        kept: keptOpen, answering: answering)
+        kept: keptOpen)
         .rise(step: Order.protection.rawValue)
     }
   }
@@ -583,12 +568,11 @@ private struct ProtectionCard: View {
   /// Its stop's state and name for the steps of "How it was protected": pending and "closing" while
   /// the bot sells the position.
   let cover: (state: StopState, title: String)
-  /// The broker holds none of the position: the question whether it was sold by hand stands in
-  /// place of the stop's line and figures (`HandSaleQuestion`).
+  /// The broker holds none of the position: that heading and both share counts stand in place of the
+  /// stop's line and figures (`HandSaleQuestion`). The question whether it was sold by hand is in the
+  /// close card (`HandSaleChoice`).
   let soldElsewhere: PositionMismatchV1?
   @Binding var kept: Bool
-  /// The held answer "I sold it" is on its way or done (`HandSaleQuestion`).
-  let answering: Bool
 
   /// "−0.6 / +1.2 R", or in dollars while R is undefined; a dash without bars (a live bid alone
   /// cannot say how far the price went).
@@ -612,7 +596,7 @@ private struct ProtectionCard: View {
         CloseProgress(closing, quantity: position.quantity.value)
           .transition(.opacity)
       } else if let soldElsewhere {
-        HandSaleQuestion(soldElsewhere, kept: $kept, answering: answering)
+        HandSaleQuestion(soldElsewhere, kept: $kept)
           .transition(.opacity)
       } else {
         Label {

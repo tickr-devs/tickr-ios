@@ -70,7 +70,7 @@ public struct BrokerKeyPanel: View {
       note: row.masked.map { Text(verbatim: $0) }, opens: true) {
       Badge(row.badge, tone: row.tone)
     }
-    .contentShape(Rectangle())
+    .touchTarget()
   }
 
   /// Read from the card at hand, so an open explanation follows the key's state.
