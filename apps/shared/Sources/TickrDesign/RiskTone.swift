@@ -21,3 +21,15 @@ public extension StatusV1 {
     return entryBlockRaisesNoAlarm ? .warning : .loss
   }
 }
+
+public extension Tone {
+  /// The tone of the risk stage of the live day, from the bot's last answer: `StatusV1.riskTone`
+  /// while what the status says still holds, a bot that said it stopped included. Grey while nothing
+  /// is known of now (no status, a silent bot, a failed read) and for a bot off or starting by its
+  /// schedule (`run`), whose last status is the last session's.
+  static func risk(_ response: StatusResponseV1?, readFailed: Bool, run: BotRun?) -> Tone? {
+    guard let response, let status = response.status, run?.calm != true, !response.unheard(readFailed: readFailed)
+    else { return .neutral }
+    return status.riskTone
+  }
+}
