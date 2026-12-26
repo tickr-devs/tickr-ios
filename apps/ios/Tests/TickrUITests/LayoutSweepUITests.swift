@@ -605,10 +605,11 @@ final class LayoutSweepUITests: XCTestCase {
     frame(name)
   }
 
-  /// A tap on the symbol tile left of `field`, never on the field itself.
+  /// A tap on the symbol tile, never on the text. The email's element is its whole box, the password's only
+  /// the text beside the tile.
   private func tapTile(of field: XCUIElement) {
     let box = field.frame
-    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: box.minX - 30, dy: box.midY)).tap()
+    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: box.minX + (box.height > 40 ? 26 : -26), dy: box.midY)).tap()
     sleep(3)
   }
 
