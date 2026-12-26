@@ -321,7 +321,7 @@ public struct HeadlineBanner: View {
               .accessibilityHidden(true)
             Text(verbatim: countdown.label).foregroundStyle(Palette.textTertiary)
           }
-          .fixedSize()
+          .fixedSize(horizontal: !wraps, vertical: true)
           Text(verbatim: countdown.value())
             .font(Tokens.Headline.countdownValue)
             .foregroundStyle(Palette.textPrimary)
@@ -329,7 +329,8 @@ public struct HeadlineBanner: View {
         }
         .font(Tokens.Headline.countdown)
       }
-      if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone).fixedSize() }
+      // A badge wider than the whole row wraps between its words (`Badge` at the accessibility sizes).
+      if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone).fixedSize(horizontal: !wraps, vertical: true) }
     }
     if wraps { row } else { row.fixedSize() }
   }
