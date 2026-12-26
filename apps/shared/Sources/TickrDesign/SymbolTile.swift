@@ -48,9 +48,9 @@ private struct SymbolTileFace<Ink: ShapeStyle, Fill: ShapeStyle>: View {
   let font: Font
   let ink: Ink
   let fill: Fill
+  @ScaledMetric private var side: CGFloat
   @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
   private let baseRadius: CGFloat
-  private let baseSide: CGFloat
 
   init(symbol: String, font: Font, ink: Ink, fill: Fill, baseRadius: CGFloat, baseSide: CGFloat) {
     self.symbol = symbol
@@ -58,14 +58,14 @@ private struct SymbolTileFace<Ink: ShapeStyle, Fill: ShapeStyle>: View {
     self.ink = ink
     self.fill = fill
     self.baseRadius = baseRadius
-    self.baseSide = baseSide
+    _side = ScaledMetric(wrappedValue: baseSide, relativeTo: .caption)
   }
 
   var body: some View {
     Image(systemName: symbol)
       .font(font)
       .foregroundStyle(ink)
-      .frame(width: baseSide * scale, height: baseSide * scale)
+      .frame(width: side, height: side)
       .background(fill, in: RoundedRectangle(cornerRadius: baseRadius * scale, style: .continuous))
   }
 }

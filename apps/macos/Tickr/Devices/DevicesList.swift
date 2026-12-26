@@ -103,7 +103,6 @@ public struct DevicesList: View {
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
       }
-      .touchTarget()
     }
   }
 

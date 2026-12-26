@@ -74,6 +74,12 @@ import TickrKit
       >= CGFloat(card.rows.count) * Tokens.Size.touchTarget + gaps)
   }
 
+  @Test("A row that opens in place is tall enough for a finger")
+  func expanderTakesAFinger() {
+    let row = RowExpander { EmptyView() } label: { Text(L10n.Settings.advanced).font(Tokens.Typography.body) }
+    #expect(size(row, width: Self.widths[0], text: .large, locale: Self.english).height >= Tokens.Size.touchTarget)
+  }
+
   @Test("Without the place the row is lower at the largest text size")
   func placeMatters() {
     let usual = SettingsView.usualAdvanced
