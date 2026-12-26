@@ -25651,7 +25651,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejecutada"
+            "value" : "Ejecutadas"
           }
         }
       }
@@ -25906,7 +25906,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aprobado"
+            "value" : "Aprobadas"
           }
         }
       }
@@ -26008,7 +26008,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechazada"
+            "value" : "Rechazadas"
           }
         }
       }
@@ -26212,7 +26212,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verificado"
+            "value" : "Verificados"
           }
         }
       }
@@ -27584,7 +27584,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aprobado"
+            "value" : "Aprobados"
           }
         }
       }

@@ -84,6 +84,30 @@ private final class OneAnswer: APITransport {
     guard case .unknown = internalError else { Issue.record("\(internalError)"); return }
   }
 
+  @Test("A Start the bot refused, also with a 5xx, or that never left the device, started nothing", arguments: [
+    APIError.refused(status: 409, error: "conflict", cause: "running"),
+    .refused(status: 503, error: "unavailable", cause: "no start command"),
+    .limited(cause: "wait", retryAfter: 1), .notServed(demo: true), .updateRequired, .offline("no network"),
+  ])
+  func startNotDone(error: APIError) {
+    #expect(!CommandSend.startMayHaveArrived(error))
+  }
+
+  @Test("A Start this device had no token for was never sent", arguments: [
+    BotSessionError.signInAgain, .noAnswer("lost"), .keyUnusable, .unavailable(status: 429, retryAfter: 1),
+  ])
+  func startWithoutAToken(error: BotSessionError) {
+    #expect(!CommandSend.startMayHaveArrived(error))
+  }
+
+  @Test("A Start whose answer was lost or cannot be read may have started the bot")
+  func startMayBeDone() {
+    for error in [APIError.unreachable("lost"), .contract("no body"), .unreadable("field")] {
+      #expect(CommandSend.startMayHaveArrived(error))
+    }
+    #expect(CommandSend.startMayHaveArrived(CancellationError()))
+  }
+
   @Test func theReceiptSaysQueuedOrNotAndSendsTheKey() async throws {
     let queued = OneAnswer(200, try fixture("command-receipt-v1.json"))
     guard case .queued(let accepted) = await CommandSend.receipt(key: Self.key, client: try client(queued)) else {
