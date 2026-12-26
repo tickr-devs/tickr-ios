@@ -50,6 +50,8 @@ final class LayoutSweepUITests: XCTestCase {
   private static let homeSheets = ["home.funnel", daySwitch]
   private static let daySwitch = "home.daySwitch"
   private static let sheetClose = "card-sheet.close"
+  /// The variable that has the system's log messages repeated in an app's output.
+  private static let outputMirror = "OS_ACTIVITY_DT_MODE"
   /// The whole-screen chart's symbol, which opens the day's symbols (`FullChartID`).
   private static let chartSymbol = "chart.full.symbol"
   /// Indices of Home, Chart and Activity in `tabs`.
@@ -92,6 +94,9 @@ final class LayoutSweepUITests: XCTestCase {
           // No first-run tour over the screens (Tour.showsKey).
           "-showTour", "NO",
         ]
+        // System messages stay out of the app's output: xcodebuild reads it slower than the sweep's
+        // queries fill it on a busy runner, and the app then stands still until a query times out.
+        app.launchEnvironment[Self.outputMirror] = "NO"
         app.launch()
         let tabs = Self.tabs.map { app.buttons[$0] }
         guard tabs[0].waitForExistence(timeout: Self.wait) else {
