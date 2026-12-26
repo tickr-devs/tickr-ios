@@ -248,9 +248,12 @@ final class LayoutSweepUITests: XCTestCase {
     _ element: XCUIElement, in app: XCUIApplication, below: Bool = false, clearOfBar: Bool = false
   ) -> Bool {
     for _ in 0...Self.maxScrolls where !onScreen(element, in: app, clearOfBar: clearOfBar) {
-      // An element that has a place is scrolled to slowly, from whichever side it is on.
-      let lower = element.exists ? element.frame.midY > app.windows.firstMatch.frame.midY : below
-      let speed: XCUIGestureVelocity = element.exists ? .slow : .default
+      // An element that has a place is scrolled to from whichever side it is on: slowly near the screen,
+      // so that it is not passed, and at full speed from further away, or a long page is never climbed.
+      let window = app.windows.firstMatch.frame
+      let away = element.exists ? element.frame.midY - window.midY : nil
+      let lower = away.map { $0 > 0 } ?? below
+      let speed: XCUIGestureVelocity = away.map { abs($0) <= window.height } ?? false ? .slow : .default
       if lower { app.swipeUp(velocity: speed) } else { app.swipeDown(velocity: speed) }
     }
     return onScreen(element, in: app, clearOfBar: clearOfBar)
@@ -270,11 +273,12 @@ final class LayoutSweepUITests: XCTestCase {
     return !bar.exists || frame.midY > bar.frame.maxY
   }
 
-  /// Each of Activity's panes, scrolled through.
+  /// Each of Activity's panes, scrolled through. A pane is found by its words: one scrolled off the
+  /// screen can leave the tree, and the places of the others then shift.
   private func activity(_ app: XCUIApplication, _ prefix: String) {
     let panes = app.buttons.matching(identifier: Self.activitySection)
-    for index in 0..<panes.count {
-      let pane = panes.element(boundBy: index)
+    for (index, words) in panes.allElementsBoundByIndex.map(\.label).enumerated() {
+      let pane = panes.matching(NSPredicate(format: "label == %@", words)).firstMatch
       guard reach(pane, in: app) else {
         XCTFail("Activity's pane \(index) cannot be tapped (\(prefix))")
         continue
