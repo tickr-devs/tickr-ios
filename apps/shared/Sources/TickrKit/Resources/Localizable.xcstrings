@@ -4645,6 +4645,23 @@
         }
       }
     },
+    "kit.card.stopFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taking the stop off first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero se quita el stop"
+          }
+        }
+      }
+    },
     "kit.card.stopLineFlat" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5665,6 +5682,128 @@
         }
       }
     },
+    "kit.close.soldTogether" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@a1@ · %2$@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg position closed"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg positions closed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@a1@ · %2$@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posición cerrada"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posiciones cerradas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kit.close.soldTogetherToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today: %#@a1@ · %2$@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg position closed"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg positions closed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy: %#@a1@ · %2$@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posición cerrada"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posiciones cerradas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "kit.close.stopBack" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5712,6 +5851,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop retirado"
+          }
+        }
+      }
+    },
+    "kit.close.stopUnconfirmed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop not confirmed off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retiro del stop sin confirmar"
+          }
+        }
+      }
+    },
+    "kit.close.waits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The close is waiting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cierre está en espera"
+          }
+        }
+      }
+    },
+    "kit.close.waitsLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker has not confirmed that the stop is off, so nothing is sold. Look in the broker app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bróker no ha confirmado que el stop esté retirado, así que no se vende nada. Revísalo en la app del bróker."
+          }
+        }
+      }
+    },
+    "kit.close.waitsPartLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker has not confirmed that the stop is off, so nothing more is sold. Look in the broker app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bróker no ha confirmado que el stop esté retirado, así que no se vende nada más. Revísalo en la app del bróker."
+          }
+        }
+      }
+    },
+    "kit.close.waitsStep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sold yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún sin vender"
           }
         }
       }
@@ -13702,6 +13926,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elige una en Ajustes ›"
+          }
+        }
+      }
+    },
+    "kit.headline.closeWaits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: the close is waiting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: el cierre está en espera"
+          }
+        }
+      }
+    },
+    "kit.headline.closeWaitsLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing is sold yet. Look in the broker app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se ha vendido nada. Revísalo en la app del bróker."
+          }
+        }
+      }
+    },
+    "kit.headline.closeWaitsPartLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing more is sold. Look in the broker app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se vende nada más. Revísalo en la app del bróker."
           }
         }
       }
@@ -26339,6 +26614,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verificados"
+          }
+        }
+      }
+    },
+    "kit.state.checkedAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "checked %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "revisado %@"
           }
         }
       }

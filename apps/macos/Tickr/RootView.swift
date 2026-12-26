@@ -870,20 +870,24 @@ struct ConnectionStatus: View {
 }
 
 /// Open positions with no running bot behind them, or one without a stop: a row above every screen
-/// for as long as the status says so.
+/// for as long as the status says so. Red, but for a close that waits for the broker about its stop,
+/// which is amber as in the headline.
 struct PositionsAlarm: View {
   private let title: Text
   private let detail: Text?
+  let tone: Tone
 
-  /// A missing stop is said in the words of Overview's `headline`.
+  /// A missing stop is said in the words and the tone of Overview's `headline`.
   init(_ alarm: AppModel.ScreenAlarm, headline: Headline) {
     switch alarm {
     case .unattended(let unattended):
       title = Text(Self.title(unattended))
       detail = Text(Self.detail(unattended))
+      tone = .loss
     case .missingStop:
       title = Text(verbatim: headline.text)
       detail = headline.detail.map { Text(verbatim: $0) }
+      tone = headline.tone
     }
   }
 
@@ -894,7 +898,7 @@ struct PositionsAlarm: View {
     HStack(alignment: .top, spacing: Tokens.Space.m) {
       Image(systemName: Self.symbol)
         .font(Tokens.Typography.symbol)
-        .foregroundStyle(Palette.loss)
+        .foregroundStyle(tone.fill)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         // Its own colour: a text without one takes the glass's, which follows what lies behind it.
         title
@@ -910,7 +914,7 @@ struct PositionsAlarm: View {
     }
     .padding(Tokens.Space.m)
     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
-    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.loss.opacity(Tokens.Opacity.border)))
+    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(tone.fill.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
   }
 
@@ -932,19 +936,24 @@ struct PositionsAlarm: View {
 }
 
 /// The result of a command the operator sent, shown at the bottom of the window.
-/// A close that sold everything: what it sold at and made, in the command toast's capsule.
+/// A close that sold everything: what it sold at and made, in the command toast's shape.
 struct SoldToast: View {
   let notice: SoldNotice
 
   var body: some View {
     HStack(spacing: Tokens.Space.m) {
       Image(systemName: Symbols.passed).foregroundStyle(Palette.profitText)
-      Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+        if let detail = notice.detail {
+          Text(verbatim: detail).font(Tokens.Typography.caption).foregroundStyle(Palette.textTertiary)
+        }
+      }
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .glassEffect(.regular, in: Capsule())
-    .overlay(Capsule().strokeBorder(Palette.profit.opacity(Tokens.Opacity.border)))
+    .glassEffect(.regular, in: .notice)
+    .overlay(RoundedRectangle.notice.strokeBorder(Palette.profit.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
   }
 }
@@ -967,8 +976,8 @@ struct CommandToast: View {
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .glassEffect(.regular, in: Capsule())
-    .overlay(Capsule().strokeBorder(color.opacity(Tokens.Opacity.border)))
+    .glassEffect(.regular, in: .notice)
+    .overlay(RoundedRectangle.notice.strokeBorder(color.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
   }

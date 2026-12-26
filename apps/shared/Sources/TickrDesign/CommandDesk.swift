@@ -93,9 +93,10 @@ public final class CommandDesk {
     let phase = phase(press, sending: sending == .flattenSymbol(symbol))
     guard phase == .ready, close != nil else {
       let all = self.phase(.command(.emergency), sending: sending == .emergency)
-      return CloseCard(symbol: symbol, phase: phase, line: line(press), rests: all == .loading)
+      let line = follow.step(press) == .selling ? sellingLine(symbol, response) : line(press)
+      return CloseCard(symbol: symbol, phase: phase, line: line, rests: all == .loading)
     }
-    return CloseCard(symbol: symbol, phase: .loading, line: CommandCardText.selling, rests: false)
+    return CloseCard(symbol: symbol, phase: .loading, line: sellingLine(symbol, response), rests: false)
   }
 
   /// Whether Close all rests: every open position is already being closed, by the bot's own status

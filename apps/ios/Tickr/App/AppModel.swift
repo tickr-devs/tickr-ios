@@ -24,10 +24,17 @@ struct Notice: Identifiable, Equatable {
 
   let id = UUID()
   let text: String
+  /// A second line under the text, smaller; nil without one.
+  let detail: String?
   let tone: Tone
+  /// What VoiceOver reads out: the text, then the second line.
+  var spoken: String { [text, detail].compactMap(\.self).joined(separator: Self.pause) }
+  /// Between the two: a pause.
+  static let pause = ". "
 
-  init(_ text: LocalizedStringResource, tone: Tone) {
+  init(_ text: LocalizedStringResource, detail: String? = nil, tone: Tone) {
     self.text = String(localized: text)
+    self.detail = detail
     self.tone = tone
   }
 }
@@ -148,6 +155,8 @@ final class AppModel {
   /// The close-and-stop the bot reports, followed across reads for its steps' times and its
   /// refusal (`StopWatch`, the bot-control sheet's steps).
   private(set) var stopWatch = StopWatch()
+  /// The sales the notice of a finished close names together.
+  @ObservationIgnored private var soldTogether = SoldTogether()
   /// The working entries followed across reads, for "Cancelled at broker" (`EntryCancelWatch`).
   private(set) var entryWatch = EntryCancelWatch()
   var notice: Notice?
@@ -409,6 +418,7 @@ final class AppModel {
     // Keys and queued commands of the address before mean nothing at this one.
     useServer()
     entryWatch.forget()
+    soldTogether.forget()
     startWatch?.cancel()
     response = nil
     reads = ReadFailures()
@@ -1328,12 +1338,11 @@ final class AppModel {
   }
 
   /// A close that sold everything takes its position off the list; the notice says what it sold
-  /// at and made, once. Returns the symbols it named.
+  /// at and made, once, and names every sale of closes that worked together. Returns their symbols.
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
-    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
-    for trade in trades {
-      notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
-        Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive), tone: .success)
+    let trades = soldTogether.read(previous: previous, fresh: fresh)
+    if let words = SoldWords(trades, pastDay: !isLive) {
+      notice = Notice(words.title, detail: words.detail, tone: .success)
     }
     return Set(trades.map(\.symbol))
   }
