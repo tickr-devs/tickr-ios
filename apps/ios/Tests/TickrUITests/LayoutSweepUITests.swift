@@ -633,7 +633,11 @@ final class LayoutSweepUITests: XCTestCase {
     if eye.waitForExistence(timeout: 5) { eye.tap() } else { say("MISS eye"); print(app.debugDescription) }
     sleep(2)
     focus("4-eye")
-    if app.keyboards.firstMatch.exists { app.typeText("-more"); sleep(1); focus("5-typed-on") }
+    if app.keyboards.firstMatch.exists { app.typeText("-more"); sleep(1); focus("5-typed-on") } else {
+      say("the eye closed the keyboard")
+      tapTile(of: app.textFields.element(boundBy: 1))
+      focus("5-tapped-again")
+    }
     app.typeText("\n")
     sleep(6)
     focus("6-second-step")

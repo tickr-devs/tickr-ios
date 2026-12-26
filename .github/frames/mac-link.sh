@@ -14,7 +14,21 @@ cat > "$app/Contents/Info.plist" <<'P'
 <key>NSHighResolutionCapable</key><true/><key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict></dict></plist>
 P
 base=http://127.0.0.1:8795
-shot() { screencapture -x "$dir/$1.png"; }
+# Only the app's window: a system question of the machine may lie over the screen.
+cat > "$RUNNER_TEMP/window.swift" <<'S'
+import CoreGraphics
+let owner = Int32(CommandLine.arguments[1])!
+let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+for window in windows where window[kCGWindowOwnerPID as String] as? Int32 == owner && window[kCGWindowLayer as String] as? Int == 0 {
+  print(window[kCGWindowNumber as String] as? Int ?? 0)
+  break
+}
+S
+swiftc -o "$RUNNER_TEMP/window" "$RUNNER_TEMP/window.swift" || exit 1
+shot() {
+  window="$("$RUNNER_TEMP/window" "$pid")"
+  screencapture -x -o ${window:+-l "$window"} "$dir/$1.png"
+}
 turn() { curl -s "$base/$name/__$1" > /dev/null; sleep "$2"; }
 # Every state of the shown screen: before, silent, up, unknown, up, without a connection, up.
 states() {
@@ -22,8 +36,21 @@ states() {
   turn up 8; turn down 4; shot "$1-4-connecting"; sleep 25; shot "$1-5-down"; turn up 20; shot "$1-6-up"
 }
 section() {
-  osascript -e "tell application \"System Events\" to tell process \"TickrMac\" to click (first button of (entire contents of window 1) whose value of attribute \"AXIdentifier\" is \"sidebar-$1\")" \
-    || osascript -e "tell application \"System Events\" to tell process \"TickrMac\" to get entire contents of window 1" | tr ',' '\n' | grep -i "button" | head -60
+  osascript - "sidebar-$1" <<'A'
+on run arguments
+  tell application "System Events" to tell process "TickrMac"
+    repeat with row in buttons of group 1 of splitter group 1 of group 1 of window 1
+      try
+        if (value of attribute "AXIdentifier" of row) is (item 1 of arguments) then
+          click row
+          return "SECTION " & (item 1 of arguments)
+        end if
+      end try
+    end repeat
+  end tell
+  return "NO SECTION " & (item 1 of arguments)
+end run
+A
   sleep 4
 }
 for pair in "en light" "es dark"; do
