@@ -71,9 +71,10 @@ public enum CommandCardText {
       bundle: L10n.bundle)
   }
   /// The line under Stop the bot: what its hold does with `count` positions open; nil while their
-  /// number is not known, so nothing is said about them.
-  public static func stopLine(open count: Int?) -> LocalizedStringResource {
-    guard let count else { return stopDoneLine }
+  /// number is not known, so nothing is said about them. `asked`: the stop is on its way or done, so
+  /// no hold and no choice about the positions is left to name.
+  public static func stopLine(open count: Int?, asked: Bool = false) -> LocalizedStringResource {
+    guard let count, !asked else { return stopDoneLine }
     return count > 0 ? stopAsksLine(count) : stopLineFlat
   }
   public static var cancelDone: LocalizedStringResource {

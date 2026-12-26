@@ -36,6 +36,7 @@ import Testing
     #expect(CommandCardText.stopLine(open: nil) == CommandCardText.stopDoneLine, "nothing is claimed about unknown positions")
     #expect(String(localized: CommandCardText.stopLine(open: 1)).hasSuffix("what happens to 1 position"))
     #expect(String(localized: CommandCardText.stopLine(open: 2)).hasSuffix("what happens to 2 positions"))
+    #expect(CommandCardText.stopLine(open: 2, asked: true).key == CommandCardText.stopDoneLine.key, "already chosen")
   }
 
   @Test("Pause names the positions' stops only while a position is known to be open")

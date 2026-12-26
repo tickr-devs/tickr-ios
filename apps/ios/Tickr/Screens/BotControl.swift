@@ -286,7 +286,7 @@ struct StopBotCard: View {
     let card = model.stopCard
     FollowedCard(card.press) {
       ActionCard(Text(CommandCardText.stopTitle), done: Text(CommandCardText.stopDone),
-        consequence: Text(CommandCardText.stopLine(open: model.status?.positions.count)),
+        consequence: Text(CommandCardText.stopLine(open: model.status?.positions.count, asked: card.phase != .ready)),
         symbol: BotControl.stopSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.stopSeconds), phase: card.phase, doneLine: Text(CommandCardText.stopDoneLine),
         busy: Text(card.press.busyTitle), busyLine: Text(card.line), action: press)
