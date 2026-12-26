@@ -82,6 +82,9 @@ class Handler(BaseHTTPRequestHandler):
         if code == 200 and change:
             doc = change(json.loads(body))
             if self.path.split("/")[2] == "silent": doc = silent(bare, doc)
+            if self.path.split("/")[2] == "blocked" and bare == "/status" and doc.get("status"):
+                doc["status"]["entry_block"] = {"cause": "daily_loss_limit", "text": "Daily loss limit", "attention": True, "params": {}}
+                doc["status"]["positions"] = doc["status"]["positions"][:2]
             body = json.dumps(doc).encode()
         self.answer(code, body)
     def log_message(self, *a): pass

@@ -200,6 +200,21 @@ final class LayoutSweepUITests: XCTestCase {
     frame("advanced")
   }
 
+  func testLab() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    press("Model lab")
+    frame("lab")
+  }
+
+  func testHome() {
+    launch()
+    frame("home")
+    app.swipeUp()
+    sleep(2)
+    frame("home-scrolled")
+  }
+
   func testConfiguration() {
     launch()
     press("home.settings")
