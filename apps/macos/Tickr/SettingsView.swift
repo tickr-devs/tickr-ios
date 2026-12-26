@@ -904,7 +904,7 @@ struct JobsSection: View {
   /// instead of repeating the last state.
   @ViewBuilder private func launchd(_ job: LaunchdJobV1, jobs: JobsV1) -> some View {
     let when = Text(verbatim: job.localTime + Format.itemSeparator + Self.days(job.weekdays))
-    let name = Text(verbatim: Self.title(job.name))
+    let name = Text(Self.title(job.name))
     if LaunchdJob(rawValue: job.name) == .bot {
       let unheard = jobs.statusStale || model.botUnheard
       let running = jobs.botState == .running && !unheard
@@ -929,13 +929,13 @@ struct JobsSection: View {
 
   /// A launchd job's name in the person's language; a job this app does not know reads as
   /// "Other job", never as its launchd name.
-  static func title(_ name: String) -> String {
-    guard let job = LaunchdJob(rawValue: name) else { return String(localized: L10n.Settings.jobOther) }
+  static func title(_ name: String) -> LocalizedStringResource {
+    guard let job = LaunchdJob(rawValue: name) else { return L10n.Settings.jobOther }
     switch job {
-    case .preflight: return String(localized: L10n.Settings.jobPreflight)
-    case .bot: return String(localized: L10n.Settings.jobBot)
-    case .watchdog: return String(localized: L10n.Settings.jobWatchdog)
-    case .nightlyFetch: return String(localized: L10n.Settings.jobNightlyFetch)
+    case .preflight: return L10n.Settings.jobPreflight
+    case .bot: return L10n.Settings.jobBot
+    case .watchdog: return L10n.Settings.jobWatchdog
+    case .nightlyFetch: return L10n.Settings.jobNightlyFetch
     }
   }
 
