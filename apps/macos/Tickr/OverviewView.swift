@@ -306,13 +306,14 @@ private struct Header: View {
           }
         }
         // While the link is down the title bar's status line says so; the headline would only
-        // repeat it in red. Its place stays, so nothing under it moves.
+        // repeat it in red. The one it replaces keeps its place, so nothing under it moves.
         if let alarm = model.headlineAlarm {
           PositionsAlarm(alarm, headline: model.headline).tourTarget(.headline)
+          if model.headlineAddsToAlarm { banner(model.headline) }
         } else if linkDown {
-          banner.hidden()
+          banner(model.headlineBeforeLoss).hidden()
         } else {
-          banner
+          banner(model.headline)
         }
       }
       Spacer(minLength: 0)
@@ -356,12 +357,13 @@ private struct Header: View {
     }
   }
 
+  /// `headline`: the live day's; a recorded day says which day it is.
   @ViewBuilder
-  private var banner: some View {
-    let content = content
+  private func banner(_ headline: Headline) -> some View {
+    let content = self.content(headline)
     // The gate badge sits with the countdown beside the headline (mockup v108), live only.
     let banner = HeadlineBanner(content.title, detail: content.detail, tone: content.tone, alarm: content.alarm,
-      pulse: model.isLive ? AnyHashable(content.pulse) : nil, facts: model.isLive ? model.headlineFacts : nil)
+      pulse: model.isLive ? AnyHashable(content.pulse) : nil, facts: model.isLive ? model.headlineFacts(headline) : nil)
       .tourMarked()
       .modifier(AlarmPulse(active: content.alarm))
     // A missing broker account: the headline opens Settings, where the account is chosen.
@@ -384,14 +386,13 @@ private struct Header: View {
     let pulse: Headline.Pulse
   }
 
-  private var content: Content {
+  private func content(_ headline: Headline) -> Content {
     if !model.isLive {
       let title = String(localized: L10n.Common.recordedDay(DayText.day(model.shownDay)))
       return Content(
         title: title, detail: String(localized: L10n.Overview.recordedDetail),
         tone: .highlight, alarm: false, pulse: .text(title))
     }
-    let headline = model.headline
     return Content(title: headline.text, detail: headline.detail, tone: headline.tone,
       alarm: headline.severity == .alarm, choosesAccount: headline.choosesAccount, pulse: headline.pulse)
   }
@@ -904,7 +905,9 @@ private struct Pipeline: View {
   static let ringBand = Tokens.Space.xs + Tokens.Size.stage + Tokens.Space.xs
 
   private var leastCellWidth: CGFloat {
-    StageRows.leastCellWidth(names: stages.map { String(localized: $0.name) }, values: stages.compactMap(\.value))
+    // A silent bot's hidden values too: without them the stages could stand in fewer rows.
+    StageRows.leastCellWidth(names: stages.map { String(localized: $0.name) },
+      values: stages.compactMap { $0.value ?? $0.keptValue })
   }
 
   /// A stage as a button: hovering highlights it, a click opens its symbols (or reconcile's detail).

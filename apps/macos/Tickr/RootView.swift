@@ -264,6 +264,8 @@ struct ScreenColumn: View {
     .animation(Tokens.Motion.standard, value: model.toast)
     .animation(Tokens.Motion.standard, value: model.soldNotice)
     .animation(Tokens.Motion.standard, value: model.screenAlarm)
+    // Overview's own: the headline and the alarm in its place cross-fade while the cards move.
+    .animation(Tokens.Motion.standard, value: model.headlineAlarm)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     #if os(macOS)
     // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's
@@ -869,9 +871,9 @@ struct ConnectionStatus: View {
   }
 }
 
-/// Open positions with no running bot behind them, or one without a stop: a row above every screen
-/// for as long as the status says so. Red, but for a close that waits for the broker about its stop,
-/// which is amber as in the headline.
+/// Open positions with no running bot behind them, or one without a stop: a row above a section, or
+/// in the place of Overview's headline, for as long as the status says so. Red, but for a close that
+/// waits for the broker about its stop, which is amber as in the headline.
 struct PositionsAlarm: View {
   private let title: Text
   private let detail: Text?

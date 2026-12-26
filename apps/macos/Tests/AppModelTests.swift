@@ -635,8 +635,8 @@ struct AppModelTests {
   func screenAlarm() async throws {
     let waitingClose = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.close-stop-unconfirmed.json"))
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    let read = { (state: String, stop: String) in
-      let body = try Self.status(botState: state) { status in
+    let read = { (state: String, stop: String, stale: Bool) in
+      let body = try Self.status(botState: state, stale: stale) { status in
         guard var positions = status["positions"] as? [[String: Any]] else { return }
         positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": stop]) { $1 }
         status["positions"] = positions
@@ -644,11 +644,11 @@ struct AppModelTests {
       RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
       await model.refreshStatus()
     }
-    try await read("running", "missing")
+    try await read("running", "missing", false)
     #expect(model.screenAlarm == nil)
     model.section = .risk
     #expect(model.screenAlarm == .missingStop)
-    try await read("running", "verified")
+    try await read("running", "verified", false)
     #expect(model.screenAlarm == nil)
     #expect(PositionsAlarm(.missingStop, headline: Headline(text: "", severity: .alarm)).tone == .loss)
     RouteProtocol.routes.withLock { $0.bodies["/status"] = waitingClose }
@@ -656,24 +656,35 @@ struct AppModelTests {
     #expect(model.screenAlarm == .missingStop)
     #expect(PositionsAlarm(.missingStop, headline: model.headline).tone == .warning, "a waiting close is amber")
     let stopped = Unattended(reason: .stopped, count: 1)
-    try await read("stopped", "missing")
+    try await read("stopped", "missing", false)
     #expect(model.screenAlarm == .unattended(stopped))
     #expect(model.headlineAlarm == nil, "its own panel says it")
     model.section = .overview
     #expect(model.screenAlarm == nil, "its own panel says it")
     model.symbolsTab = .fastMovers
     #expect(model.screenAlarm == .unattended(stopped), "the Symbols screen has no such panel")
+    try await read("running", "missing", false)
+    #expect(model.screenAlarm == .missingStop, "nor a headline")
     model.symbolsTab = nil
     let unknown = Unattended(reason: .unknown, count: 1)
-    try await read("resting", "verified")
+    try await read("resting", "verified", false)
     #expect(model.screenAlarm == nil && model.headlineAlarm == .unattended(unknown), "it stands in the headline's place")
+    #expect(!model.headlineAddsToAlarm)
+    try await read("resting", "missing", false)
+    #expect(model.headlineAlarm == .unattended(unknown) && model.headlineAddsToAlarm, "the missing stop stays said")
+    try await read("running", "verified", true)
+    #expect(model.screenAlarm == nil && model.headlineAlarm == .unattended(Unattended(reason: .silent, count: 1)))
+    #expect(!model.headlineAddsToAlarm, "nothing of a silent bot is known to hold")
+    try await read("resting", "verified", false)
     model.section = .risk
     #expect(model.screenAlarm == .unattended(unknown))
     model.section = .overview
-    try await read("stopped", "missing")
+    try await read("stopped", "missing", false)
     model.selectedDay = try WireDate("2026-11-13")
     #expect(model.screenAlarm == .unattended(stopped), "a recorded day has no such panel")
-    try await read("running", "missing")
+    try await read("resting", "verified", false)
+    #expect(model.screenAlarm == .unattended(unknown) && model.headlineAlarm == nil, "nor the live headline")
+    try await read("running", "missing", false)
     #expect(model.screenAlarm == .missingStop, "a recorded day's header does not say it")
     model.section = .risk
     RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }

@@ -99,6 +99,15 @@ public struct Headline: Equatable, Sendable {
     return alarm(status, response) ?? rest(status, response)
   }
 
+  /// Whether `make` has more to say of `response` than that nobody watches its open positions
+  /// (`Unattended`): one of `alarm`'s facts while the status is trusted, or the broker key whose
+  /// removal ended the bot.
+  public static func addsToUnattended(_ response: StatusResponseV1?) -> Bool {
+    guard let response, let status = response.status else { return false }
+    if response.stale { return KeyRemoval.make(status.tradingGate) == .done }
+    return alarm(status, response) != nil
+  }
+
   /// What a trusted status says before anything else: a close that waits for the broker, a position
   /// without a verified stop, one the bot is selling, a missing broker account, a broker key that is going or gone.
   private static func alarm(_ status: StatusV1, _ response: StatusResponseV1) -> Headline? {
