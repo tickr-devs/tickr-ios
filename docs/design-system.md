@@ -181,6 +181,7 @@ in rows uses the platform text styles so Dynamic Type applies.
 | Token | Font | Use |
 |---|---|---|
 | `title` | 28 pt bold | Screen header title (the product name, in `infoText`) |
+| `largeTitle` | `.largeTitle` bold | A pushed iPhone screen's title over its content, where the bar would cut it (`ContentTitle`) |
 | `display` | 44 pt bold mono | A headline figure set apart from cards (Overview's day result on the Mac) |
 | `hero` | 34 pt bold mono | The one key figure of a screen inside a card |
 | `panelFigure` | 32 pt bold mono, tracking −1 | The day result in the Mac menu-bar panel |
