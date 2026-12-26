@@ -591,4 +591,50 @@ final class LayoutSweepUITests: XCTestCase {
     closeOne(7, "stuck", largest: true)
     if pad { closeAll(true); soldByHand(true) }
   }
+
+  // MARK: - the sign-in's fields and its second step, against `.github/frames/signin_stub.py`
+
+  private func focus(_ name: String) {
+    let fields = app.textFields.allElementsBoundByIndex + app.secureTextFields.allElementsBoundByIndex
+    for field in fields {
+      let typing = (field.value(forKey: "hasKeyboardFocus") as? Bool) == true
+      print("FOCUS \(name) '\(field.label)' '\(field.placeholderValue ?? "")' typing \(typing) at \(field.frame)")
+    }
+    print("KEYBOARD \(name) \(app.keyboards.firstMatch.exists) at \(app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero)")
+    frame(name)
+  }
+
+  /// A tap on the symbol tile left of `field`, never on the field itself.
+  private func tapTile(of field: XCUIElement) {
+    let box = field.frame
+    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: box.minX - 30, dy: box.midY)).tap()
+    sleep(3)
+  }
+
+  /// Made-up words only: the app's two addresses are the stub and a name that leads nowhere.
+  func testSignInFields() {
+    app.launchArguments = ["-askForNotifications", "NO", "-showTour", "NO", "-demoDay", "NO", "-AppleLanguages", "(\(language))"]
+    app.launch()
+    began = Date()
+    let email = app.textFields.firstMatch
+    guard email.waitForExistence(timeout: 60) else { print(app.debugDescription); return XCTFail("no sign-in") }
+    sleep(6)
+    focus("1-start")
+    tapTile(of: email)
+    focus("2-email-tile")
+    app.typeText("look@example.invalid")
+    let password = app.secureTextFields.firstMatch
+    tapTile(of: password)
+    focus("3-password-tile")
+    app.typeText("made-up")
+    let eye = app.buttons[language == "es" ? "Mostrar contraseña" : "Show password"].firstMatch
+    if eye.waitForExistence(timeout: 5) { eye.tap() } else { say("MISS eye"); print(app.debugDescription) }
+    sleep(2)
+    focus("4-eye")
+    if app.keyboards.firstMatch.exists { app.typeText("-more"); sleep(1); focus("5-typed-on") }
+    app.typeText("\n")
+    sleep(6)
+    focus("6-second-step")
+    print(app.debugDescription)
+  }
 }

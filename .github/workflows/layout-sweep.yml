@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin')
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -60,6 +60,15 @@ jobs:
         run: |
           python3 .github/frames/bot.py > "$RUNNER_TEMP/bot.log" 2>&1 &
           sleep 2; curl -sf http://127.0.0.1:8811/try/open/status > /dev/null
+      # The sign-in's build reaches this machine's stub only: the site is the stub, the bot a name that leads nowhere.
+      - name: Take the real addresses out of the sign-in
+        if: contains(inputs.sets, 'signin')
+        run: |
+          cd apps/shared/Sources/TickrKit
+          sed -i '' 's#https://tickr.bot"#http://127.0.0.1:8797"#' AccountSignIn.swift
+          sed -i '' 's#https://api.tickr.bot"#https://bot.invalid"#' SignIn.swift
+          grep -n '127.0.0.1:8797"' AccountSignIn.swift; grep -n 'bot.invalid"' SignIn.swift
+          ! grep -rn 'string: "https://[a-z.]*tickr.bot' .
       - name: Build
         run: |
           xcodebuild build-for-testing -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
@@ -126,6 +135,16 @@ jobs:
           bash .github/frames/shoot.sh "$DEVICE" testWords en dark words-en-dark
           bash .github/frames/shoot.sh "$DEVICE" testWords es light words-es-light
           case "$DEVICE" in *iPhone*) bash .github/frames/shoot.sh "$DEVICE" testWordsLargest en light words-largest ;; esac
+      - name: Sign-in fields and second step
+        if: contains(inputs.sets, 'signin')
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          python3 .github/frames/signin_stub.py > "$RUNNER_TEMP/signin.log" 2>&1 &
+          bash .github/frames/shoot.sh "iPad Pro 13" testSignInFields en light signin-pad-light
+          bash .github/frames/shoot.sh "iPad Pro 13" testSignInFields en dark signin-pad-dark
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInFields en light signin-phone-light
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInFields es dark signin-phone-es
+          cat "$RUNNER_TEMP/signin.log"
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
