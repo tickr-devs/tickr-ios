@@ -654,6 +654,14 @@ final class LayoutSweepUITests: XCTestCase {
       if !more.isEmpty { app.typeText(more); sleep(1); focus(step + "-typed") }
     }
     sayPassword("after c")
+    // Hidden again and tapped again, one more character.
+    tapEye()
+    app.secureTextFields.firstMatch.tap()
+    sleep(1)
+    app.typeText("d")
+    tapEye()
+    focus("6-shown-after-tap")
+    sayPassword("after d")
     // Hidden again, a delete takes one character only.
     tapEye()
     app.typeText(XCUIKeyboardKey.delete.rawValue)
