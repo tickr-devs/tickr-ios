@@ -587,8 +587,8 @@ private struct TradesList: View {
   }
 
   /// An open position: symbol, fill time, the OPEN tag and R while current; under it the shares at
-  /// the entry price, the price now, and the stop with its state ("10 @ 12.34 · now 12.53 · stop
-  /// 11.90 · Verified"), plus how many times the entry was sent when it was not once.
+  /// the entry price, the price now, and the stop with its state (`openLine`), plus how many
+  /// times the entry was sent when it was not once.
   private func openRow(_ position: Position) -> some View {
     let mark = marks[position.symbol]
     let result = mark.flatMap { mark in

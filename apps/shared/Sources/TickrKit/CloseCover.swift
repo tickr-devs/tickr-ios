@@ -153,11 +153,14 @@ extension StatusV1 {
     public let title: String
   }
 
-  /// `coverState` and `coverTitle`. A silent bot checks nothing, so in its last status
-  /// (`current` false) a working stop is amber with the time of the last check, never "verified".
+  /// `coverState` and `coverTitle`. In a status that no longer stands (`current` false: the bot is
+  /// silent, or the app's read failed) a working stop is amber, never green: one at the broker with
+  /// the time the bot last read the broker, never "verified"; one the bot watches itself as such, since
+  /// that read says nothing about it.
   public func stopSaid(_ position: Position, current: Bool) -> StopSaid {
     let state = coverState(position)
     guard !current, state.isProtected else { return StopSaid(state: state, title: coverTitle(position)) }
+    if state == .watched { return StopSaid(state: .pending, title: Board.stopStateTitle(state)) }
     let time = freshness.lastBrokerReadAt.map { ClockText.seconds($0.date) } ?? ApiText.missing
     return StopSaid(state: .pending, title: String(localized: L10n.stateChecked(time)))
   }
