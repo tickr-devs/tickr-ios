@@ -15,6 +15,38 @@ struct StopSaidTests {
       == StatusV1.StopSaid(state: .pending, title: String(localized: L10n.stateChecked(ClockText.seconds(read)))))
   }
 
+  @Test("Without a time of the last check a silent bot's stop is still amber, its time a dash")
+  func noTimeOfTheLastCheck() throws {
+    let sample = try #require(String(data: fixture("status-v1.example.json"), encoding: .utf8))
+    let unread = sample.replacingOccurrences(
+      of: #""last_broker_read_at": "[^"]*""#, with: #""last_broker_read_at": null"#, options: .regularExpression)
+    let status = try Wire.decoder().decode(StatusV1.self, from: Data(unread.utf8))
+    #expect(status.freshness.lastBrokerReadAt == nil)
+    let position = try #require(status.positions.first { $0.stop.state == .verified })
+    #expect(status.stopSaid(position, current: false)
+      == StatusV1.StopSaid(state: .pending, title: String(localized: L10n.stateChecked(ApiText.missing))))
+  }
+
+  @Test("A stop the bot watches itself is amber under its own name once the read fails, with no broker's time")
+  func watchedStop() throws {
+    let response = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.watched-stop.json"))
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first { $0.stop.state == .watched })
+    let name = String(localized: L10n.stateWatched)
+    #expect(status.stopSaid(position, current: true) == StatusV1.StopSaid(state: .watched, title: name))
+    #expect(status.stopSaid(position, current: false) == StatusV1.StopSaid(state: .pending, title: name))
+  }
+
+  @Test("An unknown stop is said the same by a silent bot's last status")
+  func unknownStop() throws {
+    let sample = try #require(String(data: fixture("status-v1.example.json"), encoding: .utf8))
+    let status = try Wire.decoder().decode(StatusV1.self, from: Data(
+      sample.replacingOccurrences(of: #""state": "verified""#, with: #""state": "unknown""#).utf8))
+    let position = try #require(status.positions.first { $0.stop.state == .unknown })
+    #expect(status.stopSaid(position, current: false) == status.stopSaid(position, current: true))
+    #expect(status.stopSaid(position, current: false).state == .unknown)
+  }
+
   @Test("A sale and a missing stop are said the same by a silent bot's last status")
   func aSilentBotKeepsItsAlarms() throws {
     let closing = try #require(try CloseCoverTests().served(fences: ["closing:t1"]).status)

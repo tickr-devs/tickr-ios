@@ -257,9 +257,9 @@ private struct PositionCard: View {
   /// "label ........ value", the value right-aligned.
   private func line<Value: View>(_ label: LocalizedStringResource, @ViewBuilder value: () -> Value) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      Text(label)
+      Text(label).fixedSize()
       Spacer(minLength: Tokens.Space.xs)
-      // Asked before the spacer, so the value gets the whole rest of the line.
+      // Asked before the spacer, so the value gets all that the whole label leaves of the line.
       value().layoutPriority(1)
     }
   }
