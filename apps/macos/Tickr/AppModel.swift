@@ -44,6 +44,8 @@ public struct SentCommand: Identifiable, Equatable, Sendable {
 public struct SoldNotice: Identifiable, Equatable, Sendable {
   public let id = UUID()
   public let text: String
+  /// What each sale made, when it names several.
+  public let detail: String?
 }
 
 /// One open position as the app shows it, one row per position in the bot's status.
@@ -141,6 +143,9 @@ public final class AppModel {
   /// The check asked after a card's hold where `needsOwner` says so ("Touch ID"), named on the
   /// card; nil until one is set.
   @ObservationIgnored public var ownerName: String?
+  /// The same check before a looser trading rule, with why it could not be asked: Touch ID or the
+  /// password on the Mac, Face ID or the passcode on the iPad.
+  @ObservationIgnored public var rulesOwner = RulesOwner.unset
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
   /// "Demo day" switch is on, and the app shows no bot.
   public var botEndpoint: APIClient.Endpoint? {
@@ -151,7 +156,7 @@ public final class AppModel {
   public var endpoint: APIClient.Endpoint {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
   }
-  @ObservationIgnored private var client: APIClient
+  @ObservationIgnored private(set) var client: APIClient
   /// What the account's devices are read and signed out with.
   var devicesClient: APIClient { client }
   /// The current moment (Container.now; tests pin it).
@@ -227,6 +232,8 @@ public final class AppModel {
   /// The notification settings (GET /alerts) and the owner's changes on their way, read when
   /// Settings › Notifications opens.
   public let alertRouting = AlertRouting()
+  /// The bot's trading rules and the owner's change on its way (Settings › Trading).
+  public let tradingRules = TradingRulesStore()
   /// The bot day whose jobs were read for the headline's countdown (today's session); nil until
   /// they are, so a failed read is tried again at the next status.
   private var jobsReadDay: WireDate?
@@ -247,6 +254,8 @@ public final class AppModel {
         clearJournalFocus()
       }
       if section != .lab { refusalsReveal = false }
+      // A section only today has opens today: the iPad's other layout may bring one back on a recorded day.
+      if !AppSection.shown(live: isLive).contains(section) { selectedDay = nil }
     }
   }
   /// Whether the Lab was opened at its count of refused entries and has not yet brought it into view.
@@ -299,6 +308,7 @@ public final class AppModel {
       }
       if oldValue == nil, selectedDay != nil { todayParts = (today, shownParts) }
       if oldValue != selectedDay { beginDayLoad() }
+      if !AppSection.shown(live: isLive).contains(section) { section = .overview }
       withdrawIfCommandsOff()
     }
   }
@@ -373,6 +383,8 @@ public final class AppModel {
   /// What a close that sold everything sold at and made ("ABCD sold at 12.55 · +$2.10"), shown
   /// for `Tokens.Hold.noticeSeconds` once its position left the list.
   public private(set) var soldNotice: SoldNotice?
+  /// The sales `soldNotice` names together.
+  @ObservationIgnored private var soldTogether = SoldTogether()
   /// When the toasts leave.
   @ObservationIgnored let toastTimers = ToastTimers()
   /// The bot command waiting for the operator's yes, and where it was asked (`BotControls`).
@@ -422,6 +434,8 @@ public final class AppModel {
   /// What says that something is allowed or in order now reads this one, never a silent bot's
   /// last status.
   var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
+  /// The bot's last told state is not known to be its state now.
+  var botUnheard: Bool { response?.unheard(readFailed: fetchError != nil) == true }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
@@ -430,6 +444,10 @@ public final class AppModel {
   public var restsBySchedule: Bool { botRun?.calm == true }
   /// The bot is silent when it should answer, so nothing it last read is known to hold now.
   public var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
+  /// How far the last status can be trusted now (TickrKit `StatusAge`); nil before the first.
+  var statusAge: StatusAge? {
+    StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
@@ -484,6 +502,12 @@ public final class AppModel {
   /// The bot's trading day: today in New York on the bot's clock.
   public var today: WireDate { WireDate(newYorkDateOf: botNow) }
   public var isLive: Bool { selectedDay == nil || selectedDay == today }
+
+  /// The shown recorded day as GET /days lists it; nil for today and until the days are read.
+  var shownSummary: DaySummary? { isLive ? nil : days.first { $0.day == shownDay } }
+
+  /// Whether the bot has `part` of the shown recorded day: a card of a part it lacks is not shown.
+  func recorded(_ part: DayPart) -> Bool { shownSummary?.has(part) ?? true }
   public var shownDay: WireDate { selectedDay ?? today }
 
   /// The live day, with a status the app can trust (read without error and not stale).
@@ -546,12 +570,13 @@ public final class AppModel {
   }
 
   /// The alarm above the shown section. On Overview a stopped bot's positions have their own panel
-  /// (`StoppedPositionsPanel`), and its headline says a missing stop.
+  /// (`StoppedPositionsPanel`), and its headline says a missing stop: both only while it shows today.
   var screenAlarm: ScreenAlarm? {
+    let saidThere = section == .overview && isLive
     if let unattended = unattendedPositions {
-      return unattended.reason == .stopped && section == .overview ? nil : .unattended(unattended)
+      return unattended.reason == .stopped && saidThere ? nil : .unattended(unattended)
     }
-    let missing = fetchError == nil && response?.stopAlarmEverywhere == true && section != .overview
+    let missing = fetchError == nil && response?.stopAlarmEverywhere == true && !saidThere
     return missing ? .missingStop : nil
   }
 
@@ -845,6 +870,9 @@ public final class AppModel {
     quotes.price(symbol, now: pricesAt, settings: settings)
   }
 
+  /// The live price for a row of the shown day: none on a recorded day, which keeps its own prices.
+  func shownPrice(_ symbol: String) -> LivePrice? { isLive ? livePrice(symbol) : nil }
+
   public func stop() {
     reading = false
     cancelReads()
@@ -931,6 +959,7 @@ public final class AppModel {
     link += 1
     // Keys of the server before mean nothing at this one.
     entryWatch.forget()
+    soldTogether.forget()
     startWatch?.cancel()
     useServer()
     lostTitles = [:]
@@ -959,6 +988,7 @@ public final class AppModel {
     system = nil
     systemError = nil
     alertRouting.clear()
+    tradingRules.clear()
     config = nil
     configError = nil
     labReplay = nil
@@ -1254,6 +1284,11 @@ public final class AppModel {
     await alertRouting.set(all: cells, on: on, client: client)
   }
 
+  /// Reads the trading rules.
+  public func refreshTradingRules() async {
+    await tradingRules.refresh(client)
+  }
+
   public func refreshConfig() async {
     let asked = link
     do {
@@ -1293,6 +1328,7 @@ public final class AppModel {
       let read = try await client.account()
       guard asked == link else { return }
       account = read
+      tradingRules.keep(read.account)
       accountError = nil
     } catch {
       guard asked == link else { return }
@@ -1780,11 +1816,16 @@ public final class AppModel {
       followStart()
     } catch {
       guard asked == link else { return }
-      if case .unknown = CommandSend.outcome(of: error) { reads.lostSend() }
-      // Start has no key and no receipt to find out by whether it arrived.
-      desk.failed(.start, CommandSend.startMayHaveArrived(error)
-        ? String(localized: L10n.Bot.outcomeNotKnown).sentence
-        : String(localized: CommandPress.start.note(ErrorText.text(error))))
+      let outcome = CommandSend.outcome(of: error)
+      if outcome.lostTheLink { reads.lostSend() }
+      if outcome == .neverLeft {
+        desk.failed(.start, String(localized: CommandCardText.notSentOffline(SignInDevice.current.connectionDevice)))
+      } else {
+        // Start has no key and no receipt to find out by whether it arrived.
+        desk.failed(.start, CommandSend.startMayHaveArrived(error)
+          ? String(localized: L10n.Bot.outcomeNotKnown).sentence
+          : String(localized: CommandPress.start.note(ErrorText.text(error))))
+      }
     }
     await refreshStatus()
   }
@@ -1977,6 +2018,7 @@ public final class AppModel {
       }
     }
     guard await refreshStatus(), asked == link else {
+      if asked == link, readFailure?.cause == .offline { return showOffline(command, title) }
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
         cause: String(localized: L10n.Bot.notSentUntrusted), warning: nil), of: command)
       return
@@ -2004,12 +2046,15 @@ public final class AppModel {
       lostTitles[key] = nil
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
         cause: String(localized: L10n.Bot.notSent(cause)), warning: nil), of: command)
-    case .unknown(let cause):
+    case .neverLeft:
+      reads.lostSend()
+      showOffline(command, title)
+    case .unknown:
       keys.lost(command, key: key, at: sentAt)
       reads.lostSend()
       lostTitles[key] = title
-      show(SentCommand(id: key, kind: command.kind, title: title, outcome: nil, cause: cause, warning: nil,
-        unknown: true), of: command)
+      show(SentCommand(id: key, kind: command.kind, title: title, outcome: nil,
+        cause: String(localized: CommandCardText.checkingSend), warning: nil, unknown: true), of: command)
     }
     await refreshStatus()
   }
@@ -2090,12 +2135,12 @@ public final class AppModel {
     }
   }
 
-  /// Says each sale a close finished with this read, once. Returns their symbols.
+  /// Says each sale a close finished with this read, once, with those of closes that worked together
+  /// with it. Returns their symbols.
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
-    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
-    for trade in trades {
-      let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
-        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
+    let trades = soldTogether.read(previous: previous, fresh: fresh)
+    if let words = SoldWords(trades, pastDay: !isLive) {
+      let notice = SoldNotice(text: String(localized: words.title), detail: words.detail)
       soldNotice = notice
       toastTimers.start(notice.id.uuidString) { [weak self] in self?.dismissToast(notice.id.uuidString) }
     }
@@ -2106,12 +2151,17 @@ public final class AppModel {
   /// and in a toast when no window shows that card, or with a warning to read.
   private func show(_ sent: SentCommand, of command: OperatorCommand) {
     let press = CommandPress.command(command)
-    if sent.unknown {
-      desk.failed(press, String(localized: L10n.Toast.unknown(sent.title)))
-    } else if sent.outcome == .refused {
-      desk.failed(press, (sent.cause ?? sent.title).sentence)
-    }
+    if sent.unknown || sent.outcome == .refused { desk.failed(press, (sent.cause ?? sent.title).sentence) }
     if !desk.shows(press) || sent.warning != nil { show(sent) }
+  }
+
+  /// Shows `command` pressed without a network on this device; an earlier send of it whose answer was
+  /// lost is still being found out.
+  private func showOffline(_ command: OperatorCommand, _ title: String) {
+    let lost = keys.unknown[command]?.key
+    let line = keys.offlineLine(command, on: SignInDevice.current.connectionDevice)
+    show(SentCommand(id: lost ?? UUID().uuidString, kind: command.kind, title: title,
+      outcome: lost == nil ? .refused : nil, cause: String(localized: line), warning: nil, unknown: lost != nil), of: command)
   }
 
   /// The toast `id` goes: its time is up, or a tap or a swipe down on it (iPad). Any other stays.

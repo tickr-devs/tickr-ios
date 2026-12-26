@@ -15,9 +15,11 @@ struct ConfigView: View {
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
 
   var body: some View {
-    let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
+    let titleWraps = ScreenBarMetrics.titleWraps(L10n.Settings.configuration, page: width, at: typeSize)
     Form {
       if titleWraps { FormTitle(L10n.Settings.configuration) }
       if let config = model.config {
@@ -46,6 +48,7 @@ struct ConfigView: View {
         } footer: {
           Text(L10n.Settings.configFooter)
         }
+        .listRowBackground(Palette.surface)
         ForEach(config.sections, id: \.name) { section in
           Section {
             ForEach(section.keys, id: \.key) { key in
@@ -69,16 +72,25 @@ struct ConfigView: View {
             Text(verbatim: section.name.isEmpty ? String(localized: L10n.Settings.configTop) : section.name)
               .font(Tokens.Typography.captionMono)
           }
+          .listRowBackground(Palette.surface)
         }
       } else if let error = model.configError {
         ReadFailureNote(L10n.ReadFailed.config, detail: error, standsAlone: true)
+          .listRowBackground(Palette.surface)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines) }
+          .listRowBackground(Palette.surface)
       }
     }
     // The tables take the skeleton's place without rising in (design-system "Loading").
     .loadsInPlace(model.config != nil || model.configError != nil)
+    .formMargins()
     .scrollEdgeFades()
+    // The ground and the cards of every other Settings page (`SettingsForm`), not the system form's.
+    .scrollContentBackground(.hidden)
+    .background(TickrBackground())
+    .listSectionSpacing(Tokens.Space.m)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .pullRefreshRing()
     .pushedScreen(L10n.Settings.configuration)
     .formBar(back: L10n.Settings.advanced, titleInContent: titleWraps)

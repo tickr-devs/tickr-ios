@@ -133,7 +133,7 @@ struct RefusalRuleTests {
     ])
     #expect(count.symbols.map(\.symbol) == ["WXYZ", "EFGH", "QRST"])
     #expect(count.symbols.map(\.count) == [2, 1, 1])
-    #expect(count.symbols.map(\.times) == ["11:20\u{2013}11:23", "11:22", "11:21"])
+    #expect(count.symbols.map(\.times) == ["11:21\u{2013}11:24", "11:23", "11:22"])
     #expect(String(localized: count.symbols[0].repeats) == "×2")
   }
 

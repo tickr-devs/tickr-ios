@@ -26,12 +26,15 @@ public final class TradingRulesStore {
   public private(set) var rules: TradingRules?
   /// When `rules` was read.
   public private(set) var readAt: Date?
+  /// The account document as last read with these rules (`keep`), for its dollars in force, shown
+  /// with `readAt` while the bot is out of reach; nil before, and after a change until it is read again.
+  public private(set) var account: AccountV1?
   /// Why the rules could not be read, if they could not.
   public private(set) var readError: String?
   /// False once the bot said it has no such settings (an older bot, a recorded day).
   public private(set) var served = true
-  /// What went wrong with the last change, as a whole sentence: it was refused, its answer was
-  /// lost, or the rules could not be read after it; cleared by the next one.
+  /// What went wrong with the last change, as a whole sentence: it was refused, it never
+  /// left the device, its answer was lost, or the rules could not be read after it; cleared by the next one.
   public private(set) var changeError: String?
   public private(set) var phase = Phase.ready
   /// The rules the last change moved, for one flash of their rows, and a count that tells two
@@ -49,6 +52,7 @@ public final class TradingRulesStore {
   public func clear() {
     generation += 1
     rules = nil
+    account = nil
     readAt = nil
     readError = nil
     served = true
@@ -56,6 +60,9 @@ public final class TradingRulesStore {
     phase = .ready
     changed = []
   }
+
+  /// The account document was read: its dollars in force are kept for when the link is lost.
+  public func keep(_ read: AccountV1) { account = read }
 
   /// Read the rules; true once they are read.
   @discardableResult public func refresh(_ client: APIClient) async -> Bool {
@@ -151,6 +158,7 @@ public final class TradingRulesStore {
       return false
     }
     changes += 1
+    account = nil
     var outcome = CommandSendOutcome?.none
     do {
       _ = try await request(client, sent.needsOwner)
@@ -176,8 +184,11 @@ public final class TradingRulesStore {
   private func failure(of sent: Sent, _ outcome: CommandSendOutcome?, read: Bool) -> LocalizedStringResource? {
     switch outcome {
     case .refused(let cause): return TradingRulesText.notChanged(cause)
-    case .unknown where !(read && rules?.holds(sent.drafts) == true): return TradingRulesText.answerLost
-    default: return read ? nil : TradingRulesText.savedUnread
+    case .neverLeft: return TradingRulesText.notSentOffline
+    case .unknown:
+      if read, rules?.holds(sent.drafts) == true { return nil }
+      return TradingRulesText.answerLost
+    case .queued, nil: return read ? nil : TradingRulesText.savedUnread
     }
   }
 }

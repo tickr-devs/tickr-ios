@@ -148,7 +148,11 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   private var dimsContent = true
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
-  private var titleWraps: Bool { titleShown && ScreenBarMetrics.titleWraps(pushed: tab == nil, at: typeSize) }
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
+  private var titleWraps: Bool {
+    titleShown && tab == nil && ScreenBarMetrics.titleWraps(title, page: width, at: typeSize)
+  }
 
   init(
     _ title: LocalizedStringResource, tab: AppTab? = nil, back: LocalizedStringResource? = nil,
@@ -199,7 +203,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
         .padding(.horizontal, Tokens.Space.l)
         .padding(.bottom, Tokens.Space.xl)
         // The first-run tour's tip brings its target into view.
-        .tourScroll(reader)
+        .tourScroll(reader, on: tab?.tourScreen)
         // A journal line a ticker tap picked brings itself into view.
         .environment(\.pageScroll, reader)
       }
@@ -208,6 +212,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
       back: tab == nil ? back ?? L10n.Common.back : nil, leading: leading, actions: actions))
     if let tab {
@@ -230,10 +235,15 @@ enum ScreenBarMetrics {
   /// The gap the old title row left above the first card, in points (measured as above).
   static let oldGap: CGFloat = 13
 
-  /// Whether a screen shows its title over the content, where it wraps. The bar keeps a large title
-  /// on one line and cuts a pushed screen's longer name at an accessibility text size; a tab's name
-  /// is one short word.
-  static func titleWraps(pushed: Bool, at size: DynamicTypeSize) -> Bool { pushed && size.isAccessibilitySize }
+  /// Whether a pushed screen shows its title over the content, where it wraps. The bar keeps a large
+  /// title on one line and cuts one wider than the `page` (nil before it is laid out); at an
+  /// accessibility text size every pushed screen's title wraps. A tab's name is one short word.
+  static func titleWraps(_ title: LocalizedStringResource, page: CGFloat?, at size: DynamicTypeSize) -> Bool {
+    if size.isAccessibilitySize { return true }
+    guard let page else { return false }
+    let font = UIFont.systemFont(ofSize: TextMeasure.pointSize(.largeTitle, at: size), weight: .bold)
+    return TextMeasure.width(String(localized: title), font: font) > page - Tokens.Space.l - Tokens.Space.l
+  }
 }
 
 /// A screen's top in the system navigation bar (mockup p-refresh, option A). With
@@ -451,6 +461,10 @@ extension View {
       .modifier(PushedTourRoom())
   }
 
+  /// Gives a form's cards the side margins a `Screen` gives its own. Left to itself a form measures from
+  /// the display's edge, so on the folded Duo its cards end closer to the clock beside them.
+  func formMargins() -> some View { modifier(FormMargins()) }
+
   /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`". With
   /// `titleInContent` the form shows the title itself (`FormTitle`).
   func formBar(back: LocalizedStringResource, titleInContent: Bool) -> some View {
@@ -459,15 +473,34 @@ extension View {
   }
 }
 
+/// A form's side margins (`formMargins()`): the safe area's inset and `Space.l`. A margin set on a form
+/// takes the place of the one the system adds for the safe area, so the inset (the clock's column on the
+/// folded Duo) is part of it. Only the sides are kept: the top changes on every frame while a large
+/// title folds under a scroll, and would run this again each time.
+private struct FormMargins: ViewModifier {
+  @State private var sides = EdgeInsets()
+
+  func body(content: Content) -> some View {
+    content
+      .contentMargins(.leading, sides.leading + Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.trailing, sides.trailing + Tokens.Space.l, for: .scrollContent)
+      .onGeometryChange(for: EdgeInsets.self) { page in
+        EdgeInsets(top: 0, leading: page.safeAreaInsets.leading, bottom: 0, trailing: page.safeAreaInsets.trailing)
+      } action: { sides = $0 }
+  }
+}
+
 /// A screen's title over its content, where it wraps (`ScreenBarMetrics.titleWraps`).
 struct ContentTitle: View {
   let title: LocalizedStringResource
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   init(_ title: LocalizedStringResource) { self.title = title }
 
   var body: some View {
     Text(title)
-      .font(Tokens.Typography.heading)
+      // As large as the bar's own titles on the pages beside it, until the text is an accessibility size.
+      .font(typeSize.isAccessibilitySize ? Tokens.Typography.heading : Tokens.Typography.largeTitle)
       .foregroundStyle(Palette.textPrimary)
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityAddTraits(.isHeader)
@@ -546,6 +579,10 @@ extension View {
 extension AppTab {
   /// All tabs, in the order of the tab bar.
   static var ordered: [AppTab] { [.home, .positions, .chart, .activity, .lab] }
+
+  /// The tab bar's tabs: every one while today is shown (`live`); a recorded day has no Positions,
+  /// which are open now.
+  static func shown(live: Bool) -> [AppTab] { live ? ordered : ordered.filter { $0 != .positions } }
 
   /// The tab's name in the tab bar.
   var title: LocalizedStringResource {
@@ -722,8 +759,9 @@ struct TickrTabBar: View {
   private var compact: Bool { verticalSizeClass == .compact }
 
   var body: some View {
+    let tabs = AppTab.shown(live: model.isLive)
     HStack(spacing: 0) {
-      ForEach(AppTab.ordered, id: \.self) { tab in
+      ForEach(tabs, id: \.self) { tab in
         button(tab).frame(maxWidth: .infinity)
       }
     }
@@ -735,6 +773,7 @@ struct TickrTabBar: View {
     // Only the bar animates a switch (the pill springs across, overshooting a little as the
     // system's does); the screens change at once.
     .animation(Tokens.Motion.pill, value: model.selectedTab)
+    .animation(Tokens.Motion.pill, value: tabs)
     // The pill keeps this margin from the bar's edge on every side.
     .padding(Tokens.Space.xxs)
     .frame(minHeight: compact ? Self.compactHeight : Self.height)
@@ -881,7 +920,7 @@ struct NoticeOverlay: ViewModifier {
       .animation(Tokens.Motion.standard, value: model.notice)
       // VoiceOver reads a new notice out, wherever the focus is.
       .onChange(of: model.notice) { _, new in
-        if let new { AccessibilityNotification.Announcement(new.text).post() }
+        if let new { AccessibilityNotification.Announcement(new.spoken).post() }
       }
       .sensoryFeedback(trigger: model.notice) { _, new in
         switch new?.tone {
@@ -902,31 +941,39 @@ struct NoticeOverlay: ViewModifier {
   @ViewBuilder
   private var notice: some View {
     if let notice = model.notice {
-      Text(verbatim: notice.text)
-        .font(Tokens.Typography.subheadlineStrong)
-        .foregroundStyle(color(notice.tone))
-        .multilineTextAlignment(.center)
-        // A notice floats over the screen for a few seconds, and VoiceOver reads it out: past
-        // `largestText` it grew to a band of three lines over the list it covers.
-        .dynamicTypeSize(...Self.largestText)
-        .padding(.horizontal, Tokens.Space.l)
-        .padding(.vertical, Tokens.Space.m)
-        .glassEffect(.regular, in: Capsule())
-        .floatingNotice($touch, id: notice.id.uuidString)
-        .padding(.horizontal, Tokens.Space.xl)
-        .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
-        .id(notice.id)
-        // Keyed by the notice too: this modifier stands outside the `id` above, so a notice that
-        // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
-        // which woke to a newer notice, left it, and nothing ever took it away.
-        .task(id: NoticeTimer(notice: notice.id.uuidString, touching: touch.held == notice.id.uuidString)) {
-          guard touch.held != notice.id.uuidString else { return }
-          try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
-          if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
+      VStack(spacing: Tokens.Space.xxs) {
+        Text(verbatim: notice.text)
+          .font(Tokens.Typography.subheadlineStrong)
+          .foregroundStyle(color(notice.tone))
+        if let detail = notice.detail {
+          Text(verbatim: detail)
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(Palette.textSecondary)
         }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { model.notice = nil }
-        .accessibilityIdentifier(AccessibilityID.notice)
+      }
+      .multilineTextAlignment(.center)
+      .accessibilityElement(children: .combine)
+      // A notice floats over the screen for a few seconds, and VoiceOver reads it out: past
+      // `largestText` it grew to a band of three lines over the list it covers.
+      .dynamicTypeSize(...Self.largestText)
+      .padding(.horizontal, Tokens.Space.l)
+      .padding(.vertical, Tokens.Space.m)
+      .glassEffect(.regular, in: .notice)
+      .floatingNotice($touch, id: notice.id.uuidString)
+      .padding(.horizontal, Tokens.Space.xl)
+      .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
+      .id(notice.id)
+      // Keyed by the notice too: this modifier stands outside the `id` above, so a notice that
+      // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
+      // which woke to a newer notice, left it, and nothing ever took it away.
+      .task(id: NoticeTimer(notice: notice.id.uuidString, touching: touch.held == notice.id.uuidString)) {
+        guard touch.held != notice.id.uuidString else { return }
+        try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
+        if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
+      }
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { model.notice = nil }
+      .accessibilityIdentifier(AccessibilityID.notice)
     }
   }
 

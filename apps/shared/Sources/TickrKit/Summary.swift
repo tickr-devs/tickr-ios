@@ -99,9 +99,14 @@ public struct Headline: Equatable, Sendable {
     return alarm(status, response) ?? rest(status, response)
   }
 
-  /// What a trusted status says before anything else: a position without a verified stop, one the
-  /// bot is selling, a missing broker account, a broker key that is going or gone.
+  /// What a trusted status says before anything else: a close that waits for the broker, a position
+  /// without a verified stop, one the bot is selling, a missing broker account, a broker key that is going or gone.
   private static func alarm(_ status: StatusV1, _ response: StatusResponseV1) -> Headline? {
+    // Its stop is unknown because of the close itself: the close is said, with what to do about it.
+    if let position = status.waitingClose, let close = status.close(of: position.symbol) {
+      return Headline(text: String(localized: L10n.headlineCloseWaits(position.symbol)), severity: .attention,
+        detail: String(localized: L10n.headlineCloseWaitsLine(partSold: close.partSold)))
+    }
     if let position = status.leastCovered {
       // The bot's block is usually this same fence ("A position has no verified stop"): said once.
       // Without a block nothing follows: "Entries allowed" in an alarm would read as an all-clear.
