@@ -48,7 +48,7 @@ import Testing
   private let margins = EdgeInsets(top: 0, leading: 62, bottom: 20, trailing: 62)
   private let gear = CGRect(x: 790, y: 4, width: 44, height: 44)
 
-  @Test("A target in the screen's side margin is on screen, and its tip stands under it")
+  @MainActor @Test("A target in the screen's side margin is on screen, and its tip stands under it")
   func targetInTheSideMargin() throws {
     #expect(TourLayer.spot(gear.offsetBy(dx: 6, dy: 0), in: space) == nil)
     let local = try #require(TourLayer.spot(gear.offsetBy(dx: 6, dy: 0), in: space, margins: margins))

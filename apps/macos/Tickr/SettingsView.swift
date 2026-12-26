@@ -117,7 +117,7 @@ struct SettingsPages: View {
             pane
               .padding([.horizontal, .bottom], Tokens.Space.l)
               .padding(.top, Tokens.Space.xxs)
-              .tourScroll(reader)
+              .tourScroll(reader, on: .settings)
           }
         }
         .scrollPosition($scroll)

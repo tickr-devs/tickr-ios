@@ -160,6 +160,8 @@ public enum TourTarget: Hashable, Sendable {
   /// The headline at the top, where a problem shows first.
   case headline
 
-  /// Whether the view stands in the screen's navigation bar, not among what the screen scrolls.
-  public var inBar: Bool { self == .settingsButton || self == .daySwitch }
+  /// Whether the view stands at the top of its screen: in the navigation bar or, in a Mac window too
+  /// narrow for the day buttons there, in the header the content starts with. The content's top
+  /// shows it either way.
+  public var atTop: Bool { self == .settingsButton || self == .daySwitch }
 }
