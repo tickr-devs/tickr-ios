@@ -216,6 +216,15 @@ final class LayoutSweepUITests: XCTestCase {
     if found.exists { found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap() }
     sleep(5)
     frame("symbols")
+    let field = app.textFields.firstMatch
+    print("ROOM", field.frame)
+    // Above the text's own line, in the box's padding or just over it.
+    field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: -9)).tap()
+    sleep(1)
+    app.typeText("q")
+    XCTAssertEqual(field.value as? String, "q", "a tap on the box's edge starts typing")
+    sleep(2)
+    frame("symbols-search")
   }
 
   func testLab() {
