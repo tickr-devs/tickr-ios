@@ -4,7 +4,7 @@ import Testing
 @testable import Tickr
 import TickrDesign
 import TickrKit
-import TickrScreens
+import enum TickrScreens.SignInDevice
 
 /// The bot's API that answers the status and the settings and loses the answer of all else: commands
 /// and their receipts too. With a `refusal` status it refuses every command with it instead.
