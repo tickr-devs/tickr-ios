@@ -141,6 +141,8 @@ struct ChartTab: View {
           .overlay(alignment: .top) { FullChartRule() }
       }
     }
+    .onAppear { TurnGaps.shared.start() }
+    .onChange(of: full) { TurnGaps.shared.turned() }
     // By the long side, the same whichever way the phone is held; read again when a Duo folds.
     .onGeometryChange(for: Bool.self) {
       FullChartFit.opensSide(screenLength: max($0.size.width, $0.size.height))
@@ -1169,5 +1171,31 @@ extension ChartTab {
   /// whole screen) the page starts at the top itself.
   static func hasDayBar(at size: DynamicTypeSize, full: Bool, showsBoard: Bool, connected: Bool) -> Bool {
     !size.isAccessibilitySize && !full && showsBoard && connected
+  }
+}
+
+/// The longest pause between two frames around each turn, written to Documents/gaps.txt.
+@MainActor final class TurnGaps: NSObject {
+  static let shared = TurnGaps()
+  private var link: CADisplayLink?
+  private var stamps: [CFTimeInterval] = []
+  func start() {
+    guard link == nil else { return }
+    let link = CADisplayLink(target: self, selector: #selector(tick))
+    link.add(to: .main, forMode: .common)
+    self.link = link
+  }
+  @objc private func tick(_ link: CADisplayLink) { stamps.append(CACurrentMediaTime()) }
+  func turned() {
+    let at = CACurrentMediaTime()
+    Task {
+      try? await Task.sleep(for: .seconds(1.5))
+      let near = stamps.filter { $0 > at - 1 && $0 < at + 1.2 }
+      let gaps = zip(near.dropFirst(), near).map { Int(($0 - $1) * 1_000) }.sorted(by: >)
+      stamps = []
+      let url = URL.documentsDirectory.appending(path: "gaps.txt")
+      let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+      try? (old + "\(gaps.prefix(4))\n").write(to: url, atomically: true, encoding: .utf8)
+    }
   }
 }

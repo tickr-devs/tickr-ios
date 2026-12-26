@@ -93,7 +93,7 @@ struct CandleChart: View {
   /// out, so a busy day never piles dots off their candles (`ChartMarkerLayout.Scale.reach`).
   static let markerReach = 1
   /// Longer than the system takes to turn the screen.
-  static let turnTime = Duration.milliseconds(500)
+  static let turnTime = Duration.milliseconds(UserDefaults.standard.bool(forKey: "slowTurn") ? 5_000 : 500)
   /// Side of the strategy's watch, entry and refused dots, in points: smaller than a trade's
   /// marker, which carries its direction inside.
   static let eventSide: CGFloat = 10
@@ -254,7 +254,7 @@ struct CandleChart: View {
     // plots, their labels and the card each travelled on their own, over the bars that already stood
     // in place. Drawn anew, they stand in their new frames from the first one. What the chart
     // remembers (the zoom, the held candle) belongs to the view around, which stays.
-    .id(framed)
+    .id(UserDefaults.standard.bool(forKey: "oldTurn") ? true : framed)
     .transition(.identity)
     .task(id: framed) {
       if settled != nil { try? await Task.sleep(for: Self.turnTime) }
@@ -1773,7 +1773,7 @@ struct CandleChart: View {
 
   /// Every pane's scrolling, its plot on `plot`.
   private func scrolling(on plot: Color = .clear) -> Scrolling {
-    Scrolling(window: window, domain: timeDomain, still: turning ? shownStretch : nil, plot: plot, scroll: $viewport.scroll)
+    Scrolling(window: window, domain: timeDomain, still: turning && !UserDefaults.standard.bool(forKey: "oldTurn") ? shownStretch : nil, plot: plot, scroll: $viewport.scroll)
   }
 
   /// The stretch of time on screen.
