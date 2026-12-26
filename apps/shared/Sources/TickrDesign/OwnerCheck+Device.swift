@@ -8,7 +8,7 @@ public extension OwnerCheck {
   init(failure: any Error, check: String) {
     switch (failure as? LAError)?.code {
     case .userCancel, .userFallback, .appCancel, .authenticationFailed: self = .declined
-    default: self = .unavailable(String(localized: TradingRulesText.checkFailed(check)))
+    default: self = .unavailable("\(check) code \((failure as NSError).code) \(failure.localizedDescription)")
     }
   }
 }

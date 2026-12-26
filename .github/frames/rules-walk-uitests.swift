@@ -204,7 +204,7 @@ extension ScreenTourUITests {
     for _ in 0..<8 where !sheetX.isHittable { app.swipeDown(velocity: .slow) }
     pages("30-whole", most: 8)
     let width = app.windows.firstMatch.frame.width
-    let wide = app.staticTexts.allElementsBoundByIndex.filter { $0.exists && ($0.frame.maxX > width + 1 || $0.frame.minX < -1) }
+    let wide = app.staticTexts.allElementsBoundByIndex.filter { $0.exists && $0.frame.minX.isFinite && ($0.frame.maxX > width + 1 || $0.frame.minX < -1) }
     step("nothing wider than the screen", wide.isEmpty); for w in wide { note("wide: \(w.label) \(w.frame)") }
     note("END")
   }

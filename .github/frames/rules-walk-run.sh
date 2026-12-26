@@ -30,7 +30,7 @@ for i in 1 2 3 4 5 6; do xcrun simctl spawn $sim notifyutil -s com.apple.Biometr
 ( while :; do ls "$OUT"/*/face-off >/dev/null 2>&1 || xcrun simctl spawn $sim notifyutil -p com.apple.BiometricKit_Sim.pearl.match; sleep 2; done ) >/dev/null 2>&1 & face=$!
 if [ $part = ipad ]; then for c in light-en dark-es; do O=$OUT/ipad-$c; mkdir -p "$O"; fresh; look large ${c%-*}; film "$O"
   echo "##### ipad $c"; t ipad-$c $API ${c#*-} wide testWideRules || bad=1; quiet; done; exit $bad; fi
-echo "##### testTradingRules"; mkdir -p "$OUT/repo"; fresh; t repo $API en - testTradingRules || bad=1
+[ "${ONLY:-}" = again ] || { echo "##### testTradingRules"; mkdir -p "$OUT/repo"; fresh; t repo $API en - testTradingRules || bad=1; }
 echo "##### menu row"; mkdir -p "$OUT/row"; fresh; t row $API en row testRulesRow || bad=1
 echo "##### card states, saves delayed 12 s"; O=$OUT/states; mkdir -p "$O"; fresh
 python3 "$HERE/rules-walk-slow-proxy.py" 12 > "$L/proxy.log" 2>&1 & proxy=$!
@@ -40,6 +40,7 @@ while kill -0 $run 2>/dev/null; do
   [ -e "$O/stop-demo" ] && { rm "$O/stop-demo"; end; echo "demo stopped"; }
   [ -e "$O/start-demo" ] && { rm "$O/start-demo"; begin; echo ready > "$O/demo-ready"; }
   sleep 1; done; wait $run || bad=1; quiet
+[ "${ONLY:-}" = again ] && exit $bad
 for c in largest-light-en largest-dark-es normal-light-en; do IFS=- read -r k l lang <<< "$c"; mkdir -p "$OUT/$c"; fresh
   [ $k = largest ] && z=accessibility-extra-extra-extra-large || z=large; look $z $l
   echo "##### $c"; t $c $API $lang $k testFigureLayout || bad=1; done; exit $bad

@@ -6,6 +6,9 @@ on:
       parts:
         description: Which parts to walk, words from "iphone ipad mac"
         default: "iphone ipad mac"
+      only:
+        description: "again walks only the menu row and the card states on the iPhone"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -13,12 +16,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [iphone, ipad, mac]
+        part: ${{ fromJSON(inputs.parts == 'iphone' && '["iphone"]' || inputs.parts == 'ipad' && '["ipad"]' || '["iphone","ipad","mac"]') }}
     runs-on: xcode-27
     timeout-minutes: 120
     env:
       PART: ${{ matrix.part }}
       ASKED: ${{ inputs.parts }}
+      ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
