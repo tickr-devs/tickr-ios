@@ -92,6 +92,8 @@ struct CandleChart: View {
   /// Most steps a strategy mark moves clear of the others; one that would move further is left
   /// out, so a busy day never piles dots off their candles (`ChartMarkerLayout.Scale.reach`).
   static let markerReach = 1
+  /// Longer than the system takes to turn the screen.
+  static let turnTime = Duration.milliseconds(500)
   /// Side of the strategy's watch, entry and refused dots, in points: smaller than a trade's
   /// marker, which carries its direction inside.
   static let eventSide: CGFloat = 10
@@ -218,6 +220,11 @@ struct CandleChart: View {
   /// Core Animation scales the small view, where an animated mark redrew the whole chart on every
   /// frame and the growth showed as a jump.
   @State private var growing: Date?
+  /// `framed` once the last turn of the phone was over; nil before the chart is first on screen.
+  @State private var settled: Bool?
+  /// The phone is turning and the chart is zoomed: its panes stand still (`Scrolling`). A chart that
+  /// shows its whole range has nowhere to slide from.
+  private var turning: Bool { settled.map { $0 != framed } ?? false && !viewport.isFitted }
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// The theme on screen: the extended-hours band is stronger in dark (mockup v114).
   @Environment(\.colorScheme) private var colorScheme
@@ -249,6 +256,10 @@ struct CandleChart: View {
     // remembers (the zoom, the held candle) belongs to the view around, which stays.
     .id(framed)
     .transition(.identity)
+    .task(id: framed) {
+      if settled != nil { try? await Task.sleep(for: Self.turnTime) }
+      if !Task.isCancelled { settled = framed }
+    }
     .animation(Tokens.Motion.standard, value: lines)
     .onAppear {
       place()
@@ -509,14 +520,13 @@ struct CandleChart: View {
         }
       }
     }
-    .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+    .modifier(scrolling(on: Palette.surfaceSunken))
     .chartXSelection(value: touch)
     // A tap on a mark holds its candle, so its label and the readout say what it is
     // (the marks alone are too small to tap); any other tap lets a held candle go.
     .simultaneousGesture(SpatialTapGesture().onEnded { tap in
       held = markedCandle(atX: tap.location.x).map(middle)
     })
-    .chartPlotStyle { $0.background(Palette.surfaceSunken) }
     .accessibilityLabel(Text(ChartText.title))
   }
 
@@ -844,7 +854,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: macdDomain, range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .stochastic:
       Chart {
         bands(high: Studies.stochasticHigh, low: Studies.stochasticLow)
@@ -857,7 +867,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: 0...(Studies.oscillatorScale * (1 + Self.legendHeadroom)))
       .modifier(PaneAxes(marks: .values(levels(low: Studies.stochasticLow, high: Studies.stochasticHigh))))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .rsi:
       Chart {
         bands(high: Studies.rsiHigh, low: Studies.rsiLow)
@@ -869,7 +879,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: 0...(Studies.oscillatorScale * (1 + Self.legendHeadroom)))
       .modifier(PaneAxes(marks: .values(levels(low: Studies.rsiLow, high: Studies.rsiHigh))))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .atr:
       Chart {
         lineMarks(.atr, atr, Palette.seriesATR)
@@ -880,7 +890,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: Self.paneDomain(atr.compactMap { $0 }), range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .obv:
       Chart {
         lineMarks(.obv, studies.obv, Palette.lime)
@@ -891,7 +901,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }), range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks), format: Volume.signedCompact))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     }
   }
 
@@ -1761,6 +1771,11 @@ struct CandleChart: View {
   /// Seconds of the day on screen.
   private var window: TimeInterval { viewport.window(series) }
 
+  /// Every pane's scrolling, its plot on `plot`.
+  private func scrolling(on plot: Color = .clear) -> Scrolling {
+    Scrolling(window: window, domain: timeDomain, still: turning ? shownStretch : nil, plot: plot, scroll: $viewport.scroll)
+  }
+
   /// The stretch of time on screen.
   private var shownStretch: ClosedRange<Date> {
     let start = max(viewport.scroll, timeDomain.lowerBound)
@@ -2029,14 +2044,26 @@ private struct Scrolling: ViewModifier {
   /// The whole day's time, the same on every pane, so a pane whose line starts later (ATR)
   /// still lines up under the candles.
   let domain: ClosedRange<Date>
+  /// The stretch to show without scrolling, while the phone turns: a scrolling chart drawn in the
+  /// turn slides from its start to its place with it, and shows no candle until then.
+  let still: ClosedRange<Date>?
+  /// The plot's colour.
+  let plot: Color
   @Binding var scroll: Date
 
   func body(content: Content) -> some View {
-    content
-      .chartXScale(domain: domain)
-      .chartScrollableAxes(.horizontal)
-      .chartXVisibleDomain(length: window)
-      .chartScrollPosition(x: $scroll)
+    if let still {
+      content
+        .chartXScale(domain: still)
+        .chartPlotStyle { $0.background(plot).clipped() }
+    } else {
+      content
+        .chartXScale(domain: domain)
+        .chartScrollableAxes(.horizontal)
+        .chartXVisibleDomain(length: window)
+        .chartScrollPosition(x: $scroll)
+        .chartPlotStyle { $0.background(plot) }
+    }
   }
 }
 
