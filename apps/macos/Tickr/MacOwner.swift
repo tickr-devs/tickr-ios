@@ -33,12 +33,14 @@ enum MacOwner {
   }
 
   /// Sets `model` to ask the owner on this Mac (`AppModel.protect`);
-  /// `ask` is the check itself (tests answer it).
+  /// `ask` is the check itself before a command and `rules` the one before a looser trading rule
+  /// (tests answer both).
   @MainActor static func protect(
-    _ model: AppModel, name: String = name, ask: @escaping @MainActor (String) async -> Bool = { await confirm($0) }
+    _ model: AppModel, name: String = name, ask: @escaping @MainActor (String) async -> Bool = { await confirm($0) },
+    rules: @escaping @MainActor (String) async -> OwnerCheck = { await check($0) }
   ) {
     model.protect(name: name, ask: ask)
-    model.rulesOwner = RulesOwner(look: OwnerCheckLook(name: name)) { await check($0) }
+    model.rulesOwner = RulesOwner(look: OwnerCheckLook(name: name), check: rules)
   }
 }
 #endif

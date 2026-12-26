@@ -431,7 +431,8 @@ private struct TradingSettings: View {
 
   var body: some View {
     let store = model.tradingRules
-    Group {
+    // A real container, not a group: the read below then runs once, whichever page it holds.
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
       if !store.served {
         TradingValues()
       } else if showsHistory {
