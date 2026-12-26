@@ -359,6 +359,8 @@ extension CloseCoverTests {
     let position = try #require(status.positions.first)
     #expect(status.closeSteps(position)?.step == .stopUnconfirmed)
     #expect(status.coverState(position) == .pending)
+    let flow = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.json"))
+    #expect(FlowBoard.marks(flow: flow, skipped: nil, status: status).first { $0.id == "ABCD" }?.tone == .pending)
     let headline = Headline.make(response: response, readFailed: false)
     #expect(headline.text == "ABCD: the close is waiting" && headline.severity == .attention)
   }
