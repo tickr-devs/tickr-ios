@@ -38,6 +38,9 @@ public enum Tokens {
     public static let large: CGFloat = 14
     /// Standard cards, on every platform: the radius follows a card's size, never the platform.
     public static let card: CGFloat = 18
+    /// A floating notice or toast: round ends while it has one or two lines. A taller one keeps these
+    /// corners, so within its padding (`Space.l`, `Space.m`) no line's end stands outside the glass.
+    public static let notice: CGFloat = 28
   }
 
   /// Type scale. System font throughout; numbers and protocol values are monospaced so digits

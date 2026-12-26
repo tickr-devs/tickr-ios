@@ -12,7 +12,7 @@ on:
     - cron: "23 7 * * *"
 # Runs on main are never cancelled.
 concurrency:
-  group: chart-frames-${{ github.sha }}
+  group: ios-app-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # The workflow only reads the repository: its token can change nothing.
 permissions:
@@ -24,96 +24,8 @@ jobs:
     # The same image and Xcode as the macOS app (macos-app.yml, apps/scripts/select-xcode.sh): the
     # shared package is compiled by one toolchain, the one the owner builds with.
     runs-on: xcode-27
-    timeout-minutes: 160
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       # The build and test steps: the merge queue runs the same ones (apps-queue.yml).
       - uses: ./.github/actions/ios-app
-      # Frames of the chart's tools (this branch only).
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        if: always()
-        with:
-          version: "0.11.32"
-          python-version: "3.12"
-      - uses: actions/checkout@v7
-        if: always()
-        with:
-          repository: tickr-devs/tickr-bot
-          path: bot
-      - name: Demo and check servers
-        if: always()
-        working-directory: bot
-        run: |
-          uv sync --frozen
-          uv run --no-sync tickr demo --build-fixture
-          cat > "$RUNNER_TEMP/serve.sh" <<'SH'
-          # Starts the demo and the check server anew.
-          for port in 8776 8791; do lsof -ti "tcp:$port" -sTCP:LISTEN | xargs kill -9 2>/dev/null || true; done
-          mkdir -p "$RUNNER_TEMP/frames"
-          cd "$GITHUB_WORKSPACE/bot"
-          # A busy machine answers `git` too late for the demo's first start: it is started again.
-          for _ in $(seq 12); do
-            git rev-parse HEAD > /dev/null
-            nohup uv run --no-sync tickr demo >> "$RUNNER_TEMP/frames/demo.log" 2>&1 &
-            demo=$!
-            for _ in $(seq 60); do
-              curl -sf http://127.0.0.1:8776/status > /dev/null && break 2
-              kill -0 "$demo" 2>/dev/null || break
-              sleep 1
-            done
-            sleep 20
-          done
-          nohup uv run --no-sync python ../tools-check/replay_server.py >> "$RUNNER_TEMP/frames/check.log" 2>&1 &
-          for _ in $(seq 60); do curl -sf http://127.0.0.1:8791/ok/days > /dev/null && exit 0; sleep 1; done
-          tail -n 40 "$RUNNER_TEMP/frames/demo.log" "$RUNNER_TEMP/frames/check.log"
-          exit 1
-          SH
-          bash "$RUNNER_TEMP/serve.sh"
-      - name: Mac pictures
-        if: always()
-        working-directory: apps/macos
-        run: TICKR_TOOL_PICTURES="$RUNNER_TEMP/frames/mac" swift test --filter ChartToolPicturesTests 2>&1 | tail -n 60
-      - name: Frames on the simulators
-        if: always()
-        env:
-          TEST_RUNNER_TOUR_API: http://127.0.0.1:8791/ok
-        run: |
-          mkdir -p "$RUNNER_TEMP/frames"
-          { xcrun simctl help; xcrun simctl ui 2>&1 || true; } > "$RUNNER_TEMP/frames/simctl.txt" 2>&1 || true
-          xcrun simctl list devices available > "$RUNNER_TEMP/frames/devices.txt"
-          python3 - > "$RUNNER_TEMP/picked.txt" <<'PY'
-          import json, re, subprocess
-          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))["devices"]
-          runtimes = sorted((r for r in data if ".iOS-" in r), key=lambda r: [int(x) for x in re.findall(r"\d+", r.split("iOS-")[1])], reverse=True)
-          for name, pattern in (("iphone", r"^iPhone \d+ Pro$"), ("ipad", r"iPad Pro 11|iPad Air 11"), ("duo", r"Duo|Fold|Ultra")):
-              found = next((d for r in runtimes for d in data[r] if re.search(pattern, d["name"])), None)
-              if found: print(name, found["udid"])
-          PY
-          cat "$RUNNER_TEMP/picked.txt"
-          status=0
-          while read -r name id; do
-            xcrun simctl boot "$id" || true
-            xcrun simctl bootstatus "$id" -b > /dev/null
-            bash "$RUNNER_TEMP/serve.sh" < /dev/null || { status=1; continue; }
-            groups=(testFastPinch testDrawing); [ "$name" = duo ] && groups=(testTwoCharts testDrawing); [ "$name" = iphone ] && groups=(testFastPinch)
-            for group in "${groups[@]}"; do
-              only=(); for test in $group; do only+=("-only-testing:TickrUITests/ChartToolsUITests/$test"); done
-              part="$name/${group%% *}"
-              result="$RUNNER_TEMP/$name-${group%% *}.xcresult"
-              mkdir -p "$RUNNER_TEMP/frames/$name"
-              xcodebuild test -workspace Tickr.xcworkspace -scheme "Tickr iOS Screen Tour" -destination "id=$id" \
-                -parallel-testing-enabled NO "${only[@]}" -resultBundlePath "$result" CODE_SIGNING_ALLOWED=NO \
-                < /dev/null > "$RUNNER_TEMP/ui.log" 2>&1 || status=1
-              grep -E "error:|Test Case.*(passed|failed)" "$RUNNER_TEMP/ui.log" | sort -u | tail -n 40 || true
-              [ -d "$result" ] && xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/frames/$part" || true
-            done
-            xcrun simctl shutdown "$id" || true
-          done < "$RUNNER_TEMP/picked.txt"
-          exit $status
-      - name: Keep the frames
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: chart-tools-frames
-          path: ${{ runner.temp }}/frames
-          if-no-files-found: ignore

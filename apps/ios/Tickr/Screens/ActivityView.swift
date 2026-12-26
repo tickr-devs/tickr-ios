@@ -587,8 +587,8 @@ private struct TradesList: View {
   }
 
   /// An open position: symbol, fill time, the OPEN tag and R while current; under it the shares at
-  /// the entry price, the price now, and the stop with its state ("10 @ 12.34 · now 12.53 · stop
-  /// 11.90 · Verified"), plus how many times the entry was sent when it was not once.
+  /// the entry price, the price now, and the stop with its state (`openLine`), plus how many
+  /// times the entry was sent when it was not once.
   private func openRow(_ position: Position) -> some View {
     let mark = marks[position.symbol]
     let result = mark.flatMap { mark in
@@ -606,7 +606,7 @@ private struct TradesList: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           if !typeSize.stacksRows { result?.fixedSize() }
         }
-        Text(Self.openLine(position, in: model.status, mark: mark))
+        Text(Self.openLine(position, in: model.status, current: model.isFresh, mark: mark))
           .font(Tokens.Typography.captionMono)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -623,10 +623,13 @@ private struct TradesList: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// "10 @ 12.34 · now 12.53 · stop 11.90 · Verified": the stop in its state's colour, a repeated
-  /// entry send in pink.
-  static func openLine(_ position: Position, in status: StatusV1?, mark: PositionMarks?) -> AttributedString {
-    let state = status?.coverState(position) ?? position.stop.state
+  /// "10 @ 12.34 · now 12.53 · stop 11.90 · verified": the stop in its state's colour, amber with
+  /// the time of its last check while the bot is silent (`current` false), a repeated entry send in pink.
+  static func openLine(
+    _ position: Position, in status: StatusV1?, current: Bool, mark: PositionMarks?
+  ) -> AttributedString {
+    let said = status?.stopSaid(position, current: current)
+    let state = said?.state ?? position.stop.state
     var text = AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.grouped,
       Money.price(position.entryPrice.value))))
     text.swiftUI.foregroundColor = Palette.textSecondary
@@ -639,7 +642,7 @@ private struct TradesList: View {
     }
     var stop = AttributedString(Format.separator + String(localized: L10n.Activity.stopDetail(
       position.stop.price.map { Money.price($0.value) } ?? Format.missing,
-      status?.coverTitle(position) ?? Board.stopStateTitle(state))))
+      said?.title ?? Board.stopStateTitle(state))))
     stop.swiftUI.foregroundColor = state.tone.text
     text += stop
     if let sends = position.entry.sends, sends != 1 {

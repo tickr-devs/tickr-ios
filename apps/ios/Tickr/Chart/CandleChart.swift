@@ -37,25 +37,6 @@ struct CandleChart: View {
         .compactMap { $0 }
     }
 
-    /// These lines without the study panes, for one of two charts.
-    var withoutPanes: Lines {
-      var lines = self
-      for pane in panes { lines.remove(pane) }
-      return lines
-    }
-
-    /// These lines while other symbols are compared: the averages and bands of the price give way to
-    /// the symbols' lines.
-    var compared: Lines {
-      var lines = self
-      lines.vwap = false
-      lines.fastEMA = false
-      lines.slowEMA = false
-      lines.movingAverages = false
-      lines.bollinger = false
-      return lines
-    }
-
     /// Stops drawing `pane` (its ×).
     mutating func remove(_ pane: Pane) {
       switch pane {
@@ -111,6 +92,8 @@ struct CandleChart: View {
   /// Most steps a strategy mark moves clear of the others; one that would move further is left
   /// out, so a busy day never piles dots off their candles (`ChartMarkerLayout.Scale.reach`).
   static let markerReach = 1
+  /// Longer than the system takes to turn the screen.
+  static let turnTime = Duration.milliseconds(500)
   /// Side of the strategy's watch, entry and refused dots, in points: smaller than a trade's
   /// marker, which carries its direction inside.
   static let eventSide: CGFloat = 10
@@ -179,12 +162,6 @@ struct CandleChart: View {
   /// The person's drawings on the symbol; handed on to their layer, never read here, so a line under
   /// the finger does not redraw the candles.
   let drawings: DrawingSession
-  /// The symbols compared with this one, their lines over the candles and the scale in percent; nil
-  /// while none is.
-  var comparison: ChartComparison?
-  /// The crosshair shared with the other of two charts, and which one this is; nil with one chart.
-  var link: ChartSync?
-  var half = ChartSync.Half.first
   /// When the newest candle closes, while the bot's newest minutes draw it (`ChartModel`): its
   /// countdown hangs under the last price. Nil otherwise.
   var closesAt: Date?
@@ -217,7 +194,8 @@ struct CandleChart: View {
   /// the marks. Set by `body` from the panes' own layout (`sized(_:)`); callers leave it at 0.
   /// Read in the layout pass itself, so a new width (the phone turning) draws the chart once at
   /// its new width; a width measured after layout drew it once more, a second full Swift Charts
-  /// pass while the rotation waited.
+  /// pass while the rotation waited. Only a zoomed chart is drawn again, scrolling, once the turn
+  /// is over (`turning`).
   var chartWidth: CGFloat = 0
 
   /// Where the finger is on the chart while it touches.
@@ -225,15 +203,10 @@ struct CandleChart: View {
   /// The candle the finger last rested on, held after it lifts so its values can be read;
   /// a tap lets it go.
   @State private var held: Date?
-  /// The candle the readout, legends and crosshair show: the touched one, else the held one, else
-  /// the one with the moment pointed at in the other of two charts.
-  private var selected: Date? { pointed ?? linked }
-  private var pointed: Date? { touched ?? held }
-  private var linked: Date? {
-    link?.index(in: times.realCandles, series.timeframe, of: half)
-      .flatMap { series.candles.indices.contains($0) ? series.candles[$0].start : nil }
-  }
-  /// The chart's selection: a touch moves it, and lifting the finger holds its last candle.
+  /// The candle the readout, legends and crosshair show: the touched one, else the held one.
+  private var selected: Date? { touched ?? held }
+  /// The chart's selection: a touch moves it, and lifting the finger holds its last candle. So does
+  /// drawing the chart anew under the finger, as the plot that would report the lift is gone.
   private var touch: Binding<Date?> {
     Binding(get: { touched }, set: { time in
       if time == nil, let last = touched { held = last }
@@ -245,9 +218,6 @@ struct CandleChart: View {
   /// Fingers pinch the chart. The system clears it also when it ends the pinch itself, without
   /// `onEnded`, so the next pinch starts from the window shown.
   @GestureState private var isPinched = false
-  // Trial of the frames branch: what draws the right stretch after a fast pinch.
-  @State private var pinchesEnded = 0
-  private var trial: String { UserDefaults.standard.string(forKey: "pinchTrial") ?? "none" }
   /// Start of the newest candle the chart has taken in. A candle after it, a new minute bar that
   /// just arrived, is left out until it has grown in over the chart (the board's `grow`).
   @State private var grownThrough: Date?
@@ -255,6 +225,11 @@ struct CandleChart: View {
   /// Core Animation scales the small view, where an animated mark redrew the whole chart on every
   /// frame and the growth showed as a jump.
   @State private var growing: Date?
+  /// The phone's turn to or from the whole screen.
+  @State private var turn = ChartTurn()
+  /// The phone is turning and the chart is zoomed: its panes stand still (`Scrolling`). A chart that
+  /// shows its whole range has nowhere to slide from.
+  private var turning: Bool { turn.isUnderWay(framed: framed) && !viewport.isFitted }
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// The theme on screen: the extended-hours band is stronger in dark (mockup v114).
   @Environment(\.colorScheme) private var colorScheme
@@ -270,7 +245,6 @@ struct CandleChart: View {
       // a card only a pane of words is higher at a large text size, by `paneGrowth`.
       GeometryReader { proxy in
         sized(proxy.size).panes
-          .id(pinchesEnded)
           .onGeometryChange(for: CGFloat.self, of: { [panesHeight] in max($0.size.height - panesHeight, 0) },
             action: { paneGrowth = $0 })
       }
@@ -281,6 +255,30 @@ struct CandleChart: View {
     }
     .padding(framed ? Tokens.Space.l : .zero)
     .tickrCard(tint: framed ? nil : .clear, fill: framed ? Palette.surface : .clear)
+    // Turning the phone, the system moves every drawn layer from its old frame to the new one: the
+    // plots, their labels and the card each travelled on their own, over the bars that already stood
+    // in place. Drawn anew, they stand in their new frames from the first one. What the chart
+    // remembers (the zoom, the held candle) belongs to the view around, which stays.
+    .id(framed)
+    .transition(.identity)
+    .onChange(of: framed, initial: true) { _, framed in
+      if turn.isUnderWay(framed: framed) {
+        touch.wrappedValue = nil
+        // The layer that would report the finger's lift is gone with the chart before.
+        if drawings.board.isHeld { drawings.board.cancel() }
+      }
+      turn.stand(framed: framed)
+      pinching?.stand(framed: framed)
+    }
+    .task(id: framed) {
+      guard turn.isUnderWay(framed: framed) else { return }
+      try? await Task.sleep(for: Self.turnTime)
+      // Turned again meanwhile: that turn's wait ends both.
+      guard !Task.isCancelled else { return }
+      // A zoomed chart is drawn anew here, scrolling.
+      if turning { touch.wrappedValue = nil }
+      turn.end(framed: framed)
+    }
     .animation(Tokens.Motion.standard, value: lines)
     .onAppear {
       place()
@@ -300,31 +298,20 @@ struct CandleChart: View {
     // Another chart (interval, range, day) opens on the whole range; a new read of the same
     // chart keeps the person's window (`ChartViewport.take`).
     .onChange(of: series.timeframe) { place() }
-    .onChange(of: framed) { _, framed in pinching?.stand(framed: framed) }
-    .onChange(of: isPinched) { _, pinched in
-      if !pinched {
-        pinching = nil
-        if trial == "anew" { pinchesEnded += 1 }
-        if trial == "nudge" { Task { viewport.scroll = viewport.scroll.addingTimeInterval(1) } }
-      }
-    }
+    .onChange(of: isPinched) { _, pinched in if !pinched { pinching = nil } }
     .onChange(of: series.candles.first?.start) { place() }
     // A replay opened or ended on the very day shown.
     .onChange(of: replaySlots == nil) { place() }
     .onChange(of: series) { old, new in viewport.take(new, slots: slotCount, previous: old) }
-    .onChange(of: pointed.flatMap(candle(at:))) { _, candle in
-      guard series.timeframe.isIntraday else { return }
-      link?.point(candle.flatMap { times.real[$0.start] }, in: half)
-    }
-    .onDisappear { link?.point(nil, in: half) }
-    .sensoryFeedback(.selection, trigger: pointed.flatMap(candle(at:)))
+    .sensoryFeedback(.selection, trigger: selectedCandle)
   }
 
   /// The height of the price pane and the study panes with their plots, in points.
   private var panesHeight: CGFloat { heights.total(panes: lines.panes.count) }
 
   /// This chart with its panes laid out in `room`: as wide (`chartWidth`), and without a card also
-  /// as tall. In the layout pass itself, so a turn of the phone draws the chart once.
+  /// as tall. In the layout pass itself, so the turn itself draws the chart once; a zoomed one is
+  /// drawn again, scrolling, when the turn is over.
   private func sized(_ room: CGSize) -> CandleChart {
     var chart = self
     chart.chartWidth = room.width
@@ -558,7 +545,7 @@ struct CandleChart: View {
         }
       }
     }
-    .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+    .modifier(scrolling(on: Palette.surfaceSunken))
     .chartXSelection(value: touch)
     // A tap on a mark holds its candle, so its label and the readout say what it is
     // (the marks alone are too small to tap); any other tap lets a held candle go.
@@ -568,7 +555,6 @@ struct CandleChart: View {
     })
     // While drawing, a tap beside the drawings lets the selected one go.
     .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { drawings.tap($0.location) })
-    .chartPlotStyle { $0.background(Palette.surfaceSunken) }
     .accessibilityLabel(Text(ChartText.title))
   }
 
@@ -603,9 +589,6 @@ struct CandleChart: View {
       ForEach(series.candles) { candle in
         barMarks(candle, coloured: lines.kind == .coloredBars)
       }
-    }
-    ForEach(compared) { line in
-      valueLine(line.symbol, line.prices, ComparisonLook.line(line.place), width: Tokens.Comparison.line)
     }
     if lines.bollinger {
       lineMarks(.bollingerUpper, studies.bollinger.map { $0?.upper }, Palette.accent.opacity(Tokens.Opacity.medium))
@@ -899,7 +882,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: macdDomain, range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .stochastic:
       Chart {
         bands(high: Studies.stochasticHigh, low: Studies.stochasticLow)
@@ -912,7 +895,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: 0...(Studies.oscillatorScale * (1 + Self.legendHeadroom)))
       .modifier(PaneAxes(marks: .values(levels(low: Studies.stochasticLow, high: Studies.stochasticHigh))))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .rsi:
       Chart {
         bands(high: Studies.rsiHigh, low: Studies.rsiLow)
@@ -924,7 +907,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: 0...(Studies.oscillatorScale * (1 + Self.legendHeadroom)))
       .modifier(PaneAxes(marks: .values(levels(low: Studies.rsiLow, high: Studies.rsiHigh))))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .atr:
       Chart {
         lineMarks(.atr, atr, Palette.seriesATR)
@@ -935,7 +918,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: Self.paneDomain(atr.compactMap { $0 }), range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     case .obv:
       Chart {
         lineMarks(.obv, studies.obv, Palette.lime)
@@ -946,7 +929,7 @@ struct CandleChart: View {
       }
       .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }), range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks), format: Volume.signedCompact))
-      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+      .modifier(scrolling())
     }
   }
 
@@ -1023,28 +1006,6 @@ struct CandleChart: View {
   private var priceLegend: [LegendItem] {
     guard let index = legendIndex else { return [] }
     return Self.priceLegend(lines, intraday: series.timeframe.isIntraday, series: series, studies: studies, at: index)
-      + compared.map { line in
-        LegendItem(name: ComparisonWords.symbol(line.symbol),
-          value: (line.prices.value(at: index) ?? nil).flatMap(percentChange),
-          colour: ComparisonLook.text(line.place), shapes: percentShapes(line), format: ComparisonLook.percent)
-      }
-  }
-
-  /// The compared symbols' lines over the stretch on screen.
-  private var compared: [ChartComparison.Line] { comparison?.lines(visibleIndices) ?? [] }
-
-  /// The change a price of the scale stands for while symbols are compared; nil otherwise.
-  private func percentChange(_ price: Double) -> Double? { comparison?.change(price, visibleIndices) }
-
-  /// A price on the scale: itself, or its change while symbols are compared.
-  private func scaleText(_ price: Double) -> String {
-    percentChange(price).map(ComparisonLook.percent) ?? Money.price(price)
-  }
-
-  /// The shapes of a compared line's changes on screen, so the legend keeps still under the finger.
-  private func percentShapes(_ line: ChartComparison.Line) -> [String] {
-    let shown = visibleIndices.clamped(to: line.prices.indices)
-    return Self.legendShapes(line.prices[shown].map { $0.flatMap(percentChange) }, format: ComparisonLook.percent)
   }
 
   /// The price pane's legend for `lines`: each drawn line's name and colour, with its value at
@@ -1217,20 +1178,14 @@ struct CandleChart: View {
 
   @ChartContentBuilder
   private func lineMarks(_ id: Series, _ values: [Double?], _ colour: Color) -> some ChartContent {
-    valueLine(id.rawValue, values, colour, width: Tokens.Stroke.regular)
-  }
-
-  /// A line through one value per candle; `name` keeps it apart from the others.
-  @ChartContentBuilder
-  private func valueLine(_ name: String, _ values: [Double?], _ colour: Color, width: CGFloat) -> some ChartContent {
     ForEach(Array(zip(series.candles, values)), id: \.0.id) { candle, value in
       if let value {
         LineMark(
           x: .value(Plot.time, middle(candle)),
           y: .value(Plot.value, value),
-          series: .value(Plot.line, name))
+          series: .value(Plot.line, id))
           .foregroundStyle(colour)
-          .lineStyle(StrokeStyle(lineWidth: width))
+          .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
           .interpolationMethod(.monotone)
       }
     }
@@ -1533,7 +1488,7 @@ struct CandleChart: View {
   }
 
   private func priceTag(_ tag: PriceTag) -> some View {
-    Text(verbatim: scaleText(tag.price))
+    Text(verbatim: Money.price(tag.price))
       .font(Tokens.Typography.annotationBold)
       .foregroundStyle(Palette.surface)
       .padding(.horizontal, Tokens.Space.xxs)
@@ -1700,7 +1655,7 @@ struct CandleChart: View {
 
   /// A scale label of fixed width (see `axisLabelWidth`).
   private func axisLabel(_ value: AxisValue, _ colour: Color) -> some View {
-    Text(value.as(Double.self).map(scaleText) ?? String())
+    Text(value.as(Double.self).map { Money.price($0) } ?? String())
       .font(Tokens.Typography.annotation)
       .foregroundStyle(colour)
       .frame(width: axisWidth, alignment: .leading)
@@ -1846,6 +1801,11 @@ struct CandleChart: View {
   /// Seconds of the day on screen.
   private var window: TimeInterval { viewport.window(series) }
 
+  /// Every pane's scrolling, its plot on `plot`.
+  private func scrolling(on plot: Color = .clear) -> Scrolling {
+    Scrolling(window: window, domain: timeDomain, still: turning ? shownStretch : nil, plot: plot, scroll: $viewport.scroll)
+  }
+
   /// The stretch of time on screen.
   private var shownStretch: ClosedRange<Date> {
     let start = max(viewport.scroll, timeDomain.lowerBound)
@@ -1855,10 +1815,9 @@ struct CandleChart: View {
   /// VWAP is a session's line: drawn on intraday candles only.
   private var showsVWAP: Bool { lines.vwap && series.timeframe.isIntraday }
 
-  private var selectedCandle: Candle? { selected.flatMap(candle(at:)) }
-
-  private func candle(at time: Date) -> Candle? {
-    series.candles.first { $0.start <= time && time < $0.end }
+  private var selectedCandle: Candle? {
+    guard let selected else { return nil }
+    return series.candles.first { $0.start <= selected && selected < $0.end }
   }
 
   /// Indices of the candles on screen; all of them when none is.
@@ -1893,7 +1852,6 @@ struct CandleChart: View {
     if showsVWAP { drawn.append(series.vwap) }
     if lines.fastEMA { drawn.append(series.fastEMA) }
     if lines.slowEMA { drawn.append(series.slowEMA) }
-    drawn += compared.map(\.prices)
     let levels = [shownPosition?.entryPrice.value, shownPosition?.stop].compactMap { $0.map(ChartFormat.double) }
     let span = ChartPriceSpan.bounds(of: prices, shown: shown, lines: drawn, levels: levels)
     let low = span?.lowerBound ?? 0
@@ -2003,7 +1961,6 @@ extension CandleChart: @MainActor Equatable {
       && lhs.trades == rhs.trades && lhs.position == rhs.position && lhs.events == rhs.events
       && lhs.lines == rhs.lines && lhs.livePrice == rhs.livePrice && lhs.viewport == rhs.viewport
       && lhs.replaySlots == rhs.replaySlots && lhs.growsBars == rhs.growsBars && lhs.drawings === rhs.drawings
-      && lhs.comparison == rhs.comparison && lhs.link === rhs.link && lhs.half == rhs.half
       && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.heights == rhs.heights && lhs.framed == rhs.framed && lhs.chartWidth == rhs.chartWidth
       && (lhs.expand == nil) == (rhs.expand == nil) && (lhs.closePane == nil) == (rhs.closePane == nil)
@@ -2127,14 +2084,26 @@ private struct Scrolling: ViewModifier {
   /// The whole day's time, the same on every pane, so a pane whose line starts later (ATR)
   /// still lines up under the candles.
   let domain: ClosedRange<Date>
+  /// The stretch to show without scrolling, while the phone turns: a scrolling chart drawn in the
+  /// turn slides from its start to its place with it, and shows no candle until then.
+  let still: ClosedRange<Date>?
+  /// The plot's colour.
+  let plot: Color
   @Binding var scroll: Date
 
   func body(content: Content) -> some View {
-    content
-      .chartXScale(domain: domain)
-      .chartScrollableAxes(.horizontal)
-      .chartXVisibleDomain(length: window)
-      .chartScrollPosition(x: $scroll)
+    if let still {
+      content
+        .chartXScale(domain: still)
+        .chartPlotStyle { $0.background(plot).clipped() }
+    } else {
+      content
+        .chartXScale(domain: domain)
+        .chartScrollableAxes(.horizontal)
+        .chartXVisibleDomain(length: window)
+        .chartScrollPosition(x: $scroll)
+        .chartPlotStyle { $0.background(plot) }
+    }
   }
 }
 

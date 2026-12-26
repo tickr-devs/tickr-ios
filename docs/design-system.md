@@ -86,7 +86,9 @@ on its tile, also on the tile's light top and on a switched-off tile, keeps 3:1.
 | `telegram`, `push` | The alert channels' chips (`ChannelChipStyle`): tint 20% fill, 75% stroke, check badge | `#2AABEE`, `#FF453A` | same |
 | `urgentTop`/`urgentBottom`, `soonTop`/`soonBottom`, `tradingTop`/`tradingBottom`, `dayTop`/`dayBottom`, `labTop`/`labBottom` | Notification settings card tiles (gradient top to bottom; the top colour is the card's glow) | `#FF6A5F`/`#E5243B`, `#FDBA74`/`#EA580C`, `#4ADE80`/`#16A34A`, `#7DD3FC`/`#0EA5E9`, `#C4B5FD`/`#8B5CF6` | same |
 | `themePositions`, `themeOrders`, `themeBot`, `themeWatchdog`, `themeSecurity`, `themeOther` | The Urgent card's theme tiles | `#FF453A`, `#FF9F0A`, `#FFB340`, `#BF5AF2`, `#FF375F`, `#8E8E93` | same |
-| `onTile` | Symbols on those tiles and on a channel chip's check badge | `#FFFFFF` | `#FFFFFF` |
+| `ruleDayLoss`, `ruleWeekLoss`, `ruleTradeLoss`, `ruleSize`, `rulePositions`, `ruleStreak` | The "Trading rules" tiles: the limits a day, a week and a trade may lose, the position's size, the open positions, losses in a row | `#EC4899`, `#8B5CF6`, `#EF4444`, `#3B82F6`, `#6366F1`, `#F97316` | same |
+| `rulePremarket`, `ruleRegular`, `ruleAfterHours`, `ruleFixed`, `ruleHistory` | The same for the three sessions, the rules that never change and the history | `#0EA5E9`, `#22C55E`, `#7C3AED`, `#64748B`, `#475569` | same |
+| `onTile` | Symbols on the notification and trading-rule tiles and on a channel chip's check badge | `#FFFFFF` | `#FFFFFF` |
 | `notificationSample` | The Urgent card's sample notification (card tinted 7% toward `#8090C0`) | `#F6F7FB` | `#161C31` |
 | `tourTip` | The tour's tip and its arrow; raised above the cards in dark mode | `#FFFFFF` | `#222B52` |
 | `tourTipBorder` | The tour tip's border | `#CFD7E8` | `#45528A` |
@@ -112,7 +114,7 @@ pick these colours, symbols or number formats themselves.
 
 | Meaning | Shared piece | Look |
 |---|---|---|
-| A stop's protection | `StopState.isProtected` (TickrKit), `StopState.symbol` / `.tone`, `StopState.worst` / `combinedTone` / `combinedSymbol` / `stageTone`, `StopGlyph`, `StopDot` | Mockup v100: verified `checkmark.shield` `profit` (green); pending `hourglass` `warning` (amber); missing `xmark.shield` and unknown `exclamationmark.shield` `loss` (red). A stop's price level: `StopState.levelSymbol` (`shield`) in the state's tone. `StopGlyph(state:symbol:price:style:)` is the glyph tile beside a position's symbol (`.tile` on the Mac Positions card, `.compact` in rows and the menu bar, iOS Home); its label is "ABCD · pending". `StopDot` is on every position tab (both apps) in the state's tone, and the tab's accessibility value says the state. A set of stops (the Mac "Broker stops" safety tile) takes the worst state's tone and symbol (`combinedTone`, `combinedSymbol`: never a fixed check; the bare shield, neutral, with no position). The live flow's broker-stop stage (Mac Overview, Mac menu bar, iOS Home) is `stageTone`: green (its stage colour, mockup v152) with no open position unless a trade of the day ended without a confirmed stop, else the worst of the open and the day's stops. The Symbols screen's stop stage is named by the bare shield |
+| A stop's protection | `StopState.isProtected` (TickrKit), `StopState.symbol` / `.tone`, `StopState.worst` / `combinedTone` / `combinedSymbol` / `stageTone`, `StopGlyph`, `StopDot` | Mockup v100: verified `checkmark.shield` `profit` (green; amber where a row says it through `StatusV1.stopSaid` and the status no longer stands); pending `hourglass` `warning` (amber); missing `xmark.shield` and unknown `exclamationmark.shield` `loss` (red). A stop's price level: `StopState.levelSymbol` (`shield`) in the state's tone. `StopGlyph(state:symbol:price:style:)` is the glyph tile beside a position's symbol (`.tile` on the Mac Positions card, `.compact` in rows and the menu bar, iOS Home); its label is "ABCD · pending". `StopDot` is on every position tab (both apps) in the state's tone, and the tab's accessibility value says the state. A set of stops (the Mac "Broker stops" safety tile) takes the worst state's tone and symbol (`combinedTone`, `combinedSymbol`: never a fixed check; the bare shield, neutral, with no position). The live flow's broker-stop stage (Mac Overview, Mac menu bar, iOS Home) is `stageTone`: green (its stage colour, mockup v152) with no open position unless a trade of the day ended without a confirmed stop, else the worst of the open and the day's stops. The Symbols screen's stop stage is named by the bare shield |
 | The status headline | `Severity.tone`, `Headline.tone`, `EntryGate.tone`, `HeadlineBanner` | Mockup v108. Tone by severity only: calm `accent` (teal), attention `warning` (amber), alarm `loss` (red); a recorded day `highlight`. `HeadlineBanner` is one pill that hugs its text: `PulseDot` in the tone's fill, the title bold in `textPrimary` and the detail (`Headline.detail`: open positions and how many are protected, or "No open position"; after the holding headline "stops verified", mockup v111: "Holding 2 positions · stops verified") in `textTertiary`, on the tone at `Headline.tint` (12 %) inside a `Headline.border` (45 %) `Stroke.thin` edge, corners `Headline.pillRadius` (a capsule). `.inline` (Mac Overview, menu-bar panel): title · detail on one line in `Headline.title`/`detail` (13 pt), the title's own full stop dropped when a detail follows (both arrangements; an alarm keeps it). `.stacked` (iOS Home, on its own row above the day ring): title over detail (14 / 12.5 pt Dynamic Type styles), corners `Headline.stackedRadius`. Beside it one unsplittable group (`.fixedSize`): a clock, the countdown (`SessionCountdown`, from the bot's `/jobs` on the bot's clock, redrawn every minute, to the edge of the bot's trading day the bot names in `day_boundary`, the apps deciding nothing by the clock: "Trading ends in 42 m" inside the bot's day, "Trading starts in 10 h 25 m" under a day before it, and from a day away its weekday and New York time, "Trading starts Mon 04:00"; hidden when the bot sends none or the edge has passed before the next read) and the gate `Badge` (`EntryGate`, whether the bot may enter now: "Entries open" `profit`, "No new entries" `neutral` for an ordinary block that passes by itself, "Entries paused" and "Entries blocked" `warning`, "Gate closed" `neutral` grey with `Symbols.gateClosed`, the lock, before its words, mockup v109), live day only. Headline priority (mockup v109): alarm, then a block that needs the operator (warning), then held positions ("Holding N …"), then a trading gate closed in config (a calm "Entries off · trading gate closed in config", never a warning), then the calm rest; with the gate closed the grey "Gate closed" badge stands beside whichever headline is shown (an alarm hides it). Layout by fit (`ViewThatFits`), never by character counts: pill and facts on one row, else the facts under the pill, else the pill takes the row and wraps with corners `Headline.wrappedRadius` (12). An alarm always takes the whole row: `Headline.alarmTint` (16 %), the full tone at `Stroke.regular`, title in the tone's text colour, detail `textSecondary`, no gate badge |
 | A verdict | `Verdict.color` | ENTER and HOLD `accentText`, WATCH `infoText`, IGNORE `seriesATRText`, EXIT `warningText`: the Chart's explain card and decisions, Watching closely (tag and bar), both apps |
 | A trade's reason tag | `Tone.exit(_:)` (on `Board.exitLook`), `Tone.openPosition`, `Tone.refused`, `Tone.notEvaluated` | By the reason, never the result (mockup v99, MacTrades and IOSActivity): OPEN and STRATEGY EXIT `accent`, STOPPED OUT `series` (pink), CLOSED, END-OF-DAY and every other close (operator, lost stream, an entry not filled, a reason this app does not know) `neutral`; a protection failure (stop rejected, unprotected too long; no board draws one) `loss`; REFUSED `warning`, NOT EVALUATED `neutral` |
@@ -130,6 +132,7 @@ Spanish.
 | `Money.signed` | "+0.6", "−1.0" | A signed figure that is not money, with its digits named (R, a delta of a count); a calendar cell's compact day result is the one figure on purpose without "$", marked `// figure:` |
 | `Money.priceChange` | "+0.06", "−0.0012" | A price's move per share, at that price's tick (the prices after an exit, the chart's change): a move, not an amount, so no "$" |
 | `Money.usd` | "$250.00", "$1,000,011.80", "−$4.10" | An amount that is not a result: room, limits, balances, fees (never a plus), grouped with "," |
+| `Money.wholeUSD` | "$5,000", "$50.50", "−$5,000" | An amount set in whole dollars (a trading rule's limit): cents only when it has some, a minus only below zero, grouped with "," |
 | `Money.plain`, `Money.number` | "12.30" / "−0.12" | A plain figure that is not money (statistics, seconds; not grouped), its digits named; with its minus only below zero |
 | `ClockText.minutes` / `.seconds` (TickrKit) | "14:06" / "16:58:34" | Every clock time: New York, 24-hour in every language (never "4:58:34 PM") |
 | `Percent.signed(fraction:)` / `(points:)` | "+6.21%", "−0.40%" | A price change: `changeDigits` 2 (the Chart's day change and readout, both apps); a screener's change `moverDigits` 1 |
@@ -168,6 +171,7 @@ person's locale.
 | `medium` | 10 | Banners, inset panels |
 | `large` | 14 | Small cards (sidebar, menu-bar panel, panels over the chart or a screen) and panels inside a card |
 | `card` | 18 | Standard cards on every platform (iPhone, iPad, Mac): Overview, Symbols, the Chart's pane and rail, Trades, the Mac's Settings, Notifications. The radius follows the card's size, never the platform. iPhone and iPad Settings and Config are system `Form` sections: the system's grouped form draws their corners, no token |
+| `notice` | 28 | A floating notice or toast (`.notice`): round ends with one or two lines; a taller one keeps these corners, so no line's end stands outside the glass |
 
 ## Typography (`Tokens.Typography`)
 
@@ -298,7 +302,7 @@ Which component shows which fact, on both apps:
 | A symbol's outcome (Mac Symbols) | `Badge`: Passed `profitText`, "At <stage>" `infoText`, "Dropped · <stage>" `seriesATRText`, "Not reached · <stage>" `warningText`; the detail after it in `textSecondary`; WATCH as a blue `Badge` beside it (`VerdictTag`) | MacSymbols |
 | A verdict tag (WATCH, IGNORE) | `Badge` in the verdict's colour (Mac `VerdictTag`, iOS `WatchingRow`) | Main, IOSPosition, MacSymbols |
 | A trade's reason tag (OPEN, an exit reason, REFUSED, NOT EVALUATED) | `Badge` (Mac Trades table, iOS Activity rows); the tones are `ui-one-meaning`'s exit map | MacTrades, IOSActivity |
-| A stop's state in a position's detail (VERIFIED) | `Badge`: `profitText` verified, otherwise `warningText` (Mac "Position on chart") or `lossText` (iOS position chain) | MacChart, IOSPosition |
+| A stop's state in a position's detail (VERIFIED) | `Badge`: `profitText` verified, otherwise `warningText` (Mac "Position on chart") or `lossText` (iOS position chain). In a status that no longer stands (a silent bot, a failed read) a verified stop is `warningText`, "checked 15:03:09" with the time of the last broker read, and a watched one is `warningText` under its own name: `StatusV1.stopSaid` | MacChart, IOSPosition |
 | "Show all N" under a card's rows | `CardFooterLink` with the count and the hint "closest 3 of N" (Mac Overview and iOS Home Watching closely) | Controls, Main |
 | A link in a card's header | `HeaderLink`; one that pushes a screen is a `NavigationLink` with a `HeaderLinkLabel`, styled `.headerLink()` (iOS Home funnel "Risk ›") | Controls, IOSHome (`.hlink`) |
 | The demo day | One sign, at the top of every screen: the header's `EnvironmentBadge` (dashed violet DEMO) in place of Paper or Live trading, from the Demo day switch or the tour; Mac Settings › Look and menu bar shows the same badge beside its switch. No second DEMO mark anywhere: none on commands, none next to the day | IOSHome, Main, TourDemo |
@@ -519,7 +523,7 @@ trades and events; without any of them nothing plays) and runs the clock while t
 days that can be replayed. While the day is read, or could not be, the row holds Done alone
 (`ReplayWaitingBar`). The chart opens on the last 40 candles and follows the newest, with 5% of the
 window free after it (`ChartViewport.replayRoom`), so a sale on the newest candle shows its mark; nothing live
-is drawn. A position's label on its line starts after the entry's mark instead of hiding it. On every platform `ChartMarkPlates` places it, so no trade's plate covers it.
+is drawn.
 The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types).
 
 On the Mac, the iPad and the unfolded Duo the bar takes the whole controls row, the day stands in the header after
@@ -549,36 +553,6 @@ scroll and zoom the chart. A level's price stands on the scale in the level's co
 | `retracementDigits` | 1 | Decimals of a retracement's percent |
 | `kindColumns` | 3 | Kinds across in the narrow bar's choice |
 
-## Comparison of symbols (`Tokens.Comparison`)
-
-`ComparisonPanel` (TickrDesign), a page of the chart tools, chooses up to four other symbols. Each
-is a line over the candles by its change from the first candle on screen (`ComparisonLook`:
-`highlight`, `orange`, `info`, `warning` by place); the price scale and its tags then read in percent,
-and the price's averages and bands are not drawn. A symbol whose candles are not read yet, or that
-has none here, stands in the legend with "—".
-
-| Token | Value | Use |
-|---|---|---|
-| `line` | 1.8 pt | A compared symbol's line |
-| `dot` | 9 pt | The line's colour on the symbol's chip |
-| `chip` | 84 pt | Least width of a symbol's chip in the panel's grid |
-| `symbolsShown` | 12 | Chips before "Show all" |
-
-## Two charts (`Tokens.TwoCharts`)
-
-The second chart shows the first one's day with its own symbol, period and chart type: under it on an
-upright iPhone, beside it on the whole screen, the iPad and the Mac, where the side column gives its
-width. `ChartHalfHeader` (TickrDesign) over each names it; the active one stands on `selection`, and the
-period row, the chart type and the zoom act on it. `ChartSync` (TickrKit) shows the moment pointed at in
-one also in the other. The studies' panes are not drawn while two are open; they stay chosen. The
-drawing, the replay and the comparison close the second chart.
-
-| Token | Value | Use |
-|---|---|---|
-| `header` | 32 pt | Least height of the line over each chart |
-| `close` | 40 pt | Width of the × at its end |
-| `stacked` | 246 pt | Height of each of two charts one over the other, grown with the text |
-
 ## Components
 
 | Component | Where | Rule |
@@ -599,6 +573,7 @@ drawing, the replay and the comparison close the second chart.
 | Badge | `Badge` (TickrDesign) | The apps' one badge (`.u-badge`), for a fact (exit reason, version, role, the trading gate, a day's clean verdict, an outcome): `Typography.badge` uppercase, tone text colour, `Opacity.badgeFill` (14 %) fill, `Opacity.border` (45 %) stroke, `Radius.small`, `Space.xs` × `Space.s` padding; words only, but for a leading symbol where a board draws one (`Badge(_:symbol:tone:)`: the closed gate's lock in `Typography.badgeSymbol`); `planned:` draws it dashed; a version keeps its own case (`keepingCase`) |
 | Environment badge | `EnvironmentBadge` (TickrDesign) | The environment the bot runs in, the one look on every screen of both apps (Mac window header, Mac menu-bar panel, iOS Home header, the Trading mode card in both apps' Settings); never a hand-built chip, `StatusPill` or plain `Badge`. A `Badge`: the localized name in capitals, `Typography.badge`, `Radius.small`, `Opacity.badgeFill` fill and `Opacity.border` stroke in the tone that `EnvironmentBadge.Kind` picks from the status value: Sandbox `warning`, Production `loss`, the demo day `highlight` with a `dashFine` dashed edge, an unknown value `neutral`. VoiceOver reads "Environment: Sandbox" everywhere (`ApiText.environmentLabel`, a required argument). No size variants |
 | Trading mode | `TradingModePanel` (TickrDesign) in the app's `SettingsCard` | The one content of both apps' Trading mode card (`EnvironmentBadge` in its header): paper \| live as `SegmentSwitch(shown:)`, "Ready for live trading" in `caption` over the count in `heading`, a `MeterBar` of the checks that passed, the next open check, and "Show all" which unfolds every check in place. A press on locked live opens a `CardSheet` with the open checks (a popover on the Mac). Once the bot says that it can be switched (`LiveControl`, GET /broker), a press on live opens "Turn on live trading?" (the account, the daily loss limit, a 2 s hold, then Face ID or Touch ID), and while live is on the card shows that and the row "Turn off live trading" (a 1 s hold) in place of the checks; its badge is `TradingModeBadge`, amber "Turning on" until the bot has moved and "Turning off" while the last live trades end. While it is being turned on, live is raised and "Stay on paper" or a press on paper takes it back at once. A changed money limit shows an amber notice with one teal `ActionCard` that Face ID or Touch ID confirms (`LiveLimitChange` names the limit); a next day's limit stands under "Real money is trading". On a device Apple has not confirmed the press opens "Confirm this iPhone first" with "Sign in again"; a Mac before macOS 27 is told to use another device, and a device without Face ID or Touch ID to set it up. A sheet closes when its question is answered elsewhere or the bot cannot be read; a refused press is noted only on its own button. The words and states are `LiveCard`'s, `LiveText`'s and `ReadinessCard`'s (TickrKit, GET /readiness); a bot without that route leaves the switch alone |
+| Trading rules | `TradingRulesView`, `TradingRulesHistoryView` (TickrDesign) | The bot's rules the owner changes, one screen for every app: a row per rule (`SymbolTile` in the rule's own `Palette.rule…` hue, name, value), each opening a sheet with the figure between − and +, a `WarningBanner` on what the value means (`accent` stricter, `warning` looser with the day it starts, `neutral` no change) and a hold card of `Hold.ruleSeconds`. A waiting change shows in `warningText` under the name; a changed row flashes once when its sheet closes |
 | Broker keys | `BrokerKeyPanel` (TickrDesign) in the app's `SettingsCard` | One row per key the bot knows, from GET /broker: paper or live, its last four characters, a `Badge` with its state, and a second row for a new key that waits to replace one. A press explains the state in a `CardSheet` (a popover on the Mac). It only informs: the apps never enter or change a key. A refused key's badge is red everywhere, a missing one's only where the bot trades; the row's symbol turns red only where the bot trades without a working key. A bot without the route shows no card |
 | Command button | bot controls | `ActionButtonStyle` below |
 | Live-flow chips (Mac) | `Marquee` | The screeners' symbols scroll across the top of the live flow: symbol in `chip`, below it the screener and change % in `annotation`, coloured by screener (gainers `profitText`, top actives `infoText`, losers `seriesATRText`; left out of the universe "skipped" in `textQuaternary`, struck through, the cause on hover); `surfaceSunken` fill, `separator` hairline, `Radius.medium`, at least `Size.flowChip` wide. Still on a recorded day. The latest event sits in the card's header before the clock, cut first when the title needs the room |
