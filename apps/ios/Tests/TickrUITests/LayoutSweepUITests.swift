@@ -834,6 +834,19 @@ final class LayoutSweepUITests: XCTestCase {
     linkStates("front")
   }
 
+  /// Overview before and after the bot falls silent, twice: its waiting words come and go.
+  func testSilentPad() {
+    linkStart("m")
+    for round in 1...2 {
+      sleep(8)
+      linkFrame("round\(round)-up")
+      turn("silent")
+      sleep(7)
+      linkFrame("round\(round)-silent")
+      turn("up")
+    }
+  }
+
   /// Entries blocked by a lost stop, at the largest text, and the RISK ring of a bot stopped for long.
   func testBlockedLargest() {
     linkStart("k", "UICTContentSizeCategoryAccessibilityXXXL")

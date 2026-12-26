@@ -174,6 +174,7 @@ jobs:
         run: |
           python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
           sleep 2; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
+          bash .github/frames/shoot.sh "iPad Pro 13" testSilentPad es light silent-pad-es
           bash .github/frames/shoot.sh "iPad Pro 13" testPadUpright en dark pad-dark
           bash .github/frames/shoot.sh "^iPhone \\d+$" testBlockedLargest en light blocked-light
           bash .github/frames/shoot.sh "^iPhone \\d+$" testBlockedLargest es dark blocked-es-dark
