@@ -36,6 +36,8 @@ struct SettingsStatesTests {
   @Test("The bot's line says reconnecting while the app is at it by itself, as the status line does")
   func linkWords() {
     #expect(StatusSettings.words(.connected).tone == .profit)
+    let silent = StatusSettings.words(.connected, silent: true)
+    #expect(silent.text.key == L10n.Settings.linkNotCurrent.key && silent.tone == .warning)
     #expect(StatusSettings.words(.connecting).tone == .neutral)
     let reconnecting = StatusSettings.words(.reconnecting)
     #expect(reconnecting.text.key == "kit.connection.status.reconnecting" && reconnecting.tone == .warning)
@@ -43,15 +45,16 @@ struct SettingsStatesTests {
     #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
   }
 
-  @Test("The Bot pill says stopped of a stopped bot, also with its entries paused; one that is up says paused")
-  func stoppedBotPill() throws {
+  @Test("The Bot pill says of a bot that stopped or is stopping just that, also with its entries paused",
+    arguments: [BotState.stopped, .stopping])
+  func stoppedBotPill(state: BotState) throws {
     let paused = try status { $0["entry_stop"] = true }
     #expect(BotPill.title(paused) == String(localized: L10n.Common.entriesPaused) && BotPill.hold(paused) == .paused)
     let stopped = try status { object in
       object["entry_stop"] = true
-      object["bot_state"] = "stopped"
+      object["bot_state"] = state.rawValue
     }
-    #expect(BotPill.title(stopped) == BotState.stopped.title && BotPill.hold(stopped) == nil)
+    #expect(BotPill.title(stopped) == state.title && BotPill.hold(stopped) == nil)
   }
 
   @Test("New entries are off with the gate closed, paused by the entry-stop, else allowed")

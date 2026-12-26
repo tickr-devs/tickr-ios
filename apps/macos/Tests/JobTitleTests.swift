@@ -7,8 +7,8 @@ import Testing
 struct JobTitleTests {
   @Test("A known job reads in words; an unknown one never as its launchd name")
   func title() {
-    #expect(JobsSection.title("watchdog") == String(localized: L10n.Settings.jobWatchdog))
-    #expect(JobsSection.title("com.example.new-job") == String(localized: L10n.Settings.jobOther))
+    #expect(JobsSection.title("watchdog") == L10n.Settings.jobWatchdog)
+    #expect(JobsSection.title("com.example.new-job") == L10n.Settings.jobOther)
   }
 
   @Test("The bot's start reads with its day when it was not today in New York")
