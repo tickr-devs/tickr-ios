@@ -833,9 +833,44 @@ final class LayoutSweepUITests: XCTestCase {
     if go("home.funnel"), go("home.risk") { linkStates("risk"); go("nav.back") }
     go("tab.lab")
     linkStates("lab", ["nostop"])
+    // The title folds into the bar and out of it, first with an empty bar, then beside a message.
+    app.swipeUp(velocity: .slow)
+    sleep(3)
+    linkFrame("lab-6-scrolled")
+    app.swipeDown()
+    app.swipeDown()
+    sleep(3)
+    linkFrame("lab-6-back")
+    turn("silent")
+    sleep(7)
+    app.swipeUp(velocity: .slow)
+    sleep(3)
+    linkFrame("lab-7-silent-scrolled")
+    turn("up")
+    sleep(8)
+    linkFrame("lab-7-up-scrolled")
+    app.swipeDown()
+    app.swipeDown()
+    sleep(3)
+    linkFrame("lab-7-back")
+    // On its side the bar holds the title at all times.
+    turn("silent")
+    sleep(7)
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    linkFrame("lab-8-sideways-silent")
+    turn("up")
+    sleep(8)
+    linkFrame("lab-8-sideways-up")
+    turn("silent")
+    sleep(7)
+    turn("up")
+    sleep(8)
+    linkFrame("lab-8-sideways-up-again")
+    XCUIDevice.shared.orientation = .portrait
+    sleep(4)
+    linkFrame("lab-9-upright")
     linkStates("lab-again", ["nostop"])
-    go("tab.positions")
-    linkStates("positions", ["nostop"])
   }
 
   /// The larger text sizes, and the phone on its side.
