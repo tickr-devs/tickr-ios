@@ -3842,6 +3842,23 @@
         }
       }
     },
+    "kit.card.checkingSend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer. Checking whether the bot got it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin respuesta. Comprobando si el bot lo recibió."
+          }
+        }
+      }
+    },
     "kit.card.closeAllLine" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4036,6 +4053,23 @@
         }
       }
     },
+    "kit.card.named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "kit.card.noAnswer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4134,6 +4168,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se reanudó: %@"
+          }
+        }
+      }
+    },
+    "kit.card.notSentOffline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent: this %@ has no network. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se envió: este %@ no tiene red. Inténtalo de nuevo."
           }
         }
       }
@@ -30392,6 +30443,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No guardado"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.notSentOffline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not changed: this device has no network. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se cambió: este dispositivo no tiene red. Inténtalo de nuevo."
           }
         }
       }

@@ -7275,23 +7275,6 @@
         }
       }
     },
-    "notice.outcomeUnknown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: not confirmed yet (%@). Checking; pressing it again cannot queue it twice."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: aún sin confirmar (%@). Comprobando; pulsarlo de nuevo no lo pondrá en cola dos veces."
-          }
-        }
-      }
-    },
     "notice.ownerDeclined" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -53,6 +53,8 @@ final class RouteProtocol: URLProtocol {
     var paths: [String] = []
     /// Paths whose request gets no answer: the connection drops.
     var failing: Set<String> = []
+    /// How those requests, and all of them while the link is `down`, fail.
+    var lostAs = URLError.Code.networkConnectionLost
     /// Nothing gets an answer: the link is down.
     var down = false
     /// The link goes down as the next command is sent.
@@ -104,7 +106,7 @@ final class RouteProtocol: URLProtocol {
       (routes.down || routes.failing.contains(path), host.flatMap { routes.byHost[$0]?[path] })
     }
     if failing {
-      client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+      client?.urlProtocol(self, didFailWithError: URLError(Self.routes.withLock { $0.lostAs }))
       return
     }
     let (body, status) = Self.routes.withLock { routes in
@@ -621,6 +623,7 @@ struct AppModelTests {
     await model.refreshStatus()
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     #expect(model.toast?.unknown == true, "a lost answer is unknown, not refused")
+    #expect(model.desk.note(.command(.flattenSymbol("ABCD"))) == String(localized: CommandCardText.checkingSend))
     // Pressed again while unknown: the same key, so the API answers the first send.
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     var keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
@@ -641,6 +644,36 @@ struct AppModelTests {
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
     #expect(keys.count == 3 && Set(keys).count == 2)
+  }
+
+  @Test("Without a network the command was not sent, whether the read before it or the send found that out",
+    arguments: [true, false])
+  func offlineIsNotSent(downBefore: Bool) async throws {
+    let close = OperatorCommand.flattenSymbol("ABCD")
+    RouteProtocol.routes.withLock {
+      $0.failing = ["/commands/flatten"]
+      $0.lostAs = .notConnectedToInternet
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    if downBefore { RouteProtocol.routes.withLock { $0.down = true } }
+    await model.send(close, title: "Close ABCD position")
+    #expect(model.desk.note(.command(close)) == String(localized: CommandCardText.notSentOffline(.mac)))
+    #expect(model.toast?.unknown == false && model.toast?.outcome == .refused)
+    #expect(RouteProtocol.routes.withLock { $0.idempotencyKeys.isEmpty } == downBefore)
+  }
+
+  @Test("Without a network Start was not sent")
+  func offlineStart() async throws {
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: "stopped")
+      $0.failing = ["/commands/start-bot"]
+      $0.lostAs = .notConnectedToInternet
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    await model.startBot()
+    #expect(model.desk.note(.start) == String(localized: CommandCardText.notSentOffline(.mac)))
   }
 
   @Test("A send lost with the link rests every command and Start at the first failed read, until a read answers",

@@ -164,6 +164,20 @@ public enum CommandCardText {
     LocalizedStringResource("kit.card.offWhileUntrusted",
       defaultValue: "Commands are off while the status cannot be trusted.", bundle: L10n.bundle)
   }
+  /// Under a card pressed without a network on `device`: the command never left it.
+  public static func notSentOffline(_ device: ConnectionDevice) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.notSentOffline",
+      defaultValue: "Not sent: this \(device.productName) has no network. Try again.", bundle: L10n.bundle)
+  }
+  /// Under a card whose send got no answer, while the bot is asked for its receipt.
+  public static var checkingSend: LocalizedStringResource {
+    LocalizedStringResource("kit.card.checkingSend", defaultValue: "No answer. Checking whether the bot got it.",
+      bundle: L10n.bundle)
+  }
+  /// The same lines where no card says which command they are about: "Pause entries · No answer. …".
+  public static func named(_ command: String, _ line: LocalizedStringResource) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.named", defaultValue: "\(command) · \(String(localized: line))", bundle: L10n.bundle)
+  }
   /// Causes for the notes below.
   public static var noAnswer: LocalizedStringResource {
     LocalizedStringResource("kit.card.noAnswer", defaultValue: "the bot did not answer", bundle: L10n.bundle)
