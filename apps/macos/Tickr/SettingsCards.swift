@@ -39,20 +39,19 @@ struct SettingsCard<Content: View, Trailing: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(spacing: Tokens.Space.s) {
-        HStack(spacing: Tokens.Space.xs) {
-          CardLabel(title)
-          if let info {
-            // What the card is about, on hover, as the design's ⓘ beside the label.
-            Image(systemName: Self.infoSymbol)
-              .font(Tokens.Typography.annotation)
-              .foregroundStyle(Palette.textQuaternary)
-              .plainTip(info)
-              .accessibilityLabel(Text(info))
-          }
+      // In a narrow sheet the badges take a line under the title: beside it they were left one letter
+      // of width.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Tokens.Space.s) {
+          heading
+          Spacer(minLength: Tokens.Space.s)
+          // Its own width: in a card just wide enough the row offered it an equal share, too little.
+          trailing.fixedSize()
         }
-        Spacer(minLength: Tokens.Space.s)
-        trailing
+        VStack(alignment: .leading, spacing: Tokens.Space.s) {
+          heading
+          trailing
+        }
       }
       content
       if let footnote {
@@ -68,6 +67,20 @@ struct SettingsCard<Content: View, Trailing: View>: View {
     // Every card's padding, so a footer link (`FooterDetail`) reaches the card's edges.
     .padding(Tokens.Space.l)
     .tickrCard(radius: Self.radius)
+  }
+
+  private var heading: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      CardLabel(title)
+      if let info {
+        // What the card is about, on hover, as the design's ⓘ beside the label.
+        Image(systemName: Self.infoSymbol)
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
+          .plainTip(info)
+          .accessibilityLabel(Text(info))
+      }
+    }
   }
 }
 

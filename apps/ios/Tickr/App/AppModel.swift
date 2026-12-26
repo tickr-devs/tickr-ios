@@ -201,6 +201,7 @@ final class AppModel {
   /// The read of a newly shown day; another day cancels it.
   @ObservationIgnored private var dayRead: Task<Void, Never>?
   @ObservationIgnored private var quotesTask: Task<Void, Never>?
+  @ObservationIgnored private var dayTurnTask: Task<Void, Never>?
   /// The bot's live quotes (GET /quotes), read every `settings.quotes_poll_seconds` while the app
   /// runs: every live price the app shows comes from here.
   @ObservationIgnored @Injected(\.liveQuotes) var quotes
@@ -351,6 +352,7 @@ final class AppModel {
 
   func start() {
     guard pollTask == nil else { return }
+    dayTurnTask = followDayTurn()
     if let socket = liveSocket {
       // Signed in: the status and the quotes are read when the bot pushes a change of them.
       let client = client
@@ -391,6 +393,8 @@ final class AppModel {
     pollTask = nil
     quotesTask?.cancel()
     quotesTask = nil
+    dayTurnTask?.cancel()
+    dayTurnTask = nil
   }
 
   /// Reads the bot's live quotes once, when its API has them; nothing without an address.
@@ -499,6 +503,22 @@ final class AppModel {
     moversRead = CardRead()
     dayRead?.cancel()
     dayRead = Task { await refreshFlow() }
+  }
+
+  /// Follows the turn of the day until cancelled.
+  func followDayTurn() -> Task<Void, Never> {
+    Task { [weak self] in
+      await DayTurn.follow { [weak self] in
+        self?.dropOtherDays()
+        return self?.botNow
+      }
+    }
+  }
+
+  /// Midnight passed while today is shown: what was read of the day before goes, as for a picked day.
+  private func dropOtherDays() {
+    let shown: [(any DayDocument)?] = [flow, skipped, watching, symbols, movers]
+    if shown.contains(where: { $0.map { $0.documentDay != shownDay } ?? false }) { dayChanged() }
   }
 
   func refresh() async {
@@ -615,8 +635,9 @@ final class AppModel {
     } catch is CancellationError {
       return
     } catch {
-      // An old snapshot proves nothing about the broker now.
-      if connection.url == url {
+      // After a refused read an old snapshot would read as the broker's state now; without a link the
+      // screen says it is old.
+      if connection.url == url, !ErrorText.keepsShown(account, after: error) {
         account = nil
         accountError = Self.describe(error) ?? accountError
       }
@@ -924,10 +945,10 @@ final class AppModel {
     let read = await (flow, skipped, watching, symbols, movers)
     guard stillShown(url, day), !Task.isCancelled else { return }
     showFlow(read.0, day: day)
-    showSkipped(read.1)
-    showWatching(read.2)
-    showSymbols(read.3)
-    showMovers(read.4)
+    showSkipped(read.1, day: day)
+    showWatching(read.2, day: day)
+    showSymbols(read.3, day: day)
+    showMovers(read.4, day: day)
   }
 
   /// One read's document, or why it failed; read off the main actor, shown on it.
@@ -945,37 +966,42 @@ final class AppModel {
     case .success(let document):
       RowMotion.show(document, over: flow) { flow = document }
       flowRead.answered(at: now())
-    case .failure(let error) where ErrorText.isLinkFailure(error):
-      // The link's failure (the socket reconnecting as the app comes back): the header speaks
-      // for it, and the funnel keeps what it shows.
-      break
     case .failure(let error):
       // Counts this day's reads answered stay, dated by the funnel's strip; any others prove
       // nothing about the day now.
-      if !flowRead.keepsShown { flow = nil }
-      flowRead.failed(Self.describe(error))
+      if flow != nil, !flowRead.keeps(flow, of: day, after: error) {
+        flow = nil
+        flowRead = CardRead()
+      }
+      // The link's failure (the socket reconnecting as the app comes back) is no failure of the
+      // funnel's: the header speaks for it.
+      if !ErrorText.isLinkFailure(error) { flowRead.failed(Self.describe(error)) }
     }
     flowAnsweredDay = day
   }
 
   /// The refusals only place refused symbols on the board; without them they stay where they
   /// stopped, so a failed read is not an error of its own.
-  private func showSkipped(_ read: Result<SkippedV1, any Error>) {
+  private func showSkipped(_ read: Result<SkippedV1, any Error>, day: WireDate) {
+    if case .failure(let error) = read, ErrorText.keepsShown(skipped, of: day, after: error) { return }
     let shown = try? read.get()
     RowMotion.show(shown, over: skipped) { skipped = shown }
   }
 
-  /// The latest calculated size of the Risk room; a failed read leaves it unknown (nil), never empty.
-  private func showWatching(_ read: Result<WatchingV1, any Error>) {
+  /// The latest calculated size of the Risk room; a refused read leaves it unknown (nil), never empty.
+  private func showWatching(_ read: Result<WatchingV1, any Error>, day: WireDate) {
+    if case .failure(let error) = read, ErrorText.keepsShown(watching, of: day, after: error) { return }
     watching = try? read.get()
   }
 
   /// The shown day's symbols (the funnel's Quote and Bars, the Symbols screen).
-  private func showSymbols(_ read: Result<SymbolsV1, any Error>) {
+  private func showSymbols(_ read: Result<SymbolsV1, any Error>, day: WireDate) {
     switch read {
     case .success(let document):
       symbols = document
       symbolsError = nil
+    case .failure(let error) where ErrorText.keepsShown(symbols, of: day, after: error):
+      break  // the link's, as for the funnel
     case .failure(let error):
       symbols = nil
       symbolsError = Self.describe(error) ?? symbolsError
@@ -983,16 +1009,17 @@ final class AppModel {
   }
 
   /// The shown day's fast movers (the Fast movers card), likewise.
-  private func showMovers(_ read: Result<MoversV1, any Error>) {
+  private func showMovers(_ read: Result<MoversV1, any Error>, day: WireDate) {
     switch read {
     case .success(let document):
       RowMotion.show(document, over: movers) { movers = document }
       moversRead.answered(at: now())
-    case .failure(let error) where ErrorText.isLinkFailure(error):
-      break  // the link's, as for the funnel
     case .failure(let error):
-      if !moversRead.keepsShown { movers = nil }
-      moversRead.failed(Self.describe(error))
+      if movers != nil, !moversRead.keeps(movers, of: day, after: error) {
+        movers = nil
+        moversRead = CardRead()
+      }
+      if !ErrorText.isLinkFailure(error) { moversRead.failed(Self.describe(error)) }
     }
   }
 

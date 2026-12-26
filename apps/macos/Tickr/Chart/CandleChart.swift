@@ -30,6 +30,9 @@ struct CandleChart: View {
   @Binding var viewport: Viewport
   /// The candle under the pointer, shared with the screen's header readout and the explain card.
   let pointer: ChartPointer
+  /// The person's drawings on the symbol; handed on to their layer, never read here, so a line under
+  /// the finger does not redraw the candles.
+  let drawings: DrawingSession
   /// Turns a study pane off from its × (its chip under the chart turns off); nil draws no ×.
   var closePane: ((ChartPane) -> Void)?
 
@@ -617,7 +620,37 @@ struct CandleChart: View {
         textColor: level.textColor, since: max(level.since, windowStart))
     }
     return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, levels: lines, proxy: proxy,
-      cover: expandFrame)
+      cover: expandFrame, window: visibleLength)
+  }
+
+  /// The drawings over the part of the plot on screen; nil without candles or room.
+  /// `tags` are the chart's own on the scale, which the levels' keep clear of.
+  fileprivate func drawingLayer(_ proxy: ChartProxy, tags: [AxisTag]) -> some View {
+    GeometryReader { geometry in
+      if let plot = proxy.plotFrame.map({ geometry[$0] }) {
+        if let frame = proxy.shownPlot(in: geometry, window: visibleLength),
+          let plane = plane(proxy, across: plot.minX - frame.minX, size: frame.size) {
+          DrawingTags(tags: tags, proxy: proxy, height: plot.height, currentPrice: currentPrice) { places in
+            DrawingLayer(session: drawings, plane: plane, scaleWidth: Self.axisLabelWidth + Tokens.Space.s,
+              tags: places, tagHeight: Double(Self.tagSpacing)) { price, color in
+              TagPlate(text: price, color: color).fixedSize()
+            }
+          }
+            .offset(x: frame.minX, y: frame.minY)
+        }
+      }
+    }
+  }
+
+  /// Where the candles stand in the visible part of the plot, which begins `across` points before it.
+  private func plane(_ proxy: ChartProxy, across: CGFloat, size: CGSize) -> ChartPlane? {
+    let index = visibleIndices.lowerBound
+    guard candles.indices.contains(index), plot.real.count == candles.count,
+      let start = proxy.position(forX: candles[index].start), let end = proxy.position(forX: candles[index].end)
+    else { return nil }
+    let step = Double(end - start)
+    return ChartPlane(candles: plot.real, origin: Double(across + (start + end) / 2) - Double(index) * step, step: step,
+      prices: priceScale, size: size)
   }
 
   /// Whether the decisions on screen are few enough to label.
@@ -772,8 +805,10 @@ struct CandleChart: View {
       AxisValueLabel {
         if let price = value.as(Double.self), price >= lowest,
           AxisLabels.shows(price, tags: tagged, clearance: clearance) {
-          Text(verbatim: Money.price(price))
-            .frame(width: Self.axisLabelWidth, alignment: .leading)
+          ScalePrice(price, session: drawings, clearance: clearance) {
+            Text(verbatim: Money.price(price))
+              .frame(width: Self.axisLabelWidth, alignment: .leading)
+          }
         } else {
           Color.clear.frame(width: Self.axisLabelWidth)
         }
@@ -1194,6 +1229,8 @@ struct CandleChart: View {
     MagnifyGesture()
       .updating($isPinched) { _, pinched, _ in pinched = true }
       .onChanged { value in
+        // The first of the two fingers may have begun a drawing.
+        if pinchStart == nil, drawings.board.isHeld { drawings.board.cancel() }
         let start = pinchStart ?? viewport.shown(total: plot.slots) ?? Double(plot.slots)
         pinchStart = start
         viewport.show(start / value.magnification, total: plot.slots)
@@ -1282,21 +1319,28 @@ private struct SharedAxis: ViewModifier {
 
   func body(content: Content) -> some View {
     let pointer = chart.pointerModel
+    // Only the price pane scrolls.
+    let window = pane == .price ? chart.visibleLength : nil
     scrolling(content)
       .chartXSelection(value: chart.selection)
       #if os(macOS)
       // A click holds the crosshair on its candle; the next click lets it go.
-      .simultaneousGesture(TapGesture().onEnded { pointer.togglePin() })
+      .simultaneousGesture(TapGesture().onEnded {
+        if !chart.drawings.isOpen { pointer.togglePin() }
+      })
       #else
       // A touch screen has no pointer to rest on a candle: a tap selects the tapped candle and
       // holds the crosshair on it, the next tap lets it go. Dragging still scrolls the chart.
       .chartGesture { proxy in
         SpatialTapGesture().onEnded { tap in
+          guard !chart.drawings.isOpen else { return }
           proxy.selectXValue(at: tap.location.x)
           pointer.touch(in: pane, at: tap.location)
         }
       }
       #endif
+      // While drawing, a tap beside the drawings lets the selected one go.
+      .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { chart.drawings.tap($0.location) })
       .onContinuousHover { phase in
         switch phase {
         case .active(let location): pointer.move(in: pane, to: location)
@@ -1306,10 +1350,12 @@ private struct SharedAxis: ViewModifier {
       .chartOverlay { proxy in
         ZStack {
           if pane == .price { chart.markPlates(proxy) }
-          AxisTags(tags: tags, proxy: proxy, botClockOffset: chart.botClockOffset, currentPrice: chart.currentPrice,
-            redraw: chart.redraw(at:))
+          AxisTags(tags: tags, proxy: proxy, window: window, botClockOffset: chart.botClockOffset,
+            currentPrice: chart.currentPrice, redraw: chart.redraw(at:))
+          // Under the crosshair, whose price tag must be read beside a level.
+          if pane == .price { chart.drawingLayer(proxy, tags: tags) }
           Crosshair(pointer: pointer, plot: chart.plot, pane: pane, showsTime: showsTime, proxy: proxy,
-            marks: { chart.pointedMarks(pane, $0) })
+            window: window, marks: { chart.pointedMarks(pane, $0) })
         }
       }
   }
@@ -1335,7 +1381,7 @@ extension SharedAxis {
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { plotHeight?($0) })
         }
         // What it really draws becomes the lower panes' time scale.
-        .chartBackground { proxy in ShownWindow(proxy: proxy, window: chart.shown) }
+        .chartBackground { proxy in ShownWindow(proxy: proxy, length: chart.visibleLength, window: chart.shown) }
     } else {
       content
         .chartXScale(domain: chart.paneDomain)
@@ -1355,15 +1401,19 @@ final class ChartShownWindow {
 
 /// Measures the price pane's drawn time at the left and right edges of its visible plot and
 /// keeps it in `window`. A scrolling chart's plot frame is its whole scrolled content, so the
-/// visible part is where that frame meets the pane.
+/// visible part is where that frame meets the pane, up to the value scale (`ShownPlot`).
 struct ShownWindow: View {
   let proxy: ChartProxy
+  /// The stretch of time the chart shows at once.
+  let length: TimeInterval
   let window: ChartShownWindow
 
   var body: some View {
     GeometryReader { geometry in
       let measured = proxy.plotFrame.flatMap { frame in
-        Self.domain(plot: geometry[frame], bounds: geometry.size) { proxy.value(atX: $0, as: Date.self) }
+        Self.domain(plot: geometry[frame], bounds: geometry.size, length: proxy.points(of: length)) {
+          proxy.value(atX: $0, as: Date.self)
+        }
       }
       Color.clear.onChange(of: measured, initial: true) { _, domain in
         if let domain { window.domain = domain }
@@ -1373,12 +1423,14 @@ struct ShownWindow: View {
   }
 
   /// The times at the visible plot's left and right edges; `value` reads a time at an x from the
-  /// plot frame's own left edge. Nil while nothing of the plot shows.
-  nonisolated static func domain(plot: CGRect, bounds: CGSize, value: (CGFloat) -> Date?) -> ClosedRange<Date>? {
-    let visible = plot.intersection(CGRect(origin: .zero, size: bounds))
-    guard !visible.isNull, visible.width > 0,
-      let start = value(visible.minX - plot.minX), let end = value(visible.maxX - plot.minX), start < end
-    else { return nil }
+  /// plot frame's own left edge. The span stays `length` wide while the plot is pulled past its first
+  /// candle, so the lower panes do not stretch. Nil while nothing of the plot shows.
+  nonisolated static func domain(
+    plot: CGRect, bounds: CGSize, length: CGFloat? = nil, value: (CGFloat) -> Date?
+  ) -> ClosedRange<Date>? {
+    guard let visible = ShownPlot.frame(plot, in: bounds, length: length) else { return nil }
+    let last = length.map { min(visible.minX + $0, plot.maxX) } ?? visible.maxX
+    guard let start = value(visible.minX - plot.minX), let end = value(last - plot.minX), start < end else { return nil }
     return start...end
   }
 }
@@ -1403,6 +1455,8 @@ private struct TagPlate: View {
 private struct AxisTags: View {
   let tags: [AxisTag]
   let proxy: ChartProxy
+  /// The stretch of time a scrolling pane shows at once (`ChartProxy.shownPlot`).
+  let window: TimeInterval?
   /// How far the bot's clock is ahead of this Mac's, for the forming candle's countdown.
   let botClockOffset: TimeInterval
   /// The live bid now (`CandleChart.currentPrice`): read here, so it redraws the tags alone.
@@ -1415,8 +1469,7 @@ private struct AxisTags: View {
     GeometryReader { geometry in
       if let plotFrame = proxy.plotFrame {
         let plot = geometry[plotFrame]
-        let frame = plot.intersection(CGRect(origin: .zero, size: geometry.size))
-        if !frame.isNull {
+        if let frame = proxy.shownPlot(in: geometry, window: window) {
           let placed = Self.placed(tags.map { $0.following(price) }, proxy: proxy, height: plot.height)
           let x = frame.maxX + CandleChart.axisLabelWidth / 2 + Tokens.Space.xs
           let left = leftAt(price, height: plot.height)
@@ -1481,6 +1534,33 @@ private struct AxisTags: View {
   }
 }
 
+/// The drawings, told where the tags on the scale stand (`AxisTags.placed`) with the bid now: read
+/// here, so it redraws the drawings alone.
+private struct DrawingTags<Content: View>: View {
+  let tags: [AxisTag]
+  let proxy: ChartProxy
+  /// The plot's height, in points.
+  let height: CGFloat
+  let currentPrice: @MainActor () -> Double?
+  @ViewBuilder let content: ([Double]) -> Content
+
+  var body: some View {
+    let price = currentPrice()
+    let placed = AxisTags.placed(tags.map { $0.following(price) }, proxy: proxy, height: height)
+    content(Self.middles(placed))
+  }
+
+  /// The middles of the tags and of the countdown under the price's.
+  private static func middles(_ placed: [(tag: AxisTag, y: CGFloat, countdown: CGFloat?)]) -> [Double] {
+    var places: [Double] = []
+    for item in placed {
+      places.append(Double(item.y))
+      if let countdown = item.countdown { places.append(Double(countdown)) }
+    }
+    return places
+  }
+}
+
 /// The crosshair in one pane: a vertical line through the pointed candle that runs on through
 /// the panes above and below (they draw their own part), and in the hovered pane a horizontal
 /// line with the value under the pointer tagged on the value axis. The bottom pane tags the
@@ -1492,6 +1572,8 @@ private struct Crosshair: View {
   let pane: ChartPane
   let showsTime: Bool
   let proxy: ChartProxy
+  /// The stretch of time a scrolling pane shows at once (`ChartProxy.shownPlot`).
+  let window: TimeInterval?
   /// The outline and dots to draw at a pointed candle.
   let marks: (Int) -> PointedMarks
 
@@ -1505,8 +1587,8 @@ private struct Crosshair: View {
       if let plotFrame = proxy.plotFrame {
         // The part of the plot on screen: a scrolling pane's plot is as wide as the whole day, so
         // its own frame reached past the chart card.
-        let frame = geometry[plotFrame].intersection(CGRect(origin: .zero, size: geometry.size))
-        if !frame.isNull, let index = pointer.index, candles.indices.contains(index),
+        let frame = proxy.shownPlot(in: geometry, window: window)
+        if let frame, let index = pointer.index, candles.indices.contains(index),
           let position = proxy.position(forX: candles[index].middle) {
           let x = geometry[plotFrame].minX + position
           if x >= frame.minX, x <= frame.maxX {
@@ -1525,7 +1607,7 @@ private struct Crosshair: View {
             }
           }
         }
-        if !frame.isNull, let hover = pointer.hover, hover.pane == pane, frame.contains(hover.location),
+        if let frame, let hover = pointer.hover, hover.pane == pane, frame.contains(hover.location),
           let value = proxy.value(atY: hover.location.y - geometry[plotFrame].minY, as: Double.self) {
           Rectangle()
             .fill(Palette.textTertiary.opacity(Tokens.Opacity.medium))
@@ -1844,7 +1926,7 @@ extension Candle {
 extension CandleChart: @MainActor Equatable {
   static func == (lhs: CandleChart, rhs: CandleChart) -> Bool {
     lhs.plot.revision == rhs.plot.revision && lhs.plot.range == rhs.plot.range
-      && lhs.plot.starts == rhs.plot.starts && lhs.lines == rhs.lines && lhs.live == rhs.live
+      && lhs.drawings === rhs.drawings && lhs.plot.starts == rhs.plot.starts && lhs.lines == rhs.lines && lhs.live == rhs.live
       && lhs.viewport == rhs.viewport && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.marks.map(\.key) == rhs.marks.map(\.key)
       && lhs.levels.map(\.key) == rhs.levels.map(\.key)

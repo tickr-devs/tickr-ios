@@ -180,11 +180,7 @@ struct LabReplayCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(L10n.Lab.replayDay))
-        .sheet(isPresented: choosingBinding(.day)) {
-          let open = choosingBinding(.day)
-          CardSheet(title: L10n.Lab.replayDay, subtitle: nil, close: { open.wrappedValue = false },
-            rows: { calendar(days) })
-        }
+        .sheet(isPresented: choosingBinding(.day)) { calendar(days) }
       }
     }
   }
@@ -205,8 +201,9 @@ struct LabReplayCard: View {
   /// them): every replay day can be picked whether or not GET /days has read it yet, and a day
   /// recorded there shows its result.
   private func calendar(_ pool: [WireDate]) -> some View {
-    TradingDayPicker(days: dayModel.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
-      only: Set(pool)) { picked in
+    let open = choosingBinding(.day)
+    return TradingDayPicker(days: dayModel.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
+      only: Set(pool), place: .sheet(L10n.Lab.replayDay, close: { open.wrappedValue = false })) { picked in
       choosing = nil
       if let picked, pool.contains(picked) { day = picked }
     }

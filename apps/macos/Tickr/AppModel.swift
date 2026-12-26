@@ -727,6 +727,7 @@ public final class AppModel {
   public func start() {
     reading = true
     guard tasks.isEmpty, !needsSignIn else { return }
+    tasks.append(followDayTurn())
     if let socket = client.liveSocket {
       followLive(socket)
       return
@@ -996,6 +997,7 @@ public final class AppModel {
     labReplayRefusal = nil
     labReplayRefusedAt = nil
     skipped = nil
+    events = nil
     performance = nil
     flow = nil
     flowRead = CardRead()
@@ -1158,7 +1160,7 @@ public final class AppModel {
     _ = await (skippedRead, performanceRead)
   }
 
-  /// Reads the Lab's replay; a failed read clears it, so an old result never reads as current.
+  /// Reads the Lab's replay; a refused read clears it, so an old result never reads as current.
   public func refreshLabReplay() async {
     let asked = link
     do {
@@ -1174,7 +1176,7 @@ public final class AppModel {
     } catch is CancellationError {
       return
     } catch {
-      guard asked == link else { return }
+      guard asked == link, !ErrorText.keepsShown(labReplay, after: error) else { return }
       labReplay = nil
       labReplayError = Self.describe(error) ?? labReplayError
     }
@@ -1331,8 +1333,8 @@ public final class AppModel {
       tradingRules.keep(read.account)
       accountError = nil
     } catch {
-      guard asked == link else { return }
-      // A failed read never shows an older answer as current.
+      guard asked == link, !ErrorText.keepsShown(account, after: error) else { return }
+      // A refused read never shows an older answer as current.
       account = nil
       accountError = Self.describe(error) ?? accountError
     }
@@ -1421,7 +1423,7 @@ public final class AppModel {
   }
 
   /// Reads the shown day's skipped ENTERs. An answer for a day no longer shown is dropped; a
-  /// failed read clears the list, so an old one never reads as current.
+  /// refused read clears the list, so an old one never reads as current.
   public func refreshSkipped() async {
     let day = shownDay
     let asked = link
@@ -1431,7 +1433,7 @@ public final class AppModel {
   }
 
   /// Reads performance over the days that end on the shown day. An answer for a day no longer
-  /// shown is dropped; a failed read clears it, so old figures never read as current.
+  /// shown is dropped; a refused read clears it, so old figures never read as current.
   public func refreshPerformance() async {
     let day = shownDay
     let asked = link
@@ -1462,7 +1464,7 @@ public final class AppModel {
   public var watchingStale: CardStale? { watchingRead.stale(.model, hasData: watching != nil) }
 
   /// Reads the shown day's flow, watched symbols, symbols, fast movers and journal, all at once.
-  /// An answer for a day no longer shown is dropped; a failed read clears its part, so an old one
+  /// An answer for a day no longer shown is dropped; a refused read clears its part, so an old one
   /// never reads as current.
   public func refreshFlow() async {
     let day = shownDay
@@ -1528,8 +1530,9 @@ public final class AppModel {
   }
 
   /// Shows one read of `day`: its document (kept for the day too), or no document and its cause
-  /// (a cause without words keeps the earlier one), so an old document never reads as current.
-  private func apply<Document>(
+  /// (a cause without words keeps the earlier one), so an old document never reads as current. Only
+  /// without a link the shown one stays, if it is of `day` (`ErrorText.keepsShown`).
+  private func apply<Document: DayDocument>(
     _ read: Result<Document, any Error>, of day: WireDate,
     _ document: ReferenceWritableKeyPath<AppModel, Document?>,
     _ cause: ReferenceWritableKeyPath<AppModel, String?>, kept: WritableKeyPath<DayParts, Document?>
@@ -1541,6 +1544,8 @@ public final class AppModel {
       }
       self[keyPath: cause] = nil
       keep(day) { $0[keyPath: kept] = value }
+    case .failure(let error) where ErrorText.keepsShown(self[keyPath: document], of: day, after: error):
+      break  // the link's: the header speaks for it
     case .failure(let error):
       self[keyPath: document] = nil
       self[keyPath: cause] = Self.describe(error) ?? self[keyPath: cause]
@@ -1550,7 +1555,7 @@ public final class AppModel {
   /// Shows one read of `day` for a card with a strip (board CardStale): its document (kept for the
   /// day too) and its time, or the cause, keeping what this day's reads showed, which the strip
   /// dates; a document from an earlier visit has no time and goes, so it never reads as current.
-  private func applyCard<Document>(
+  private func applyCard<Document: DayDocument>(
     _ read: Result<Document, any Error>, of day: WireDate,
     _ document: ReferenceWritableKeyPath<AppModel, Document?>,
     _ card: ReferenceWritableKeyPath<AppModel, CardRead>, kept: WritableKeyPath<DayParts, Document?>
@@ -1562,18 +1567,21 @@ public final class AppModel {
       }
       self[keyPath: card].answered(at: now())
       keep(day) { $0[keyPath: kept] = value }
-    case .failure(let error) where ErrorText.isLinkFailure(error):
-      // The link's failure (the socket reconnecting after sleep): the header speaks for it, and
-      // the card keeps what it shows.
-      break
     case .failure(let error):
-      if !self[keyPath: card].keepsShown { self[keyPath: document] = nil }
-      self[keyPath: card].failed(Self.describe(error))
+      if self[keyPath: document] != nil, !self[keyPath: card].keeps(self[keyPath: document], of: day, after: error) {
+        self[keyPath: document] = nil
+        self[keyPath: card] = CardRead()
+      }
+      // The link's failure (the socket reconnecting after sleep) is no failure of the card's: the
+      // header speaks for it.
+      if !ErrorText.isLinkFailure(error) { self[keyPath: card].failed(Self.describe(error)) }
     }
   }
 
-  /// Shows the read journal of `day`; a failed read, or another day's, clears it.
+  /// Shows the read journal of `day`; a failed read, or another day's, clears it. Without a link the
+  /// shown one stays, if it is of `day`.
   private func applyEvents(_ read: Result<DayEventsV1, any Error>, of day: WireDate) {
+    if case .failure(let error) = read, ErrorText.keepsShown(events, of: day, after: error) { return }
     let shown = (try? read.get()).flatMap { $0.day == day ? $0 : nil }
     RowMotion.show(shown, over: events) { events = shown }
     if let read = events { keep(day) { $0.events = read } }
@@ -1617,6 +1625,22 @@ public final class AppModel {
     events = parts.events
     performance = parts.performance
     performanceError = nil
+  }
+
+  /// Midnight passed while today is shown: what was read of the day before goes, as for a picked day.
+  private func dropOtherDays() {
+    let shown: [(any DayDocument)?] = [flow, watching, symbols, movers, skipped, events, performance]
+    if shown.contains(where: { $0.map { $0.documentDay != shownDay } ?? false }) { beginDayLoad() }
+  }
+
+  /// Follows the turn of the day until cancelled.
+  func followDayTurn() -> Task<Void, Never> {
+    Task { [weak self] in
+      await DayTurn.follow { [weak self] in
+        self?.dropOtherDays()
+        return self?.botNow
+      }
+    }
   }
 
   /// Reads every part of the picked day at once: its trades, shown as soon as they come (the
