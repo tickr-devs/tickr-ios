@@ -168,6 +168,7 @@ jobs:
           sleep 2; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
           bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkPhoneRest en light rest-en-light
           bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkPhoneRest es dark rest-es-dark
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkSizes en light rest-sizes
       - name: RISK ring of a stopped bot, iPhone and iPad
         if: contains(inputs.sets, 'linkring')
         run: |
