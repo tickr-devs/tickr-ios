@@ -329,6 +329,38 @@ struct AppModelTests {
     #expect(model.accountError != nil)
   }
 
+  @Test("Without a link the account and the day's cards keep what they show; a refusal clears them")
+  func lostLinkKeepsCards() async throws {
+    let files = ["/account": "account-response-v1.json", "/symbols": "symbols-v1.json", "/skipped": "skipped-v1.json",
+      "/performance": "performance-v1.json", "/lab/replay": "lab-replay-v1.json"]
+    try RouteProtocol.routes.withLock { routes in
+      for (path, name) in files { routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name)) }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    func readAll() async {
+      await model.refreshAccount()
+      await model.refreshFlow()
+      await model.refreshSkipped()
+      await model.refreshPerformance()
+      await model.refreshLabReplay()
+    }
+    func shown() -> [Bool] {
+      [model.account != nil, model.symbols != nil, model.skipped != nil, model.performance != nil, model.labReplay != nil]
+    }
+    await readAll()
+    #expect(shown().allSatisfy { $0 })
+    RouteProtocol.routes.withLock { $0.down = true }
+    await readAll()
+    #expect(shown().allSatisfy { $0 })
+    #expect(model.accountError == nil && model.symbolsError == nil && model.performanceError == nil)
+    RouteProtocol.routes.withLock { routes in
+      routes.down = false
+      for path in files.keys { routes.bodies[path] = nil }
+    }
+    await readAll()
+    #expect(!shown().contains(true))
+  }
+
   @Test("A failed broker-account read clears the list and says why; a bot without the route says nothing")
   func brokerAccountsFailure() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)

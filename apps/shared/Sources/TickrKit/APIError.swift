@@ -65,6 +65,13 @@ public enum ErrorText {
     }
   }
 
+  /// Whether what a card shows stays after a read failed with `error`: the link is down and there is
+  /// something to keep. The screen dims it and the header says why. Any other failure is the bot's
+  /// answer, after which an old document would read as current.
+  public static func keepsShown<Document>(_ shown: Document?, after error: Error) -> Bool {
+    shown != nil && isLinkFailure(error)
+  }
+
   /// Always a sentence, for a failure the person must see even when it was cancelled (a
   /// command that may not have been sent).
   public static func text(_ error: Error) -> String {

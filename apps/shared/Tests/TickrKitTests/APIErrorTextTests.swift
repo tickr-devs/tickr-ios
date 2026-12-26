@@ -31,4 +31,12 @@ import Testing
     #expect(!ErrorText.isLinkFailure(APIError.unreadable("field")))
     #expect(!ErrorText.isLinkFailure(CancellationError()))
   }
+
+  @Test("Only the link's failure keeps what a card shows, and only when there is something to keep")
+  func keepsShown() {
+    let lost = APIError.unreachable("lost")
+    #expect(ErrorText.keepsShown(1, after: lost))
+    #expect(!ErrorText.keepsShown(Int?.none, after: lost))
+    #expect(!ErrorText.keepsShown(1, after: APIError.refused(status: 503, error: "unavailable", cause: "busy")))
+  }
 }

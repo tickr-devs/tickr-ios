@@ -615,8 +615,9 @@ final class AppModel {
     } catch is CancellationError {
       return
     } catch {
-      // An old snapshot proves nothing about the broker now.
-      if connection.url == url {
+      // After a refused read an old snapshot would read as the broker's state now; without a link the
+      // screen says it is old.
+      if connection.url == url, !ErrorText.keepsShown(account, after: error) {
         account = nil
         accountError = Self.describe(error) ?? accountError
       }
@@ -961,12 +962,14 @@ final class AppModel {
   /// The refusals only place refused symbols on the board; without them they stay where they
   /// stopped, so a failed read is not an error of its own.
   private func showSkipped(_ read: Result<SkippedV1, any Error>) {
+    if case .failure(let error) = read, ErrorText.keepsShown(skipped, after: error) { return }
     let shown = try? read.get()
     RowMotion.show(shown, over: skipped) { skipped = shown }
   }
 
-  /// The latest calculated size of the Risk room; a failed read leaves it unknown (nil), never empty.
+  /// The latest calculated size of the Risk room; a refused read leaves it unknown (nil), never empty.
   private func showWatching(_ read: Result<WatchingV1, any Error>) {
+    if case .failure(let error) = read, ErrorText.keepsShown(watching, after: error) { return }
     watching = try? read.get()
   }
 
@@ -976,6 +979,8 @@ final class AppModel {
     case .success(let document):
       symbols = document
       symbolsError = nil
+    case .failure(let error) where ErrorText.keepsShown(symbols, after: error):
+      break  // the link's, as for the funnel
     case .failure(let error):
       symbols = nil
       symbolsError = Self.describe(error) ?? symbolsError
