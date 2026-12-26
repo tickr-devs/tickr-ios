@@ -108,6 +108,8 @@ final class AppModel {
     didSet {
       guard selectedDay != oldValue else { return }
       dayChanged()
+      // Positions are today's alone: a recorded day has no such tab.
+      if !AppTab.shown(live: isLive).contains(selectedTab) { selectedTab = .home }
     }
   }
   /// The shown day's flow (GET /flow): stage counts and stops, read while Home is on screen.
@@ -155,6 +157,8 @@ final class AppModel {
         journalReveal = false
       }
       if selectedTab != .lab { refusalsReveal = false }
+      // A tab only today has (a link to the open positions) opens today.
+      if !AppTab.shown(live: isLive).contains(selectedTab) { selectedDay = nil }
     }
   }
   /// The event a tap on Home's ticker opened Activity at: its pane shows it, its line marked.
@@ -379,9 +383,11 @@ final class AppModel {
     await quotes.refresh(Container.shared.apiClient(connection.endpoint(for: url)))
   }
 
-  /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`).
+  /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`), and
+  /// on a recorded day, whose rows keep their own prices.
   func livePrice(_ symbol: String) -> LivePrice? {
-    quotes.price(symbol, now: pricesAt, settings: settings)
+    guard isLive else { return nil }
+    return quotes.price(symbol, now: pricesAt, settings: settings)
   }
 
   /// The commands and keys kept for both layouts' models belong to the address read now.

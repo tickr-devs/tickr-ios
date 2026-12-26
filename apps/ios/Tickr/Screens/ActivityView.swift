@@ -18,6 +18,18 @@ struct ActivityView: View {
       case .journal: return L10n.Activity.journal
       }
     }
+
+    /// The panes `day` has something for: without its decisions the bot can not say what was not
+    /// taken, and without its events there is no journal. Every pane of today (`day` nil).
+    static func shown(of day: DaySummary?) -> [Pane] {
+      allCases.filter { pane in
+        switch pane {
+        case .trades: return true
+        case .skipped: return day?.has(.decisions) ?? true
+        case .journal: return day?.has(.events) ?? true
+        }
+      }
+    }
   }
 
   /// Order in which the blocks rise in (`rise(step:)`); list rows follow one step apart.
@@ -27,7 +39,12 @@ struct ActivityView: View {
   @State private var activity = Container.shared.activityModel()
   /// The open positions' marks (last price, R), as on Positions.
   @State private var prices = Container.shared.positionsModel()
-  @State private var section: Pane = .trades
+  /// The pane picked last; `section` is the one that shows.
+  @State private var picked: Pane = .trades
+
+  private var shownPanes: [Pane] { Pane.shown(of: activity.summary) }
+  /// The picked pane, or Trades on a day that has nothing for it.
+  private var section: Pane { shownPanes.contains(picked) ? picked : .trades }
 
   var body: some View {
     // The day is picked on Home only (board PHomeHeader); Activity shows the app's shown day.
@@ -68,7 +85,7 @@ struct ActivityView: View {
     // A tap on Home's ticker: today's pane that lists the event, its line marked.
     .onChange(of: model.journalFocus?.id, initial: true) { _, id in
       guard id != nil, let event = model.journalFocus else { return }
-      section = Board.isRefusal(event) ? .skipped : .journal
+      picked = Board.isRefusal(event) ? .skipped : .journal
     }
     .task(id: model.connection.url) {
       guard let url = model.connection.url else { return }
@@ -198,8 +215,10 @@ struct ActivityView: View {
   /// The pane picker and the chosen pane: today's when `status` is given, else the past day's.
   @ViewBuilder
   private func panes(status: StatusV1?) -> some View {
-    paneControl
-      .rise(step: Order.picker.rawValue)
+    if shownPanes.count > 1 {
+      paneControl
+        .rise(step: Order.picker.rawValue)
+    }
     Group {
       switch section {
       case .trades:
@@ -261,8 +280,8 @@ extension ActivityView {
   /// The pane control as on the design: three segments on a card, the chosen one raised; when
   /// they do not fit side by side (large text) they wrap onto rows, each title whole.
   fileprivate var paneControl: some View {
-    SegmentSwitch(options: Pane.allCases.map { ($0, Text($0.title)) }, selection: $section,
-      identifier: AccessibilityID.activitySection)
+    SegmentSwitch(options: shownPanes.map { ($0, Text($0.title)) },
+      selection: Binding(get: { section }, set: { picked = $0 }), identifier: AccessibilityID.activitySection)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(L10n.Activity.show))
   }
@@ -412,6 +431,8 @@ private struct DayCard: View {
           .frame(width: Self.curveSize.width, height: Self.curveSize.height)
       }
     }
+    // Stacked, the figures would leave the card narrower than the page.
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .tickrCard()
