@@ -187,7 +187,9 @@ struct LineBesidePlace: Layout {
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    guard let frames = frames(proposal.width ?? bounds.width, subviews) else { return }
+    // The proposal as it was sized by: no width there means none here, or a short line would be sized
+    // beside the command and placed under it.
+    guard let frames = frames(proposal.width, subviews) else { return }
     for (view, frame) in zip(subviews, [frames.command, frames.line]) {
       view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
         proposal: ProposedViewSize(frame.size))

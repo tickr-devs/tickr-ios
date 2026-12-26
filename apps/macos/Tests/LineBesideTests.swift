@@ -1,4 +1,5 @@
 import AppKit
+import Observation
 import SwiftUI
 import Testing
 import TickrDesign
@@ -18,6 +19,41 @@ import TickrDesign
       Text(verbatim: words).font(Tokens.Typography.callout).fixedSize(horizontal: false, vertical: true)
     }
     return NSHostingView(rootView: row.frame(width: width)).fittingSize.height
+  }
+
+  /// Where the line stands in its row, once measured.
+  @Observable final class Measured { var line: CGRect? }
+
+  /// A command and a line shorter than `lineBesideLeast` in a row that is given no width.
+  private struct Unsized: View {
+    static let space = "row"
+    let measured: Measured
+
+    var body: some View {
+      LineBesidePlace {
+        Color.clear.frame(width: LineBesideTests.command.width, height: LineBesideTests.command.height)
+        Text(verbatim: "Short").onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
+          measured.line = $0
+        }
+      }
+      .coordinateSpace(.named(Self.space))
+      .fixedSize()
+    }
+  }
+
+  @Test("In a row given no width a short line stands beside the command, inside the row")
+  func noWidth() async throws {
+    let measured = Measured()
+    let view = NSHostingView(rootView: Unsized(measured: measured))
+    let size = view.fittingSize
+    #expect(size.height == Self.command.height)
+    view.frame = CGRect(origin: .zero, size: size)
+    view.layoutSubtreeIfNeeded()
+    await Task.yield()
+    let line = try #require(measured.line)
+    #expect(line.width < Tokens.Buttons.lineBesideLeast)
+    #expect(line.minX >= Self.command.width)
+    #expect(line.maxY <= size.height)
   }
 
   @Test("The line goes under the command one point before it gets too narrow")
