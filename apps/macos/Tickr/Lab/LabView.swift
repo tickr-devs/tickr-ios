@@ -15,7 +15,7 @@ struct LabView: View {
   }
 
   /// Positions of the cards in the screen's `CardGrid`.
-  private enum Slot: Int { case active = 0, versions, replay, refusals, explain }
+  enum Slot: Int { case active = 0, versions, replay, refusals, explain }
 
   /// The grid: the board's three columns, two below the width three need.
   static let arrangements: [CardArrangement] = [
@@ -69,9 +69,11 @@ struct LabView: View {
 
   /// The cards a recorded day has nothing for: the versions of now and the replay over the last
   /// sessions, and without its decisions what they explain.
-  private var hidden: Set<Slot> {
-    guard !model.isLive else { return [] }
-    return model.recorded(.decisions) ? [.versions, .replay] : [.versions, .replay, .refusals, .explain]
+  private var hidden: Set<Slot> { Self.hidden(live: model.isLive, decisions: model.recorded(.decisions)) }
+
+  static func hidden(live: Bool, decisions: Bool) -> Set<Slot> {
+    guard !live else { return [] }
+    return decisions ? [.versions, .replay] : [.versions, .replay, .refusals, .explain]
   }
 
   /// `card`, or an empty view that keeps its place in the grid's order.

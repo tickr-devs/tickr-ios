@@ -247,7 +247,7 @@ public final class AppModel {
         clearJournalFocus()
       }
       if section != .lab { refusalsReveal = false }
-      // A section only today has (a link to the bot's checks) opens today.
+      // A section only today has opens today: the iPad's other layout may bring one back on a recorded day.
       if !AppSection.shown(live: isLive).contains(section) { selectedDay = nil }
     }
   }

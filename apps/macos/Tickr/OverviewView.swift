@@ -13,7 +13,7 @@ struct OverviewView: View {
   private enum Order: Int { case header = 0, result, flow, watching, positions, middle, right }
 
   /// Positions of the cards in the screen's `CardGrid`.
-  private enum Slot: Int {
+  enum Slot: Int {
     case header = 0, result, flow, watching, positions, safety, riskRoom, fastMovers, journal
   }
 
@@ -146,12 +146,18 @@ struct OverviewView: View {
   /// The cards the shown day has nothing for: a recorded day's open positions and commands, and
   /// each part the bot did not record.
   private var hidden: Set<Slot> {
-    guard !model.isLive else { return [] }
+    Self.hidden(live: model.isLive, watched: model.watching?.rows.count, recorded: { model.recorded($0) })
+  }
+
+  /// `hidden` of today (`live`) or of a recorded day whose parts `recorded` tells; `watched` is how
+  /// many symbols it watched closely, nil until that was read.
+  static func hidden(live: Bool, watched: Int?, recorded: (DayPart) -> Bool) -> Set<Slot> {
+    guard !live else { return [] }
     var slots: Set<Slot> = [.positions, .safety]
-    if !model.recorded(.screeners) { slots.insert(.flow) }
-    if model.watching?.rows.isEmpty ?? !model.recorded(.decisions) { slots.insert(.watching) }
-    if !model.recorded(.symbols) { slots.insert(.fastMovers) }
-    if !model.recorded(.events) { slots.insert(.journal) }
+    if !recorded(.screeners) { slots.insert(.flow) }
+    if watched.map({ $0 == 0 }) ?? !recorded(.decisions) { slots.insert(.watching) }
+    if !recorded(.symbols) { slots.insert(.fastMovers) }
+    if !recorded(.events) { slots.insert(.journal) }
     return slots
   }
 
