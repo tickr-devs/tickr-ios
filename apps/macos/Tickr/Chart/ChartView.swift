@@ -48,6 +48,10 @@ struct ChartView: View {
   @AppStorage(Keys.decisions) private var showDecisions = true
   /// The window before the replay, which it goes back to.
   @State private var viewportBefore = Viewport.opening
+  /// The other of two charts, while it is open.
+  @State private var second = Container.shared.secondChart()
+  /// The second chart's symbols are open.
+  @State private var choosesSecond = false
 
   typealias Keys = ChartKeys
 
@@ -104,14 +108,15 @@ struct ChartView: View {
 
   /// What a read depends on: a change starts a new read and forgets the old bars.
   private struct LoadKey: Equatable {
-    let endpoint: APIClient.Endpoint
-    let symbol: String?
-    let day: WireDate
-    let live: Bool
-    let range: ChartRange
-    let interval: Timeframe
+    let reading: ChartReading
     /// Counts the link's returns that found a failed read: each one loads the chart again.
     let recoveries: Int
+  }
+
+  /// What the day's candles are read of.
+  private var reading: ChartReading {
+    ChartReading(endpoint: model.endpoint, symbol: daySymbol, day: model.shownDay, live: model.isLive, range: range,
+      interval: dayInterval)
   }
 
   @Environment(\.fullChart) private var fullChart
@@ -120,6 +125,9 @@ struct ChartView: View {
   @AppStorage(Keys.fullSide) private var fullSide = true
   /// The whole-screen chart's symbols are open.
   @State private var choosesSymbol = false
+
+  /// The period row, the chart type, the zoom and the scroller act on the second of two charts.
+  private var secondActive: Bool { second.isOpen && second.isActive }
 
   /// The chart fills the whole screen.
   private var full: Bool { fullChart?.wrappedValue == true }
@@ -143,14 +151,13 @@ struct ChartView: View {
       if up, chart.error != nil { recoveries += 1 }
       if up, case .failed = chart.replay.phase { replayAgain() }
     }
-    .task(id: LoadKey(
-      endpoint: model.endpoint, symbol: daySymbol, day: model.shownDay, live: model.isLive, range: range,
-      interval: dayInterval, recoveries: recoveries)
-    ) {
-      await keepLoading()
-    }
+    .task(id: LoadKey(reading: reading, recoveries: recoveries)) { await keepLoading() }
     // The replay's clock runs while the chart is on screen.
     .task(id: chart.replay.pace) { await chart.replay.run() }
+    .task(id: compared) { await chart.comparison.follow(compared, from: Container.shared.apiClient(model.endpoint)) }
+    .onChange(of: DrawnKey(symbol: symbol, interval: interval), initial: true) { _, shown in
+      chart.drawings.show(shown.symbol, shown.interval)
+    }
     // Another day or another bot chosen: the replay was of the one before.
     .onChange(of: model.shownDay) { endReplay() }
     .onChange(of: model.endpoint) { endReplay() }
@@ -161,6 +168,10 @@ struct ChartView: View {
         return
       }
       await chart.followLiveMinutes(endpoint: model.endpoint, symbol: daySymbol)
+    }
+    // One tool at a time.
+    .onChange(of: chart.comparison.isOpen) { _, compares in
+      if compares { second.close() }
     }
     // Scrolled back to within a screen of the first candle while zoomed in: the page before it is
     // read and put in front, beyond one day.
@@ -205,12 +216,15 @@ struct ChartView: View {
         .padding(.leading, max(windowButtonsWidth - Tokens.Space.l, .zero))
       FullChartRule()
       HStack(spacing: .zero) {
-        content
+        charts
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           .clipped()
-        FullChartSide(quote: quote, holding: holding,
-          trades: trades, today: isLive, replayed: chart.replay.player?.minute, open: fullSide) {
-          fullSide.toggle()
+        // Two charts take the whole width.
+        if !second.isOpen {
+          FullChartSide(quote: quote, holding: holding,
+            trades: trades, today: isLive, replayed: chart.replay.player?.minute, open: fullSide) {
+            fullSide.toggle()
+          }
         }
       }
       FullChartRule()
@@ -274,8 +288,8 @@ struct ChartView: View {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
         header
         controls
-        content
-          .padding(Tokens.Space.s)
+        charts
+          .padding(second.isOpen ? .zero : Tokens.Space.s)
           // A chart, its skeleton and a note in its place are all exactly as tall as its panes
           // (`PaneStack`), so nothing under the card moves between them.
           .frame(maxWidth: .infinity, alignment: .top)
@@ -292,7 +306,8 @@ struct ChartView: View {
           .accessibilityHidden(replayed)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-      if showDecisions {
+      // Two charts take the whole width.
+      if showDecisions, !second.isOpen {
         rail
           .frame(width: ChartRail.width)
           .frame(maxHeight: .infinity, alignment: .top)
@@ -317,22 +332,28 @@ struct ChartView: View {
   }
 
   /// Reads the page before the first candle when the zoomed window is within one screen of it,
-  /// then moves the window with the candles it showed (their drawn times move when older ones
-  /// come in front).
+  /// then moves the window with the candles it showed.
   private func readOlderNearStart() {
-    guard !showsDay, chart.hasOlder, let symbol, let plot, let position = viewport.position,
-      let shown = viewport.shown(total: plot.candles.count), let first = plot.candles.first,
-      position <= first.start.addingTimeInterval(shown * plot.timeframe.seconds)
-    else { return }
-    let before = plot.series
-    let asked = (endpoint: model.endpoint, interval: interval, range: range)
+    guard !showsDay else { return }
+    let reading = self.reading, plot = self.plot, window = viewport
     Task {
-      await chart.loadOlder(endpoint: asked.endpoint, symbol: symbol, interval: asked.interval, range: asked.range)
-      guard let after = self.plot?.series, let shift = ChartPaging.shift(after, after: before),
-        let held = viewport.position
-      else { return }
+      guard let shift = await chart.readOlder(reading, shown: plot, in: window), let held = viewport.position else { return }
       viewport.position = held.addingTimeInterval(shift)
     }
+  }
+
+  /// What the compared symbols' candles are read of; nil while none is compared or no candle is drawn.
+  private var compared: ComparisonSession.Reading? {
+    guard let plot else { return nil }
+    return chart.comparison.reading(beside: symbol, ComparisonSession.Reading(
+      endpoint: model.endpoint, day: model.shownDay, live: isLive, interval: interval, range: range,
+      first: plot.real.first?.start, linked: model.connectionState.failure == nil))
+  }
+
+  /// The candles drawings belong to.
+  private struct DrawnKey: Equatable {
+    let symbol: String?
+    let interval: Timeframe
   }
 
   private struct LiveMinutesKey: Hashable {
@@ -407,37 +428,7 @@ struct ChartView: View {
     chart.hasSymbol = daySymbol != nil
     // The replay keeps its own window; the day it goes back to opens anew.
     if replayed { viewportBefore = Viewport.opening } else { reopen(Viewport.opening) }
-    guard let symbol = daySymbol else { return }
-    let endpoint = model.endpoint
-    let day = model.shownDay
-    let live = model.isLive
-    guard range == .oneDay else {
-      let shownRange = range
-      let shownInterval = dayInterval
-      // Market data over several sessions or months, ending on the shown day: only today's intraday
-      // candles (five sessions) still change.
-      repeat {
-        await chart.loadRange(
-          endpoint: endpoint, symbol: symbol, interval: shownInterval, range: shownRange, through: live ? nil : day)
-        guard live, shownInterval.isIntraday else { return }
-        try? await Task.sleep(for: .seconds(Pace.chartSeconds))
-      } while !Task.isCancelled
-      return
-    }
-    let shownInterval = dayInterval
-    repeat {
-      // Today's session from market data, every session of it; a recorded day from the capture.
-      if live {
-        await chart.loadToday(endpoint: endpoint, symbol: symbol, interval: shownInterval, day: day)
-      } else {
-        await chart.load(endpoint: endpoint, symbol: symbol, day: day)
-      }
-      await chart.loadDecisions(endpoint: endpoint, symbol: symbol, day: day)
-      guard live else { return }
-      // Market data is read at the chart's own pace (the bot keeps it a while); the capture's at
-      // the bars' pace.
-      try? await Task.sleep(for: .seconds(chart.dayChart != nil ? Pace.chartSeconds : Pace.barsSeconds))
-    } while !Task.isCancelled
+    await chart.keepReading(reading)
   }
 
   // MARK: Replay
@@ -457,7 +448,40 @@ struct ChartView: View {
     }
   }
 
+  /// Opens the drawing tool; nil while there are no candles to draw on or the symbol's drawings cannot be read.
+  private var openDrawing: (@MainActor () -> Void)? {
+    guard plot != nil, chart.drawings.unreadable == nil else { return nil }
+    return {
+      showsTools = false
+      pointer.unpin()
+      chart.comparison.close()
+      second.close()
+      chart.drawings.open()
+    }
+  }
+
+  /// Opens the second chart beside this one, or closes it; nil while no symbol is shown.
+  private var turnTwo: (@MainActor () -> Void)? {
+    guard let symbol else { return nil }
+    return {
+      showsTools = false
+      withAnimation(Tokens.Motion.standard) {
+        if second.isOpen {
+          second.close()
+        } else {
+          chart.drawings.close()
+          chart.comparison.close()
+          second.open(symbol, beside: period)
+        }
+      }
+    }
+  }
+
   private func play(_ symbol: String, day: WireDate) {
+    // One tool at a time.
+    chart.drawings.close()
+    chart.comparison.close()
+    second.close()
     reopen(Viewport.replay)
     let client = Container.shared.apiClient(model.endpoint)
     Task { await chart.replay.open(symbol, day: day, from: client) }
@@ -587,19 +611,14 @@ struct ChartView: View {
 
   /// The pointed candle's values (`ChartReadout`), or their skeleton while the bars load.
   @ViewBuilder private var readout: some View {
-    if let plot {
-      ChartReadout(plot: plot, pointer: pointer)
-        .layoutPriority(-1)
-    } else if loadingBars {
-      // The readout's figures (time, open, high, low, close, volume) in its font.
-      HStack(spacing: Tokens.Space.m) {
-        ForEach(0..<SkeletonSample.readoutFigures, id: \.self) { _ in
-          Text(verbatim: Money.price(SkeletonSample.price))
-            .skeleton(true)
-        }
+    // Each of two charts has its own over its candles.
+    if !second.isOpen {
+      if let plot {
+        ChartReadout(plot: plot, pointer: pointer)
+          .layoutPriority(-1)
+      } else if loadingBars {
+        ReadoutSkeleton()
       }
-      .font(Tokens.Typography.annotation)
-      .fixedSize()
     }
   }
 
@@ -637,13 +656,19 @@ struct ChartView: View {
   /// the chart type and everything after it wrap onto a second row.
   private var controls: some View {
     ZStack {
-      // Kept under the replay's controls: the row keeps its height, the zoom its keys, and the
-      // tools' popover that opened the replay closes from where it stands.
+      // Kept under a tool's controls: the row keeps its height, the zoom its keys, and the
+      // tools' popover that opened the tool closes from where it stands.
+      let tool = replayed || chart.drawings.isOpen
       chartControls
-        .opacity(replayed ? 0 : 1)
-        .allowsHitTesting(!replayed)
-        .accessibilityHidden(replayed)
-      if replayed { replayBar }
+        .opacity(tool ? 0 : 1)
+        .allowsHitTesting(!tool)
+        .accessibilityHidden(tool)
+      if replayed {
+        replayBar
+      } else if chart.drawings.isOpen {
+        @Bindable var drawings = chart.drawings
+        DrawingBar(board: $drawings.board, wide: true) { drawings.close() }
+      }
     }
   }
 
@@ -688,6 +713,18 @@ struct ChartView: View {
       .padding(.horizontal, Tokens.Space.xs)
   }
 
+  /// The period the row shows and changes: the active chart's.
+  private var rowPeriod: ChartPeriod? { secondActive ? second.period : period }
+  private var rowMinutes: Timeframe { secondActive ? second.minutes : shownMinutes }
+
+  private func pick(_ period: ChartPeriod) {
+    if secondActive { second.choose(period) } else { choose(period) }
+  }
+
+  /// The active chart's window and candles, for the zoom and the scroller.
+  private var window: Binding<Viewport> { secondActive ? $second.viewport : $viewport }
+  private var windowPlot: ChartPlot? { secondActive ? secondPlot : plot }
+
   /// The shown period; nil for a range and interval no period reads (kept from before the period
   /// row until the screen appears).
   private var period: ChartPeriod? { ChartPeriod(range: range, timeframe: interval) }
@@ -710,33 +747,33 @@ struct ChartView: View {
     HStack(spacing: Tokens.Space.xs) {
       Button { showsMinutes = true } label: {
         HStack(spacing: Tokens.Space.xxs) {
-          Text(Self.title(shownMinutes))
+          Text(Self.title(rowMinutes))
           Image(systemName: Self.menuSymbol)
             .imageScale(.small)
         }
       }
-      .buttonStyle(.chip(selected: period?.isMinutes ?? false))
+      .buttonStyle(.chip(selected: rowPeriod?.isMinutes ?? false))
       .tip(Text(L10n.Chart.minutesPerCandle))
       .accessibilityLabel(Text(L10n.Chart.minutesPerCandle))
-      .accessibilityValue(Text(Self.title(shownMinutes)))
+      .accessibilityValue(Text(Self.title(rowMinutes)))
       .choicePanel(isPresented: $showsMinutes) { popover in
         ChoicePanel(title: L10n.Chart.minutesPerCandle, popover: popover) { showsMinutes = false } content: {
           ChipFlow(spacing: Tokens.Space.s) {
             ForEach(ChartPeriod.minuteChoices) { item in
               Button {
                 showsMinutes = false
-                choose(.minutes(item))
+                pick(.minutes(item))
               } label: {
                 Text(Self.title(item))
               }
-              .buttonStyle(.chip(selected: period == .minutes(item)))
+              .buttonStyle(.chip(selected: rowPeriod == .minutes(item)))
             }
           }
         }
       }
       ForEach(ChartPeriod.longer, id: \.self) { item in
-        Button { choose(item) } label: { Text(Self.title(item)) }
-          .buttonStyle(.chip(selected: period == item))
+        Button { pick(item) } label: { Text(Self.title(item)) }
+          .buttonStyle(.chip(selected: rowPeriod == item))
       }
     }
   }
@@ -767,16 +804,17 @@ struct ChartView: View {
   /// VoiceOver) that opens the design's chart-type choice in a popover (`ChartKindSheet`), never a
   /// menu. Only the drawing, so the row keeps its width whatever the type's name.
   private var kindButton: some View {
-    Button {
+    let kind = secondActive ? $second.kind : $kind, shown = kind.wrappedValue
+    return Button {
       showsKinds = true
     } label: {
-      DesignGlyphView(kind.glyph, side: Self.kindGlyphSide)
+      DesignGlyphView(shown.glyph, side: Self.kindGlyphSide)
     }
     .buttonStyle(.chip(selected: showsKinds))
-    .tip(Text(kind.title))
+    .tip(Text(shown.title))
     .accessibilityLabel(Text(ChartKindWords.title))
-    .accessibilityValue(Text(kind.title))
-    .chartKindSheet(isPresented: $showsKinds, selection: $kind)
+    .accessibilityValue(Text(shown.title))
+    .chartKindSheet(isPresented: $showsKinds, selection: kind)
   }
 
   /// Side of the chart type's drawing on its chip, in points.
@@ -787,17 +825,19 @@ struct ChartView: View {
     chip(Self.toolsSymbol, title: L10n.Chart.tools, selected: showsTools) { showsTools = true }
       .tip(Text(L10n.Chart.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, showsDay: showsDay, replay: openReplay, backToLive: backToLive) { showsTools = false }
+        ChartToolsPanel(popover: popover, showsDay: showsDay, drawings: chart.drawings, comparison: chart.comparison, symbols: symbols,
+          symbol: symbol, draw: openDrawing, two: turnTwo, hasTwo: second.isOpen, replay: openReplay,
+          backToLive: backToLive) { showsTools = false }
       }
   }
 
   /// Back to the whole live day with the newest candle, the view the chart opens on; nil off the
   /// live day, without candles, or while the chart already shows that view.
   private var backToLive: (@MainActor () -> Void)? {
-    guard isLive, showsDay, candleCount > 0, viewport != Viewport.opening else { return nil }
+    guard isLive, rowPeriod?.range == .oneDay, candleCount > 0, window.wrappedValue != Viewport.opening else { return nil }
     return {
       showsTools = false
-      withAnimation(Tokens.Motion.quick) { viewport.fit() }
+      withAnimation(Tokens.Motion.quick) { window.wrappedValue.fit() }
     }
   }
 
@@ -811,16 +851,17 @@ struct ChartView: View {
   }
 
   private var zoomButtons: some View {
-    HStack(spacing: Tokens.Space.xs) {
-      chip(Self.zoomOutSymbol, title: L10n.Chart.zoomOut) { viewport.zoomOut(total: candleCount) }
+    let window = self.window, viewport = window.wrappedValue
+    return HStack(spacing: Tokens.Space.xs) {
+      chip(Self.zoomOutSymbol, title: L10n.Chart.zoomOut) { window.wrappedValue.zoomOut(total: candleCount) }
         .keyboardShortcut(Viewport.zoomOutKey, modifiers: .command)
         .tip(Text(L10n.Chart.zoomOutHelp))
         .disabled(viewport.shown(total: candleCount) == nil)
-      chip(Self.zoomInSymbol, title: L10n.Chart.zoomIn) { viewport.zoomIn(total: candleCount) }
+      chip(Self.zoomInSymbol, title: L10n.Chart.zoomIn) { window.wrappedValue.zoomIn(total: candleCount) }
         .keyboardShortcut(Viewport.zoomInKey, modifiers: .command)
         .tip(Text(L10n.Chart.zoomInHelp))
         .disabled(!viewport.canZoomIn(total: candleCount))
-      chip(Self.fitSymbol, title: L10n.Chart.fit) { viewport.fit() }
+      chip(Self.fitSymbol, title: L10n.Chart.fit) { window.wrappedValue.fit() }
         .keyboardShortcut(Viewport.fitKey, modifiers: .command)
         .tip(Text(L10n.Chart.fitHelp))
         .disabled(!viewport.canFit(total: candleCount))
@@ -831,7 +872,7 @@ struct ChartView: View {
   /// "scroll history": a slider over the candles that moves the zoomed window; at the newest
   /// candles (and disabled) while the whole range is shown.
   private var historyScroller: some View {
-    let total = candleCount
+    let total = candleCount, plot = windowPlot, window = self.window, viewport = window.wrappedValue
     let shown = viewport.shown(total: total) ?? Double(total)
     let last = max(Double(total) - shown, 0).rounded(.down)
     return HStack(spacing: Tokens.Space.m) {
@@ -847,7 +888,7 @@ struct ChartView: View {
           },
           set: { value in
             guard let plot, plot.candles.indices.contains(Int(value)) else { return }
-            viewport.position = Int(value) >= Int(last) ? nil : plot.candles[Int(value)].start
+            window.wrappedValue.position = Int(value) >= Int(last) ? nil : plot.candles[Int(value)].start
           }),
         in: 0...max(last, 1))
       .tint(Palette.highlight)
@@ -905,7 +946,64 @@ struct ChartView: View {
   }
 
   /// Candles the zoom counts with.
-  private var candleCount: Int { plot?.slots ?? 0 }
+  private var candleCount: Int { windowPlot?.slots ?? 0 }
+
+  /// What the second chart's candles are read of: the shown day's, of its own symbol while the day
+  /// lists it.
+  private var secondReading: ChartReading {
+    let own = second.symbol.flatMap { symbols.contains($0) ? $0 : nil }
+    return ChartReading(endpoint: model.endpoint, symbol: own ?? symbol, day: model.shownDay, live: model.isLive,
+      range: second.period.range, interval: second.period.timeframe)
+  }
+  private var secondPlot: ChartPlot? { second.plot(secondReading, today: todaySession) }
+
+  /// The chart, and while two are open the second one beside it. The first keeps its place, so it
+  /// is not built again.
+  private var charts: some View {
+    HStack(alignment: .top, spacing: .zero) {
+      VStack(spacing: .zero) {
+        if second.isOpen {
+          ChartHalfHeader(symbol: symbol, period: period.map { Self.title($0) }, active: !second.isActive,
+            second: Optional<ChartHalfHeader<FullChartSymbolList>.Second>.none) { second.isActive = false }
+          HalfReadout(plot: plot, pointer: pointer, loading: loadingBars)
+        }
+        content
+      }
+      .frame(maxWidth: .infinity, alignment: .top)
+      .simultaneousGesture(TapGesture().onEnded { second.isActive = false }, isEnabled: second.isOpen)
+      if second.isOpen {
+        VStack(spacing: .zero) {
+          ChartHalfHeader(symbol: secondReading.symbol, period: Self.title(second.period), active: second.isActive,
+            second: secondHeader) { second.isActive = true }
+          SecondChartView(second: second, reading: secondReading, today: todaySession,
+            lines: lines(second.kind), marks: showMarks, orderLines: showOrderLines)
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
+        // Over the half, so it is as tall as the charts and does not stretch their card.
+        .overlay(alignment: .leading) { FullChartRule(vertical: true) }
+        .simultaneousGesture(TapGesture().onEnded { second.isActive = true })
+        .background { PointerLink(link: second.link, first: pointer, second: second.pointer, plot: plot, other: secondPlot) }
+      }
+    }
+  }
+
+  private var secondHeader: ChartHalfHeader<FullChartSymbolList>.Second {
+    ChartHalfHeader.Second(choosing: $choosesSecond, close: { second.close() }, symbols: { popover in
+      FullChartSymbolList(symbols: symbols, selected: secondReading.symbol, open: Set(model.positionSymbols),
+        popover: popover, pick: { second.symbol = $0 }, close: { choosesSecond = false })
+    })
+  }
+
+  /// The lines and panes chosen, for a chart drawn as `kind`. The averages and bands of the price
+  /// give way to compared symbols' lines, and the studies' panes to a second chart.
+  private func lines(_ kind: ChartKind, compared: Bool = false) -> ChartLines {
+    let studies = !second.isOpen
+    return ChartLines(
+      kind: kind, vwap: showVWAP && !compared, fastEMA: showFastEMA && !compared, slowEMA: showSlowEMA && !compared,
+      movingAverages: showMovingAverages && !compared, bollinger: showBollinger && !compared, volume: showVolume,
+      macd: showMACD && studies, rsi: showRSI && studies, stochastic: showStochastic && studies,
+      obv: showOBV && studies, atr: showATR && studies, extremes: showExtremes)
+  }
 
   /// Whether the trades and decisions are drawn: one day only, while Trades is on.
   private var marked: Bool { showsDay && showMarks }
@@ -914,13 +1012,10 @@ struct ChartView: View {
 
   @ViewBuilder private var content: some View {
     if let symbol, let plot {
+      let comparison = chart.comparison.comparison(symbol, over: plot.real, interval)
       CandleChart(
         plot: plot,
-        lines: ChartLines(
-          kind: kind, vwap: showVWAP, fastEMA: showFastEMA, slowEMA: showSlowEMA,
-          movingAverages: showMovingAverages, bollinger: showBollinger, volume: showVolume,
-          macd: showMACD, rsi: showRSI, stochastic: showStochastic, obv: showOBV, atr: showATR,
-          extremes: showExtremes),
+        lines: lines(kind, compared: comparison != nil),
         marks: marked ? ChartMarkers.marks(trades: trades, place: plot.drawnTime) : [],
         // The position's lines start at its entry minute: on one day only, as its trades.
         levels: ordersDrawn ? ChartMarkers.levels(holding: holding, place: plot.drawnTime) : [],
@@ -935,7 +1030,7 @@ struct ChartView: View {
         livePrice: livePrice,
         currentPrice: { [model, symbol, replayed] in replayed ? nil : Self.livePrice(of: symbol, in: model) },
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
-        viewport: $viewport, pointer: pointer, closePane: { close($0) })
+        viewport: $viewport, pointer: pointer, drawings: chart.drawings, comparison: comparison, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself
         // only when what it draws changed.
         .equatable()
@@ -994,7 +1089,8 @@ struct ChartView: View {
 
   /// Study panes enabled (volume, MACD, RSI, stochastic, OBV, ATR).
   private var studyCount: Int {
-    [showVolume, showMACD, showRSI, showStochastic, showOBV, showATR].filter { $0 }.count
+    let lines = lines(kind)
+    return [lines.volume, lines.macd, lines.rsi, lines.stochastic, lines.obv, lines.atr].filter { $0 }.count
   }
 
   /// Turns off a study pane from its × (the same setting as its chip).
@@ -1011,14 +1107,36 @@ struct ChartView: View {
   }
 
   /// `state` centred in the chart's place at the loading chart's size, which is the chart's.
-  private func inSlot<Shown: View>(@ViewBuilder _ state: () -> Shown) -> some View {
-    LoadingChart(caption: L10n.Common.loading, studies: studyCount)
+  private func inSlot<Shown: View>(@ViewBuilder _ state: @escaping () -> Shown) -> some View {
+    ChartStateSlot(studies: studyCount, state: state)
+  }
+
+  private func empty(_ title: LocalizedStringResource, detail: LocalizedStringResource, symbol: String) -> some View {
+    ChartEmpty(title: title, detail: detail, symbol: symbol)
+  }
+}
+
+/// A state centred in the chart's place at the loading chart's size, which is the chart's.
+struct ChartStateSlot<Shown: View>: View {
+  /// Study panes enabled (volume, MACD, RSI, stochastic, OBV, ATR).
+  let studies: Int
+  @ViewBuilder let state: () -> Shown
+
+  var body: some View {
+    LoadingChart(caption: L10n.Common.loading, studies: studies)
       .hidden()
       .accessibilityHidden(true)
       .overlay { state() }
   }
+}
 
-  private func empty(_ title: LocalizedStringResource, detail: LocalizedStringResource, symbol: String) -> some View {
+/// Why there is no candle to draw.
+struct ChartEmpty: View {
+  let title: LocalizedStringResource
+  let detail: LocalizedStringResource
+  let symbol: String
+
+  var body: some View {
     ContentUnavailableView {
       Label { Text(title) } icon: { Image(systemName: symbol) }
     } description: {
@@ -1027,11 +1145,25 @@ struct ChartView: View {
   }
 }
 
+/// The readout's figures (time, open, high, low, close, volume) in its font, while the bars load.
+struct ReadoutSkeleton: View {
+  var body: some View {
+    HStack(spacing: Tokens.Space.m) {
+      ForEach(0..<SkeletonSample.readoutFigures, id: \.self) { _ in
+        Text(verbatim: Money.price(SkeletonSample.price))
+          .skeleton(true)
+      }
+    }
+    .font(Tokens.Typography.annotation)
+    .fixedSize()
+  }
+}
+
 /// The chart while its bars load (mockup v102, loader E): the price pane's grid, a faint candle
 /// silhouette that builds in left to right, its price axis, every enabled study pane, and the
 /// time axis, as skeleton in the very panes the chart will take (`PaneStack`); "Loading ABCD · 1 min bars" in its top left. The toolbar
 /// above stays live.
-private struct LoadingChart: View {
+struct LoadingChart: View {
   let caption: LocalizedStringResource
   /// Study panes enabled (volume, MACD, RSI, stochastic, OBV, ATR).
   let studies: Int
@@ -1075,7 +1207,7 @@ private struct LoadingChart: View {
 }
 
 /// Identity of a drawn chart: a new symbol, day, timeframe or range redraws it from the start.
-private struct ChartID: Hashable {
+struct ChartID: Hashable {
   let symbol: String
   let day: WireDate
   let timeframe: Timeframe

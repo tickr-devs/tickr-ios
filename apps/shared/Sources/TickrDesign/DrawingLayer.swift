@@ -1,0 +1,198 @@
+import SwiftUI
+import TickrKit
+
+/// The drawings over the candles, clipped to the plot, and the levels' prices on the scale beside
+/// it. While the drawing tool is open it takes the touches on a drawing, and every touch while a kind
+/// to draw is chosen; all others go to the chart under it, which scrolls and zooms as ever.
+public struct DrawingLayer: View {
+  let session: DrawingSession
+  let plane: ChartPlane
+  /// The price scale's width beside the plot, in points.
+  let scaleWidth: CGFloat
+  /// A touch is on the layer.
+  @GestureState private var touching = false
+  /// The board knows of that touch.
+  @State private var began = false
+
+  public init(session: DrawingSession, plane: ChartPlane, scaleWidth: CGFloat) {
+    self.session = session
+    self.plane = plane
+    self.scaleWidth = scaleWidth
+  }
+
+  private var editing: Bool { session.isOpen }
+
+  public var body: some View {
+    Canvas { context, _ in
+      // A canvas draws past its frame: a line of a zoomed chart would cross the price scale.
+      var plot = context
+      plot.clip(to: Path(CGRect(origin: .zero, size: plane.size)))
+      for drawing in session.board.shown { draw(drawing, in: &plot) }
+      if editing, let selected = session.board.shown.first(where: { $0.id == session.board.selection }) {
+        handles(selected, in: &context)
+      }
+    }
+    .frame(width: plane.size.width, height: plane.size.height)
+    .contentShape(reach)
+    .gesture(touch, isEnabled: editing)
+    .allowsHitTesting(editing)
+    // A touch the system took (a call, a system gesture) puts back what it was changing.
+    .onChange(of: touching) { _, now in
+      guard !now else { return }
+      session.board.cancel()
+      began = false
+    }
+    .overlay(alignment: .topLeading) { levelPrices }
+    // The chart under the layer takes the taps beside the drawings; the session tells them apart.
+    .onChange(of: plane, initial: true) { _, plane in session.plane = plane }
+    .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }, action: { session.corner = $0 })
+    .accessibilityHidden(true)
+  }
+
+  /// Where a touch is the drawings': everywhere while a kind to draw is chosen, else on and near
+  /// each drawing, and never past the plot.
+  private var reach: Path {
+    guard editing else { return Path() }
+    let plot = Path(CGRect(origin: .zero, size: plane.size))
+    guard session.board.tool == nil else { return plot }
+    var reach = Path()
+    for drawing in session.board.shown {
+      let lines = Path { path in
+        for (from, to) in plane.lines(drawing) {
+          path.move(to: from)
+          path.addLine(to: to)
+        }
+      }
+      reach.addPath(lines.strokedPath(StrokeStyle(lineWidth: ChartPlane.lineReach + ChartPlane.lineReach, lineCap: .round)))
+      if let inside = inside(drawing, plane.lines(drawing)) { reach.addPath(inside) }
+      for (_, point) in plane.handles(drawing) {
+        reach.addEllipse(in: CGRect(origin: point, size: .zero)
+          .insetBy(dx: -ChartPlane.handleReach, dy: -ChartPlane.handleReach))
+      }
+    }
+    return reach.intersection(plot)
+  }
+
+  /// Each level's price on the scale, in its colour; none for a level off the scale.
+  private var levelPrices: some View {
+    ZStack {
+      ForEach(session.board.shown.filter { $0.kind == .level }) { level in
+        let height = plane.y(level.start.price)
+        if (0...plane.size.height).contains(height) {
+          Text(verbatim: Money.price(Money.decimal(level.start.price)))
+            .font(Tokens.Typography.annotationBold)
+            .foregroundStyle(Palette.surface)
+            .padding(.horizontal, Tokens.Space.xxs)
+            .frame(width: scaleWidth, alignment: .leading)
+            .fixedSize()
+            .background(level.ink.color, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
+            .position(x: plane.size.width + scaleWidth / 2, y: height)
+        }
+      }
+    }
+    .allowsHitTesting(false)
+  }
+
+  private var touch: some Gesture {
+    DragGesture(minimumDistance: 0)
+      .updating($touching) { _, touching, _ in touching = true }
+      .onChanged { drag in
+        if !began { _ = session.board.touch(drag.startLocation, on: plane) }
+        began = true
+        session.board.drag(to: drag.location, on: plane)
+      }
+      .onEnded { _ in
+        session.board.release(on: plane)
+        began = false
+      }
+  }
+
+  private func draw(_ drawing: ChartDrawing, in context: inout GraphicsContext) {
+    let selected = editing && drawing.id == session.board.selection
+    let color = drawing.ink.color
+    let line = drawing.kind == .fibonacci ? Tokens.Stroke.regular
+      : selected ? Tokens.Drawing.selectedLine : Tokens.Drawing.line
+    let lines = plane.lines(drawing)
+    if let fill = inside(drawing, lines) {
+      context.fill(fill, with: .color(color.opacity(Tokens.Drawing.fill)))
+      if drawing.kind == .area { context.stroke(fill, with: .color(color), lineWidth: line) }
+    }
+    for (from, to) in lines {
+      context.stroke(Path { path in
+        path.move(to: from)
+        path.addLine(to: to)
+      }, with: .color(color), lineWidth: line)
+    }
+    if drawing.kind == .fibonacci { name(drawing, lines, in: &context) }
+  }
+
+  /// The area's box, or the space between a channel's lines.
+  private func inside(_ drawing: ChartDrawing, _ lines: [(from: CGPoint, to: CGPoint)]) -> Path? {
+    switch drawing.kind {
+    case .area: return plane.box(drawing).map { Path($0) }
+    case .channel:
+      guard let first = lines.first, let second = lines.last else { return nil }
+      return Path { path in
+        path.addLines([first.from, first.to, second.to, second.from])
+        path.closeSubpath()
+      }
+    case .trend, .level, .ray, .fibonacci: return nil
+    }
+  }
+
+  /// "61.8%  12.34" over each retracement.
+  private func name(
+    _ drawing: ChartDrawing, _ lines: [(from: CGPoint, to: CGPoint)], in context: inout GraphicsContext
+  ) {
+    for (share, line) in zip(ChartDrawing.retracements, lines) {
+      let price = Money.price(Money.decimal(drawing.price(at: share)))
+      let words = DrawingWords.retracement(
+        Percent.plain(fraction: Money.decimal(share), fractionDigits: Tokens.Drawing.retracementDigits), price)
+      context.draw(
+        Text(words).font(Tokens.Typography.annotation).foregroundStyle(drawing.ink.color),
+        at: CGPoint(x: line.from.x + Tokens.Space.xs, y: line.from.y), anchor: .bottomLeading)
+    }
+  }
+
+  /// The handles inside the plot, whole at its edge too.
+  private func handles(_ drawing: ChartDrawing, in context: inout GraphicsContext) {
+    let side = Tokens.Drawing.handle
+    let inside = CGRect(origin: .zero, size: plane.size)
+    for (_, point) in plane.handles(drawing) where inside.contains(point) {
+      let circle = Path(ellipseIn: CGRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side))
+      context.fill(circle, with: .color(Palette.surface))
+      context.stroke(circle, with: .color(drawing.ink.color), lineWidth: Tokens.Stroke.bold)
+    }
+  }
+}
+
+public extension ChartDrawing.Ink {
+  var color: Color {
+    switch self {
+    case .cyan: Palette.cyan
+    case .amber: Palette.warning
+    case .violet: Palette.highlight
+    case .orange: Palette.orange
+    case .blue: Palette.info
+    }
+  }
+}
+
+public extension Tokens {
+  /// Sizes of the drawings on the chart and of their bar, in points.
+  enum Drawing {
+    /// A drawing's line, and the selected one's.
+    public static let line: CGFloat = 1.7
+    public static let selectedLine: CGFloat = 2.4
+    /// Opacity of an area's or a channel's inside.
+    public static let fill = 0.12
+    /// A selected drawing's handle, its diameter.
+    public static let handle: CGFloat = 12
+    /// A colour's circle in the bar.
+    public static let ink: CGFloat = 22
+    /// Decimals of a retracement's percent ("61.8%").
+    public static let retracementDigits = 1
+    /// Kinds across in the narrow bar's choice.
+    public static let kindColumns = 3
+  }
+}
