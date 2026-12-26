@@ -26,6 +26,13 @@ import Testing
     #expect(Set(heights).count == 1, "\(heights)")
   }
 
+  @Test("Without a current status only the time shows, in a row as tall as it was", arguments: widths)
+  func rowKeepsItsHeightWithoutAStatus(width: CGFloat) throws {
+    for stops in try Self.lines() {
+      #expect(Self.height(stops, live: true, current: false, width: width) == Self.height(stops, live: true, width: width))
+    }
+  }
+
   @Test("Without the kept place the lines differ in height, wrapped under the title and beside it",
     arguments: [CGFloat(300), 360])
   func linesWouldMove(width: CGFloat) throws {
@@ -33,10 +40,12 @@ import Testing
     #expect(Set(heights).count > 1, "\(heights)")
   }
 
-  private static func height(_ stops: FunnelStops, live: Bool, width: CGFloat) -> CGFloat {
+  private static func height(_ stops: FunnelStops, live: Bool, current: Bool = true, width: CGFloat) -> CGFloat {
     let row = CardHeaderLayout(reach: Tokens.Space.m) {
       Text(verbatim: "LIVE FLOW").font(Tokens.Typography.label)
-      FunnelStopTitleLine(stops, live: live) { Text(verbatim: "15:03:09 ET").font(Tokens.Typography.captionMono) }
+      FunnelStopTitleLine(stops, live: live, current: current) {
+        Text(verbatim: "15:03:09 ET").font(Tokens.Typography.captionMono)
+      }
     }
     .frame(width: width)
     .environment(\.locale, Locale(identifier: "en_US"))

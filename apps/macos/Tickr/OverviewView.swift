@@ -305,9 +305,15 @@ private struct Header: View {
             }
           }
         }
-        // While the link is down the one connection banner above the screen says so; the
-        // headline would only repeat it in red.
-        if !linkDown { banner }
+        // While the link is down the title bar's status line says so; the headline would only
+        // repeat it in red. Its place stays, so nothing under it moves.
+        if let alarm = model.headlineAlarm {
+          PositionsAlarm(alarm, headline: model.headline).tourTarget(.headline)
+        } else if linkDown {
+          banner.hidden()
+        } else {
+          banner
+        }
       }
       Spacer(minLength: 0)
     }
@@ -385,9 +391,7 @@ private struct Header: View {
         title: title, detail: String(localized: L10n.Overview.recordedDetail),
         tone: .highlight, alarm: false, pulse: .text(title))
     }
-    // A silent bot with positions is explained once, by the banner above (`PositionsAlarm`).
-    let headline = model.unattendedPositions?.reason == .silent
-      ? model.headline.belowSilentBanner(ageSeconds: model.response?.ageSeconds) : model.headline
+    let headline = model.headline
     return Content(title: headline.text, detail: headline.detail, tone: headline.tone,
       alarm: headline.severity == .alarm, choosesAccount: headline.choosesAccount, pulse: headline.pulse)
   }
@@ -590,7 +594,9 @@ private struct LiveFlowCard: View {
       // The day's buys and their stops in the title row, before the time (board PFlowStopTitle,
       // variant C); in a narrow card the whole line goes under the title.
       if !model.dayPending && !model.flowPending, let stops = stopLine {
-        FunnelStopTitleLine(stops, live: model.isLive) { time }
+        // Nothing of the positions and stops of a bot that is silent, as on the iPhone; the line keeps
+        // its place, so nothing under it moves.
+        FunnelStopTitleLine(stops, live: model.isLive, current: model.isCurrent || !model.isLive) { time }
       } else {
         time
       }
@@ -721,12 +727,9 @@ extension LiveFlowCard {
 
   fileprivate var reconcile: FlowStages.Reconcile { model.shownReconcile }
 
-  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy
-  /// and while today's status is not current.
+  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy.
   fileprivate var stopLine: FunnelStops? {
-    // Nothing of the positions and stops of a bot that is silent, as on the iPhone.
-    guard model.isCurrent || !model.isLive else { return nil }
-    return FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
+    FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
   }
 }
 

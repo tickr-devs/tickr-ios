@@ -103,22 +103,31 @@ struct FunnelStopHeadline: View {
 /// across rows; no text is cut. While `live`, the longest line one open position can have decides
 /// where the line stands and how tall it is (`KeptLinePlace`), so with the same number bought, the
 /// stop's changes and the sale of the only position never move what is under it. A buy can: the day's
-/// first one brings the line, and a longer number bought makes every line wider.
+/// first one brings the line, and a longer number bought makes every line wider. Without a `current`
+/// status only `trailing` shows, and the line keeps its place too.
 public struct FunnelStopTitleLine<Trailing: View>: View {
   let stops: FunnelStops
   let live: Bool
+  let current: Bool
   let trailing: Trailing
 
-  public init(_ stops: FunnelStops, live: Bool, @ViewBuilder trailing: () -> Trailing) {
+  public init(_ stops: FunnelStops, live: Bool, current: Bool = true, @ViewBuilder trailing: () -> Trailing) {
     self.stops = stops
     self.live = live
+    self.current = current
     self.trailing = trailing()
   }
 
   public var body: some View {
     KeptLinePlace {
-      line(stops)
-        .accessibilityElement(children: .combine)
+      if current {
+        line(stops)
+          .accessibilityElement(children: .combine)
+      } else {
+        trailing
+        line(stops)
+          .hidden()
+      }
       if live {
         ForEach(stops.withOneOpen, id: \.self) { sample in
           line(sample)
