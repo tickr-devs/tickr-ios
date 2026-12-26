@@ -139,7 +139,7 @@ def status(doc, state, name):
         if s["start"] == "gone" and s["held"] and s["held"][0][0] == TWO[0][0]:
             sym, qty = TWO[0][:2]
             st["mismatches"] = [{"symbol": sym, "quantity": qty, "broker_quantity": "0"}]
-            fences.append(fence("quantity-mismatch", sym, f"broker holds 0, Detail says {qty}", "quantity_mismatch",
+            fences.append(fence("quantity_mismatch", sym, f"broker holds 0, Detail says {qty}", "quantity_mismatch",
                                 {"held": "0", "expected": qty}, now))
         st["trades_today"] = st["trades_today"] + s["sold"]
         if s["pause"]:
