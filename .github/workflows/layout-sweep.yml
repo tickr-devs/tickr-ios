@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [days]
+        part: [sheets]
     steps:
       - run: date +%s > "$RUNNER_TEMP/began"
       - uses: actions/checkout@v7
@@ -53,9 +53,9 @@ jobs:
       - name: iPhone and iPad
         run: |
           shoot() { bash .github/frames/shoot.sh "$@"; }
-          shoot "^iPad Pro 11" testWindowed "" windowed many light
-          shoot "^iPad Pro 11" testLabDays large lab many
-          shoot "^iPad Pro 11" testDaysLow large days many
+          shoot "^iPhone \d+$" testDaySheet large sheet many
+          shoot "iPhone (SE|1\de)" testDaySheet extra-extra-extra-large es-sheet many
+          shoot "iPhone (SE|1\de)" testDaySheet accessibility-extra-large big-sheet many light
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7

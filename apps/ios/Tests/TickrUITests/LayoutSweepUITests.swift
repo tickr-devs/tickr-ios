@@ -269,6 +269,19 @@ final class LayoutSweepUITests: XCTestCase {
     frame("lab-days-picked")
   }
 
+  func testDaySheet() {
+    launch()
+    press("home.daySwitch")
+    frame("sheet")
+    let last = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'last trading day' OR label BEGINSWITH[c] 'último día'")).firstMatch
+    last.tap()
+    sleep(3)
+    frame("sheet-picked")
+    app.swipeDown(velocity: .slow)
+    sleep(2)
+    frame("sheet-top")
+  }
+
   func testTitles() {
     let es = (env["SWEEP_NAME"] ?? "").hasPrefix("es")
     launch()
