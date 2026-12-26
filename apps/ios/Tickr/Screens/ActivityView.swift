@@ -412,6 +412,8 @@ private struct DayCard: View {
           .frame(width: Self.curveSize.width, height: Self.curveSize.height)
       }
     }
+    // Stacked, the figures would leave the card narrower than the page.
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .tickrCard()
