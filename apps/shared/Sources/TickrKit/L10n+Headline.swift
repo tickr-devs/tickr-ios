@@ -130,4 +130,20 @@ extension L10n {
   static var gateClosed: LocalizedStringResource {
     LocalizedStringResource("kit.entryGate.closed", defaultValue: "Gate closed", bundle: bundle)
   }
+  /// The headline while a close waits for the broker to confirm that its stop is off.
+  static func headlineCloseWaits(_ symbol: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.headline.closeWaits", defaultValue: "\(symbol): the close is waiting", bundle: bundle)
+  }
+  /// Under it; `partSold`: the close sold a part before it had to wait.
+  static func headlineCloseWaitsLine(partSold: Bool) -> LocalizedStringResource {
+    partSold ? headlineRestWaits : headlineNothingSold
+  }
+  private static var headlineNothingSold: LocalizedStringResource {
+    LocalizedStringResource("kit.headline.closeWaitsLine",
+      defaultValue: "Nothing is sold yet. Look in the Webull app.", bundle: bundle)
+  }
+  private static var headlineRestWaits: LocalizedStringResource {
+    LocalizedStringResource("kit.headline.closeWaitsPartLine",
+      defaultValue: "Nothing more is sold. Look in the Webull app.", bundle: bundle)
+  }
 }

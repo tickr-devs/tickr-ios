@@ -76,12 +76,26 @@ extension StatusV1 {
   /// The close whose steps stand where a position's stop does; nil while none is asked. Also nil when
   /// the position has no stop, or an unknown one, and the bot is not selling it (`isClosing`): the
   /// steps say that the stop is off on purpose or back on, and the missing stop has to be named
-  /// instead. Not once the broker holds none of the position: nothing is left to protect.
+  /// instead. Not once the broker holds none of the position: nothing is left to protect. A close
+  /// that waits for the broker about its stop (`waitsForItsStop`) keeps its steps: they say it.
   public func closeSteps(_ position: Position) -> PositionCloseV1? {
     guard let close = close(of: position.symbol) else { return nil }
     let bare = position.stop.state == .missing || position.stop.state == .unknown
     let held = mismatch(of: position.symbol)?.brokerHoldsNone != true
-    return bare && held && !isClosing(position.symbol) ? nil : close
+    return bare && held && !isClosing(position.symbol) && !waitsForItsStop(position) ? nil : close
+  }
+
+  /// Whether the close of `position` waits for the broker to confirm that its stop is off
+  /// (`CloseStep.stopUnconfirmed`). Not once the bot knows that no stop is there: a missing stop is
+  /// named as one.
+  func waitsForItsStop(_ position: Position) -> Bool {
+    close(of: position.symbol)?.step == .stopUnconfirmed && position.stop.state != .missing
+  }
+
+  /// The position whose waiting close the headline names; nil while another position has no stop,
+  /// which goes first.
+  var waitingClose: Position? {
+    withoutStop.contains { !waitsForItsStop($0) } ? nil : positions.first(where: waitsForItsStop)
   }
 
   /// The stop state each position counts with in a colour that sums them up: a position the bot is

@@ -16,12 +16,16 @@ public enum CloseStep: String, FallbackDecodable, Codable, Sendable, CaseIterabl
   case notFilled = "not_filled"
   /// Asked outside the regular session: no closing order goes now and the stop stays.
   case held
+  /// The broker never confirmed that the stop is off, so no closing order goes. The stop may still
+  /// protect the position or be gone: only the broker knows.
+  case stopUnconfirmed = "stop_unconfirmed"
 
   /// A value newer than the app reads as `notFilled`: a close that is stuck and wants a look.
   public static let fallback = Self.notFilled
 
-  /// The close stopped on its way and waits for the owner; the stop protects the position again.
-  public var stuck: Bool { self == .refused || self == .notFilled || self == .held }
+  /// The close stopped on its way and waits for the owner; except after `stopUnconfirmed`, the stop
+  /// protects the position again.
+  public var stuck: Bool { self == .refused || self == .notFilled || self == .held || self == .stopUnconfirmed }
 }
 
 /// The close of one open position while it is under way or stuck. A close that filled completely
@@ -89,6 +93,9 @@ extension StatusV1 {
 }
 
 extension PositionCloseV1 {
+  /// Whether the close already sold a part of the position.
+  public var partSold: Bool { soldQuantity.value > 0 }
+
   /// The shares the whole close sells while the position still holds `held`: the bot serves a
   /// position's quantity as bought less sold, so it falls as the close fills, and "Sold 4 of 10"
   /// needs both parts.
