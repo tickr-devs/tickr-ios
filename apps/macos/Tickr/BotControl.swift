@@ -343,7 +343,7 @@ struct BotCommandCard: View {
       return (CommandCardText.resumeTitle, CommandCardText.resumeDone, CommandCardText.resumeLine)
     case .stopBot:
       return (CommandCardText.stopTitle, CommandCardText.stopDone,
-        CommandCardText.stopLine(open: model.status?.positions.count))
+        CommandCardText.stopLine(open: model.status?.positions.count, asked: model.stopCard.phase != .ready))
     case .flatten(let symbol):
       let position = model.positions.first { $0.position.symbol == symbol }?.position
       return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol),
