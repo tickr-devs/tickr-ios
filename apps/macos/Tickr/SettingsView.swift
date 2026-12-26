@@ -423,7 +423,44 @@ private struct DemoDaySection: View {
 
 // MARK: - Trading
 
+/// The bot's trading rules, changed here, with their history (mockup PRules, variant A); a bot that
+/// does not serve its settings (an older one, the demo day) shows the values it names, read-only.
 private struct TradingSettings: View {
+  @Environment(AppModel.self) private var model
+  @State private var showsHistory = false
+
+  var body: some View {
+    let store = model.tradingRules
+    // A real container, not a group: the read below then runs once, whichever page it holds.
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      if !store.served {
+        TradingValues()
+      } else if showsHistory {
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          Button { showsHistory = false } label: { BackCapsule(TradingRulesText.title) }
+            .buttonStyle(.backCapsule)
+          Text(TradingRulesText.history)
+            .font(Tokens.Typography.heading)
+            .foregroundStyle(Palette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+          TradingRulesHistoryView(store, reachable: reachable, owner: model.rulesOwner.look, actions: model.tradingRulesActions)
+        }
+      } else {
+        TradingRulesView(store, hours: model.jobs?.session, reachable: reachable, owner: model.rulesOwner.look,
+          actions: model.tradingRulesActions) {
+          showsHistory = true
+        }
+      }
+    }
+    // Read again when the link comes back: the rules may have changed meanwhile.
+    .task(id: reachable ? model.endpoint : nil) { await model.refreshTradingRules() }
+  }
+
+  private var reachable: Bool { model.fetchError == nil }
+}
+
+/// The values the bot names, to read only.
+private struct TradingValues: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {

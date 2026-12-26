@@ -36,6 +36,7 @@
 		DBB0D8392DBD7EB26F0E4C32 /* TickrKit in Frameworks */ = {isa = PBXBuildFile; productRef = F376B3F8A2ADD36FB1EBC35E /* TickrKit */; };
 		E205AC5C7A83737D559ACF57 /* StateGlyphFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2001D1CF6DA404B55146C27A /* StateGlyphFitTests.swift */; };
 		E514DEA6B04F48F81C1734E9 /* ScreenLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18BB995A57154ACACE515962 /* ScreenLayoutTests.swift */; };
+		E996EB0D33D01C77102ED9CA /* ProtectionFiguresTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 585E9FA6280F0B3AC6F9FE9A /* ProtectionFiguresTests.swift */; };
 		EF0B7AF46ABFCBFE7F693157 /* HomeLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A0BE654C494944100CB943 /* HomeLogicTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -88,6 +89,7 @@
 		3DE6F6E33FA970C7BA298308 /* RingFigureFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingFigureFitTests.swift; sourceTree = "<group>"; };
 		445FB381029F292DF0F650AC /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		57F64E02FE4CCE52C70E1FFC /* ActivityDayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityDayTests.swift; sourceTree = "<group>"; };
+		585E9FA6280F0B3AC6F9FE9A /* ProtectionFiguresTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectionFiguresTests.swift; sourceTree = "<group>"; };
 		60F5A42EE37116CEBED625E4 /* SettingsLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLogicTests.swift; sourceTree = "<group>"; };
 		728D628A4BBC266965FEE7F7 /* CommandKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandKeysTests.swift; sourceTree = "<group>"; };
 		758BF8CBBECA63FAAA6441C5 /* TickrTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TickrTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -205,6 +207,7 @@
 				2CC3116AC0BDCCC3BE5A2BC4 /* NoticeGestureTests.swift */,
 				A0E977B53CF21942EADDAD4F /* OrnamentGateTests.swift */,
 				8899205DB47F39D391F66E16 /* PositionsBarFitTests.swift */,
+				585E9FA6280F0B3AC6F9FE9A /* ProtectionFiguresTests.swift */,
 				3DE6F6E33FA970C7BA298308 /* RingFigureFitTests.swift */,
 				18BB995A57154ACACE515962 /* ScreenLayoutTests.swift */,
 				60F5A42EE37116CEBED625E4 /* SettingsLogicTests.swift */,
@@ -453,6 +456,7 @@
 				7600E21A68D8BB3AA8693288 /* NoticeGestureTests.swift in Sources */,
 				7CB084A02679E090C7142A0C /* OrnamentGateTests.swift in Sources */,
 				1AF5743B989B77803E451AA0 /* PositionsBarFitTests.swift in Sources */,
+				E996EB0D33D01C77102ED9CA /* ProtectionFiguresTests.swift in Sources */,
 				1FA5E55B722FE8E6C38196C7 /* RingFigureFitTests.swift in Sources */,
 				E514DEA6B04F48F81C1734E9 /* ScreenLayoutTests.swift in Sources */,
 				A5A0D3F103F66BB6EA29091C /* SettingsLogicTests.swift in Sources */,

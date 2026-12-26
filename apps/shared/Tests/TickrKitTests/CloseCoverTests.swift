@@ -215,7 +215,7 @@ struct CloseCoverTests {
   }
 
   /// The sample of a working close with these fences and the entry block the bot serves for them.
-  private func served(
+  func served(
     fences: [String], change: (inout [String: Any]) -> Void = { _ in }
   ) throws -> StatusResponseV1 {
     let data = try fixture("status-response-v1.close-selling.json")

@@ -29,8 +29,9 @@ public struct DesignSwitchStyle: ToggleStyle {
   }
 }
 
-/// The track and knob of a `DesignSwitchStyle`.
-private struct DesignSwitchFace: View {
+/// The track and knob of a `DesignSwitchStyle`; on its own, the picture of a switch in a row that
+/// opens an editor (a trading rule's session), which turns nothing itself.
+struct DesignSwitchFace: View {
   @Environment(\.isEnabled) private var enabled
   let isOn: Bool
   let tint: Color

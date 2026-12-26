@@ -552,10 +552,6 @@ private struct LevelsCard: View {
 /// "How it was protected ›" opening the steps the bot proved in a sheet, with when it last read the
 /// broker.
 private struct ProtectionCard: View {
-  /// Digits after the point of the distance to the stop, in percent.
-  static let percentDigits = 1
-
-  @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
   let marks: PositionMarks?
   /// When the bot last read the broker, and whether that read is current (`ProtectionSteps`).
@@ -574,18 +570,7 @@ private struct ProtectionCard: View {
   let soldElsewhere: PositionMismatchV1?
   @Binding var kept: Bool
 
-  /// "−0.6 / +1.2 R", or in dollars while R is undefined; a dash without bars (a live bid alone
-  /// cannot say how far the price went).
-  private var excursion: String {
-    guard let adverse = marks?.adverse, let favorable = marks?.favorable else { return Format.missing }
-    if let adverseR = marks?.adverseR, let favorableR = marks?.favorableR {
-      return Money.signed(adverseR, fractionDigits: 1) + Format.slash + Risk.text(favorableR)
-    }
-    return Money.signedUSD(adverse) + Format.slash + Money.signedUSD(favorable)
-  }
-
   var body: some View {
-    let entry = position.entryPrice.value
     let stop = position.stop.price?.value
     let state = position.stop.state
     let price = stop.map { Money.price($0) } ?? Format.missing
@@ -609,17 +594,9 @@ private struct ProtectionCard: View {
         .font(Tokens.Typography.headline)
         .foregroundStyle(state == .verified ? Palette.textPrimary : state.tone.text)
       }
-      // Three figures in a row; one under another at large text sizes, so labels and figures stay
-      // whole. They measure the stop, so they go while the broker holds none of the position.
+      // They measure the stop, so they go while the broker holds none of the position.
       if soldElsewhere == nil {
-        RowStack(alignment: .top, spacing: Tokens.Space.s) {
-          figure(L10n.Positions.maxLoss,
-            Risk.plannedLoss(entry: entry, stop: stop, quantity: position.quantity.value).map(Money.usd) ?? Format.missing)
-          figure(L10n.Positions.toStop, Risk.toStop(last: marks?.last, stop: stop).map {
-            Percent.signed(fraction: $0, fractionDigits: Self.percentDigits)
-          } ?? Format.missing)
-          figure(L10n.Positions.excursion, excursion)
-        }
+        ProtectionFigures(entry: position.entryPrice.value, stop: stop, quantity: position.quantity.value, marks: marks)
       }
       // When the bot last read the broker; amber while that read is not current.
       FooterDetail(L10n.Positions.howProtected,
@@ -644,24 +621,6 @@ private struct ProtectionCard: View {
     if let closing { return closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning }
     if soldElsewhere != nil || waiting { return Palette.warning }
     return position.stop.state.isProtected ? nil : Palette.loss
-  }
-
-  /// One of the three figures: its name over a bold mono value, as on the board. In a row the value
-  /// stays on one line; stacked at large text sizes it wraps, since a long one ("−0.6 / +1.2 R") is
-  /// wider than the screen there and pushed the whole tab off its left edge.
-  private func figure(_ label: LocalizedStringResource, _ value: String) -> some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      Text(label)
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textTertiary)
-      Text(verbatim: value)
-        .font(Tokens.Typography.subheadlineMonoBold)
-        .foregroundStyle(Palette.textPrimary)
-        .contentTransition(.numericText())
-        .fixedSize(horizontal: !typeSize.stacksRows, vertical: true)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityElement(children: .combine)
   }
 }
 

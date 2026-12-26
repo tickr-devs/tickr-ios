@@ -44,6 +44,8 @@ public struct SentCommand: Identifiable, Equatable, Sendable {
 public struct SoldNotice: Identifiable, Equatable, Sendable {
   public let id = UUID()
   public let text: String
+  /// What each sale made, when it names several.
+  public let detail: String?
 }
 
 /// One open position as the app shows it, one row per position in the bot's status.
@@ -141,6 +143,9 @@ public final class AppModel {
   /// The check asked after a card's hold where `needsOwner` says so ("Touch ID"), named on the
   /// card; nil until one is set.
   @ObservationIgnored public var ownerName: String?
+  /// The same check before a looser trading rule, with why it could not be asked: Touch ID or the
+  /// password on the Mac, Face ID or the passcode on the iPad.
+  @ObservationIgnored public var rulesOwner = RulesOwner.unset
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
   /// "Demo day" switch is on, and the app shows no bot.
   public var botEndpoint: APIClient.Endpoint? {
@@ -151,7 +156,7 @@ public final class AppModel {
   public var endpoint: APIClient.Endpoint {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
   }
-  @ObservationIgnored private var client: APIClient
+  @ObservationIgnored private(set) var client: APIClient
   /// What the account's devices are read and signed out with.
   var devicesClient: APIClient { client }
   /// The current moment (Container.now; tests pin it).
@@ -227,6 +232,8 @@ public final class AppModel {
   /// The notification settings (GET /alerts) and the owner's changes on their way, read when
   /// Settings › Notifications opens.
   public let alertRouting = AlertRouting()
+  /// The bot's trading rules and the owner's change on its way (Settings › Trading).
+  public let tradingRules = TradingRulesStore()
   /// The bot day whose jobs were read for the headline's countdown (today's session); nil until
   /// they are, so a failed read is tried again at the next status.
   private var jobsReadDay: WireDate?
@@ -376,6 +383,8 @@ public final class AppModel {
   /// What a close that sold everything sold at and made ("ABCD sold at 12.55 · +$2.10"), shown
   /// for `Tokens.Hold.noticeSeconds` once its position left the list.
   public private(set) var soldNotice: SoldNotice?
+  /// The sales `soldNotice` names together.
+  @ObservationIgnored private var soldTogether = SoldTogether()
   /// When the toasts leave.
   @ObservationIgnored let toastTimers = ToastTimers()
   /// The bot command waiting for the operator's yes, and where it was asked (`BotControls`).
@@ -950,6 +959,7 @@ public final class AppModel {
     link += 1
     // Keys of the server before mean nothing at this one.
     entryWatch.forget()
+    soldTogether.forget()
     startWatch?.cancel()
     useServer()
     lostTitles = [:]
@@ -978,6 +988,7 @@ public final class AppModel {
     system = nil
     systemError = nil
     alertRouting.clear()
+    tradingRules.clear()
     config = nil
     configError = nil
     labReplay = nil
@@ -1271,6 +1282,11 @@ public final class AppModel {
   /// /alerts/routing with an array): all or nothing.
   public func setAlertRoutes(_ cells: [AlertCell], on: Bool) async {
     await alertRouting.set(all: cells, on: on, client: client)
+  }
+
+  /// Reads the trading rules.
+  public func refreshTradingRules() async {
+    await tradingRules.refresh(client)
   }
 
   public func refreshConfig() async {
@@ -2118,12 +2134,12 @@ public final class AppModel {
     }
   }
 
-  /// Says each sale a close finished with this read, once. Returns their symbols.
+  /// Says each sale a close finished with this read, once, with those of closes that worked together
+  /// with it. Returns their symbols.
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
-    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
-    for trade in trades {
-      let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
-        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
+    let trades = soldTogether.read(previous: previous, fresh: fresh)
+    if let words = SoldWords(trades, pastDay: !isLive) {
+      let notice = SoldNotice(text: String(localized: words.title), detail: words.detail)
       soldNotice = notice
       toastTimers.start(notice.id.uuidString) { [weak self] in self?.dismissToast(notice.id.uuidString) }
     }

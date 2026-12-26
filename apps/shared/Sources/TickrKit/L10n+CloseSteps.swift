@@ -69,6 +69,15 @@ public enum CloseStepText {
   public static var stopKept: LocalizedStringResource {
     LocalizedStringResource("kit.close.stopKept", defaultValue: "Stop stays", bundle: L10n.bundle)
   }
+  /// The notice of `count` sales that belong together, two or more; `result`: their sum.
+  public static func soldTogether(_ count: Int, _ result: String, pastDay: Bool) -> LocalizedStringResource {
+    if pastDay {
+      return LocalizedStringResource("kit.close.soldTogetherToday",
+        defaultValue: "Today: \(count) positions closed · \(result)", bundle: L10n.bundle)
+    }
+    return LocalizedStringResource("kit.close.soldTogether", defaultValue: "\(count) positions closed · \(result)",
+      bundle: L10n.bundle)
+  }
   /// The heading while the broker has not confirmed that the stop is off.
   public static var waits: LocalizedStringResource {
     LocalizedStringResource("kit.close.waits", defaultValue: "The close is waiting", bundle: L10n.bundle)
