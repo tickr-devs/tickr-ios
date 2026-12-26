@@ -844,6 +844,23 @@ final class LayoutSweepUITests: XCTestCase {
     linkStates("front")
   }
 
+  /// Home's funnel and its sheet once a stopped bot's status is old.
+  func testOldStop() {
+    linkStart("s")
+    turn("stop", "commands/stop-bot", "{\"mode\":\"leave_open\"}")
+    sleep(60)
+    app.swipeUp()
+    sleep(2)
+    frame("home")
+    if go("home.funnel") {
+      sleep(2)
+      frame("sheet")
+      app.swipeUp()
+      sleep(1)
+      frame("sheet-1")
+    } else { print(app.debugDescription) }
+  }
+
   /// Overview before and after the bot falls silent, twice: its waiting words come and go.
   func testSilentPad() {
     linkStart("m")
