@@ -8,8 +8,7 @@ import TickrDesign
 /// title, never one letter of width beside it.
 @MainActor
 @Suite struct SettingsCardFitTests {
-  /// Widths, in points, of a card its title and badges do not fit in on one line, and of one they do.
-  static let narrow: CGFloat = 260
+  /// The width, in points, of a card its title and badges fit in on one line.
   static let roomy: CGFloat = 900
   /// What rounding a size to the screen's pixels may add, in points.
   static let rounding: CGFloat = 1
@@ -38,7 +37,9 @@ import TickrDesign
   @Test("In a narrow sheet the badges add one line under the title", arguments: languages)
   func narrowSheet(language: String) {
     let beside = size(card, width: Self.roomy, language: language).height
-    let under = size(card, width: Self.narrow, language: language).height
+    // Just wide enough for the badges alone, so the title does not fit beside them.
+    let narrow = size(badges, language: language).width + 2 * Tokens.Space.l + Self.rounding
+    let under = size(card, width: narrow, language: language).height
     #expect(under > beside)
     #expect(under <= beside + size(badges, language: language).height + Tokens.Space.s + Self.rounding)
   }
