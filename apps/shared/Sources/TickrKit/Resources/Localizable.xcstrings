@@ -13502,19 +13502,19 @@
         }
       }
     },
-    "kit.handSale.noTail" : {
+    "kit.handSale.noLine" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "entries stay paused"
+            "value" : "The position stays open and entries stay paused"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "las entradas siguen en pausa"
+            "value" : "La posición sigue abierta y las entradas siguen en pausa"
           }
         }
       }
