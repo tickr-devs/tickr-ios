@@ -98,7 +98,9 @@ public struct SignInScreen: View {
     // second-step option, "Forgot password?") stays above the keyboard; the heading scrolls up.
     .defaultScrollAnchor(.bottom, for: .sizeChanges)
     .scrollDismissesKeyboard(.interactively)
-    .safeAreaInset(edge: .bottom) { statusPill.padding(.bottom, Tokens.Space.s) }
+    .safeAreaInset(edge: .bottom) {
+      if !keyboardUp { statusPill.padding(.bottom, Tokens.Space.s) }
+    }
   }
 
   private var columns: some View {
@@ -123,7 +125,9 @@ public struct SignInScreen: View {
         .frame(maxWidth: .infinity)
       }
       .scrollEdgeHints()
-      .safeAreaInset(edge: .bottom) { statusPill.padding(.bottom, Tokens.Space.l) }
+      .safeAreaInset(edge: .bottom) {
+        if !keyboardUp { statusPill.padding(.bottom, Tokens.Space.l) }
+      }
     }
   }
 
@@ -139,6 +143,15 @@ public struct SignInScreen: View {
       } action: { centre in
         if !markShown { markMoved(centre) }
       }
+  }
+
+  /// The keyboard is up: a field has the cursor on iPhone or iPad (the Mac has no on-screen keyboard).
+  private var keyboardUp: Bool {
+    #if os(iOS)
+    model.typing
+    #else
+    false
+    #endif
   }
 
   private var statusPill: some View {

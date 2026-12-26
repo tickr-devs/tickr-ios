@@ -6,6 +6,8 @@ import TickrKit
 /// paste and the system's one-time-code AutoFill (spaces and dashes dropped); the tiles show its
 /// digits, the next one outlined. `submit` runs once all digits are in.
 struct CodeCells: View {
+  /// The field's placeholder: none.
+  static let noPrompt = ""
   @Environment(SignInModel.self) private var model
   @Binding var code: String
   let submit: () -> Void
@@ -14,7 +16,9 @@ struct CodeCells: View {
   var body: some View {
     let digits = Array(code.filter(\.isNumber).prefix(SignInLimits.codeLength))
     ZStack {
-      TextField(text: $code) { Text(L10n.SignIn.codeField) }
+      // No placeholder: the tiles stand over the field, and a longer word ("Código") would show
+      // between them. VoiceOver still reads the label.
+      TextField(text: $code, prompt: Text(verbatim: Self.noPrompt)) { Text(L10n.SignIn.codeField) }
         .textFieldStyle(.plain)
         .textContentType(.oneTimeCode)
         #if os(iOS)
@@ -24,6 +28,7 @@ struct CodeCells: View {
         .foregroundStyle(.clear)
         .tint(.clear)
         .focused($focused)
+        .onChange(of: focused) { _, now in model.typing = now }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onSubmit(submit)
         .onChange(of: code) { _, typed in

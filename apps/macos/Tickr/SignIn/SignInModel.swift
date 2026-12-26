@@ -34,6 +34,9 @@ final class SignInModel {
   var code = ""
   var recoveryCode = ""
   var showsPassword = false
+  /// A field of the card has the cursor. On iPhone and iPad the keyboard is up then, and the
+  /// status strip steps aside so it never covers the field being typed in.
+  var typing = false
   private(set) var busy: Action?
   private(set) var problem: SignInProblem?
   /// When the emailed code was sent, for its expiry pill.

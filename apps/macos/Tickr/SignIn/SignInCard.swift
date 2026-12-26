@@ -8,6 +8,9 @@ struct SignInCard: View {
   @Environment(SignInModel.self) private var model
   /// The field being typed in: a tap anywhere in a field's box puts the cursor there.
   @FocusState private var typing: SignInFieldID?
+  /// The hidden password field just took the cursor back after the eye: its first key would clear
+  /// what was typed (iOS empties a secure field at the first key after it takes the focus).
+  @State private var keepsPassword = false
 
   /// SF Symbols of the card's commands and fields.
   static let passkeySymbol = "person.badge.key"
@@ -32,6 +35,11 @@ struct SignInCard: View {
         }
       }
     }
+    .onChange(of: typing) { _, field in
+      model.typing = field != nil
+      if field != .password { keepsPassword = false }
+    }
+    .onChange(of: model.password) { old, new in keepPassword(old, new) }
   }
 
   private var title: LocalizedStringResource {
@@ -192,7 +200,22 @@ struct SignInCard: View {
     let wasTyping = typing == .password
     model.showsPassword.toggle()
     guard wasTyping else { return }
+    keepsPassword = !model.showsPassword
     Task { typing = .password }
+  }
+
+  /// The first key in the hidden field after the eye: a character goes after the password and a
+  /// delete takes its last character, as they would have in the shown field, instead of the
+  /// system clearing it. Any other change (a paste, AutoFill) stands.
+  private func keepPassword(_ old: String, _ new: String) {
+    guard keepsPassword else { return }
+    keepsPassword = false
+    guard !old.isEmpty else { return }
+    if new.isEmpty {
+      model.password = String(old.dropLast())
+    } else if new.count == 1 {
+      model.password = old + new
+    }
   }
 
   /// The footer rows reach the card's edges, as every card's footer links do.
