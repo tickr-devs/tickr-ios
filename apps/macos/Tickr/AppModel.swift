@@ -422,6 +422,8 @@ public final class AppModel {
   /// What says that something is allowed or in order now reads this one, never a silent bot's
   /// last status.
   var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
+  /// The bot's last told state is not known to be its state now.
+  var botUnheard: Bool { response?.unheard(readFailed: fetchError != nil) == true }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }

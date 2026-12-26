@@ -695,7 +695,7 @@ private struct BotServiceCard: View {
     }
   }
 
-  private var stale: Bool { model.response?.silent == true }
+  private var stale: Bool { model.botUnheard }
   private var running: Bool { model.status?.botState == .running && !stale }
 
   private var tone: Tone {
@@ -910,14 +910,16 @@ struct JobsSection: View {
   }
 
   /// A launchd job; the bot's own job carries the bot's state, as its status reports it. A stale
-  /// status proves nothing about the bot now, so it says so instead of repeating the last state.
+  /// status, or one the app can no longer read, proves nothing about the bot now, so it says so
+  /// instead of repeating the last state.
   @ViewBuilder private func launchd(_ job: LaunchdJobV1, jobs: JobsV1) -> some View {
     let when = Text(verbatim: job.localTime + Format.itemSeparator + Self.days(job.weekdays))
     let name = Text(verbatim: Self.title(job.name))
     if LaunchdJob(rawValue: job.name) == .bot {
-      let running = jobs.botState == .running && !jobs.statusStale
-      let tone: Tone = jobs.statusStale ? .warning : running ? .accent : .neutral
-      let state = jobs.statusStale ? String(localized: L10n.Settings.notReported)
+      let unheard = jobs.statusStale || model.botUnheard
+      let running = jobs.botState == .running && !unheard
+      let tone: Tone = unheard ? .warning : running ? .accent : .neutral
+      let state = unheard ? String(localized: L10n.Settings.notReported)
         : jobs.botState?.title.localizedLowercase ?? String(localized: L10n.Settings.notRunning)
       row((tone, running), name: name, when: when, state: Text(verbatim: state)) {
         if running, let started = jobs.botStartedAt {

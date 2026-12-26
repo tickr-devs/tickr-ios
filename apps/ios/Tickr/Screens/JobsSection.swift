@@ -38,12 +38,13 @@ struct JobsSection: View {
     }
   }
 
-  /// The bot's state as its status reports it; a stale status proves nothing about the bot now, so
-  /// it says so instead of repeating the last state.
+  /// The bot's state as its status reports it; a stale status, or one the app can no longer read,
+  /// proves nothing about the bot now, so it says so instead of repeating the last state.
   private func service(_ jobs: JobsV1) -> some View {
-    let running = jobs.botState == .running && !jobs.statusStale
-    let tone: Tone = jobs.statusStale ? .warning : running ? .accent : .neutral
-    let title = jobs.statusStale ? L10n.Settings.notReported : jobs.botState?.title ?? L10n.Settings.notRunning
+    let unheard = jobs.statusStale || model.response?.unheard(readFailed: model.fetchError != nil) == true
+    let running = jobs.botState == .running && !unheard
+    let tone: Tone = unheard ? .warning : running ? .accent : .neutral
+    let title = unheard ? L10n.Settings.notReported : jobs.botState?.title ?? L10n.Settings.notRunning
     return SettingsRow(L10n.Settings.botService, systemImage: Self.serviceSymbol, tone: tone) {
       StatusPill(title, tone: tone, live: running, event: running)
     }
