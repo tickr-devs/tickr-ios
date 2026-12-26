@@ -220,16 +220,12 @@ struct LineBesidePlace: Layout {
 struct SettingsTile: View {
   let systemImage: String
 
-  /// Side of the tile, in points.
+  /// Side of the tile at the default text size, in points; it grows with the text.
   static let side: CGFloat = 32
 
   var body: some View {
-    Image(systemName: systemImage)
-      .foregroundStyle(Palette.infoText)
-      .frame(width: Self.side, height: Self.side)
-      .background(Palette.info.opacity(Tokens.Opacity.glow),
-        in: RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous))
-      .accessibilityHidden(true)
+    SymbolTile(systemImage, font: Tokens.Typography.body, ink: Palette.infoText,
+      fill: Palette.info.opacity(Tokens.Opacity.glow), side: Self.side)
   }
 }
 

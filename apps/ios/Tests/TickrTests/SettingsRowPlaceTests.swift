@@ -64,6 +64,16 @@ import TickrKit
     }
   }
 
+  @Test("Each broker key's row is tall enough for a finger", arguments: widths)
+  func keyRowsTakeAFinger(width: CGFloat) throws {
+    let card = BrokerKeyCard(try fixture(BrokerV1.self, "broker-v1.json"), running: nil)
+    #expect(!card.rows.isEmpty)
+    // Between two rows stands a divider with a gap on each side.
+    let gaps = CGFloat(card.rows.count - 1) * (Tokens.Space.s + Tokens.Space.s)
+    #expect(size(BrokerKeyPanel(card), width: width, text: .large, locale: Self.english).height
+      >= CGFloat(card.rows.count) * Tokens.Size.touchTarget + gaps)
+  }
+
   @Test("Without the place the row is lower at the largest text size")
   func placeMatters() {
     let usual = SettingsView.usualAdvanced

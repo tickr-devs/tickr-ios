@@ -308,7 +308,7 @@ private struct AppSettings: View {
             .frame(maxWidth: .infinity, alignment: .leading)
           Chevron().foregroundStyle(Palette.textQuaternary)
         }
-        .contentShape(Rectangle())
+        .touchTarget()
       }
       .buttonStyle(.plain)
     }
