@@ -207,6 +207,17 @@ final class LayoutSweepUITests: XCTestCase {
     frame("advanced")
   }
 
+  func testSymbols() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    launch()
+    let stage = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'Found' OR label BEGINSWITH[c] 'Fast mover'"))
+    print("ROOM", stage.allElementsBoundByIndex.map { "\($0.elementType.rawValue) \($0.label) \($0.frame)" })
+    let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Found'")).firstMatch
+    if found.exists { found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap() }
+    sleep(5)
+    frame("symbols")
+  }
+
   func testLab() {
     XCUIDevice.shared.orientation = .landscapeLeft
     launch()
