@@ -3865,13 +3865,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sells everything at market · ≈ %@"
+            "value" : "Sells everything at market · ≈ %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vende todo a mercado · ≈ %@"
+            "value" : "Vende todo a mercado · ≈ %@"
           }
         }
       }
