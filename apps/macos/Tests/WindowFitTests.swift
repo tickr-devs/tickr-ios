@@ -121,6 +121,26 @@ struct WindowFitTests {
     }
   }
 
+  @Test("A recorded day's Overview has every card but the positions and the commands, at the same widths")
+  func overviewOfARecordedDay() {
+    #expect(OverviewView.pastArrangements.map(\.minWidth) == OverviewView.arrangements.map(\.minWidth))
+    for arrangement in OverviewView.pastArrangements {
+      let cards = arrangement.rows.flatMap { $0.columns.flatMap(\.cards) }.sorted()
+      // Without Positions (slot 4) and Safety · bot (slot 5).
+      #expect(cards == [0, 1, 2, 3, 6, 7, 8])
+    }
+  }
+
+  @Test("A card left out takes its empty column and row with it")
+  func arrangementWithoutCards() {
+    let column = { (cards: [Int]) in CardColumn(width: .share(1), cards: cards) }
+    let all = CardArrangement(minWidth: 0, rows: [
+      CardRow(columns: [column([0])]), CardRow(columns: [column([1, 2]), column([3])]),
+    ])
+    #expect(all.without([0, 2, 3]).rows.map { $0.columns.map(\.cards) } == [[[1]]])
+    #expect(all.without([]).rows.map { $0.columns.map(\.cards) } == [[[0]], [[1, 2], [3]]])
+  }
+
   @Test("Overview's board follows the grid width; the result is one line where it cannot sit beside the header")
   func overviewLayouts() {
     let three = OverviewView.threeColumnsMinWidth - OverviewView.padding * CardArrangement.paddedEdges

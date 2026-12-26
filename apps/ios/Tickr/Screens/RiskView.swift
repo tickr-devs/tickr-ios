@@ -65,19 +65,21 @@ enum RiskFormat {
 /// A titled card of this screen.
 private struct RiskCard<Content: View>: View {
   let title: LocalizedStringResource
-  /// When the numbers were written, in amber beside the title; nil while they are current.
-  var writtenAt: Date?
+  /// How old the status with the numbers is: when it no longer stands, its time is beside the title,
+  /// in amber when the bot should answer. Nil for numbers of another source.
+  var age: StatusAge?
   @ViewBuilder let content: Content
+  @Environment(AppModel.self) private var model
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       RowStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xxs) {
         CardLabel(title)
-        if let writtenAt {
+        if let age, let words = age.words(today: model.today) {
           Spacer(minLength: Tokens.Space.s)
-          Text(L10n.Risk.readAt(Format.clock(writtenAt)))
+          Text(words)
             .font(Tokens.Typography.captionMono)
-            .foregroundStyle(Palette.warningText)
+            .foregroundStyle(age.warns ? Palette.warningText : Palette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
@@ -126,7 +128,7 @@ private struct RoomCard: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    RiskCard(title: L10n.Risk.room, writtenAt: model.isFresh ? nil : status.writtenAt.date) {
+    RiskCard(title: L10n.Risk.room, age: model.statusAge) {
       if !model.isLive {
         // This screen is always live: the limits and the broker now, never the picked day.
         InfoCaption(L10n.Risk.liveOnly(DayText.day(model.shownDay.noonInNewYork)), tone: .highlight)
@@ -148,7 +150,8 @@ private struct RoomCard: View {
           .records(RecordsAgreement(fences: status.fences, latest: model.isLive && model.isFresh ? model.flow?.reconcile : nil)),
         ], sizing: nil, roomNote: RiskRoomText.roomNote(status))
       } else {
-        RiskLine(label: L10n.Risk.room, value: RiskFormat.amount(status.dailyRoomUsd?.value))
+        RiskLine(label: L10n.Risk.room, value: RiskFormat.amount(status.dailyRoomUsd?.value),
+          color: model.isFresh ? Palette.textPrimary : Palette.textTertiary)
         // The limits come from the configuration (GET /settings): why the card has only the room.
         if let failure = model.settingsError {
           ReadFailureNote(L10n.Risk.settingsFailed, detail: failure)

@@ -332,11 +332,15 @@ enum L10n {
     }
     static var recordedNote: LocalizedStringResource {
       LocalizedStringResource("home.recordedNote",
-        defaultValue: "Read-only from the bot's records. Commands are off for past days.", bundle: L10n.bundle)
+        defaultValue: "View only", bundle: L10n.bundle)
     }
-    static func pastDayNote(_ day: String) -> LocalizedStringResource {
-      LocalizedStringResource("home.pastDayNote",
-        defaultValue: "\(day) is a recorded day. Its trades are on the Activity tab.", bundle: L10n.bundle)
+    /// A recorded day's headline while positions are open today.
+    static func openNow(_ count: Int) -> LocalizedStringResource {
+      LocalizedStringResource("home.openNow", defaultValue: "\(count) positions open now", bundle: L10n.bundle)
+    }
+    /// The end of a recorded day's headline: a press leads back to today.
+    static var backToToday: LocalizedStringResource {
+      LocalizedStringResource("home.backToToday", defaultValue: "Today", bundle: L10n.bundle)
     }
     static var settings: LocalizedStringResource {
       LocalizedStringResource("home.settings", defaultValue: "Settings", bundle: L10n.bundle)
@@ -1293,6 +1297,10 @@ enum L10n {
     /// The active version's card.
     static var active: LocalizedStringResource {
       LocalizedStringResource("lab.active", defaultValue: "Which version trades", bundle: L10n.bundle)
+    }
+    /// The same card on a recorded day: the versions that opened its trades.
+    static var tradedThatDay: LocalizedStringResource {
+      LocalizedStringResource("lab.tradedThatDay", defaultValue: "Traded that day", bundle: L10n.bundle)
     }
     /// The active version's role on its badge.
     static var activeBadge: LocalizedStringResource {

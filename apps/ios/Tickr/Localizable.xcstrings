@@ -5277,6 +5277,23 @@
         }
       }
     },
+    "home.backToToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy"
+          }
+        }
+      }
+    },
     "home.beforeFees" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5515,19 +5532,43 @@
         }
       }
     },
-    "home.pastDayNote" : {
+    "home.openNow" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is a recorded day. Its trades are on the Activity tab."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld position open now"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld positions open now"
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ es un día registrado. Sus operaciones están en la pestaña Actividad."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posición abierta ahora"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posiciones abiertas ahora"
+                }
+              }
+            }
           }
         }
       }
@@ -5555,13 +5596,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read-only from the bot's records. Commands are off for past days."
+            "value" : "View only"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo lectura de los registros del bot. Los comandos están desactivados para días pasados."
+            "value" : "Solo lectura"
           }
         }
       }
@@ -6923,6 +6964,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laboratorio del modelo"
+          }
+        }
+      }
+    },
+    "lab.tradedThatDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traded that day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operó ese día"
           }
         }
       }

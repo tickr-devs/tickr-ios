@@ -547,6 +547,10 @@ extension AppTab {
   /// All tabs, in the order of the tab bar.
   static var ordered: [AppTab] { [.home, .positions, .chart, .activity, .lab] }
 
+  /// The tab bar's tabs: every one while today is shown (`live`); a recorded day has no Positions,
+  /// which are open now.
+  static func shown(live: Bool) -> [AppTab] { live ? ordered : ordered.filter { $0 != .positions } }
+
   /// The tab's name in the tab bar.
   var title: LocalizedStringResource {
     switch self {
@@ -722,8 +726,9 @@ struct TickrTabBar: View {
   private var compact: Bool { verticalSizeClass == .compact }
 
   var body: some View {
+    let tabs = AppTab.shown(live: model.isLive)
     HStack(spacing: 0) {
-      ForEach(AppTab.ordered, id: \.self) { tab in
+      ForEach(tabs, id: \.self) { tab in
         button(tab).frame(maxWidth: .infinity)
       }
     }
@@ -735,6 +740,7 @@ struct TickrTabBar: View {
     // Only the bar animates a switch (the pill springs across, overshooting a little as the
     // system's does); the screens change at once.
     .animation(Tokens.Motion.pill, value: model.selectedTab)
+    .animation(Tokens.Motion.pill, value: tabs)
     // The pill keeps this margin from the bar's edge on every side.
     .padding(Tokens.Space.xxs)
     .frame(minHeight: compact ? Self.compactHeight : Self.height)

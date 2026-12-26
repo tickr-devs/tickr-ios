@@ -159,17 +159,17 @@ private struct FigureRow: View {
   }
 }
 
-/// When a silent bot wrote the room left, "at 15:03:09 ET" in amber beside the card's title;
-/// nothing while its status is current.
+/// When an old status said the room left, "at 15:03:09 ET", in amber when the bot should answer and
+/// quiet when its silence is expected; nothing while the status stands.
 struct RoomWrittenAt: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    if model.standingStatus == nil, let status = model.status {
-      Text(L10n.Risk.readAt(Format.marketTime(status.writtenAt.date)))
+    if let age = model.statusAge, let words = age.words(today: model.today) {
+      Text(words)
         .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.warningText)
-        .fixedSize()
+        .foregroundStyle(age.warns ? Palette.warningText : Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 }
@@ -200,7 +200,7 @@ private struct LossRoomCard: View {
   static let infoSymbol = "info.circle"
 
   /// Fill colour of the gauge: the accent while the room is calm, amber, then red near the limit.
-  /// Grey in a silent bot's last status, which no longer tells how near the limit is.
+  /// Grey in a status that no longer stands, which no longer tells how near the limit is.
   private var color: Color {
     if room == nil { return Palette.textQuaternary }
     if !current { return Palette.textTertiary }
@@ -234,11 +234,6 @@ private struct LossRoomCard: View {
           ?? model.fetchError ?? model.response?.unavailableCauseText ?? model.headline.text)
     }, content: {
       VStack(spacing: Tokens.Space.m) {
-        if !model.isLive {
-          // This screen is always live: the limits and the broker now, never the picked day.
-          InfoCaption(L10n.Risk.liveOnly(DayText.day(model.shownDay)), tone: .highlight)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
         VStack(spacing: Tokens.Space.xxs) {
           LossGauge(fraction: fraction, color: color)
             .frame(width: LossGauge.width, height: LossGauge.height)
