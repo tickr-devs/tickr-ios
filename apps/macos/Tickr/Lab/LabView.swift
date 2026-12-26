@@ -719,8 +719,8 @@ private struct ExplainCard: View {
           TextField(text: $symbol, prompt: Text(L10n.Lab.explainPrompt)) {
             Text(L10n.Lab.explainSymbol)
           }
-          .textFieldStyle(.roundedBorder)
           .font(Tokens.Typography.calloutMono.bold())
+          .boxedField()
           .frame(width: Self.fieldWidth)
           .focused(typing)
           .id(Self.fieldID)
