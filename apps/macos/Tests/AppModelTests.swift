@@ -380,6 +380,36 @@ struct AppModelTests {
     #expect(model.flowStale != nil && model.watchingStale != nil && model.moversStale != nil)
   }
 
+  /// The longest a test waits for the turn of the day, and how often it looks.
+  static let turnWait = Duration.seconds(20)
+  static let turnPoll = Duration.milliseconds(50)
+
+  @Test("Midnight without a link takes the day before off the cards, with no read to say so")
+  func midnightWithoutLink() async throws {
+    let clock = MovingClock(try WireTime("2026-11-17T04:59:59.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    try RouteProtocol.routes.withLock { routes in
+      for (path, name) in Self.dayFiles {
+        routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name))
+      }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshFlow()
+    await model.refreshSkipped()
+    await model.refreshPerformance()
+    RouteProtocol.routes.withLock { $0.down = true }
+    let turn = model.followDayTurn()
+    defer { turn.cancel() }
+    await Task.yield()
+    #expect(model.symbols != nil && model.events != nil && model.performance != nil)
+    clock.advance(MovingClock.step)
+    let waiting = ContinuousClock()
+    let deadline = waiting.now.advanced(by: Self.turnWait)
+    while model.symbols != nil, waiting.now < deadline { try await Task.sleep(for: Self.turnPoll) }
+    #expect(model.symbols == nil && model.flow == nil && model.watching == nil && model.movers == nil)
+    #expect(model.skipped == nil && model.events == nil && model.performance == nil)
+  }
+
   @Test("At another address without a link nothing of the bot before stays, its journal neither")
   func otherAddressForgetsCards() async throws {
     let noon = try WireTime("2026-11-16T15:00:00.000Z").date

@@ -40,6 +40,30 @@ private struct CardsStub: APITransport {
     }
   }
 
+  /// The longest a test waits for the turn of the day, and how often it looks.
+  static let turnWait = Duration.seconds(20)
+  static let turnPoll = Duration.milliseconds(50)
+
+  @Test("Midnight without a link takes the day before off the cards, with no read to say so")
+  func midnightWithoutLink() async throws {
+    let clock = MovingClock(try WireTime("2026-11-17T04:59:59.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    let model = AppModel()
+    model.connection = Connection(address: Self.address)
+    CardsStub.link.withLock { $0 = .answers }
+    await model.refreshFlow()
+    CardsStub.link.withLock { $0 = .down }
+    let turn = model.followDayTurn()
+    defer { turn.cancel() }
+    await Task.yield()
+    #expect(model.symbols != nil && model.watching != nil)
+    clock.advance(MovingClock.step)
+    let waiting = ContinuousClock()
+    let deadline = waiting.now.advanced(by: Self.turnWait)
+    while model.symbols != nil, waiting.now < deadline { try await Task.sleep(for: Self.turnPoll) }
+    #expect(model.symbols == nil && model.flow == nil && model.watching == nil && model.movers == nil && model.skipped == nil)
+  }
+
   @Test("Without a link the cards keep what they show, but never under another day; a refusal clears them")
   func keepsCards() async throws {
     // The day of the fixtures.

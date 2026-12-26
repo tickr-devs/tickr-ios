@@ -727,6 +727,7 @@ public final class AppModel {
   public func start() {
     reading = true
     guard tasks.isEmpty, !needsSignIn else { return }
+    tasks.append(followDayTurn())
     if let socket = client.liveSocket {
       followLive(socket)
       return
@@ -1624,6 +1625,22 @@ public final class AppModel {
     events = parts.events
     performance = parts.performance
     performanceError = nil
+  }
+
+  /// Midnight passed while today is shown: what was read of the day before goes, as for a picked day.
+  private func dropOtherDays() {
+    let shown: [(any DayDocument)?] = [flow, watching, symbols, movers, skipped, events, performance]
+    if shown.contains(where: { $0.map { $0.documentDay != shownDay } ?? false }) { beginDayLoad() }
+  }
+
+  /// Follows the turn of the day until cancelled.
+  func followDayTurn() -> Task<Void, Never> {
+    Task { [weak self] in
+      await DayTurn.follow { [weak self] in
+        self?.dropOtherDays()
+        return self?.botNow
+      }
+    }
   }
 
   /// Reads every part of the picked day at once: its trades, shown as soon as they come (the

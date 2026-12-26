@@ -201,6 +201,7 @@ final class AppModel {
   /// The read of a newly shown day; another day cancels it.
   @ObservationIgnored private var dayRead: Task<Void, Never>?
   @ObservationIgnored private var quotesTask: Task<Void, Never>?
+  @ObservationIgnored private var dayTurnTask: Task<Void, Never>?
   /// The bot's live quotes (GET /quotes), read every `settings.quotes_poll_seconds` while the app
   /// runs: every live price the app shows comes from here.
   @ObservationIgnored @Injected(\.liveQuotes) var quotes
@@ -351,6 +352,7 @@ final class AppModel {
 
   func start() {
     guard pollTask == nil else { return }
+    dayTurnTask = followDayTurn()
     if let socket = liveSocket {
       // Signed in: the status and the quotes are read when the bot pushes a change of them.
       let client = client
@@ -391,6 +393,8 @@ final class AppModel {
     pollTask = nil
     quotesTask?.cancel()
     quotesTask = nil
+    dayTurnTask?.cancel()
+    dayTurnTask = nil
   }
 
   /// Reads the bot's live quotes once, when its API has them; nothing without an address.
@@ -499,6 +503,22 @@ final class AppModel {
     moversRead = CardRead()
     dayRead?.cancel()
     dayRead = Task { await refreshFlow() }
+  }
+
+  /// Follows the turn of the day until cancelled.
+  func followDayTurn() -> Task<Void, Never> {
+    Task { [weak self] in
+      await DayTurn.follow { [weak self] in
+        self?.dropOtherDays()
+        return self?.botNow
+      }
+    }
+  }
+
+  /// Midnight passed while today is shown: what was read of the day before goes, as for a picked day.
+  private func dropOtherDays() {
+    let shown: [(any DayDocument)?] = [flow, skipped, watching, symbols, movers]
+    if shown.contains(where: { $0.map { $0.documentDay != shownDay } ?? false }) { dayChanged() }
   }
 
   func refresh() async {
