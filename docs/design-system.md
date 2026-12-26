@@ -168,6 +168,7 @@ person's locale.
 | `medium` | 10 | Banners, inset panels |
 | `large` | 14 | Small cards (sidebar, menu-bar panel, panels over the chart or a screen) and panels inside a card |
 | `card` | 18 | Standard cards on every platform (iPhone, iPad, Mac): Overview, Symbols, the Chart's pane and rail, Trades, the Mac's Settings, Notifications. The radius follows the card's size, never the platform. iPhone and iPad Settings and Config are system `Form` sections: the system's grouped form draws their corners, no token |
+| `notice` | 28 | A floating notice or toast (`.notice`): round ends with one or two lines; a taller one keeps these corners, so no line's end stands outside the glass |
 
 ## Typography (`Tokens.Typography`)
 

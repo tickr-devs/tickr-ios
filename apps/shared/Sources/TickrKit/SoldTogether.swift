@@ -8,6 +8,10 @@ public struct SoldTogether: Sendable {
 
   public init() {}
 
+  /// Another bot, or the demo day, is read from now on: a sale of the one before is never named or
+  /// summed with its sales.
+  public mutating func forget() { trades = [] }
+
   /// The sales to name after this read: all of the group once one more ended with it, else none.
   /// The group ends when no close works any more.
   public mutating func read(previous: StatusV1?, fresh: StatusV1?) -> [Trade] {

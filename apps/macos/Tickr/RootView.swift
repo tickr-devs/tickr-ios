@@ -932,7 +932,7 @@ struct PositionsAlarm: View {
 }
 
 /// The result of a command the operator sent, shown at the bottom of the window.
-/// A close that sold everything: what it sold at and made, in the command toast's capsule.
+/// A close that sold everything: what it sold at and made, in the command toast's shape.
 struct SoldToast: View {
   let notice: SoldNotice
 
@@ -948,8 +948,8 @@ struct SoldToast: View {
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .glassEffect(.regular, in: Capsule())
-    .overlay(Capsule().strokeBorder(Palette.profit.opacity(Tokens.Opacity.border)))
+    .glassEffect(.regular, in: .notice)
+    .overlay(RoundedRectangle.notice.strokeBorder(Palette.profit.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
   }
 }
@@ -972,8 +972,8 @@ struct CommandToast: View {
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .glassEffect(.regular, in: Capsule())
-    .overlay(Capsule().strokeBorder(color.opacity(Tokens.Opacity.border)))
+    .glassEffect(.regular, in: .notice)
+    .overlay(RoundedRectangle.notice.strokeBorder(color.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
   }

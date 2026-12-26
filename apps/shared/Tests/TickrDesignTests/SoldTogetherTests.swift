@@ -65,5 +65,18 @@ struct SoldTogetherTests {
     #expect(group.read(previous: second, fresh: end).map(\.symbol) == ["QRTZ"])
   }
 
+  @Test("A sale of the bot read before is never summed with those of the next one")
+  func anotherBot() throws {
+    var group = SoldTogether()
+    let both = try status(open: ["MVLD", "QRTZ"], closes: ["MVLD": "selling", "QRTZ": "selling"])
+    let one = try status(open: ["QRTZ"], closes: ["QRTZ": "selling"], sold: ["MVLD": "155.42"])
+    #expect(group.read(previous: both, fresh: one).map(\.symbol) == ["MVLD"])
+    group.forget()
+    let next = try status(open: ["KLMN"], closes: ["KLMN": "selling"])
+    #expect(group.read(previous: nil, fresh: next).isEmpty)
+    let end = try status(open: [], closes: [:], sold: ["KLMN": "12.50"])
+    #expect(group.read(previous: next, fresh: end).map(\.symbol) == ["KLMN"])
+  }
+
   @Test("No sale, no words") func nothing() { #expect(title([]) == nil) }
 }
