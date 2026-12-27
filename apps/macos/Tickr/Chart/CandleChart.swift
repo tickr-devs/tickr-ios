@@ -151,6 +151,9 @@ struct CandleChart: View {
             .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         }
       }
+      .drawnAnewAfterZoom(viewport.shown(total: plot.slots), pinched: isPinched, eased: true) {
+        if drawings.board.isHeld { drawings.board.cancel() }
+      }
     }
     .environment(\.timeZone, Format.newYork)
     .opacity(appeared ? 1 : 0)
