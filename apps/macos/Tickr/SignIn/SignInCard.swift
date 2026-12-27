@@ -50,21 +50,6 @@ struct SignInCard: View {
     #endif
   }
 
-  /// The hidden field's text. On iOS a write of the kept one-character password changes nothing
-  /// that `onChange` would see, so the setter hands that one to the model for the end of the turn
-  /// (`SignInModel.writeHidden`); the Mac keeps what is typed.
-  private var hiddenPassword: Binding<String> {
-    #if os(iOS)
-    Binding {
-      model.password
-    } set: { typed in
-      if model.writeHidden(typed) { Task { model.sameKeyCame() } }
-    }
-    #else
-    Bindable(model).password
-    #endif
-  }
-
   private var title: LocalizedStringResource {
     switch model.step {
     case .main: L10n.SignIn.card
@@ -94,7 +79,7 @@ struct SignInCard: View {
         if model.showsPassword {
           TextField(text: $model.password) { Text(L10n.SignIn.password) }
         } else {
-          SecureField(text: hiddenPassword) { Text(L10n.SignIn.password) }
+          SecureField(text: $model.password) { Text(L10n.SignIn.password) }
         }
       }
       .textContentType(.password)

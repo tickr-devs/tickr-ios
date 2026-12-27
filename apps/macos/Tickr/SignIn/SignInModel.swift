@@ -191,24 +191,6 @@ final class SignInModel {
     keptPassword = nil
   }
 
-  /// The hidden field wrote `typed` (its binding's setter on iOS) and the model stores it.
-  /// Returns true when that was the kept one-character password written back: no change for
-  /// `passwordChanged` to see, yet it is the first key, so the caller calls `sameKeyCame()` at the
-  /// end of this turn.
-  func writeHidden(_ typed: String) -> Bool {
-    let sameKey = typed.count == 1 && keptPassword == typed
-    password = typed
-    return sameKey
-  }
-
-  /// The end of the turn in which the hidden field wrote the kept one-character password back:
-  /// unless a change already answered it, that key goes after the password.
-  func sameKeyCame() {
-    guard let kept = keptPassword, password == kept else { return }
-    dropKeptPassword()
-    password = kept + kept
-  }
-
   /// The hidden field's text changed to `typed` (`onChange` on iOS). Returns `.waitForKey` when
   /// the field was emptied: the caller then calls `turnEnded(after:)` at the end of this turn.
   @discardableResult
@@ -301,9 +283,8 @@ final class SignInModel {
 /// The first key in the hidden password field after the eye hid it (`SignInModel.keptPassword`).
 /// iOS empties a secure field at that key; it acts instead as the dots on screen suggest: a
 /// character goes after the password, a delete takes its last character. iOS may report the
-/// emptying and a typed character as one write or as two in one turn, so an emptied field waits
-/// for the end of the turn, and a single character is that key even when it equals a
-/// one-character kept password. Text that grows from the kept password is plain typing, and anything
+/// emptying and a typed character as two changes in one turn, so an emptied field waits for the
+/// end of the turn. Text that grows from the kept password is plain typing, and anything
 /// else (a paste, AutoFill) stands.
 enum PasswordKeep {
   enum Decision: Equatable {
