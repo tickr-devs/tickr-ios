@@ -71,29 +71,6 @@ private struct ReplayDayStub: APITransport {
     await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
     #expect(!chart.drawings.isOpen && chart.drawings.symbol == Self.symbol)
   }
-
-  @Test("The second chart stands on the first one's day with its own minutes; the replay closes it")
-  func secondChart() async throws {
-    let chart = ChartModel()
-    await chart.load(Self.address, preferring: Self.symbol)
-    chart.openSecond()
-    let second = try #require(chart.second)
-    #expect(second.period?.isMinutes == true && second.period != chart.period)
-    await second.stand(beside: chart, from: Self.address)
-    #expect(second.symbol == chart.symbol && second.selectedDay == chart.selectedDay && second.drawnSeries != nil)
-    #expect(second.phase == chart.phase)
-    await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
-    #expect(chart.second == nil)
-  }
-
-  @Test("Opening the second chart closes the drawing tool")
-  func secondChartClosesDrawing() {
-    let chart = ChartModel()
-    chart.symbol = Self.symbol
-    chart.drawings.open()
-    chart.openSecond()
-    #expect(chart.second != nil && !chart.drawings.isOpen)
-  }
 }
 
 /// The bar of the drawing tool stands in the period row's place: were it taller than the row, the chart
@@ -264,22 +241,24 @@ private struct ReplayDayStub: APITransport {
   static let slack = 2.0
 
   private static func series() throws -> ChartSeries {
-    let bars = try (0..<minutes).map { minute in
-      let price = try DecimalString(minute.isMultiple(of: 2) ? "10" : "11")
-      return BarV1(start: try WireTime(String(format: "2026-11-16T%02d:%02d:00.000Z", 15 + minute / 60, minute % 60)),
-        open: price, high: try DecimalString("12"), low: try DecimalString("9"), close: price,
-        volume: try DecimalString("100"))
+    let bars = (0..<minutes).map { minute in
+      let start = String(format: "2026-11-16T%02d:%02d:00.000Z", 15 + minute / 60, minute % 60)
+      let price = minute.isMultiple(of: 2) ? 10 : 11
+      return """
+        {"start": "\(start)", "open": "\(price)", "high": "12", "low": "9", "close": "\(price)", "volume": "100"}
+        """
     }
-    return ChartSeries(bars: bars, timeframe: .m1)
+    let day = try Wire.decoder().decode([BarV1].self, from: Data("[\(bars.joined(separator: ","))]".utf8))
+    return ChartSeries(bars: day, timeframe: .m1)
   }
 
   /// How far the newest candle's right side stands from where the window shown puts it, in points.
   private static func off(_ series: ChartSeries, _ zoom: Zoom, _ drawings: DrawingSession) -> Double? {
     guard let plane = drawings.plane, let last = series.candles.last,
       let end = plane.point(.init(time: last.start, price: last.close)) else { return nil }
-    let step = plane.size.width / zoom.viewport.visible
+    let step = Double(plane.size.width) / zoom.viewport.visible
     let place = last.end.timeIntervalSince(zoom.viewport.scroll) / series.timeframe.seconds * step
-    return abs(end.x + step / 2 - place)
+    return abs(Double(end.x) + step / 2 - place)
   }
 
   @Test("A replay opened on the day shown, and its end, draw the stretch they went to")

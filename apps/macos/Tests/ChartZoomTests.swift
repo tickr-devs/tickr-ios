@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import Testing
 import TickrDesign
-import TickrKit
+@testable import TickrKit
 @testable import TickrScreens
 
 /// The stretch a zoomed chart really draws, in a window that is never shown.
@@ -53,8 +53,8 @@ struct ChartZoomTests {
     guard let plane = drawings.plane, let last = plot.candles.last, let first = plot.candles.first,
       let end = plane.point(.init(time: last.start, price: last.close)),
       let start = plane.point(.init(time: first.start, price: first.close)) else { return nil }
-    let step = (end.x - start.x) / Double(plot.candles.count - 1)
-    return (plane.size.width - end.x - step / 2, step)
+    let step = Double(end.x - start.x) / Double(plot.candles.count - 1)
+    return (Double(plane.size.width - end.x) - step / 2, step)
   }
 
   @Test("Steps of the zoom button end at the newest candle")
