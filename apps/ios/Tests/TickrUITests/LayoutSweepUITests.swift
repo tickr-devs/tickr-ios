@@ -671,6 +671,12 @@ final class LayoutSweepUITests: XCTestCase {
     tapEye()
     focus("6-shown-after-tap")
     sayPassword("after d")
+    // Hidden again and three characters at once.
+    tapEye()
+    app.typeText("abc")
+    tapEye()
+    focus("6-shown-after-abc")
+    sayPassword("after abc")
     // Hidden again, a delete takes one character only.
     tapEye()
     app.typeText(XCUIKeyboardKey.delete.rawValue)
@@ -698,12 +704,22 @@ final class LayoutSweepUITests: XCTestCase {
     }
     focus("6-without-keyboard")
     if !app.keyboards.firstMatch.exists { tapTile(of: app.textFields.element(boundBy: 1)) }
+    // The other field with the keyboard up: it stays in view.
+    app.textFields.firstMatch.tap()
+    sleep(2)
+    focus("6-email-again")
+    tapTile(of: app.textFields.element(boundBy: 1))
     // Never an empty password: the second step must open.
     app.typeText("x")
     app.typeText("\n")
     sleep(6)
     focus("7-second-step")
     print(app.debugDescription)
+    // Back: the strip with the server's state returns.
+    let backs = app.buttons.matching(NSPredicate(format: "label IN {'Sign In', 'Iniciar sesión'}")).allElementsBoundByIndex
+    guard let back = backs.min(by: { $0.frame.minY < $1.frame.minY }) else { return say("MISS back") }
+    back.tap()
+    for step in 1...3 { sleep(2); focus("8-back-\(step)") }
   }
 
   // MARK: - screens without a link to the bot, against `.github/frames/link_server.py`
