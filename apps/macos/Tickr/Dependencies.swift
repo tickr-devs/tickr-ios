@@ -22,13 +22,6 @@ extension Container {
   var chartModel: Factory<ChartModel> {
     self { ChartModel() }.singleton
   }
-
-  /// The second of the Chart's two charts, with candles of its own; it stays open while another
-  /// screen is shown.
-  @MainActor
-  var secondChart: Factory<SecondChart> {
-    self { SecondChart(chart: ChartModel(liveOwner: ChartModel.secondLiveOwner)) }.singleton
-  }
 }
 
 extension Container {
