@@ -32,54 +32,97 @@ struct ChartZoomTests {
   /// Minutes of the day drawn.
   static let minutes = 240
   static let poll = Duration.milliseconds(50)
-  /// Looks until a state is given up, about ten seconds.
+  /// Looks until the chart's first drawing is given up, about ten seconds.
   static let polls = 200
-  /// How far from the plot's right edge the newest candle's right side may stand, in points.
-  static let slack = 2.0
+  /// Looks at a slow machine's last redraw before the drawing counts as wrong.
+  static let looks = 10
+  /// One pixel of so many is compared in each direction.
+  static let grid = 3
+  /// Presses of the zoom button, each after the one before has settled.
+  static let presses = 4
+  /// How long a press settles beyond its ease.
+  static let settles = Duration.milliseconds(500)
+  /// Share of the picture that may differ between two drawings of one stretch.
+  static let sameShare = 0.01
+  /// Share of the picture that another stretch changes at least.
+  static let otherShare = 0.03
+  /// Difference of a colour channel, of 255, from which a pixel differs.
+  static let channelStep = 24
 
   private static func plot() throws -> ChartPlot {
     let bars = try (0..<minutes).map { minute in
-      let price = try DecimalString(minute.isMultiple(of: 2) ? "10" : "11")
+      // Every stretch of the day looks different.
+      let level = 20 + minute * 37 % 41
+      let price = try DecimalString("\(level)")
       return BarV1(start: try WireTime(String(format: "2026-11-16T%02d:%02d:00.000Z", 15 + minute / 60, minute % 60)),
-        open: price, high: try DecimalString("12"), low: try DecimalString("9"), close: price,
+        open: price, high: try DecimalString("\(level + 2)"), low: try DecimalString("\(level - 2)"),
+        close: try DecimalString("\(level + 1)"),
         volume: try DecimalString("100"))
     }
     return ChartPlot(bars: bars, timeframe: .m1, revision: 0)
   }
 
-  /// Where the newest candle's right side stands from the right edge of the plot on screen, and how
-  /// wide a candle is, in points; nil before the chart is drawn.
-  private static func newest(_ plot: ChartPlot, _ drawings: DrawingSession) -> (gap: Double, step: Double)? {
-    guard let plane = drawings.plane, let last = plot.candles.last, let first = plot.candles.first,
-      let end = plane.point(.init(time: last.start, price: last.close)),
-      let start = plane.point(.init(time: first.start, price: first.close)) else { return nil }
-    let step = Double(end.x - start.x) / Double(plot.candles.count - 1)
-    return (Double(plane.size.width - end.x) - step / 2, step)
-  }
-
-  @Test("Steps of the zoom button end at the newest candle")
-  func buttonSteps() async throws {
-    let zoom = Zoom(), plot = try Self.plot(), drawings = DrawingSession()
-    let window = NSWindow(contentRect: CGRect(origin: Self.offscreen, size: Self.size), styleMask: .borderless,
+  /// A window that shows the chart at `zoom` and is never on screen.
+  private static func window(_ zoom: Zoom, _ plot: ChartPlot, _ drawings: DrawingSession) async throws -> NSWindow {
+    let window = NSWindow(contentRect: CGRect(origin: offscreen, size: size), styleMask: .borderless,
       backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.contentViewController = NSHostingController(rootView: Host(zoom: zoom, plot: plot, pointer: ChartPointer(),
-      drawings: drawings).frame(width: Self.size.width, height: Self.size.height))
-    defer {
-      window.contentViewController = nil
-      window.close()
+      drawings: drawings).frame(width: size.width, height: size.height))
+    for _ in 0..<polls where drawings.plane == nil { try await Task.sleep(for: poll) }
+    try #require(drawings.plane != nil)
+    try await Task.sleep(for: settles)
+    return window
+  }
+
+  private static func picture(_ window: NSWindow) throws -> NSBitmapImageRep {
+    let view = try #require(window.contentView)
+    let picture = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    view.cacheDisplay(in: view.bounds, to: picture)
+    return picture
+  }
+
+  /// Share of the pixels that differ between two pictures.
+  private static func difference(_ one: NSBitmapImageRep, _ other: NSBitmapImageRep) throws -> Double {
+    try #require(one.pixelsWide == other.pixelsWide && one.pixelsHigh == other.pixelsHigh)
+    try #require(one.bytesPerRow == other.bytesPerRow && one.samplesPerPixel == other.samplesPerPixel)
+    let first = try #require(one.bitmapData), second = try #require(other.bitmapData)
+    var differ = 0, compared = 0
+    for row in stride(from: 0, to: one.pixelsHigh, by: grid) {
+      for column in stride(from: 0, to: one.pixelsWide, by: grid) {
+        let at = row * one.bytesPerRow + column * one.samplesPerPixel
+        compared += 1
+        for sample in at..<(at + one.samplesPerPixel) where abs(Int(first[sample]) - Int(second[sample])) > channelStep {
+          differ += 1
+          break
+        }
+      }
     }
-    for _ in 0..<Self.polls where drawings.plane == nil { try await Task.sleep(for: Self.poll) }
-    let whole = try #require(Self.newest(plot, drawings))
-    while zoom.viewport.canZoomIn(total: plot.slots) { zoom.viewport.zoomIn(total: plot.slots) }
-    // The ease and the redraw after it.
-    try await Task.sleep(for: .seconds(Tokens.Motion.quickSeconds))
-    for _ in 0..<Self.polls {
-      if let shown = Self.newest(plot, drawings), shown.step > whole.step * 2, abs(shown.gap) < Self.slack { break }
-      try await Task.sleep(for: Self.poll)
+    return Double(differ) / Double(compared)
+  }
+
+  @Test("Presses of the zoom button end at the chart opened at that zoom")
+  func buttonSteps() async throws {
+    let plot = try Self.plot(), zoom = Zoom()
+    let stepped = try await Self.window(zoom, plot, DrawingSession())
+    defer { stepped.close() }
+    let whole = try Self.picture(stepped)
+    for _ in 0..<Self.presses {
+      try #require(zoom.viewport.canZoomIn(total: plot.slots))
+      zoom.viewport.zoomIn(total: plot.slots)
+      try await Task.sleep(for: .seconds(Tokens.Motion.quickSeconds) + Self.settles)
     }
-    let shown = try #require(Self.newest(plot, drawings))
-    #expect(shown.step > whole.step * 2)
-    #expect(abs(shown.gap) < Self.slack)
+    let same = Zoom()
+    same.viewport = zoom.viewport
+    let opened = try await Self.window(same, plot, DrawingSession())
+    defer { opened.close() }
+    let expected = try Self.picture(opened)
+    #expect(try Self.difference(whole, expected) > Self.otherShare)
+    var differs = try Self.difference(Self.picture(stepped), expected)
+    for _ in 0..<Self.looks where differs > Self.sameShare {
+      try await Task.sleep(for: Self.settles)
+      differs = try Self.difference(Self.picture(stepped), expected)
+    }
+    #expect(differs <= Self.sameShare)
   }
 }

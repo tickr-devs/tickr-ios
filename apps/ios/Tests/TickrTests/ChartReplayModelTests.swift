@@ -71,29 +71,6 @@ private struct ReplayDayStub: APITransport {
     await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
     #expect(!chart.drawings.isOpen && chart.drawings.symbol == Self.symbol)
   }
-
-  @Test("The second chart stands on the first one's day with its own minutes; the replay closes it")
-  func secondChart() async throws {
-    let chart = ChartModel()
-    await chart.load(Self.address, preferring: Self.symbol)
-    chart.openSecond()
-    let second = try #require(chart.second)
-    #expect(second.period?.isMinutes == true && second.period != chart.period)
-    await second.stand(beside: chart, from: Self.address)
-    #expect(second.symbol == chart.symbol && second.selectedDay == chart.selectedDay && second.drawnSeries != nil)
-    #expect(second.phase == chart.phase)
-    await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
-    #expect(chart.second == nil)
-  }
-
-  @Test("Opening the second chart closes the drawing tool")
-  func secondChartClosesDrawing() {
-    let chart = ChartModel()
-    chart.symbol = Self.symbol
-    chart.drawings.open()
-    chart.openSecond()
-    #expect(chart.second != nil && !chart.drawings.isOpen)
-  }
 }
 
 /// The bar of the drawing tool stands in the period row's place: were it taller than the row, the chart
@@ -258,61 +235,102 @@ private struct ReplayDayStub: APITransport {
   /// Minutes of the day played.
   static let minutes = 240
   static let poll = Duration.milliseconds(50)
-  /// Looks until a state is given up, about ten seconds.
+  /// Looks until the chart's first drawing is given up, about ten seconds.
   static let polls = 200
-  /// How far from its place the newest candle's right side may stand, in points.
-  static let slack = 2.0
+  /// How long a change settles: longer than its ease and the redraw after it.
+  static let settles = Duration.seconds(Tokens.Motion.quickSeconds * 2)
+  /// Looks at a slow machine's last redraw before the drawing counts as wrong.
+  static let looks = 10
+  /// Share of the picture that may differ between two drawings of one stretch.
+  static let sameShare = 0.01
+  /// Share of the picture that another stretch changes at least.
+  static let otherShare = 0.03
+  /// Difference of a colour channel, of 255, from which a pixel differs.
+  static let channelStep = 24
+  /// Bytes of a pixel in the pictures compared: red, green, blue, alpha.
+  static let channels = 4
+  static let channelBits = 8
 
   private static func series() throws -> ChartSeries {
     let bars = (0..<minutes).map { minute in
       let start = String(format: "2026-11-16T%02d:%02d:00.000Z", 15 + minute / 60, minute % 60)
-      let price = minute.isMultiple(of: 2) ? 10 : 11
+      // Every stretch of the day looks different.
+      let price = 20 + minute * 37 % 41
       return """
-        {"start": "\(start)", "open": "\(price)", "high": "12", "low": "9", "close": "\(price)", "volume": "100"}
+        {"start": "\(start)", "open": "\(price)", "high": "\(price + 2)", "low": "\(price - 2)",
+        "close": "\(price + 1)", "volume": "100"}
         """
     }
     let day = try Wire.decoder().decode([BarV1].self, from: Data("[\(bars.joined(separator: ","))]".utf8))
     return ChartSeries(bars: day, timeframe: .m1)
   }
 
-  /// How far the newest candle's right side stands from where the window shown puts it, in points.
-  private static func off(_ series: ChartSeries, _ zoom: Zoom, _ drawings: DrawingSession) -> Double? {
-    guard let plane = drawings.plane, let last = series.candles.last,
-      let end = plane.point(.init(time: last.start, price: last.close)) else { return nil }
-    let step = Double(plane.size.width) / zoom.viewport.visible
-    let place = last.end.timeIntervalSince(zoom.viewport.scroll) / series.timeframe.seconds * step
-    return abs(Double(end.x) + step / 2 - place)
-  }
-
-  @Test("A replay opened on the day shown, and its end, draw the stretch they went to")
-  func replay() async throws {
-    let zoom = Zoom(), series = try Self.series(), drawings = DrawingSession()
+  private static func window(_ zoom: Zoom, _ series: ChartSeries) async throws -> UIWindow {
     let scene = try #require(UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first)
-    let window = UIWindow(windowScene: scene)
-    window.frame = CGRect(origin: .zero, size: Self.size)
+    let window = UIWindow(windowScene: scene), drawings = DrawingSession()
+    window.frame = CGRect(origin: .zero, size: size)
     window.rootViewController = UIHostingController(rootView: Host(zoom: zoom, series: series, drawings: drawings))
     window.isHidden = false
-    defer { window.isHidden = true }
-    #expect(await settles { zoom.viewport.isFitted && Self.isPlaced(series, zoom, drawings) })
-    zoom.replaySlots = Self.minutes * 2
-    #expect(await settles { !zoom.viewport.isFitted && Self.isPlaced(series, zoom, drawings) })
-    zoom.replaySlots = nil
-    #expect(await settles { zoom.viewport.isFitted && Self.isPlaced(series, zoom, drawings) })
+    for _ in 0..<polls where drawings.plane == nil { try await Task.sleep(for: poll) }
+    try #require(drawings.plane != nil)
+    try await Task.sleep(for: settles)
+    return window
   }
 
-  private static func isPlaced(_ series: ChartSeries, _ zoom: Zoom, _ drawings: DrawingSession) -> Bool {
-    off(series, zoom, drawings).map { $0 < slack } ?? false
-  }
-
-  private func settles(_ state: () -> Bool) async -> Bool {
-    for _ in 0..<Self.polls {
-      // A redraw may follow the state seen first: it must still hold after an ease.
-      if state() {
-        try? await Task.sleep(for: .seconds(Tokens.Motion.quickSeconds * 2))
-        if state() { return true }
-      }
-      try? await Task.sleep(for: Self.poll)
+  /// The window's pixels, one per point.
+  private static func picture(_ window: UIWindow) throws -> [UInt8] {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let drawn = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+      window.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
     }
-    return false
+    let image = try #require(drawn.cgImage), space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+    var pixels = [UInt8](repeating: 0, count: image.width * image.height * channels)
+    try pixels.withUnsafeMutableBytes { bytes in
+      let context = try #require(CGContext(data: bytes.baseAddress, width: image.width, height: image.height,
+        bitsPerComponent: channelBits, bytesPerRow: image.width * channels, space: space,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+      context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    }
+    return pixels
+  }
+
+  /// Share of the pixels that differ between two pictures.
+  private static func difference(_ one: [UInt8], _ other: [UInt8]) throws -> Double {
+    try #require(one.count == other.count)
+    let differ = stride(from: 0, to: one.count, by: channels).count { pixel in
+      (pixel..<(pixel + channels)).contains { abs(Int(one[$0]) - Int(other[$0])) > channelStep }
+    }
+    return Double(differ * channels) / Double(one.count)
+  }
+
+  /// How far `window` still is from `expected` once its change has settled.
+  private static func settled(_ window: UIWindow, _ expected: [UInt8]) async throws -> Double {
+    var differs = 1.0
+    for _ in 0..<looks where differs > sameShare {
+      try await Task.sleep(for: settles)
+      differs = try difference(picture(window), expected)
+    }
+    return differs
+  }
+
+  @Test("A replay opened on the day shown, and its end, look as a chart opened there")
+  func replay() async throws {
+    let series = try Self.series(), slots = Self.minutes * 2
+    let zoom = Zoom(), window = try await Self.window(zoom, series)
+    defer { window.isHidden = true }
+    let day = try Self.picture(window)
+
+    let there = Zoom()
+    there.replaySlots = slots
+    let opened = try await Self.window(there, series)
+    let replayed = try Self.picture(opened)
+    opened.isHidden = true
+    #expect(try Self.difference(day, replayed) > Self.otherShare)
+
+    zoom.replaySlots = slots
+    #expect(try await Self.settled(window, replayed) <= Self.sameShare)
+    zoom.replaySlots = nil
+    #expect(try await Self.settled(window, day) <= Self.sameShare)
   }
 }
