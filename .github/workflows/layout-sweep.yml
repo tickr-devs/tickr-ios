@@ -211,11 +211,14 @@ jobs:
           bash .github/frames/shoot.sh "^iPhone \\d+$" testOldStop es dark oldstop-es-dark
       - name: The session card with and without extended hours, iPhone and iPad
         if: contains(inputs.sets, 'hoursios')
+        env:
+          TAB_ONLY: ${{ contains(inputs.sets, 'tabonly') && 'yes' || '' }}
         run: |
           python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
           sleep 2; curl -sf http://127.0.0.1:8795/hours-all/open/jobs | grep -c first_entry_at
           for device in "^iPhone \\d+$" "iPad Pro 13"; do
             case "$device" in *iPad*) kind=tab ;; *) kind=hand ;; esac
+            [ -n "$TAB_ONLY" ] && [ $kind = hand ] && continue
             bash .github/frames/shoot.sh "$device" testHours en light "hours-$kind-en-light"
             bash .github/frames/shoot.sh "$device" testHours es dark "hours-$kind-es-dark"
           done
