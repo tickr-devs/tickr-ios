@@ -81,6 +81,70 @@ private struct ReplayDayStub: APITransport {
     chart.symbol = "WXYZ"
     #expect(chart.comparison.picks.map(\.symbol) == ["EFGH"])
   }
+
+  @Test("The second chart stands on the first one's day with its own minutes; the replay closes it")
+  func secondChart() async throws {
+    let chart = ChartModel()
+    await chart.load(Self.address, preferring: Self.symbol)
+    chart.openSecond()
+    let second = try #require(chart.second)
+    #expect(second.period?.isMinutes == true && second.period != chart.period)
+    await second.stand(beside: chart, from: Self.address)
+    #expect(second.symbol == chart.symbol && second.selectedDay == chart.selectedDay && second.drawnSeries != nil)
+    #expect(second.phase == chart.phase)
+    await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
+    #expect(chart.second == nil)
+  }
+
+  @Test("Opening the second chart closes the drawing tool")
+  func secondChartClosesDrawing() {
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.drawings.open()
+    chart.openSecond()
+    #expect(chart.second != nil && !chart.drawings.isOpen)
+  }
+
+  @Test("A second chart opened again shows no crosshair of the one before")
+  func secondChartOpenedAgain() async throws {
+    let chart = ChartModel()
+    await chart.load(Self.address, preferring: Self.symbol)
+    let candles = chart.times.realCandles, minute = try #require(candles.first)
+    chart.openSecond()
+    chart.link.point(minute.start, in: .first)
+    #expect(chart.link.index(in: candles, chart.timeframe, of: .second) == 0)
+    chart.closeSecond()
+    chart.openSecond()
+    #expect(chart.link.index(in: candles, chart.timeframe, of: .second) == nil)
+  }
+}
+
+/// Two charts one over the other on an upright iPhone.
+@MainActor
+@Suite struct StackedChartsTests {
+  private static func height(_ text: DynamicTypeSize) -> CGFloat {
+    height(of: Color.clear.stackedHeight(true), text)
+  }
+
+  private static func height(of view: some View, _ text: DynamicTypeSize) -> CGFloat {
+    UIHostingController(rootView: view.environment(\.dynamicTypeSize, text))
+      .sizeThatFits(in: CGSize(width: DrawingBarFitTests.room, height: .greatestFiniteMagnitude)).height
+  }
+
+  @Test("Each grows with its labels, and no further than they do")
+  func height() {
+    let usual = Self.height(.large), largest = Self.height(CandleChart.largestText)
+    #expect(usual == Tokens.TwoCharts.stacked && largest > usual)
+    #expect(Self.height(.accessibility5) == largest)
+  }
+
+  @Test("What stands in a single chart's place keeps growing with the text")
+  func single() {
+    let state = Text(verbatim: "0").font(.body)
+    let grown = Self.height(of: state, .accessibility5)
+    #expect(grown > Self.height(of: state, CandleChart.largestText))
+    #expect(Self.height(of: state.stackedHeight(false), .accessibility5) == grown)
+  }
 }
 
 /// The bar of the drawing tool stands in the period row's place: were it taller than the row, the chart

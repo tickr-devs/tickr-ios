@@ -18,6 +18,10 @@ struct ChartToolsPanel: View {
   let symbol: String?
   /// Opens the drawing tool; nil leaves its cell out, as there are no candles to draw on.
   let draw: (@MainActor () -> Void)?
+  /// Opens the second chart, or closes it; nil leaves its cell out, as no symbol is shown.
+  let two: (@MainActor () -> Void)?
+  /// The second chart is open.
+  let hasTwo: Bool
   /// Opens the replay; nil leaves its cell out, as there is no day to replay.
   let replay: (@MainActor () -> Void)?
   /// Back to the opening view with the newest candle; nil off the live day or at the opening view.
@@ -87,6 +91,12 @@ struct ChartToolsPanel: View {
               ChoiceSymbol(Image(systemName: ComparisonLook.symbol))
             }
             .accessibilityIdentifier(ComparisonPanel.openID)
+            if let two {
+              ChoiceCell(TwoChartsWords.title, chosen: hasTwo, action: two) {
+                ChoiceSymbol(TwoChartsSymbols.open)
+              }
+              .accessibilityIdentifier(TwoChartsID.open)
+            }
             if let replay {
               ChoiceCell(ReplayWords.title, action: replay) {
                 ChoiceSymbol(Image(systemName: ReplaySymbols.open))
