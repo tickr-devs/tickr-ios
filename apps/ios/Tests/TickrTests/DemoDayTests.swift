@@ -234,6 +234,23 @@ import TickrScreens
     #expect(lines.volume)
   }
 
+  /// Compared symbols' lines take the place of the price's averages and bands; nothing else changes.
+  @Test func comparisonHidesOnlyAveragesAndBands() {
+    var lines = CandleChart.Lines()
+    lines.slowEMA = true
+    lines.movingAverages = true
+    lines.bollinger = true
+    lines.macd = true
+    lines.rsi = true
+    var expected = lines
+    expected.vwap = false
+    expected.fastEMA = false
+    expected.slowEMA = false
+    expected.movingAverages = false
+    expected.bollinger = false
+    #expect(lines.compared == expected && lines.compared.panes == [.macd, .rsi])
+  }
+
   /// A phone's folded and unfolded charts read the same choices: the phone's own set until one is
   /// made, then what was chosen in either layout.
   @Test func linesAreKeptForBothLayouts() throws {

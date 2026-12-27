@@ -15,7 +15,7 @@ public struct EntrySizingSummary: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      FigureLine(spacing: Tokens.Space.s) {
         CardLabel(EntrySizing.title)
           .frame(maxWidth: .infinity, alignment: .leading)
         if let meta = sizing.meta {

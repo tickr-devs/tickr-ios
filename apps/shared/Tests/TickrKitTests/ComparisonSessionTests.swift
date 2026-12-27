@@ -61,6 +61,24 @@ struct ComparisonSessionTests {
     #expect(!session.isOpen && reading("ABCD", live: false) == nil)
   }
 
+  @Test("A compared symbol the chart turns to gives its place back; another symbol changes nothing")
+  func shown() async throws {
+    for symbol in ["AA", "BB", "CC", "DD"] { session.toggle(symbol) }
+    let routes = CandleRoutes()
+    routes.fails.withLock { $0 = true }
+    await session.follow(reading("ABCD", live: false), from: APIClient(baseURL: endpoint.baseURL, transport: routes))
+    #expect(session.failures.count == 4)
+    session.show("ABCD")
+    session.show(nil)
+    #expect(session.picks.count == 4)
+    session.show("BB")
+    #expect(session.picks.map(\.symbol) == ["AA", "CC", "DD"] && session.hasRoom && session.failures["BB"] == nil)
+    session.close()
+    session.toggle("AA")
+    session.show("AA")
+    #expect(!session.isOpen)
+  }
+
   @Test("A recorded day is read once from the bot's capture; the shown symbol itself is not compared")
   func recordedDay() async throws {
     let routes = CandleRoutes()

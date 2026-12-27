@@ -114,7 +114,7 @@ struct DayReasonOccurrences: View {
         Text(verbatim: occurrence.time)
           .foregroundStyle(Palette.textTertiary)
         if let symbol = occurrence.symbol {
-          Text(verbatim: symbol)
+          SymbolText(symbol)
             .fontWeight(.semibold)
             .foregroundStyle(Palette.textPrimary)
         }
