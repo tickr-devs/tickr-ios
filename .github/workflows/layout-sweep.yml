@@ -132,10 +132,12 @@ jobs:
         with:
           name: demo-fixture
           path: bot/demo-fixture
+      # Its still day: one position bought in the first minutes and held. In the live loop a trade
+      # between the sweep's look at a row and its touch moved the rows, and the touch missed.
       - name: Start the demo bot API (port 8776, tickr-bot bot.toml [api] demo_port)
         working-directory: bot
         run: |
-          uv run --no-sync tickr demo > "$RUNNER_TEMP/demo.log" 2>&1 &
+          uv run --no-sync tickr demo --still > "$RUNNER_TEMP/demo.log" 2>&1 &
           for _ in $(seq 60); do
             curl -sf http://127.0.0.1:8776/status > /dev/null && exit 0
             sleep 1
