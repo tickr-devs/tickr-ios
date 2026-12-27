@@ -12,7 +12,7 @@ on:
     - cron: "23 7 * * *"
 # Runs on main are never cancelled.
 concurrency:
-  group: chart-frames-${{ github.sha }}
+  group: ios-app-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # The workflow only reads the repository: its token can change nothing.
 permissions:
@@ -24,70 +24,17 @@ jobs:
     # The same image and Xcode as the macOS app (macos-app.yml, apps/scripts/select-xcode.sh): the
     # shared package is compiled by one toolchain, the one the owner builds with.
     runs-on: xcode-27
-    timeout-minutes: 160
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      # The build and test steps: the merge queue runs the same ones (apps-queue.yml).
       - name: Xcode
         working-directory: apps/ios
         run: ../scripts/select-xcode.sh
-      # Frames of the chart's tools (this branch only).
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        if: success()
-        with:
-          version: "0.11.32"
-          python-version: "3.12"
-      - uses: actions/checkout@v7
-        if: success()
-        with:
-          repository: tickr-devs/tickr-bot
-          path: bot
-      - name: Demo and check servers
-        if: success()
-        working-directory: bot
+      - name: Mac with and without
         run: |
-          # A machine with a busy simulator answers `git` in more than the bot's usual 5 seconds.
-          sed -i '' -E 's/^(code_version_timeout_seconds *= *).*/\1120/' config/bot.toml
-          grep -q '^code_version_timeout_seconds.*120' config/bot.toml
-          uv sync --frozen
-          uv run --no-sync tickr demo --build-fixture
-          cat > "$RUNNER_TEMP/serve.sh" <<'SH'
-          # Starts the demo and the check server anew.
-          for port in 8776 8791; do lsof -ti "tcp:$port" -sTCP:LISTEN | xargs kill -9 2>/dev/null || true; done
-          mkdir -p "$RUNNER_TEMP/frames"
-          cd "$GITHUB_WORKSPACE/bot"
-          # A busy machine answers `git` too late for the demo's first start: it is started again.
-          for _ in $(seq 12); do
-            git rev-parse HEAD > /dev/null
-            nohup uv run --no-sync tickr demo >> "$RUNNER_TEMP/frames/demo.log" 2>&1 &
-            demo=$!
-            for _ in $(seq 60); do
-              curl -sf http://127.0.0.1:8776/status > /dev/null && break 2
-              kill -0 "$demo" 2>/dev/null || break
-              sleep 1
-            done
-            sleep 20
-          done
-          nohup uv run --no-sync python ../tools-check/replay_server.py >> "$RUNNER_TEMP/frames/check.log" 2>&1 &
-          for _ in $(seq 60); do curl -sf http://127.0.0.1:8791/ok/days > /dev/null && exit 0; sleep 1; done
-          tail -n 40 "$RUNNER_TEMP/frames/demo.log" "$RUNNER_TEMP/frames/check.log"
-          exit 1
-          SH
-          bash "$RUNNER_TEMP/serve.sh"
-      - name: Mac measures
-        run: |
-          mkdir -p "$RUNNER_TEMP/frames/mac"
-          try() {
-            (cd apps/macos; swift test --filter ChartZoomTests 2>&1 | grep -E "✘|error:|MEASURE|Test run" | sed "s/^/$1 MAC: /") || true
-            (cd apps/macos; TICKR_TOOL_PICTURES="$RUNNER_TEMP/frames/mac/$1" swift test --filter ChartToolPicturesTests 2>&1 | grep -E "✘|error:|MEASURE|Test run" | sed "s/^/$1 APP: /") || true
-          }
-          try WITH
+          (cd apps/macos; swift test > "$RUNNER_TEMP/mac.log" 2>&1 || true; grep -E "✘|error:|Test run|ChartZoom|zoom button" "$RUNNER_TEMP/mac.log" | sed 's/^/WITH MAC: /') || true
+          (cd apps/shared; swift test > "$RUNNER_TEMP/shared.log" 2>&1 || true; grep -E "✘|error:|Test run" "$RUNNER_TEMP/shared.log" | sed 's/^/WITH SHARED: /') || true
           sed -i '' 's/^    drawn += 1$//' apps/shared/Sources/TickrDesign/DrawnAnewAfterZoom.swift
           git diff --stat
-          try WITHOUT
-      - name: Keep
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: measures
-          path: ${{ runner.temp }}/frames/mac
+          (cd apps/macos; swift test --filter ChartZoomTests 2>&1 | grep -E "✘|error:|Test run" | sed 's/^/WITHOUT MAC: /') || true
+          (cd apps/shared; swift test --filter DrawnAnewAfterZoomTests 2>&1 | grep -E "✘|error:|Test run" | sed 's/^/WITHOUT SHARED: /') || true

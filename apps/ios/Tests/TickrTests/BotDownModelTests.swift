@@ -100,6 +100,19 @@ struct StatusStub: APITransport {
     #expect(!model.alarmsEverywhere)
   }
 
+  @Test("The bar repeats the alarm on a tab and the link's state everywhere; of both the alarm is seen")
+  func barMessage() async throws {
+    let model = try await model(state: "running")
+    #expect(LinkMessage.Said.of(model, alarms: true) == .alarm)
+    #expect(LinkMessage.Said.of(model, alarms: false) == nil, "a pushed screen does not repeat it")
+    await loseLink(model)
+    let link = try #require(model.connectionMessage)
+    #expect(LinkMessage.Said.of(model, alarms: true) == .link(link))
+    #expect(LinkMessage.Said.of(model, alarms: false) == .link(link))
+    #expect(LinkMessage.Said.of(alarm: true, link: link) == .alarm)
+    #expect(LinkMessage.Said.of(alarm: false, link: nil) == nil)
+  }
+
   @Test("A recorded day says nothing of the bot's state now")
   func recordedDay() async throws {
     let model = try await model()

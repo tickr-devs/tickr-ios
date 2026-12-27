@@ -22,6 +22,7 @@ struct ConfigView: View {
     let titleWraps = ScreenBarMetrics.titleWraps(L10n.Settings.configuration, page: width, at: typeSize)
     Form {
       if titleWraps { FormTitle(L10n.Settings.configuration) }
+      FormLinkMessage()
       if let config = model.config {
         Section {
           Group {

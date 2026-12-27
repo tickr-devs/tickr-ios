@@ -66,6 +66,13 @@ struct StoppedBotTests {
     #expect(!fresh.stale && CommandRest.link(fresh, failed: false, offBySchedule: false) == nil)
   }
 
+  @Test("Only a bot nobody hears cuts its commands off; one that is busy or a past day does not")
+  func cutOff() {
+    let off: [CommandRest] = [.noLink, .silent, .stopped]
+    let busy: [CommandRest] = [.pastDay, .stopping, .closing, .waits("ABCD")]
+    #expect(off.allSatisfy(\.cutOff) && !busy.contains(where: \.cutOff))
+  }
+
   @Test("A bot that went quiet while running keeps the alarm", arguments: [operatorStopped, leftOpen], [false, true])
   func wentSilent(name: String, flat: Bool) throws {
     let response = try Self.response(name, state: "running", flat: flat)
