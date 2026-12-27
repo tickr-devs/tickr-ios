@@ -1058,6 +1058,16 @@ final class LayoutSweepUITests: XCTestCase {
     print(app.debugDescription)
   }
 
+  /// The iPad's table of the day's trades, upright and sideways.
+  func testDayTable() {
+    linkStart("table")
+    if section("trades") { frame("trades") }
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    frame("trades-sideways")
+    XCUIDevice.shared.orientation = .portrait
+  }
+
   func testLinkPad() {
     linkStart("p")
     linkStates("overview", ["unknown"])
