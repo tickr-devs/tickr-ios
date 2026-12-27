@@ -726,7 +726,9 @@ struct TradeCell<Content: View>: View {
   @ViewBuilder let content: Content
 
   var body: some View {
-    ZStack(alignment: .leading) {
+    // Not a ZStack: that takes only the size of its children of the highest layout priority, and a
+    // symbol's text (`SymbolText`) has one, so its cell would be as low as the text.
+    HStack(spacing: 0) {
       // Gives every cell the height of the tallest, at any text size, and no width.
       Badge(L10n.Trades.open, tone: Tone.openPosition)
         .fixedSize()
