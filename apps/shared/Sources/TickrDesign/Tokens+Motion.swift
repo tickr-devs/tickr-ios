@@ -4,7 +4,9 @@ public extension Tokens {
   /// Motion: every animation uses one of these curves or durations.
   enum Motion {
     /// Small state changes: a value rolling, a toggle, a selection.
-    public static let quick = Animation.snappy
+    public static let quick = Animation.snappy(duration: quickSeconds)
+    /// Seconds of a small state change.
+    public static let quickSeconds = 0.5
     /// Views entering or leaving, list changes, section switches.
     public static let standard = Animation.spring(response: 0.5, dampingFraction: 0.85)
     /// Screens assembling on appear (each card rises), and a figure's first count: a fast start

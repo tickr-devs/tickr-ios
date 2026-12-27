@@ -209,3 +209,85 @@ private struct ReplayDayStub: APITransport {
     (view as? UIScrollView) ?? view.subviews.lazy.compactMap { scrollView(in: $0) }.first
   }
 }
+
+/// A chart whose zoom changes at once, drawn in a window: which stretch it really draws.
+@MainActor
+@Suite(.serialized) struct ChartZoomTests {
+  @MainActor @Observable final class Zoom {
+    var viewport = ChartViewport()
+    var replaySlots: Int?
+  }
+
+  private struct Host: View {
+    @Bindable var zoom: Zoom
+    let series: ChartSeries
+    let drawings: DrawingSession
+
+    var body: some View {
+      CandleChart(series: series, times: ChartTimes(real: series, drawn: series, range: .oneDay),
+        studies: CandleStudies(candles: series.candles), readoutShapes: ReadoutShapes(series.candles),
+        atr: [], trades: [], position: nil, events: [], lines: CandleChart.Lines(), viewport: $zoom.viewport,
+        replaySlots: zoom.replaySlots, drawings: drawings)
+    }
+  }
+
+  static let size = CGSize(width: 390, height: 844)
+  /// Minutes of the day played.
+  static let minutes = 240
+  static let poll = Duration.milliseconds(50)
+  /// Looks until a state is given up, about ten seconds.
+  static let polls = 200
+  /// How far from its place the newest candle's right side may stand, in points.
+  static let slack = 2.0
+
+  private static func series() throws -> ChartSeries {
+    let bars = try (0..<minutes).map { minute in
+      let price = try DecimalString(minute.isMultiple(of: 2) ? "10" : "11")
+      return BarV1(start: try WireTime(String(format: "2026-11-16T%02d:%02d:00.000Z", 15 + minute / 60, minute % 60)),
+        open: price, high: try DecimalString("12"), low: try DecimalString("9"), close: price,
+        volume: try DecimalString("100"))
+    }
+    return ChartSeries(bars: bars, timeframe: .m1)
+  }
+
+  /// How far the newest candle's right side stands from where the window shown puts it, in points.
+  private static func off(_ series: ChartSeries, _ zoom: Zoom, _ drawings: DrawingSession) -> Double? {
+    guard let plane = drawings.plane, let last = series.candles.last,
+      let end = plane.point(.init(time: last.start, price: last.close)) else { return nil }
+    let step = plane.size.width / zoom.viewport.visible
+    let place = last.end.timeIntervalSince(zoom.viewport.scroll) / series.timeframe.seconds * step
+    return abs(end.x + step / 2 - place)
+  }
+
+  @Test("A replay opened on the day shown, and its end, draw the stretch they went to")
+  func replay() async throws {
+    let zoom = Zoom(), series = try Self.series(), drawings = DrawingSession()
+    let scene = try #require(UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first)
+    let window = UIWindow(windowScene: scene)
+    window.frame = CGRect(origin: .zero, size: Self.size)
+    window.rootViewController = UIHostingController(rootView: Host(zoom: zoom, series: series, drawings: drawings))
+    window.isHidden = false
+    defer { window.isHidden = true }
+    #expect(await settles { zoom.viewport.isFitted && Self.isPlaced(series, zoom, drawings) })
+    zoom.replaySlots = Self.minutes * 2
+    #expect(await settles { !zoom.viewport.isFitted && Self.isPlaced(series, zoom, drawings) })
+    zoom.replaySlots = nil
+    #expect(await settles { zoom.viewport.isFitted && Self.isPlaced(series, zoom, drawings) })
+  }
+
+  private static func isPlaced(_ series: ChartSeries, _ zoom: Zoom, _ drawings: DrawingSession) -> Bool {
+    off(series, zoom, drawings).map { $0 < slack } ?? false
+  }
+
+  private func settles(_ state: () -> Bool) async -> Bool {
+    for _ in 0..<Self.polls {
+      // A redraw may follow the state seen first: it must still hold after an ease.
+      if state() {
+        try? await Task.sleep(for: .seconds(Tokens.Motion.quickSeconds * 2))
+        if state() { return true }
+      }
+      try? await Task.sleep(for: Self.poll)
+    }
+    return false
+  }
+}
