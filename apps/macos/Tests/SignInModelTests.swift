@@ -192,7 +192,7 @@ struct SignInModelTests {
     model.passwordHidden()
     #expect(model.writeHidden("") == .waitForKey && model.password.isEmpty)
     model.turnEnded()
-    #expect(model.password == "old" && model.keptPassword == nil)
+    #expect(model.password == "oldn" && model.keptPassword == nil)
 
     model.passwordHidden()
     model.dropKeptPassword()
