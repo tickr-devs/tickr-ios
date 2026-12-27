@@ -197,6 +197,9 @@ struct ChartMarkersTests {
     #expect(tags[0].text == String(localized: L10n.Chart.highTag(Money.price(12.80 as Double))))
     // Only the candles on screen count.
     #expect(CandleChart.extremeTags(candles, in: 0..<1).map(\.value) == [12.40, 12.10])
+    // Written as the scale writes them while symbols are compared.
+    #expect(CandleChart.extremeTags(candles, in: candles.indices) { _ in "+4.2%" }.map(\.text)
+      == [String(localized: L10n.Chart.highTag("+4.2%")), String(localized: L10n.Chart.lowTag("+4.2%"))])
     let flat = [Candle(start: start, end: start.addingTimeInterval(60), open: 5, high: 5, low: 5, close: 5, volume: 1)]
     #expect(CandleChart.extremeTags(flat, in: flat.indices).count == 1)
   }
