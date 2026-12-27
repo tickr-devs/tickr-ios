@@ -180,6 +180,24 @@ def sized(doc):
             doc["checks"].append({"rule": rule, "measured": value, "operator": sign, "threshold": "0", "passed": True, "note": "", "against_trigger": False})
     return doc
 
+def money():
+    """The broker account of a session named money: a margin account with a balance, two positions and three fills."""
+    now = server_now(); at = ts(now - timedelta(seconds=4))
+    pos = lambda sym, qty, avg, last, value, result: {"symbol": sym, "quantity": qty, "avg_price": avg, "last_price": last,
+        "market_value_usd": value, "unrealized_pl_usd": result, "day_pl_usd": result}
+    fill = lambda n, sym, side, qty, price, fees, minutes: {"client_order_id": f"qa-{n}", "symbol": sym, "side": side, "type": "LIMIT",
+        "quantity": qty, "price": price, "filled_at": ts(now - timedelta(minutes=minutes)), "fees_usd": fees, "ours": True,
+        "net_amount_usd": None, "exact_price": None}
+    return {"served_at": ts(now), "age_seconds": "4.000", "stale": False, "api_version": 1, "account": {
+        "read_at": at, "equity_usd": "100123.40", "buying_power_usd": "400493.60", "cash_usd": "97156.65", "positions_value_usd": "2966.75",
+        "unrealized_pl_usd": "2.95", "day_pl_usd": "-1284.35", "overnight_buying_power_usd": "200246.80", "maintenance_margin_usd": "890.03",
+        "margin_calls": 0, "day_trades_left": None, "account_label": "Individual Margin", "balance_read_at": at, "fills_read_at": at,
+        "matches_records": True, "mismatch": None, "orders": [], "schema_version": 1,
+        "positions": [pos("MVLD", "400", "2.4100", "2.5830", "1033.20", "69.20"), pos("QRTZ", "250", "7.8800", "7.6150", "1903.75", "-66.25")],
+        "fills": [fill(1, "WXYZ", "BUY", "1250", "0.8125", "0.07", 40), fill(2, "WXYZ", "SELL", "1250", "128.46", "1.27", 25),
+                  fill(3, "MVLD", "BUY", "400", "2.41", "0", 9)],
+        "limits_in_force": {"planned_loss_usd": "50", "position_notional_cap_usd": "1000", "max_daily_loss_usd": "5000"}}}
+
 def hours(doc, every):
     """The trading day of a session named hours-all (04:00 to 20:00, all sold at 19:49) or hours-day (the regular one, 15:45)."""
     day = doc["session"]
@@ -220,6 +238,7 @@ class H(BaseHTTPRequestHandler):
         if bare == "/commands/receipt":
             hit = next((c for c in s["cmds"] if c["key"] == self.headers.get("Idempotency-Key")), None)
             return self.send(200, {"queued": bool(hit), "accepted": {"command": hit["doc"], "warning": None, "api_version": 1} if hit else None, "api_version": 1})
+        if bare == "/account" and "money" in name: return self.send(200, money())
         code, body = upstream(path)
         if code == 200 and bare == "/status": body = json.dumps(status(json.loads(body), state, name)).encode()
         if code == 200 and bare == "/explain": body = json.dumps(sized(json.loads(body))).encode()

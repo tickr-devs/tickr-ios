@@ -1058,6 +1058,27 @@ final class LayoutSweepUITests: XCTestCase {
     print(app.debugDescription)
   }
 
+  /// Risk with a broker balance at the largest and the ordinary text size, and the sheets under its lines.
+  func testBrokerMoney() {
+    for (name, size) in [("money-largest", "UICTContentSizeCategoryAccessibilityXXXL"), ("money-ordinary", "UICTContentSizeCategoryL")] {
+      linkStart(name, size)
+      guard go("home.funnel"), go("home.risk") else { print(app.debugDescription); continue }
+      pages(name, 9)
+      for (sheet, title) in [("balances", word("More balances", "Más saldos")), ("positions", word("Broker positions", "Posiciones en el bróker")),
+                             ("fills", word("Fills today", "Ejecuciones hoy"))] {
+        let line = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        for _ in 0..<12 where !line.isHittable { app.swipeUp() }
+        guard go(title) else { continue }
+        pages("\(name)-\(sheet)", 4)
+        // Paging back up can have pulled the sheet away already.
+        let close = app.buttons["card-sheet.close"].firstMatch
+        if close.exists { close.tap() }
+        sleep(2)
+      }
+    }
+    print(app.debugDescription)
+  }
+
   /// The iPad's table of the day's trades, upright and sideways.
   func testDayTable() {
     linkStart("table")
