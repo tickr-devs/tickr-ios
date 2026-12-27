@@ -6127,57 +6127,6 @@
         }
       }
     },
-    "kit.comparison.choose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compare with"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparar con"
-          }
-        }
-      }
-    },
-    "kit.comparison.full" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No more lines fit. Turn one off to add another."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No caben más líneas. Quita una para añadir otra."
-          }
-        }
-      }
-    },
-    "kit.comparison.hint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each line starts at zero at the left edge, so different prices can be compared."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada línea empieza en cero en el borde izquierdo, así se pueden comparar precios distintos."
-          }
-        }
-      }
-    },
     "kit.comparison.noCandles" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6195,23 +6144,6 @@
         }
       }
     },
-    "kit.comparison.none" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "There is no other symbol with candles here."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquí no hay otro símbolo con velas."
-          }
-        }
-      }
-    },
     "kit.comparison.notRecorded" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6225,57 +6157,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se registraron velas de este símbolo en este día."
-          }
-        }
-      }
-    },
-    "kit.comparison.symbol" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@"
-          }
-        }
-      }
-    },
-    "kit.comparison.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compare"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparar"
-          }
-        }
-      }
-    },
-    "kit.comparison.unread" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ could not be read: %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo leer %1$@: %2$@"
           }
         }
       }
@@ -25147,6 +25028,24 @@
         }
       }
     },
+    "kit.rule.daily_loss_room_usd" : {
+      "comment" : "Strategy check: daily_loss_room_usd",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room left today, USD"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Margen de riesgo de hoy, USD"
+          }
+        }
+      }
+    },
     "kit.rule.dollar_volume_usd" : {
       "comment" : "Strategy check: dollar_volume_usd",
       "extractionState" : "manual",
@@ -25215,6 +25114,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impulso en ATR"
+          }
+        }
+      }
+    },
+    "kit.rule.notional_cap_usd" : {
+      "comment" : "Strategy check: notional_cap_usd",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Largest position, USD"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición máxima, USD"
+          }
+        }
+      }
+    },
+    "kit.rule.planned_loss_limit_usd" : {
+      "comment" : "Strategy check: planned_loss_limit_usd",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planned loss per trade, USD"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pérdida planeada por operación, USD"
           }
         }
       }
@@ -25377,6 +25312,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VWAP de la sesión disponible"
+          }
+        }
+      }
+    },
+    "kit.rule.sizing_price" : {
+      "comment" : "Strategy check: sizing_price",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Price per share for sizing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precio por acción para el tamaño"
           }
         }
       }
@@ -32078,40 +32031,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo mismo para la semana, de lunes a viernes."
-          }
-        }
-      }
-    },
-    "kit.twoCharts.close" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close the second chart"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerrar el segundo gráfico"
-          }
-        }
-      }
-    },
-    "kit.twoCharts.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Two charts"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dos gráficos"
           }
         }
       }
