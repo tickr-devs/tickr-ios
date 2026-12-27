@@ -244,7 +244,6 @@ private struct ReplayDayStub: APITransport {
   static let minutes = 240
   /// Candles a fast pinch leaves on screen, and the share of the screen its fingers stood at.
   static let pinched = 20.0
-  static let anchor = 0.3
   static let poll = Duration.milliseconds(50)
   /// Looks until the chart's first drawing is given up, about ten seconds.
   static let polls = 200
@@ -338,25 +337,36 @@ private struct ReplayDayStub: APITransport {
     return differs
   }
 
-  @Test("A zoom at once from the whole day looks as a chart opened at that zoom")
-  func zoomAtOnce() async throws {
+  /// A pinch reports each of its moves as a whole window, reckoned from where it began.
+  @Test("A burst of zooms from the whole day looks as a chart opened at the last", arguments: [
+    (1, 16, 0.3), (4, 16, 0.3), (12, 16, 0.3), (12, 33, 0.3), (4, 100, 0.3), (4, 16, 0.7), (12, 16, 0.7), (1, 16, 0.7),
+  ])
+  func burst(_ moves: Int, _ milliseconds: Int, _ anchor: Double) async throws {
     let series = try Self.series()
     let zoom = Zoom(), window = try await Self.window(zoom, series)
     defer { window.isHidden = true }
-    let day = try Self.picture(window)
-    try #require(zoom.viewport.isFitted)
-    var viewport = zoom.viewport
-    viewport.zoom(to: Self.pinched, keeping: Self.anchor, series)
+    let day = try Self.picture(window), whole = zoom.viewport
+    try #require(whole.isFitted)
+    var last = whole
+    last.zoom(to: Self.pinched, keeping: anchor, series)
 
     let there = Zoom()
-    there.held = viewport
+    there.held = last
     let opened = try await Self.window(there, series)
     let expected = try Self.picture(opened)
     opened.isHidden = true
     #expect(try Self.difference(day, expected) > Self.otherShare)
 
-    zoom.viewport = viewport
-    #expect(try await Self.settled(window, expected) <= Self.sameShare)
+    for move in 1...moves {
+      var viewport = whole
+      let share = Double(move) / Double(moves)
+      viewport.zoom(to: whole.visible * pow(Self.pinched / whole.visible, share), keeping: anchor, series)
+      zoom.viewport = viewport
+      try await Task.sleep(for: .milliseconds(milliseconds))
+    }
+    let differs = try await Self.settled(window, expected)
+    print("MEASURE ios", moves, milliseconds, anchor, differs, zoom.viewport.scroll, last.scroll, zoom.viewport.visible)
+    #expect(differs <= Self.sameShare)
   }
 
   @Test("A replay opened on the day shown, and its end, look as a chart opened there")

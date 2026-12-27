@@ -28,22 +28,27 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # The build and test steps: the merge queue runs the same ones (apps-queue.yml).
-      - uses: ./.github/actions/ios-app
-      # The lasting tests of a zoomed chart, with and without the fix (this branch only).
-      - name: Mac with and without
-        if: always()
+      - name: Xcode
+        working-directory: apps/ios
+        run: ../scripts/select-xcode.sh
+      - name: Mac
         run: |
-          (cd apps/macos; swift test --filter ChartZoomTests 2>&1 | grep -E "✘|✔|error:" | sed 's/^/WITH: /') || true
-          (cd apps/shared; swift test --filter DrawnAnewAfterZoomTests 2>&1 | grep -E "✘|✔|error:" | sed 's/^/WITH: /') || true
+          try() { (cd apps/macos; swift test --filter ChartZoomTests 2>&1 | grep -E "✘|error:|MEASURE|Test run" | sed "s/^/$1 MAC: /") || true; }
+          try WITH
           sed -i '' 's/^    drawn += 1$//' apps/shared/Sources/TickrDesign/DrawnAnewAfterZoom.swift
           git diff --stat
-          (cd apps/macos; swift test --filter ChartZoomTests 2>&1 | grep -E "✘|✔|error:" | sed 's/^/WITHOUT: /') || true
-      - name: iPhone without
+          try WITHOUT
+          git checkout apps/shared/Sources/TickrDesign/DrawnAnewAfterZoom.swift
+      - name: iPhone
         if: always()
         working-directory: apps/ios
         run: |
-          device=$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)
-          [ -n "$device" ] || device=$(xcrun simctl list devices available | grep iPhone | grep -oE '[0-9A-F-]{36}' | head -1)
-          xcodebuild test -workspace ../../Tickr.xcworkspace -scheme 'Tickr iOS Tests' -destination "id=$device" \
-            -configuration Debug CODE_SIGNING_ALLOWED=NO -only-testing:TickrTests/ChartZoomTests 2>&1 \
-            | grep -E "✘|✔|error:|TEST" | sed 's/^/IOS WITHOUT: /' || true
+          device=$(xcrun simctl list devices available | grep iPhone | grep -oE '[0-9A-F-]{36}' | head -1)
+          try() {
+            xcodebuild test -workspace ../../Tickr.xcworkspace -scheme 'Tickr iOS Tests' -destination "id=$device" \
+              -configuration Debug CODE_SIGNING_ALLOWED=NO -only-testing:TickrTests/ChartZoomTests 2>&1 \
+              | grep -E "✘|error:|MEASURE|TEST|Test run" | grep -v StoreKit | sed "s/^/$1 IOS: /" || true
+          }
+          try WITH
+          sed -i '' 's/^    drawn += 1$//' ../shared/Sources/TickrDesign/DrawnAnewAfterZoom.swift
+          try WITHOUT

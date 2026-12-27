@@ -121,13 +121,14 @@ struct ChartZoomTests {
     let stepped = try await Self.window(zoom, plot, DrawingSession())
     defer { stepped.close() }
     let whole = try Self.picture(stepped)
+    // The window asked for: a chart that draws another one says so in its own viewport.
+    let same = Zoom()
     for _ in 0..<Self.presses {
-      try #require(zoom.viewport.canZoomIn(total: plot.slots))
+      try #require(same.viewport.canZoomIn(total: plot.slots))
+      same.viewport.zoomIn(total: plot.slots)
       zoom.viewport.zoomIn(total: plot.slots)
       try await Task.sleep(for: .seconds(Tokens.Motion.quickSeconds) + Self.settles)
     }
-    let same = Zoom()
-    same.viewport = zoom.viewport
     let opened = try await Self.window(same, plot, DrawingSession())
     defer { opened.close() }
     let expected = try Self.picture(opened)
@@ -137,6 +138,7 @@ struct ChartZoomTests {
       try await Task.sleep(for: Self.settles)
       differs = try Self.difference(Self.picture(stepped), expected)
     }
+    print("MEASURE mac", differs, zoom.viewport, same.viewport)
     #expect(differs <= Self.sameShare)
   }
 }
