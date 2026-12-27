@@ -137,12 +137,14 @@ jobs:
           case "$DEVICE" in *iPhone*) bash .github/frames/shoot.sh "$DEVICE" testWordsLargest en light words-largest ;; esac
       - name: Sign-in fields and second step
         if: contains(inputs.sets, 'signin')
+        env:
+          SHORT: ${{ contains(inputs.sets, 'pwonly') && 'yes' || '' }}
         run: |
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           python3 .github/frames/signin_stub.py > "$RUNNER_TEMP/signin.log" 2>&1 &
           bash .github/frames/shoot.sh "iPad Pro 13" testSignInFields en light signin-pad-light
-          bash .github/frames/shoot.sh "iPad Pro 13" testSignInFields en dark signin-pad-dark
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInFields en light signin-phone-light
+          [ -n "$SHORT" ] || bash .github/frames/shoot.sh "iPad Pro 13" testSignInFields en dark signin-pad-dark
+          [ -n "$SHORT" ] || bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInFields en light signin-phone-light
           bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInFields es dark signin-phone-es
           cat "$RUNNER_TEMP/signin.log"
       - name: Without a link, iPhone

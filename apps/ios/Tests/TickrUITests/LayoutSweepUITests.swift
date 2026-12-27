@@ -693,6 +693,16 @@ final class LayoutSweepUITests: XCTestCase {
     tapEye()
     focus("6-shown-after-anew")
     sayPassword("after old, delete, new")
+    // One letter, shown, hidden, the same letter: both must stay.
+    app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 14))
+    tapEye()
+    app.typeText("a")
+    tapEye()
+    tapEye()
+    app.typeText("a")
+    tapEye()
+    focus("6-shown-after-a-a")
+    sayPassword("after a, eye, eye, a")
     // The keyboard goes away: by a scroll, else by a tap on the title.
     app.swipeDown()
     sleep(2)
