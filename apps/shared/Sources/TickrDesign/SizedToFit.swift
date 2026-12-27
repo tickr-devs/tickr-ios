@@ -45,3 +45,38 @@ public struct WholeWords: View {
     }
   }
 }
+
+/// A value beside or under its label: at the accessibility text sizes a word or an amount of it wider
+/// than its room is written smaller, never broken; between its words it wraps at every size.
+public struct WholeValue: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
+  let text: String
+
+  public init(_ text: String) { self.text = text }
+
+  public var body: some View {
+    if typeSize.isAccessibilitySize {
+      SizedToFit { WholeWords(text) }
+    } else {
+      Text(verbatim: text)
+    }
+  }
+}
+
+public extension View {
+  /// A big figure kept on its line: at the accessibility text sizes one wider than its room is written
+  /// smaller, never past its edge.
+  func wholeAtLargestText() -> some View { modifier(WholeAtLargestText()) }
+}
+
+private struct WholeAtLargestText: ViewModifier {
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  func body(content: Content) -> some View {
+    if typeSize.isAccessibilitySize {
+      SizedToFit { content.fixedSize() }
+    } else {
+      content.fixedSize()
+    }
+  }
+}

@@ -103,7 +103,8 @@ import UIKit
     DynamicTypeSize.accessibility1, .accessibility5,
   ])
   func roomLeft(text: DynamicTypeSize) {
-    let figure = size(Text(verbatim: Money.usd(4_979.54)).font(Tokens.Typography.metric), text: text)
+    let figure = size(Text(verbatim: Money.usd(4_979.54)).font(Tokens.Typography.metric), text: text,
+      width: .greatestFiniteMagnitude)
     let limit = size(Text(RiskRoomText.left(Money.usd(5000))).font(Tokens.Typography.caption), text: text)
     let panel = size(roomPanel([]), text: text)
     #expect(panel.width <= Self.room)

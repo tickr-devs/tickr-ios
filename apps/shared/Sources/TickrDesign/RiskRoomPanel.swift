@@ -101,7 +101,7 @@ public struct RiskRoomPanel: View {
           .font(Tokens.Typography.metric)
           .foregroundStyle(room == nil ? Palette.textQuaternary : current ? Palette.accentText : Palette.textTertiary)
           .contentTransition(.numericText())
-          .fixedSize()
+          .wholeAtLargestText()
         Text(RiskRoomText.left(Money.usd(limit)))
           .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.textQuaternary)
@@ -146,7 +146,7 @@ public struct RecordedRiskPanel: View {
         Text(verbatim: Money.signedUSD(result))
           .font(Tokens.Typography.metric)
           .foregroundStyle(Palette.result(result))
-          .fixedSize()
+          .wholeAtLargestText()
         if let limit {
           Text(RiskRoomText.limitOfDay(Money.usd(limit), day))
             .font(Tokens.Typography.caption)
@@ -220,7 +220,6 @@ struct FactGrid: View {
 }
 
 private struct FactCell: View {
-  @Environment(\.dynamicTypeSize) private var typeSize
   let fact: RiskFact
 
   var body: some View {
@@ -232,7 +231,7 @@ private struct FactCell: View {
       if fact.badge {
         Badge(verbatim: fact.value, color: fact.color)
       } else {
-        value
+        WholeValue(fact.value)
           .font(Tokens.Typography.calloutMono)
           .foregroundStyle(fact.color)
           .contentTransition(.numericText())
@@ -242,16 +241,6 @@ private struct FactCell: View {
     }
     .help(fact.help.map { Text(verbatim: $0) } ?? Text(fact.label))
     .accessibilityElement(children: .combine)
-  }
-
-  /// The value; at the accessibility text sizes an amount wider than the card is written smaller,
-  /// never broken.
-  @ViewBuilder private var value: some View {
-    if typeSize.isAccessibilitySize {
-      SizedToFit { WholeWords(fact.value) }
-    } else {
-      Text(verbatim: fact.value)
-    }
   }
 }
 
@@ -308,7 +297,7 @@ public struct EntrySizingSection: View {
       .font(Tokens.Typography.metric)
       .foregroundStyle(Palette.textPrimary)
       .contentTransition(.numericText())
-      .fixedSize()
+      .wholeAtLargestText()
   }
 
   @ViewBuilder private var place: some View {
