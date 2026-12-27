@@ -123,8 +123,11 @@ private struct ReplayDayStub: APITransport {
 @MainActor
 @Suite struct StackedChartsTests {
   private static func height(_ text: DynamicTypeSize) -> CGFloat {
-    let chart = Color.clear.stackedHeight(true).environment(\.dynamicTypeSize, text)
-    return UIHostingController(rootView: chart)
+    height(of: Color.clear.stackedHeight(true), text)
+  }
+
+  private static func height(of view: some View, _ text: DynamicTypeSize) -> CGFloat {
+    UIHostingController(rootView: view.environment(\.dynamicTypeSize, text))
       .sizeThatFits(in: CGSize(width: DrawingBarFitTests.room, height: .greatestFiniteMagnitude)).height
   }
 
@@ -133,6 +136,14 @@ private struct ReplayDayStub: APITransport {
     let usual = Self.height(.large), largest = Self.height(CandleChart.largestText)
     #expect(usual == Tokens.TwoCharts.stacked && largest > usual)
     #expect(Self.height(.accessibility5) == largest)
+  }
+
+  @Test("What stands in a single chart's place keeps growing with the text")
+  func single() {
+    let state = Text(verbatim: "0").font(.body)
+    let grown = Self.height(of: state, .accessibility5)
+    #expect(grown > Self.height(of: state, CandleChart.largestText))
+    #expect(Self.height(of: state.stackedHeight(false), .accessibility5) == grown)
   }
 }
 

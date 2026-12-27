@@ -2106,15 +2106,16 @@ struct HeldChart: View {
 }
 
 /// What tells a new bar from another chart: the interval, the first candle and the newest one.
-private struct PointedKey: Equatable {
-  let candle: Date?
-  let link: ObjectIdentifier?
-}
-
 private struct GrowthKey: Equatable {
   let timeframe: Timeframe
   let first: Date?
   let last: Date?
+}
+
+/// The candle this chart points at, with the crosshair it is reported to: one just shared is told too.
+private struct PointedKey: Equatable {
+  let candle: Date?
+  let link: ObjectIdentifier?
 }
 
 struct PriceScale {

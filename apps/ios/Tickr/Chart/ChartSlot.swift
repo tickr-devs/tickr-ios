@@ -299,8 +299,10 @@ private struct StackedHeight: ViewModifier {
 
 extension View {
   /// The height of one of two charts one over the other while `isStacked`. It stops growing where the
-  /// charts' text does (`CandleChart.largestText`).
+  /// charts' text does (`CandleChart.largestText`), and so does the text of what stands in a chart's
+  /// place. Otherwise both the height and the text size are left alone.
   func stackedHeight(_ isStacked: Bool) -> some View {
-    modifier(StackedHeight(isStacked: isStacked)).dynamicTypeSize(...CandleChart.largestText)
+    modifier(StackedHeight(isStacked: isStacked))
+      .dynamicTypeSize(...(isStacked ? CandleChart.largestText : .accessibility5))
   }
 }
