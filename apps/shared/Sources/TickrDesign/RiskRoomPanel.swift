@@ -44,6 +44,21 @@ public struct RiskFact: Identifiable {
   }
 }
 
+/// A figure and its words on one line; one under the other at the accessibility text sizes, where
+/// what is left of the line beside the figure is too narrow for a word.
+struct FigureLine<Content: View>: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
+  let spacing: CGFloat
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    let layout = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: spacing))
+    layout { content }
+  }
+}
+
 /// The card's content below its title.
 public struct RiskRoomPanel: View {
   /// The bot's room left today; nil shows a dash (the app never computes one).
@@ -81,7 +96,7 @@ public struct RiskRoomPanel: View {
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       // The room in the accent and the limit beside it; under a narrow width the limit wraps.
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      FigureLine(spacing: Tokens.Space.s) {
         Text(verbatim: room.map(Money.usd) ?? Money.missing)
           .font(Tokens.Typography.metric)
           .foregroundStyle(room == nil ? Palette.textQuaternary : current ? Palette.accentText : Palette.textTertiary)
@@ -127,7 +142,7 @@ public struct RecordedRiskPanel: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      FigureLine(spacing: Tokens.Space.s) {
         Text(verbatim: Money.signedUSD(result))
           .font(Tokens.Typography.metric)
           .foregroundStyle(Palette.result(result))
@@ -180,15 +195,18 @@ struct RoomBar: View {
   }
 }
 
-/// The facts two to a row, each a label over its value.
+/// The facts two to a row, each a label over its value; one to a row at the accessibility text sizes,
+/// where half the card breaks an amount before its cents.
 struct FactGrid: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let facts: [RiskFact]
 
   /// Facts on each row of the grid (mockup v115).
   static let columns = 2
 
   var body: some View {
-    let rows = stride(from: 0, to: facts.count, by: Self.columns).map { Array(facts[$0..<min($0 + Self.columns, facts.count)]) }
+    let columns = typeSize.isAccessibilitySize ? 1 : Self.columns
+    let rows = stride(from: 0, to: facts.count, by: columns).map { Array(facts[$0..<min($0 + columns, facts.count)]) }
     Grid(alignment: .topLeading, horizontalSpacing: Tokens.Space.m, verticalSpacing: Tokens.Space.s) {
       ForEach(rows, id: \.first?.id) { row in
         GridRow {
@@ -202,6 +220,7 @@ struct FactGrid: View {
 }
 
 private struct FactCell: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let fact: RiskFact
 
   var body: some View {
@@ -213,7 +232,7 @@ private struct FactCell: View {
       if fact.badge {
         Badge(verbatim: fact.value, color: fact.color)
       } else {
-        Text(verbatim: fact.value)
+        value
           .font(Tokens.Typography.calloutMono)
           .foregroundStyle(fact.color)
           .contentTransition(.numericText())
@@ -223,6 +242,16 @@ private struct FactCell: View {
     }
     .help(fact.help.map { Text(verbatim: $0) } ?? Text(fact.label))
     .accessibilityElement(children: .combine)
+  }
+
+  /// The value; at the accessibility text sizes an amount wider than the card is written smaller,
+  /// never broken.
+  @ViewBuilder private var value: some View {
+    if typeSize.isAccessibilitySize {
+      SizedToFit { WholeWords(fact.value) }
+    } else {
+      Text(verbatim: fact.value)
+    }
   }
 }
 
@@ -249,7 +278,7 @@ public struct EntrySizingSection: View {
           SizingCaption(text: text, color: sizing.captionColor)
         }
         ForEach(sizing.limits) { limit in
-          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
+          FigureLine(spacing: Tokens.Space.m) {
             Text(verbatim: limit.plain)
               .font(Tokens.Typography.caption)
               .fontWeight(limit.binds ? .semibold : .regular)
@@ -312,7 +341,7 @@ struct LimitRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
+      FigureLine(spacing: Tokens.Space.m) {
         Text(verbatim: limit.label)
           .font(Tokens.Typography.caption)
           .fontWeight(limit.binds ? .semibold : .regular)

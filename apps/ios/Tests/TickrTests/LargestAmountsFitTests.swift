@@ -99,6 +99,34 @@ import UIKit
     }
   }
 
+  @Test("The room left stands over its limit, which keeps the card's whole width", arguments: [
+    DynamicTypeSize.accessibility1, .accessibility5,
+  ])
+  func roomLeft(text: DynamicTypeSize) {
+    let figure = size(Text(verbatim: Money.usd(4_979.54)).font(Tokens.Typography.metric), text: text)
+    let limit = size(Text(RiskRoomText.left(Money.usd(5000))).font(Tokens.Typography.caption), text: text)
+    let panel = size(roomPanel([]), text: text)
+    #expect(panel.width <= Self.room)
+    #expect(panel.height <= figure.height + limit.height + Tokens.Size.bar + 3 * Tokens.Space.s + 1)
+  }
+
+  @Test("An amount among the room's facts stays on one line", arguments: [
+    DynamicTypeSize.accessibility1, .accessibility5,
+  ])
+  func roomFacts(text: DynamicTypeSize) {
+    let amount = Money.signedUSD(1_234_567)
+    let label = RiskRoomText.netResult
+    let one = size(Text(label).font(Tokens.Typography.caption), text: text).height + Tokens.Space.xxs
+      + size(Text(verbatim: amount).font(Tokens.Typography.calloutMono), text: text, width: .greatestFiniteMagnitude).height
+    let facts = [RiskFact(.netResult, label, value: amount), RiskFact(.reservations, label, value: amount)]
+    let grid = size(roomPanel(facts), text: text).height - size(roomPanel([]), text: text).height
+    #expect(grid <= 2 * (one + Tokens.Space.s) + 1)
+  }
+
+  private func roomPanel(_ facts: [RiskFact]) -> some View {
+    RiskRoomPanel(room: 4_979.54, current: true, limit: 5000, reserved: nil, facts: facts, sizing: nil)
+  }
+
   @Test("The Chart header's price, change and its period stay inside the narrowest page", arguments: [
     DynamicTypeSize.accessibility1, .accessibility5,
   ])
