@@ -139,6 +139,23 @@ extension L10n {
   static var ruleSizingRiskPerShare: LocalizedStringResource {
     LocalizedStringResource("kit.rule.sizing_risk_per_share", defaultValue: "Risk per share for sizing", bundle: bundle)
   }
+  /// Strategy check: sizing_price
+  static var ruleSizingPrice: LocalizedStringResource {
+    LocalizedStringResource("kit.rule.sizing_price", defaultValue: "Price per share for sizing", bundle: bundle)
+  }
+  /// Strategy check: planned_loss_limit_usd
+  static var rulePlannedLossLimitUsd: LocalizedStringResource {
+    LocalizedStringResource("kit.rule.planned_loss_limit_usd",
+      defaultValue: "Planned loss per trade, USD", bundle: bundle)
+  }
+  /// Strategy check: notional_cap_usd
+  static var ruleNotionalCapUsd: LocalizedStringResource {
+    LocalizedStringResource("kit.rule.notional_cap_usd", defaultValue: "Largest position, USD", bundle: bundle)
+  }
+  /// Strategy check: daily_loss_room_usd
+  static var ruleDailyLossRoomUsd: LocalizedStringResource {
+    LocalizedStringResource("kit.rule.daily_loss_room_usd", defaultValue: "Room left today, USD", bundle: bundle)
+  }
   /// Strategy check: quantity
   static var ruleQuantity: LocalizedStringResource {
     LocalizedStringResource("kit.rule.quantity", defaultValue: "Quantity", bundle: bundle)
