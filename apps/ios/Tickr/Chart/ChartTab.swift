@@ -718,7 +718,7 @@ private struct SymbolChips: View {
       // As on the design, one dot after the symbol: teal for an open position (pulsing only
       // while the status saying so is current), the chip's ink for a symbol the bot traded.
       HStack(spacing: Tokens.Space.xs) {
-        Text(symbol)
+        SymbolText(symbol)
         if open {
           // One pulse when the position changes at the broker: filled, stop placed or
           // verified, quantity changed; still in between.
