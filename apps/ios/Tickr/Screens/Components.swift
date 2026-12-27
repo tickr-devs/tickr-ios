@@ -224,6 +224,9 @@ enum ScreenBarMetrics {
   /// over an unscrolled page, the system shows the small title there with the large one under it.
   static func keepsCentreEmpty(_ was: Bool, says: Bool, folded: Bool) -> Bool { says || (was && !folded) }
 
+  /// The bar's height may stand this far from whole points when the title has folded.
+  static let foldRounding: CGFloat = 1
+
   /// Whether a pushed screen shows its title over the content, where it wraps. The bar keeps a large
   /// title on one line and cuts one wider than the `page` (nil before it is laid out); at an
   /// accessibility text size every pushed screen's title wraps. A tab's name is one short word.
@@ -233,6 +236,28 @@ enum ScreenBarMetrics {
     let font = UIFont.systemFont(ofSize: TextMeasure.pointSize(.largeTitle, at: size), weight: .bold)
     return TextMeasure.width(String(localized: title), font: font) > page - Tokens.Space.l - Tokens.Space.l
   }
+}
+
+/// Whether a page's large title has folded into the bar. The bar gets shorter by the title's row while
+/// the page moves up under it, so how far the page has moved says it only a title's height later, and
+/// not at all where it comes to rest just folded. Held in `@State` only to keep one per screen.
+@MainActor final class TitleFold {
+  private var page: CGFloat?
+  private var tallest: CGFloat = 0
+  private var bar: CGFloat = 0
+  private var past = false
+
+  var folded: Bool { past || tallest - bar >= ScreenBarMetrics.titleFold - ScreenBarMetrics.foldRounding }
+
+  /// The bar ends `bar` points below the top of a page `page` points wide; a turned page starts anew.
+  func measured(bar: CGFloat, page: CGFloat) {
+    tallest = page == self.page ? max(tallest, bar) : bar
+    self.page = page
+    self.bar = bar
+  }
+
+  /// The page has moved up by more than the title's height beside what the bar gave way.
+  func moved(past: Bool) { self.past = past }
 }
 
 /// A screen's top in the system navigation bar (mockup p-refresh, option A). With
@@ -266,6 +291,9 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   /// The page is scrolled past its large title, and the bar's centre is empty (`keepsCentreEmpty`).
   @State private var scrolled = false
   @State private var centreEmpty = false
+  @State private var fold = TitleFold()
+  /// Where the message stood when the Connection sheet opened (`LinkMessagePlace`); nil while it is closed.
+  @State private var held: Bool?
   @Environment(\.verticalSizeClass) private var verticalSizeClass
 
   /// The title belongs in the bar's centre: scrolled there, or always so in landscape.
@@ -273,18 +301,26 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
 
   /// The message stands in the bar, and the page under it does not move.
   private var fits: Bool {
-    LinkMessage.fits(message, beside: [backWidth, actionsWidth], in: page, besides: windowButtons.width, at: typeSize)
+    held ?? LinkMessage.fits(message, beside: [backWidth, actionsWidth], in: page, besides: windowButtons.width, at: typeSize)
   }
 
   func body(content: Content) -> some View {
-    let says = !brand && fits && LinkMessage.speaks(model, alarms: alarms)
+    let says = !brand && fits && LinkMessage.Said.of(model, alarms: alarms) != nil
     let empty = ScreenBarMetrics.keepsCentreEmpty(centreEmpty, says: says, folded: folded)
+    let opened: @MainActor (Bool) -> Void = { held = $0 ? fits : nil }
     content
-      .environment(\.linkMessageFits, fits)
+      .environment(\.linkMessagePlace, LinkMessagePlace(inBar: fits, sheetOpen: held != nil, opened: opened))
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { page = $0 }
       .onScrollGeometryChange(for: Bool.self) {
         $0.contentOffset.y + $0.contentInsets.top > ScreenBarMetrics.titleFold
-      } action: { scrolled = $1 }
+      } action: {
+        fold.moved(past: $1)
+        scrolled = fold.folded
+      }
+      .onGeometryChange(for: [CGFloat].self) { [$0.safeAreaInsets.top, $0.size.width] } action: {
+        fold.measured(bar: $0[0], page: $0[1])
+        scrolled = fold.folded
+      }
       .onChange(of: empty, initial: true) { centreEmpty = $1 }
       .background {
         if !brand {
@@ -306,7 +342,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
                   .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { backWidth = $0 }
               }
               // Its own size: a bar item is offered almost no width.
-              if fits { LinkMessage(alarms: alarms).fixedSize() }
+              if fits { LinkMessage(alarms: alarms, opened: opened).fixedSize() }
             }
           }
           .sharedBackgroundVisibility(.hidden)

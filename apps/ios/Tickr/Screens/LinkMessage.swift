@@ -3,10 +3,18 @@ import TickrDesign
 import TickrKit
 import UIKit
 
+/// Where a screen's message about the link and the bot stands (`ScreenBar`).
+struct LinkMessagePlace {
+  /// The bar has room for it: the page then says nothing itself (`PageLinkMessage`).
+  var inBar = true
+  /// The Connection sheet is open. The place stays until it closes: the sheet belongs to the message.
+  var sheetOpen = false
+  /// Told when the sheet opens and when it has closed.
+  var opened: @MainActor (Bool) -> Void = { _ in }
+}
+
 extension EnvironmentValues {
-  /// The screen's bar has room for what it says of the link and of the bot (`ScreenBar`): the page
-  /// then says nothing itself (`PageLinkMessage`).
-  @Entry var linkMessageFits = true
+  @Entry var linkMessagePlace = LinkMessagePlace()
 }
 
 /// What a screen's bar says while the bot is not fine, in the empty place of its row, so the page
@@ -17,10 +25,22 @@ struct LinkMessage: View {
   @Environment(\.openURL) private var openURL
   /// The screen repeats Home's alarm (every tab but Home).
   let alarms: Bool
+  /// Told when the Connection sheet opens and when it has closed.
+  let opened: @MainActor (Bool) -> Void
 
-  /// Whether it has something to say.
-  static func speaks(_ model: AppModel, alarms: Bool) -> Bool {
-    (alarms && model.alarmsEverywhere) || model.connectionMessage != nil
+  /// What there is to say.
+  enum Said: Equatable {
+    /// Home's alarm about the bot (`BotDownPill`).
+    case alarm
+    case link(ConnectionMessage)
+
+    /// Of the two the alarm is seen; nil for neither.
+    static func of(alarm: Bool, link: ConnectionMessage?) -> Said? { alarm ? .alarm : link.map(Said.link) }
+
+    /// On a screen that repeats Home's alarm when `alarms`.
+    @MainActor static func of(_ model: AppModel, alarms: Bool) -> Said? {
+      of(alarm: alarms && model.alarmsEverywhere, link: model.connectionMessage)
+    }
   }
 
   /// Whether a message `width` wide fits the bar of a screen `page` wide (nil: not laid out yet)
@@ -36,10 +56,10 @@ struct LinkMessage: View {
   }
 
   var body: some View {
-    // Of the two the alarm is seen.
-    let alarmed = alarms && model.alarmsEverywhere
-    ConnectionPresenter(alarmed ? nil : model.connectionMessage, popover: false, tryNow: { await model.tryNow() },
-      signIn: { await model.signOut() }, openSettings: { ConnectionPrompt.openSettings(openURL) },
+    // The link's state goes in as it is, also under the alarm: an open sheet would take none for "Connected".
+    let alarmed = Said.of(model, alarms: alarms) == .alarm
+    ConnectionPresenter(model.connectionMessage, covered: alarmed, popover: false, tryNow: { await model.tryNow() },
+      signIn: { await model.signOut() }, openSettings: { ConnectionPrompt.openSettings(openURL) }, opened: opened,
       face: { ConnectionTitle($0) }, idle: { if alarmed { BotDownPill(place: .bar) } })
   }
 
@@ -50,12 +70,10 @@ struct LinkMessage: View {
 
     var body: some View {
       Group {
-        if alarms, model.alarmsEverywhere {
-          BotDownPill.face(model.headline, place: .bar)
-        } else if let message = model.connectionMessage {
-          ConnectionTitle(message)
-        } else {
-          Color.clear.frame(width: 0, height: 0)
+        switch Said.of(model, alarms: alarms) {
+        case .alarm: BotDownPill.face(model.headline, place: .bar)
+        case .link(let message): ConnectionTitle(message)
+        case nil: Color.clear.frame(width: 0, height: 0)
         }
       }
       .fixedSize()
@@ -67,13 +85,30 @@ struct LinkMessage: View {
 /// The same at the top of the page where the bar has no room for it (a large text size, a long
 /// message on a narrow screen).
 struct PageLinkMessage: View {
-  @Environment(\.linkMessageFits) private var barSays
+  @Environment(\.linkMessagePlace) private var place
   let alarms: Bool
 
   var body: some View {
-    if !barSays {
+    if !place.inBar {
       ConnectionPrompt()
       if alarms { BotDownPill() }
+    }
+  }
+}
+
+/// The same as a pushed form's first row, on the screen's own ground; no row while there is nothing
+/// to say.
+struct FormLinkMessage: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.linkMessagePlace) private var place
+
+  var body: some View {
+    if !place.inBar, model.connectionMessage != nil || place.sheetOpen {
+      Section {
+        PageLinkMessage(alarms: false)
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
+      }
     }
   }
 }
@@ -84,12 +119,13 @@ struct PageLinkMessage: View {
 /// Connection sheet a tap away; nothing while the link is fine. Commands stay off while it shows (`canCommand`).
 struct ConnectionPrompt: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.linkMessagePlace) private var place
   @Environment(\.openURL) private var openURL
 
   var body: some View {
     ConnectionPresenter(model.connectionMessage, popover: false, tryNow: { await model.tryNow() },
       signIn: { await model.signOut() }, openSettings: { Self.openSettings(openURL) },
-      face: { ConnectionTitle($0) })
+      opened: place.opened, face: { ConnectionTitle($0) })
     .rise()
   }
 

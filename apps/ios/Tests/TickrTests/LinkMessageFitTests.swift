@@ -45,6 +45,26 @@ import UIKit
     #expect(!empty(false, false, false) && !empty(false, false, true), "without a message the system's")
   }
 
+  @Test("The title has folded once the bar is shorter by its row, at once and also at rest there")
+  func fold() {
+    let open: CGFloat = 168
+    let fold = TitleFold()
+    // A bar laid out before its large title is in it.
+    fold.measured(bar: open - ScreenBarMetrics.titleFold, page: Self.usual)
+    for bar in stride(from: open, to: open - ScreenBarMetrics.titleFold, by: -1) {
+      fold.measured(bar: bar, page: Self.usual)
+      #expect(!fold.folded || bar == open - ScreenBarMetrics.titleFold + 1)
+    }
+    fold.measured(bar: open - ScreenBarMetrics.titleFold, page: Self.usual)
+    #expect(fold.folded)
+    fold.measured(bar: open, page: Self.usual)
+    #expect(!fold.folded, "back at the top")
+    fold.measured(bar: open - ScreenBarMetrics.titleFold, page: Self.narrow)
+    #expect(!fold.folded, "a turned page says nothing yet")
+    fold.moved(past: true)
+    #expect(fold.folded, "but it is scrolled")
+  }
+
   @Test("A silent bot's alarm fits the bar beside Close all, off then, in both languages")
   func besideCloseAll() {
     for (locale, alarm) in Self.alarms {
@@ -54,6 +74,7 @@ import UIKit
         press: .hold(seconds: Tokens.Hold.closeAllSeconds), compact: short) {}
       let closeAll = width(card.commandOff(true, .silent), locale)
       #expect(closeAll < width(CompactCardRoom(short, done: done), locale), "off it hugs its title")
+      #expect(width(card.commandOff(true, .closing), locale) > closeAll, "while the bot sells it keeps its room")
       #expect(LinkMessage.fits(pill(alarm, locale), beside: [0, closeAll], in: Self.usual, at: .large),
         "\(locale.identifier)")
     }
