@@ -286,11 +286,14 @@ final class LayoutSweepUITests: XCTestCase {
     XCTAssertEqual(panes.count, Self.activityPanes, "Activity does not show all its panes (\(prefix))")
     for (index, words) in panes.allElementsBoundByIndex.map(\.label).enumerated() {
       let pane = panes.matching(NSPredicate(format: "label == %@", words)).firstMatch
-      guard reach(pane, in: app) else {
+      guard reach(pane, in: app, clearOfBar: true) else {
         XCTFail("Activity's pane \(index) cannot be tapped (\(prefix))")
         continue
       }
       pane.tap()
+      XCTAssertTrue(
+        pane.wait(for: \.isSelected, toEqual: true, timeout: Self.wait),
+        "Activity's pane \(index) did not open (\(prefix))")
       sleep(Self.settle)
       capture(app, "\(prefix)-tab3-section\(index)")
     }
