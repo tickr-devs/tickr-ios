@@ -31,6 +31,9 @@ final class ChartModel {
   private(set) var decisionsError: String?
   /// The Chart shows a symbol; without one there are no decisions to ask the bot for.
   var hasSymbol = false
+  /// The symbol shown on a bot's day, kept while that day is shown: held here, as the Chart's screen
+  /// is built anew when the iPad turns.
+  var kept: ChartSymbol?
   /// The replay of a finished day; while it is open the Chart shows its minute instead of the day.
   let replay = ReplaySession()
   /// What the Chart showed when the replay opened, kept with it: the Chart's screen is built anew
