@@ -223,6 +223,10 @@ public enum CheckRule: String, CaseIterable, Sendable {
   case preBreakoutDistanceAtr = "pre_breakout_distance_atr"
   case breakoutPreBreakoutDistanceAtr = "breakout_pre_breakout_distance_atr"
   case sizingRiskPerShare = "sizing_risk_per_share"
+  case sizingPrice = "sizing_price"
+  case plannedLossLimitUsd = "planned_loss_limit_usd"
+  case notionalCapUsd = "notional_cap_usd"
+  case dailyLossRoomUsd = "daily_loss_room_usd"
   case quantity = "quantity"
 
   public var title: LocalizedStringResource {
@@ -259,6 +263,10 @@ public enum CheckRule: String, CaseIterable, Sendable {
     case .preBreakoutDistanceAtr: L10n.rulePreBreakoutDistanceAtr
     case .breakoutPreBreakoutDistanceAtr: L10n.ruleBreakoutPreBreakoutDistanceAtr
     case .sizingRiskPerShare: L10n.ruleSizingRiskPerShare
+    case .sizingPrice: L10n.ruleSizingPrice
+    case .plannedLossLimitUsd: L10n.rulePlannedLossLimitUsd
+    case .notionalCapUsd: L10n.ruleNotionalCapUsd
+    case .dailyLossRoomUsd: L10n.ruleDailyLossRoomUsd
     case .quantity: L10n.ruleQuantity
     }
   }
