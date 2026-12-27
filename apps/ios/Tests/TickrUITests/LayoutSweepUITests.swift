@@ -101,11 +101,11 @@ final class LayoutSweepUITests: XCTestCase {
         // System messages stay out of the app's output: xcodebuild reads it slower than the sweep's
         // queries fill it on a busy runner, and the app then stands still until a query times out.
         app.launchEnvironment[Self.outputMirror] = "NO"
+        // Ends the app of the size before, too: no step of its own, which can fail once every picture is taken.
         app.launch()
         let tabs = Self.tabs.map { app.buttons[$0] }
         guard tabs[0].waitForExistence(timeout: Self.wait) else {
           XCTFail("no tab bar (\(language), \(size))")
-          app.terminate()
           continue
         }
         sleep(Self.settle)
@@ -118,7 +118,6 @@ final class LayoutSweepUITests: XCTestCase {
           if index == Self.activityTab { activity(app, prefix) }
         }
         landscape(app, prefix)
-        app.terminate()
       }
     }
   }
