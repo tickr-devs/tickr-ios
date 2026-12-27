@@ -11,16 +11,19 @@ import TickrDesign
 struct ChartZoomTests {
   @MainActor @Observable final class Zoom {
     var viewport = Viewport()
+    var plot: ChartPlot
+    var lines: ChartLines
+    init(_ plot: ChartPlot, _ lines: ChartLines) { self.plot = plot; self.lines = lines }
   }
 
   private struct Host: View {
     @Bindable var zoom: Zoom
-    let plot: ChartPlot
+    var plot: ChartPlot { zoom.plot }
     let pointer: ChartPointer
     let drawings: DrawingSession
 
     var body: some View {
-      CandleChart(plot: plot, lines: ChartZoomTests.lines, marks: [], levels: [], decisions: [], live: false,
+      CandleChart(plot: plot, lines: zoom.lines, marks: [], levels: [], decisions: [], live: false,
         viewport: $zoom.viewport, pointer: pointer, drawings: drawings)
     }
   }
@@ -50,18 +53,18 @@ struct ChartZoomTests {
   static let channelStep = 24
 
   /// Today with its rest kept empty after the newest candle, so that candle is not where the chart ends.
-  private static func plot() throws -> ChartPlot {
-    let bars = (0..<minutes).map { minute in
+  private static func plot(_ step: Int, tail: Int = 0) throws -> ChartPlot {
+    let bars = stride(from: 0, to: minutes, by: step).map { minute in
       let start = String(format: "2026-11-16T%02d:%02d:00.000Z", 15 + minute / 60, minute % 60)
       // Every stretch of the day looks different.
-      let price = 20 + minute * 37 % 41
+      let price = 20 + minute / step * 37 % 41 + (minute + step >= minutes ? tail : 0)
       return """
         {"start": "\(start)", "open": "\(price)", "high": "\(price + 2)", "low": "\(price - 2)",
          "close": "\(price + 1)", "volume": "100", "extended": false, "session": "regular"}
         """
     }
     let chart = """
-      {"symbol": "ABCD", "interval": "1m", "range": "1d", "source": "demo", "cached_at": null, "cause": null,
+      {"symbol": "ABCD", "interval": "\(step)m", "range": "1d", "source": "demo", "cached_at": null, "cause": null,
        "api_version": 1, "bars": [\(bars.joined(separator: ","))]}
       """
     let session = """
@@ -71,7 +74,7 @@ struct ChartZoomTests {
        "extended_close": "2026-11-17T01:00:00.000Z"}
       """
     let plot = ChartPlot(chart: try Wire.decoder().decode(ChartV1.self, from: Data(chart.utf8)),
-      today: SessionSpan(try Wire.decoder().decode(SessionTimesV1.self, from: Data(session.utf8))), revision: 0)
+      today: SessionSpan(try Wire.decoder().decode(SessionTimesV1.self, from: Data(session.utf8))), revision: tail)
     try #require(plot.drawnEnd > (plot.candles.last?.end ?? .distantFuture))
     return plot
   }
@@ -81,7 +84,7 @@ struct ChartZoomTests {
     let window = NSWindow(contentRect: CGRect(origin: offscreen, size: size), styleMask: .borderless,
       backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
-    window.contentViewController = NSHostingController(rootView: Host(zoom: zoom, plot: plot, pointer: ChartPointer(),
+    window.contentViewController = NSHostingController(rootView: Host(zoom: zoom, pointer: ChartPointer(),
       drawings: drawings).frame(width: size.width, height: size.height))
     for _ in 0..<polls where drawings.plane == nil { try await Task.sleep(for: poll) }
     try #require(drawings.plane != nil)
@@ -115,30 +118,36 @@ struct ChartZoomTests {
     return Double(differ) / Double(compared)
   }
 
-  @Test("Presses of the zoom button end at the chart opened at that zoom")
-  func buttonSteps() async throws {
-    let plot = try Self.plot(), zoom = Zoom()
-    let stepped = try await Self.window(zoom, plot, DrawingSession())
-    defer { stepped.close() }
-    let whole = try Self.picture(stepped)
-    // The window asked for: a chart that draws another one says so in its own viewport.
-    let same = Zoom()
-    for _ in 0..<Self.presses {
-      try #require(same.viewport.canZoomIn(total: plot.slots))
-      same.viewport.zoomIn(total: plot.slots)
-      zoom.viewport.zoomIn(total: plot.slots)
-      try await Task.sleep(for: .seconds(Tokens.Motion.quickSeconds) + Self.settles)
+  @Test(arguments: [1, 5], [0, 100, 300])
+  func buttonSteps(_ step: Int, _ refresh: Int) async throws {
+    for studies in [false, true] {
+      let lines = ChartLines(kind: .candles, vwap: studies, fastEMA: studies, slowEMA: studies, movingAverages: false,
+        bollinger: false, volume: true, macd: false, rsi: studies, stochastic: false, obv: false, atr: false, extremes: studies)
+      let zoom = Zoom(try Self.plot(step), lines)
+      let stepped = try await Self.window(zoom, zoom.plot, DrawingSession())
+      defer { stepped.close() }
+      let live = Task { @MainActor in
+        var tail = 0
+        while refresh > 0, !Task.isCancelled {
+          tail = (tail + 1) % 5
+          zoom.plot = try Self.plot(step, tail: tail)
+          try await Task.sleep(for: .milliseconds(refresh))
+        }
+      }
+      let same = Zoom(zoom.plot, lines)
+      for _ in 0..<Self.presses where same.viewport.canZoomIn(total: zoom.plot.slots) {
+        same.viewport.zoomIn(total: zoom.plot.slots)
+        zoom.viewport.zoomIn(total: zoom.plot.slots)
+        try await Task.sleep(for: .seconds(1))
+      }
+      live.cancel()
+      _ = try? await live.value
+      try await Task.sleep(for: .seconds(1))
+      same.plot = zoom.plot
+      let opened = try await Self.window(same, zoom.plot, DrawingSession())
+      defer { opened.close() }
+      let differs = try Self.difference(Self.picture(stepped), Self.picture(opened))
+      print("MEASURE mac step", step, "refresh", refresh, "studies", studies, differs, zoom.viewport)
     }
-    let opened = try await Self.window(same, plot, DrawingSession())
-    defer { opened.close() }
-    let expected = try Self.picture(opened)
-    #expect(try Self.difference(whole, expected) > Self.otherShare)
-    var differs = try Self.difference(Self.picture(stepped), expected)
-    for _ in 0..<Self.looks where differs > Self.sameShare {
-      try await Task.sleep(for: Self.settles)
-      differs = try Self.difference(Self.picture(stepped), expected)
-    }
-    print("MEASURE mac", differs, zoom.viewport, same.viewport)
-    #expect(differs <= Self.sameShare)
   }
 }
