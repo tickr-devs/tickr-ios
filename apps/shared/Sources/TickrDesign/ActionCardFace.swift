@@ -21,11 +21,14 @@ struct ActionCardFace: View {
     ZStack(alignment: .leading) {
       if small {
         // As wide held and done as at rest: it neither grows under the finger nor takes the header's
-        // title's room.
-        ForEach([false, true], id: \.self) { held in
-          words(.ready, holding: held, line: content.line(in: .ready, holding: held)).hidden()
+        // title's room. Off without a link it cannot be pressed and hugs its title: the header says
+        // so beside it.
+        if !cutOff {
+          ForEach([false, true], id: \.self) { held in
+            words(.ready, holding: held, line: content.line(in: .ready, holding: held)).hidden()
+          }
+          words(.done, line: nil).hidden()
         }
-        words(.done, line: nil).hidden()
       } else {
         ForEach(ActionCard.Phase.allCases, id: \.self) { other in
           words(other, line: content.line(in: other, holding: false)).hidden()
@@ -41,6 +44,9 @@ struct ActionCardFace: View {
 
   /// A small button in a header.
   private var small: Bool { content.compact != nil }
+
+  /// Off because no running bot answers.
+  private var cutOff: Bool { phase == .ready && !enabled && rest?.cutOff == true }
 
   private func words(_ phase: ActionCard.Phase, holding: Bool = false, line: ButtonLine?) -> some View {
     ButtonWords(look: .glass(content.tone), tone: tone, small: small, enabled: enabled,

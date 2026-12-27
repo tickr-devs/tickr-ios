@@ -21,7 +21,9 @@ struct PositionsView: View {
   var body: some View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
-      if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
+      // Not beside Close all while the bar says that the bot is not fine: the row is that message's.
+      if model.isLive, !(barCloseAll && LinkMessage.Said.of(model, alarms: true) != nil), let status = model.status,
+        let limit = model.settings?.risk.maxOpenPositions {
         let slots = Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)), status)
         // Beside Close all the count alone, so the row keeps room for the title once it scrolls up.
         Text(verbatim: barCloseAll ? barCount : slots)
@@ -75,14 +77,6 @@ struct PositionsView: View {
               // With one position open this card is what the tour's Close tip lights.
               .background { if !closeAllShown { Color.clear.tourTarget(.closePositions) } }
               .rise(step: PositionDetail.Order.close.rawValue)
-          }
-          // Why the close cards rest. While the link is down the connection line at the top says it.
-          if model.response?.silent == true, model.fetchError == nil {
-            Text(CommandCardText.offWhileUntrusted)
-              .font(Tokens.Typography.footnote)
-              .foregroundStyle(Palette.lossText)
-              .fixedSize(horizontal: false, vertical: true)
-              .frame(maxWidth: .infinity, alignment: .leading)
           }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
