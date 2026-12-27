@@ -36,6 +36,7 @@ jobs:
           (cd apps/macos; swift test --filter ChartZoomTests 2>&1 | grep -E "✘|✔|error:" | sed 's/^/WITH: /') || true
           (cd apps/shared; swift test --filter DrawnAnewAfterZoomTests 2>&1 | grep -E "✘|✔|error:" | sed 's/^/WITH: /') || true
           sed -i '' 's/^    drawn += 1$//' apps/shared/Sources/TickrDesign/DrawnAnewAfterZoom.swift
+          git diff --stat
           (cd apps/macos; swift test --filter ChartZoomTests 2>&1 | grep -E "✘|✔|error:" | sed 's/^/WITHOUT: /') || true
       - name: iPhone without
         if: always()

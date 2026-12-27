@@ -49,17 +49,31 @@ struct ChartZoomTests {
   /// Difference of a colour channel, of 255, from which a pixel differs.
   static let channelStep = 24
 
+  /// Today with its rest kept empty after the newest candle, so that candle is not where the chart ends.
   private static func plot() throws -> ChartPlot {
-    let bars = try (0..<minutes).map { minute in
+    let bars = (0..<minutes).map { minute in
+      let start = String(format: "2026-11-16T%02d:%02d:00.000Z", 15 + minute / 60, minute % 60)
       // Every stretch of the day looks different.
-      let level = 20 + minute * 37 % 41
-      let price = try DecimalString("\(level)")
-      return BarV1(start: try WireTime(String(format: "2026-11-16T%02d:%02d:00.000Z", 15 + minute / 60, minute % 60)),
-        open: price, high: try DecimalString("\(level + 2)"), low: try DecimalString("\(level - 2)"),
-        close: try DecimalString("\(level + 1)"),
-        volume: try DecimalString("100"))
+      let price = 20 + minute * 37 % 41
+      return """
+        {"start": "\(start)", "open": "\(price)", "high": "\(price + 2)", "low": "\(price - 2)",
+         "close": "\(price + 1)", "volume": "100", "extended": false, "session": "regular"}
+        """
     }
-    return ChartPlot(bars: bars, timeframe: .m1, revision: 0)
+    let chart = """
+      {"symbol": "ABCD", "interval": "1m", "range": "1d", "source": "demo", "cached_at": null, "cause": null,
+       "api_version": 1, "bars": [\(bars.joined(separator: ","))]}
+      """
+    let session = """
+      {"day": "2026-11-16", "regular_open": "2026-11-16T14:30:00.000Z",
+       "last_entry_at": "2026-11-16T20:30:00.000Z", "flatten_at": "2026-11-16T20:50:00.000Z",
+       "regular_close": "2026-11-16T21:00:00.000Z", "premarket_open": "2026-11-16T09:00:00.000Z",
+       "extended_close": "2026-11-17T01:00:00.000Z"}
+      """
+    let plot = ChartPlot(chart: try Wire.decoder().decode(ChartV1.self, from: Data(chart.utf8)),
+      today: SessionSpan(try Wire.decoder().decode(SessionTimesV1.self, from: Data(session.utf8))), revision: 0)
+    try #require(plot.drawnEnd > (plot.candles.last?.end ?? .distantFuture))
+    return plot
   }
 
   /// A window that shows the chart at `zoom` and is never on screen.

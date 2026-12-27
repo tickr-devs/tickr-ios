@@ -216,24 +216,35 @@ private struct ReplayDayStub: APITransport {
   @MainActor @Observable final class Zoom {
     var viewport = ChartViewport()
     var replaySlots: Int?
+    /// The window a chart is drawn at from its first drawing, whatever it asks for as it opens.
+    var held: ChartViewport?
+
+    var shown: ChartViewport {
+      get { held ?? viewport }
+      set { viewport = newValue }
+    }
   }
 
   private struct Host: View {
     @Bindable var zoom: Zoom
     let series: ChartSeries
+    let today: SessionSpan
     let drawings: DrawingSession
 
     var body: some View {
-      CandleChart(series: series, times: ChartTimes(real: series, drawn: series, range: .oneDay),
+      CandleChart(series: series, times: ChartTimes(real: series, drawn: series, range: .oneDay, today: today),
         studies: CandleStudies(candles: series.candles), readoutShapes: ReadoutShapes(series.candles),
-        atr: [], trades: [], position: nil, events: [], lines: CandleChart.Lines(), viewport: $zoom.viewport,
+        atr: [], trades: [], position: nil, events: [], lines: CandleChart.Lines(), viewport: $zoom.shown,
         replaySlots: zoom.replaySlots, drawings: drawings)
     }
   }
 
   static let size = CGSize(width: 390, height: 844)
-  /// Minutes of the day played.
+  /// Minutes of the day with a candle.
   static let minutes = 240
+  /// Candles a fast pinch leaves on screen, and the share of the screen its fingers stood at.
+  static let pinched = 20.0
+  static let anchor = 0.3
   static let poll = Duration.milliseconds(50)
   /// Looks until the chart's first drawing is given up, about ten seconds.
   static let polls = 200
@@ -265,11 +276,24 @@ private struct ReplayDayStub: APITransport {
     return ChartSeries(bars: day, timeframe: .m1)
   }
 
+  /// The day goes on after its candles: its rest is kept empty, so the newest candle is not where the
+  /// chart ends.
+  private static func today() throws -> SessionSpan {
+    let json = """
+      {"day": "2026-11-16", "regular_open": "2026-11-16T14:30:00.000Z",
+       "last_entry_at": "2026-11-16T20:30:00.000Z", "flatten_at": "2026-11-16T20:50:00.000Z",
+       "regular_close": "2026-11-16T21:00:00.000Z", "premarket_open": "2026-11-16T09:00:00.000Z",
+       "extended_close": "2026-11-17T01:00:00.000Z"}
+      """
+    return SessionSpan(try Wire.decoder().decode(SessionTimesV1.self, from: Data(json.utf8)))
+  }
+
   private static func window(_ zoom: Zoom, _ series: ChartSeries) async throws -> UIWindow {
     let scene = try #require(UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first)
     let window = UIWindow(windowScene: scene), drawings = DrawingSession()
     window.frame = CGRect(origin: .zero, size: size)
-    window.rootViewController = UIHostingController(rootView: Host(zoom: zoom, series: series, drawings: drawings))
+    window.rootViewController = UIHostingController(rootView: Host(zoom: zoom, series: series, today: try today(),
+      drawings: drawings))
     window.isHidden = false
     for _ in 0..<polls where drawings.plane == nil { try await Task.sleep(for: poll) }
     try #require(drawings.plane != nil)
@@ -312,6 +336,27 @@ private struct ReplayDayStub: APITransport {
       differs = try difference(picture(window), expected)
     }
     return differs
+  }
+
+  @Test("A zoom at once from the whole day looks as a chart opened at that zoom")
+  func zoomAtOnce() async throws {
+    let series = try Self.series()
+    let zoom = Zoom(), window = try await Self.window(zoom, series)
+    defer { window.isHidden = true }
+    let day = try Self.picture(window)
+    try #require(zoom.viewport.isFitted)
+    var viewport = zoom.viewport
+    viewport.zoom(to: Self.pinched, keeping: Self.anchor, series)
+
+    let there = Zoom()
+    there.held = viewport
+    let opened = try await Self.window(there, series)
+    let expected = try Self.picture(opened)
+    opened.isHidden = true
+    #expect(try Self.difference(day, expected) > Self.otherShare)
+
+    zoom.viewport = viewport
+    #expect(try await Self.settled(window, expected) <= Self.sameShare)
   }
 
   @Test("A replay opened on the day shown, and its end, look as a chart opened there")
