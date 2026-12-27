@@ -288,3 +288,19 @@ private struct LoadingChart: View {
     }
   }
 }
+
+/// Height of each of two charts one over the other, grown with their labels' text.
+private struct StackedHeight: ViewModifier {
+  let isStacked: Bool
+  @ScaledMetric(relativeTo: .caption2) private var height = Tokens.TwoCharts.stacked
+
+  func body(content: Content) -> some View { content.frame(height: isStacked ? height : nil) }
+}
+
+extension View {
+  /// The height of one of two charts one over the other while `isStacked`. It stops growing where the
+  /// charts' text does (`CandleChart.largestText`).
+  func stackedHeight(_ isStacked: Bool) -> some View {
+    modifier(StackedHeight(isStacked: isStacked)).dynamicTypeSize(...CandleChart.largestText)
+  }
+}

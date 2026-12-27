@@ -36,8 +36,6 @@ struct ChartTab: View {
   @State private var secondViewport = ChartViewport()
   @State private var secondKind = ChartKind.candles
   @State private var choosesSecond = false
-  /// Height of each of two charts one over the other, grown with their labels' text.
-  @ScaledMetric(relativeTo: .caption2) private var stackedHeight = Tokens.TwoCharts.stacked
 
   /// An iPhone in landscape.
   private var compactHeight: Bool { verticalSizeClass == .compact }
@@ -311,7 +309,7 @@ struct ChartTab: View {
       ChartSlot(chart: shown, lines: lines, viewport: viewport, framed: !full && !two, expand: two ? nil : expand,
         link: two ? chart.link : nil, half: half)
         .padding(.horizontal, two ? Tokens.Space.s : .zero)
-        .frame(height: two && !full ? stackedHeight : nil)
+        .stackedHeight(two && !full)
     }
     .simultaneousGesture(TapGesture().onEnded { secondActive = isSecond }, isEnabled: two)
   }

@@ -343,9 +343,9 @@ struct CandleChart: View {
     // A replay opened or ended on the very day shown.
     .onChange(of: replaySlots == nil) { place() }
     .onChange(of: series) { old, new in viewport.take(new, slots: slotCount, previous: old) }
-    .onChange(of: pointed.flatMap(candle(at:))) { _, candle in
-      guard series.timeframe.isIntraday else { return }
-      link?.point(candle.flatMap { times.real[$0.start] }, in: half)
+    // Also told to a crosshair just shared: a candle held before the second chart opened shows there.
+    .onChange(of: PointedKey(candle: pointed.flatMap(candle(at:))?.start, link: link.map(ObjectIdentifier.init))) { _, new in
+      link?.point(series.timeframe.isIntraday ? new.candle.flatMap { times.real[$0] } : nil, in: half)
     }
     .onDisappear { link?.point(nil, in: half) }
     .sensoryFeedback(.selection, trigger: pointed.flatMap(candle(at:)))
@@ -2106,6 +2106,11 @@ struct HeldChart: View {
 }
 
 /// What tells a new bar from another chart: the interval, the first candle and the newest one.
+private struct PointedKey: Equatable {
+  let candle: Date?
+  let link: ObjectIdentifier?
+}
+
 private struct GrowthKey: Equatable {
   let timeframe: Timeframe
   let first: Date?

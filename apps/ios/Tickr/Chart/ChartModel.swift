@@ -125,8 +125,9 @@ final class ChartModel {
   let comparison = ComparisonSession()
   /// The second chart beside this one, with its own symbol and period; nil with one chart.
   private(set) var second: ChartModel?
-  /// The crosshair the two share.
-  let link = ChartSync()
+  /// The crosshair the two share, a new one for each second chart: what the first pointed at when the
+  /// last one closed is no longer known.
+  private(set) var link = ChartSync()
   /// Candles of the whole replayed day in the chosen minutes; nil outside a replay.
   private(set) var replaySlots: Int?
   /// The period shown before the replay, which it goes back to.
@@ -254,6 +255,7 @@ final class ChartModel {
     let beside = Container.shared.chartModel()
     beside.liveOwner = Self.secondLiveOwner
     beside.choose(period: .minutes(period == .minutes(.m5) ? .m1 : .m5))
+    link = ChartSync()
     second = beside
   }
 

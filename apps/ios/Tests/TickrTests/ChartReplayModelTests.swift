@@ -104,6 +104,36 @@ private struct ReplayDayStub: APITransport {
     chart.openSecond()
     #expect(chart.second != nil && !chart.drawings.isOpen)
   }
+
+  @Test("A second chart opened again shows no crosshair of the one before")
+  func secondChartOpenedAgain() async throws {
+    let chart = ChartModel()
+    await chart.load(Self.address, preferring: Self.symbol)
+    let candles = chart.times.realCandles, minute = try #require(candles.first)
+    chart.openSecond()
+    chart.link.point(minute.start, in: .first)
+    #expect(chart.link.index(in: candles, chart.timeframe, of: .second) == 0)
+    chart.closeSecond()
+    chart.openSecond()
+    #expect(chart.link.index(in: candles, chart.timeframe, of: .second) == nil)
+  }
+}
+
+/// Two charts one over the other on an upright iPhone.
+@MainActor
+@Suite struct StackedChartsTests {
+  private static func height(_ text: DynamicTypeSize) -> CGFloat {
+    let chart = Color.clear.stackedHeight(true).environment(\.dynamicTypeSize, text)
+    return UIHostingController(rootView: chart)
+      .sizeThatFits(in: CGSize(width: DrawingBarFitTests.room, height: .greatestFiniteMagnitude)).height
+  }
+
+  @Test("Each grows with its labels, and no further than they do")
+  func height() {
+    let usual = Self.height(.large), largest = Self.height(CandleChart.largestText)
+    #expect(usual == Tokens.TwoCharts.stacked && largest > usual)
+    #expect(Self.height(.accessibility5) == largest)
+  }
 }
 
 /// The bar of the drawing tool stands in the period row's place: were it taller than the row, the chart
