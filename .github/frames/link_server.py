@@ -171,6 +171,15 @@ def status(doc, state, name):
             st["written_at"] = ts(s["last"]); doc["age_seconds"] = f"{age:.1f}"; doc["stale"] = age > 15
         return doc
 
+def sized(doc):
+    """A decision with the checks an entry is sized from, which only an ENTER of the demo day carries."""
+    rules = {c["rule"] for c in doc["checks"]}
+    for rule, value, sign in (("sizing_risk_per_share", "0.6487", ">"), ("sizing_price", "29.57", ">"), ("planned_loss_limit_usd", "50", ">"),
+                              ("notional_cap_usd", "1000", ">"), ("daily_loss_room_usd", "4980.64", ">=")):
+        if rule not in rules:
+            doc["checks"].append({"rule": rule, "measured": value, "operator": sign, "threshold": "0", "passed": True, "note": "", "against_trigger": False})
+    return doc
+
 def hours(doc, every):
     """The trading day of a session named hours-all (04:00 to 20:00, all sold at 19:49) or hours-day (the regular one, 15:45)."""
     day = doc["session"]
@@ -213,6 +222,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"queued": bool(hit), "accepted": {"command": hit["doc"], "warning": None, "api_version": 1} if hit else None, "api_version": 1})
         code, body = upstream(path)
         if code == 200 and bare == "/status": body = json.dumps(status(json.loads(body), state, name)).encode()
+        if code == 200 and bare == "/explain": body = json.dumps(sized(json.loads(body))).encode()
         if code == 200 and bare == "/jobs" and "hours-" in name: body = json.dumps(hours(json.loads(body), "hours-all" in name)).encode()
         self.send(code, body)
     def do_POST(self):

@@ -112,6 +112,7 @@ press() {
   "$RUNNER_TEMP/click" "$pid" 110 "$at"; sleep 3
 }
 walk() {
+  [ -z "$LAB_ONLY" ] || { section lab; pages lab; return; }
   [ -n "$SETTINGS_ONLY" ] || for screen in overview chart trades risk lab; do section "$screen"; pages "$screen"; done
   osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
   for tab in account status trading environment notifications storage advanced app; do press "settings-tab-$tab"; pages "settings-$tab"; done
