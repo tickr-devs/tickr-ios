@@ -5,8 +5,8 @@ import TickrDesign
 import TickrKit
 import UIKit
 
-/// Home's, Activity's and the Lab's amounts at the largest text size inside a card of the narrowest iPhone: an amount wider
-/// than its room is cut at the screen's edge, or breaks before its cents.
+/// Home's, Risk's, Activity's and the Lab's amounts at the largest text size inside a card of the narrowest iPhone: an
+/// amount wider than its room is cut at the screen's edge, or breaks before its cents.
 @MainActor
 @Suite struct LargestAmountsFitTests {
   /// The narrowest iPhone's width less the page's and the card's insets on both sides.
@@ -122,6 +122,47 @@ import UIKit
     let facts = [RiskFact(.netResult, label, value: amount), RiskFact(.reservations, label, value: amount)]
     let grid = size(roomPanel(facts), text: text).height - size(roomPanel([]), text: text).height
     #expect(grid <= 2 * (one + Tokens.Space.s) + 1)
+  }
+
+  @Test("The last calculated size stays inside its card with a share count of eight digits", arguments: [
+    DynamicTypeSize.accessibility1, .accessibility5,
+  ])
+  func calculatedSize(text: DynamicTypeSize) throws {
+    let latest = try #require(try fixture(WatchingV1.self, "watching-v1.notional-cap.json").latestSize)
+    // Longer than any count the app writes in full, so it covers the longer word for shares in Spanish too.
+    let words = SizeText(usd: Money.usd, price: Money.usdPrice, shares: { _ in "12,345,678" })
+    let sizing = EntrySizing(size: latest, configured: nil, text: words)
+    #expect(!sizing.limits.isEmpty)
+    #expect(size(EntrySizingSection(sizing: sizing), text: text).width <= Self.room)
+  }
+
+  @Test("A recorded day's result and its limit stay inside their card", arguments: [
+    DynamicTypeSize.accessibility1, .accessibility5,
+  ])
+  func recordedDay(text: DynamicTypeSize) {
+    for amount in Self.amounts {
+      let panel = RecordedRiskPanel(result: amount, limit: 5000, day: "Dec 16")
+      #expect(size(panel, text: text).width <= Self.room, "\(Money.signedUSD(amount))")
+    }
+  }
+
+  @Test("The account's equity and the amounts of its lines stay on one line inside their card", arguments: [
+    DynamicTypeSize.accessibility1, .accessibility5,
+  ])
+  func account(text: DynamicTypeSize) {
+    for amount in Self.amounts {
+      let written = Money.signedUSD(amount)
+      let equity = Text(verbatim: written).font(Tokens.Typography.metric)
+      let line = Text(verbatim: written).font(Tokens.Typography.calloutMono)
+      for (drawn, whole) in [
+        (size(equity.wholeAtLargestText(), text: text), size(equity, text: text, width: .greatestFiniteMagnitude)),
+        (size(WholeValue(written).font(Tokens.Typography.calloutMono), text: text),
+          size(line, text: text, width: .greatestFiniteMagnitude)),
+      ] {
+        #expect(drawn.width <= Self.room, "\(written)")
+        #expect(drawn.height <= whole.height + 1, "\(written)")
+      }
+    }
   }
 
   private func roomPanel(_ facts: [RiskFact]) -> some View {

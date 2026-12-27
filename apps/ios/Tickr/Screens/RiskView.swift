@@ -294,7 +294,7 @@ private struct AccountCard: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       Spacer(minLength: Tokens.Space.s)
-      Text(verbatim: value)
+      WholeValue(value)
         .font(Tokens.Typography.calloutMono)
         .foregroundStyle(color)
         .fixedSize(horizontal: false, vertical: true)

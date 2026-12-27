@@ -278,7 +278,7 @@ public struct EntrySizingSection: View {
               .font(Tokens.Typography.captionMono)
               .fontWeight(limit.binds ? .bold : .medium)
               .foregroundStyle(limit.binds ? Palette.accentText : Palette.textSecondary)
-              .fixedSize()
+              .wholeAtLargestText()
           }
           .accessibilityElement(children: .combine)
         }
@@ -341,7 +341,7 @@ struct LimitRow: View {
           .font(Tokens.Typography.captionMono)
           .fontWeight(limit.binds ? .bold : .medium)
           .foregroundStyle(limit.binds ? Palette.accentText : Palette.textSecondary)
-          .fixedSize()
+          .wholeAtLargestText()
       }
       GeometryReader { proxy in
         Capsule().fill(Palette.surfaceSunken)
