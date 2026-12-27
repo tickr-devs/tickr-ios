@@ -141,7 +141,7 @@ public struct StoppedPositionsPanel<Start: View>: View {
       ForEach(panel.rows) { row in
         StopRule()
         HStack(spacing: Tokens.Space.m) {
-          SymbolText(row.symbol)
+          Text(verbatim: row.symbol)
             .font(Tokens.Typography.calloutMono.weight(.bold))
             .foregroundStyle(Palette.textPrimary)
             .frame(width: StopRule.symbolWidth, alignment: .leading)
