@@ -44,6 +44,8 @@ final class LayoutSweepUITests: XCTestCase {
   private static let screenSheets = ["home.risk": "home.funnel"]
   private static let back = "nav.back"
   private static let activitySection = "activity.section"
+  /// Activity's panes on today: the trades, what was not taken and the events.
+  private static let activityPanes = 3
   /// Home's sheets: the funnel row and the day capsule (a button only where the day can change),
   /// in the order the sweep opens them; and the X that closes every card sheet
   /// (TickrDesign's `ListCap.closeID`).
@@ -84,7 +86,9 @@ final class LayoutSweepUITests: XCTestCase {
     let text = ProcessInfo.processInfo.environment["SWEEP_TEXT"]
     let sizes = Self.textSizes.filter { text == nil || text == $0.key }.flatMap(\.value)
     XCTAssertFalse(sizes.isEmpty, "SWEEP_TEXT names no text sizes: \(text ?? "")")
-    for language in Self.languages where only == nil || only == language {
+    let languages = Self.languages.filter { only == nil || only == $0 }
+    XCTAssertFalse(languages.isEmpty, "SWEEP_LANGUAGE names no language: \(only ?? "")")
+    for language in languages {
       for size in sizes {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -166,7 +170,7 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// Each screen of Settings' menu, scrolled through, then back to the menu. From the last row up:
-  /// the menu is at its end after its own pictures, and `reach` scrolls towards the top.
+  /// the menu is at its end after its own pictures, so the last row is the nearest.
   private func settingsPages(_ app: XCUIApplication, _ prefix: String) {
     for (index, id) in Self.settingsPages.enumerated().reversed() {
       let row = app.buttons[id].firstMatch
@@ -178,7 +182,7 @@ final class LayoutSweepUITests: XCTestCase {
       sleep(Self.settle)
       capture(app, "\(prefix)-page\(index)")
       let back = app.buttons[Self.back].firstMatch
-      if reach(back, in: app) { back.tap() }
+      if reach(back, in: app) { back.tap() } else { XCTFail("no way back from \(id) (\(prefix))") }
       sleep(Self.settle)
     }
   }
@@ -274,9 +278,12 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// Each of Activity's panes, scrolled through. A pane is found by its words: one scrolled off the
-  /// screen can leave the tree, and the places of the others then shift.
+  /// screen can leave the tree, and the places of the others then shift. The page is at its end after
+  /// its own pictures, so it first goes back up until every pane is there.
   private func activity(_ app: XCUIApplication, _ prefix: String) {
     let panes = app.buttons.matching(identifier: Self.activitySection)
+    for _ in 0...Self.maxScrolls where panes.count < Self.activityPanes { app.swipeDown() }
+    XCTAssertEqual(panes.count, Self.activityPanes, "Activity does not show all its panes (\(prefix))")
     for (index, words) in panes.allElementsBoundByIndex.map(\.label).enumerated() {
       let pane = panes.matching(NSPredicate(format: "label == %@", words)).firstMatch
       guard reach(pane, in: app) else {
