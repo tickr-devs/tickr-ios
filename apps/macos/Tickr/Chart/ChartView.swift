@@ -977,7 +977,8 @@ struct ChartView: View {
             second: Optional<ChartHalfHeader<FullChartSymbolList>.Second>.none) { second.isActive = false }
           HalfReadout(plot: plot, pointer: pointer, loading: loadingBars)
         }
-        content
+        // The card's rounded corner cuts nothing of a half: its panes stand off the edges.
+        content.padding(.horizontal, second.isOpen ? Tokens.Space.s : .zero)
       }
       .frame(maxWidth: .infinity, alignment: .top)
       .simultaneousGesture(TapGesture().onEnded { second.isActive = false }, isEnabled: second.isOpen)

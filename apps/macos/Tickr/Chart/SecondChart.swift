@@ -93,7 +93,7 @@ struct SecondChartView: View {
   var body: some View {
     VStack(spacing: .zero) {
       HalfReadout(plot: plot, pointer: second.pointer, loading: loading)
-      content
+      content.padding(.horizontal, Tokens.Space.s)
     }
     .task(id: LoadKey(reading: reading, recoveries: recoveries)) {
       chart.clear()
