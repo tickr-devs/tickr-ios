@@ -62,14 +62,24 @@ private struct ReplayDayStub: APITransport {
     #expect(chart.replay.day == day && chart.replay.symbol == "WXYZ")
   }
 
-  @Test("Opening the replay closes the drawing tool; the drawings stay with the symbol")
+  @Test("Opening the replay closes the drawing tool and the comparison; the drawings stay with the symbol")
   func oneToolAtATime() async throws {
     let chart = ChartModel()
     chart.symbol = Self.symbol
     chart.drawings.open()
-    #expect(chart.drawings.isOpen && chart.drawings.symbol == Self.symbol)
+    chart.comparison.toggle("WXYZ")
+    #expect(chart.drawings.isOpen && chart.drawings.symbol == Self.symbol && chart.comparison.isOpen)
     await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
-    #expect(!chart.drawings.isOpen && chart.drawings.symbol == Self.symbol)
+    #expect(!chart.drawings.isOpen && chart.drawings.symbol == Self.symbol && !chart.comparison.isOpen)
+  }
+
+  @Test("A compared symbol the chart turns to is not compared any more")
+  func comparedSymbolShown() {
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    for other in ["WXYZ", "EFGH"] { chart.comparison.toggle(other) }
+    chart.symbol = "WXYZ"
+    #expect(chart.comparison.picks.map(\.symbol) == ["EFGH"])
   }
 }
 
