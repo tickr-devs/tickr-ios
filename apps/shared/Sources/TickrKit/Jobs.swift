@@ -131,13 +131,17 @@ public struct SessionTimesV1: Codable, Hashable, Sendable {
   public let lastEntryAt: WireTime
   public let flattenAt: WireTime
   public let regularClose: WireTime
-  /// The calendar's pre-market open and extended close (shown, not traded). Added after version 1
+  /// The calendar's pre-market open and extended close, traded or not. Added after version 1
   /// shipped: nil from an older bot, whose extended hours are then unknown (docs/api.md).
   public let premarketOpen: WireTime?
   public let extendedClose: WireTime?
+  /// The first entry of the day's first window the bot trades: before `regularOpen` when it trades
+  /// the pre-market. Nil from an older bot, which does not say.
+  public let firstEntryAt: WireTime?
 
   enum CodingKeys: String, CodingKey {
     case day
+    case firstEntryAt = "first_entry_at"
     case regularOpen = "regular_open"
     case lastEntryAt = "last_entry_at"
     case flattenAt = "flatten_at"
