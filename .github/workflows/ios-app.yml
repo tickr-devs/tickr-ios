@@ -27,14 +27,5 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - name: Xcode
-        working-directory: apps/ios
-        run: ../scripts/select-xcode.sh
-      - name: Mac with and without
-        run: |
-          (cd apps/macos; swift test > "$RUNNER_TEMP/mac.log" 2>&1 || true; grep -E "✘|error:|Test run|ChartZoom|zoom button" "$RUNNER_TEMP/mac.log" | sed 's/^/WITH MAC: /') || true
-          (cd apps/shared; swift test > "$RUNNER_TEMP/shared.log" 2>&1 || true; grep -E "✘|error:|Test run" "$RUNNER_TEMP/shared.log" | sed 's/^/WITH SHARED: /') || true
-          sed -i '' 's/^    drawn += 1$//' apps/shared/Sources/TickrDesign/DrawnAnewAfterZoom.swift
-          git diff --stat
-          (cd apps/macos; swift test --filter ChartZoomTests 2>&1 | grep -E "✘|error:|Test run" | sed 's/^/WITHOUT MAC: /') || true
-          (cd apps/shared; swift test --filter DrawnAnewAfterZoomTests 2>&1 | grep -E "✘|error:|Test run" | sed 's/^/WITHOUT SHARED: /') || true
+      # The build and test steps: the merge queue runs the same ones (apps-queue.yml).
+      - uses: ./.github/actions/ios-app
