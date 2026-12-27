@@ -38,16 +38,27 @@ struct SignInCard: View {
       // ends the guard.
       if let field, field != .password { model.dropKeptPassword() }
     }
+    #if os(iOS)
+    // The model's answer to the first key after the eye is written after the field's own update,
+    // so the field shows it too (a change made inside the field's setter does not reach it).
+    .onChange(of: model.password) { _, typed in
+      guard let kept = model.keptPassword else { return }
+      if model.passwordChanged(to: typed) == .waitForKey {
+        Task { model.turnEnded(after: kept) }
+      }
+    }
+    #endif
   }
 
-  /// The hidden field's text. On iOS its writes go through the model, which acts on the first key
-  /// after the eye hid the password (`SignInModel.writeHidden`); the Mac keeps what is typed.
+  /// The hidden field's text. On iOS a write of the kept one-character password changes nothing
+  /// that `onChange` would see, so the setter hands that one to the model for the end of the turn
+  /// (`SignInModel.writeHidden`); the Mac keeps what is typed.
   private var hiddenPassword: Binding<String> {
     #if os(iOS)
     Binding {
       model.password
     } set: { typed in
-      if model.writeHidden(typed) == .waitForKey { Task { model.turnEnded() } }
+      if model.writeHidden(typed) { Task { model.sameKeyCame() } }
     }
     #else
     Bindable(model).password

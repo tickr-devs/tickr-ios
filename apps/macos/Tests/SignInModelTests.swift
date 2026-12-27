@@ -125,7 +125,7 @@ struct SignInModelTests {
     #expect(model.problem == nil)
     #expect(BotTokens.kept(in: keychain)?.deviceKey == OneKey.name)
     #expect(model.password.isEmpty && model.keptPassword == nil)
-    #expect(model.writeHidden("") == .stand)
+    #expect(model.passwordChanged(to: "") == .stand)
   }
 
   @Test("Closing the passkey sheet says nothing")
@@ -180,23 +180,31 @@ struct SignInModelTests {
     #expect(PasswordKeep.after(kept: "made-up", typed: "made-up") == .keep)
   }
 
+  /// What the secure field does on iOS: its setter writes, then `onChange` sees a change.
+  @discardableResult
+  func write(_ typed: String, into model: SignInModel) -> (sameKey: Bool, decision: PasswordKeep.Decision?) {
+    let before = model.password
+    let sameKey = model.writeHidden(typed)
+    return (sameKey, typed == before ? nil : model.passwordChanged(to: typed))
+  }
+
   @Test("The model keeps the password only between the eye hiding it and the next key")
   func modelGuard() {
     let model = SignInModel(device: .iPhone, ended: nil)
     model.password = "old"
     model.passwordHidden()
-    #expect(model.writeHidden("n") == .replace("oldn"))
+    #expect(write("n", into: model).decision == .replace("oldn"))
     #expect(model.password == "oldn" && model.keptPassword == nil)
-    #expect(model.writeHidden("oldnx") == .stand && model.password == "oldnx")
+    #expect(write("oldnx", into: model).decision == .stand && model.password == "oldnx")
 
     model.passwordHidden()
-    #expect(model.writeHidden("") == .waitForKey && model.password.isEmpty)
-    model.turnEnded()
+    #expect(write("", into: model).decision == .waitForKey && model.password.isEmpty)
+    model.turnEnded(after: "oldnx")
     #expect(model.password == "oldn" && model.keptPassword == nil)
 
     model.passwordHidden()
     model.dropKeptPassword()
-    #expect(model.writeHidden("n") == .stand && model.password == "n")
+    #expect(write("n", into: model).decision == .stand && model.password == "n")
 
     model.passwordHidden()
     model.show(.forgot)
@@ -208,13 +216,17 @@ struct SignInModelTests {
     let model = SignInModel(device: .iPhone, ended: nil)
     model.password = "a"
     model.passwordHidden()
-    #expect(model.writeHidden("a") == .replace("aa") && model.password == "aa")
+    let oneWrite = write("a", into: model)
+    #expect(oneWrite.sameKey && oneWrite.decision == nil)
+    model.sameKeyCame()
+    #expect(model.password == "aa" && model.keptPassword == nil)
 
     model.password = "a"
     model.passwordHidden()
-    #expect(model.writeHidden("") == .waitForKey)
-    #expect(model.writeHidden("a") == .replace("aa"))
-    model.turnEnded()
+    #expect(write("", into: model).decision == .waitForKey)
+    #expect(write("a", into: model).decision == .replace("aa"))
+    model.sameKeyCame()
+    model.turnEnded(after: "a")
     #expect(model.password == "aa" && model.keptPassword == nil)
   }
 

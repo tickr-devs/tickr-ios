@@ -38,7 +38,7 @@ final class SignInModel {
   /// scrolls it into view when the keyboard rises.
   var focusedField: SignInFieldID?
   /// The password as the eye hid it while it was being typed: iOS empties a secure field at the
-  /// first key after it takes the cursor, and `writeHidden` acts on that key as the dots on
+  /// first key after it takes the cursor, and `passwordChanged` acts on that key as the dots on
   /// screen suggest (`PasswordKeep`). Nil once that key came, another field took the cursor, the
   /// password was shown, or the model emptied it.
   private(set) var keptPassword: String?
@@ -191,22 +191,33 @@ final class SignInModel {
     keptPassword = nil
   }
 
-  /// The hidden field wrote `typed` (its binding's setter on iOS). Stores it, or what the first
-  /// key after the eye hid the password means (`PasswordKeep`). Returns `.waitForKey` when the
-  /// field was emptied: the caller then calls `turnEnded()` at the end of this turn.
+  /// The hidden field wrote `typed` (its binding's setter on iOS) and the model stores it.
+  /// Returns true when that was the kept one-character password written back: no change for
+  /// `passwordChanged` to see, yet it is the first key, so the caller calls `sameKeyCame()` at the
+  /// end of this turn.
+  func writeHidden(_ typed: String) -> Bool {
+    let sameKey = typed.count == 1 && keptPassword == typed
+    password = typed
+    return sameKey
+  }
+
+  /// The end of the turn in which the hidden field wrote the kept one-character password back:
+  /// unless a change already answered it, that key goes after the password.
+  func sameKeyCame() {
+    guard let kept = keptPassword, password == kept else { return }
+    dropKeptPassword()
+    password = kept + kept
+  }
+
+  /// The hidden field's text changed to `typed` (`onChange` on iOS). Returns `.waitForKey` when
+  /// the field was emptied: the caller then calls `turnEnded(after:)` at the end of this turn.
   @discardableResult
-  func writeHidden(_ typed: String) -> PasswordKeep.Decision {
-    guard let kept = keptPassword else {
-      password = typed
-      return .stand
-    }
+  func passwordChanged(to typed: String) -> PasswordKeep.Decision {
+    guard let kept = keptPassword else { return .stand }
     let decision = PasswordKeep.after(kept: kept, typed: typed)
     switch decision {
-    case .keep, .waitForKey:
-      password = typed
-    case .stand:
-      dropKeptPassword()
-      password = typed
+    case .keep, .waitForKey: break
+    case .stand: dropKeptPassword()
     case .replace(let whole):
       dropKeptPassword()
       password = whole
@@ -216,8 +227,8 @@ final class SignInModel {
 
   /// The end of the turn in which the hidden field was emptied: no key came with it, so it was a
   /// delete.
-  func turnEnded() {
-    guard let kept = keptPassword, case .replace(let whole) = PasswordKeep.afterTurn(kept: kept, typed: password)
+  func turnEnded(after kept: String) {
+    guard keptPassword == kept, case .replace(let whole) = PasswordKeep.afterTurn(kept: kept, typed: password)
     else { return }
     dropKeptPassword()
     password = whole
