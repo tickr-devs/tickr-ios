@@ -562,7 +562,8 @@ pointer or the touched candle. A Fibonacci's words stay whole inside the plot, a
 `ComparisonPanel` (TickrDesign), a page of the chart tools, chooses up to four other symbols. Each
 is a line over the candles by its change from the first candle on screen (`ComparisonLook`:
 `highlight`, `orange`, `info`, `warning` by place); the price scale and its tags then read in percent,
-and the price's averages and bands are not drawn. A symbol whose candles are not read yet, or that
+and the price's averages and bands are not drawn. Percents have one decimal: none from 100% on, two on
+a scale narrower than 2% (`PercentScale`). A symbol whose candles are not read yet, or that
 has none here, stands in the legend with "—".
 
 | Token | Value | Use |

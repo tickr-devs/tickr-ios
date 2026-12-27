@@ -463,6 +463,7 @@ struct CandleChart: View {
   /// The last close, tagged on the price axis in the colour of its candle, the position's
   /// levels, and the highest high and lowest low on screen ("H 13.32", plain, as in the design).
   private var priceTags: [AxisTag] {
+    let scaleText = self.scaleText
     var tags = levels.map { AxisTag(value: $0.price, text: scaleText($0.price), color: $0.color) }
     if let last = candles.last {
       let price = livePrice.map { drawnPrice ?? $0 } ?? last.close
@@ -472,7 +473,7 @@ struct CandleChart: View {
     let span = priceScale
     let clearance = (span.upperBound - span.lowerBound) * Self.tagClearance
     guard lines.extremes else { return tags }
-    let extremes = Self.extremeTags(drawnCandles, in: visibleIndices).filter { extreme in
+    let extremes = Self.extremeTags(drawnCandles, in: visibleIndices, text: scaleText).filter { extreme in
       !tags.contains { abs($0.value - extreme.value) < clearance }
     }
     return tags + extremes
@@ -481,32 +482,44 @@ struct CandleChart: View {
   /// The compared symbols' lines over the stretch on screen.
   private var compared: [ChartComparison.Line] { comparison?.lines(visibleIndices) ?? [] }
 
-  /// A price on the scale: itself, or its change while symbols are compared.
-  func scaleText(_ price: Double) -> String {
-    comparison?.change(price, visibleIndices).map(ComparisonLook.percent) ?? Money.price(price)
+  /// The scale in percent while symbols are compared; nil otherwise.
+  private var percentScale: PercentScale? {
+    guard comparison != nil else { return nil }
+    return PercentScale(comparison, shown: visibleIndices, prices: priceScale)
+  }
+
+  /// How the scale writes a price: itself, or its change while symbols are compared. Read once for all
+  /// its labels: it measures the candles on screen.
+  var scaleText: @Sendable (Double) -> String {
+    guard let scale = percentScale else { return { Money.price($0) } }
+    return { scale.text($0) }
   }
 
   /// The compared symbols and their changes at the pointed (or newest) candle, for the legend.
   func comparedChanges(_ index: Int) -> [ComparedChange] {
+    guard let scale = percentScale else { return [] }
     let shown = visibleIndices
-    func change(_ price: Double?) -> Double? { price.flatMap { comparison?.change($0, shown) } }
     return compared.map { line in
       let onScreen = line.prices[shown.clamped(to: line.prices.indices)]
-      return ComparedChange(symbol: line.symbol, place: line.place, change: change(line.prices.value(at: index) ?? nil),
-        shapes: FigureShapes.of(onScreen.lazy.compactMap(change), ComparisonLook.percent))
+      return ComparedChange(symbol: line.symbol, place: line.place,
+        text: (line.prices.value(at: index) ?? nil).map(scale.text) ?? Format.missing,
+        shapes: FigureShapes.of(onScreen.lazy.compactMap { $0.flatMap(scale.change) }, scale.percent))
     }
   }
 
   /// "H 13.32" at the highest high and "L 11.78" at the lowest low of the candles in `range`, as
-  /// plain tags on the price axis (out of the way of the legend in the plot's top left corner).
-  static func extremeTags(_ candles: [Candle], in range: Range<Int>) -> [AxisTag] {
+  /// plain tags on the price axis (out of the way of the legend in the plot's top left corner), written as
+  /// the scale writes a price (`text`).
+  static func extremeTags(
+    _ candles: [Candle], in range: Range<Int>, text: (Double) -> String = { Money.price($0) }
+  ) -> [AxisTag] {
     guard let found = candles.extremes(in: range) else { return [] }
     let high = candles[found.high].high
     let low = candles[found.low].low
     let tags = [
-      AxisTag(value: high, text: String(localized: L10n.Chart.highTag(Money.price(high))), color: Palette.textTertiary,
+      AxisTag(value: high, text: String(localized: L10n.Chart.highTag(text(high))), color: Palette.textTertiary,
         plain: true),
-      AxisTag(value: low, text: String(localized: L10n.Chart.lowTag(Money.price(low))), color: Palette.textTertiary,
+      AxisTag(value: low, text: String(localized: L10n.Chart.lowTag(text(low))), color: Palette.textTertiary,
         plain: true),
     ]
     // A flat stretch has one price: one tag.
@@ -660,7 +673,7 @@ struct CandleChart: View {
           let plane = plane(proxy, across: plot.minX - frame.minX, size: frame.size) {
           DrawingTags(tags: tags, proxy: proxy, height: plot.height, currentPrice: currentPrice) { places in
             DrawingLayer(session: drawings, plane: plane, scaleWidth: Self.axisLabelWidth + Tokens.Space.s,
-              tags: places, tagHeight: Double(Self.tagSpacing)) { price, color in
+              tags: places, tagHeight: Double(Self.tagSpacing), scaleText: scaleText) { price, color in
               TagPlate(text: price, color: color).fixedSize()
             }
           }
@@ -827,6 +840,7 @@ struct CandleChart: View {
     let lowest = span.lowerBound + range * Self.tagClearance
     let clearance = AxisLabels.clearance(labelHeight: Double(Tokens.Chart.axisLabelHeight),
       tagHeight: Double(Tokens.Chart.levelTagHeight), span: range, height: Double(priceHeight))
+    let scaleText = self.scaleText
     return AxisMarks(position: .trailing, values: .automatic(desiredCount: ticks)) { value in
       AxisGridLine()
       AxisTick()
@@ -1111,6 +1125,7 @@ struct CandleChart: View {
         let drawnCandle = drawnCandles.indices.contains(index) ? drawnCandles[index] : candle
         box = PointedBox(start: bodyStart(candle), end: bodyEnd(candle), top: drawnCandle.high, bottom: drawnCandle.low)
       }
+      for other in compared { add(other.prices, ComparisonLook.line(other.place)) }
       if lines.bollinger { add(plot.bollingerMiddle, Palette.accent) }
       if lines.movingAverages {
         for (offset, values) in plot.movingAverages.enumerated() { add(values, Self.movingAverageColors[offset]) }
@@ -1843,7 +1858,7 @@ private struct ChartLegend: View {
 
   private func entries(_ index: Int) -> [ReadoutEntry] {
     var items = compared(index).map { other in
-      ReadoutEntry(name: ComparisonWords.symbol(other.symbol), text: other.change.map(ComparisonLook.percent) ?? Format.missing,
+      ReadoutEntry(name: ComparisonWords.symbol(other.symbol), text: other.text,
         color: ComparisonLook.line(other.place), study: false, shapes: other.shapes)
     }
     // Each value keeps the width of the widest of its line on the whole chart (`SteadyFigure`),
@@ -1884,11 +1899,12 @@ private struct ChartLegend: View {
   }
 }
 
-/// A compared symbol's change at a candle, a fraction from the left edge; nil before its first trade.
+/// A compared symbol's change at a candle, from the left edge.
 struct ComparedChange {
   let symbol: String
   let place: Int
-  let change: Double?
+  /// "+8.3%"; "—" before its first trade.
+  let text: String
   /// The shapes of its changes on screen (`FigureShapes`).
   let shapes: [String]
 }

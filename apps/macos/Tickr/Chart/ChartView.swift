@@ -152,6 +152,7 @@ struct ChartView: View {
     .task(id: compared) { await chart.comparison.follow(compared, from: Container.shared.apiClient(model.endpoint)) }
     .onChange(of: DrawnKey(symbol: symbol, interval: interval), initial: true) { _, shown in
       chart.drawings.show(shown.symbol, shown.interval)
+      chart.comparison.show(shown.symbol)
     }
     // Another day or another bot chosen, here or while another screen was open: the replay was of
     // the one before. A replay that goes on after another screen takes its own window again.

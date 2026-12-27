@@ -34,11 +34,12 @@ public struct ComparisonPanel: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: width), spacing: Tokens.Space.s)], alignment: .leading,
           spacing: Tokens.Space.s) {
           ForEach(offered, id: \.self) { symbol in chip(symbol) }
-          if offered.count < symbols.count {
-            Button { showsAll = true } label: { Text(ListWords.showAll).fixedSize() }
-              .buttonStyle(.chip(selected: false))
-              .fixedSize()
-          }
+        }
+        // Under the grid: wider than a column in some languages, it would run past the last one.
+        if offered.count < symbols.count {
+          Button { showsAll = true } label: { Text(ListWords.showAll).fixedSize() }
+            .buttonStyle(.chip(selected: false))
+            .fixedSize()
         }
         if !session.hasRoom { note(ComparisonWords.full) }
         ForEach(session.picks) { pick in
@@ -48,11 +49,15 @@ public struct ComparisonPanel: View {
     }
   }
 
-  /// The chips on show: all of a short list, else its first ones and the chosen.
   private var offered: [String] {
-    guard !showsAll, symbols.count > Tokens.Comparison.symbolsShown else { return symbols }
+    showsAll ? symbols : Self.offered(symbols, chosen: session.picks.map(\.symbol))
+  }
+
+  /// The chips shown before "Show all": all of a short list, else its first ones and the chosen.
+  static func offered(_ symbols: [String], chosen: [String]) -> [String] {
+    guard symbols.count > Tokens.Comparison.symbolsShown else { return symbols }
     let first = symbols.prefix(Tokens.Comparison.symbolsShown)
-    return first + session.picks.map(\.symbol).filter { symbols.contains($0) && !first.contains($0) }
+    return first + chosen.filter { symbols.contains($0) && !first.contains($0) }
   }
 
   private func chip(_ symbol: String) -> some View {
@@ -88,8 +93,11 @@ public struct ComparisonPanel: View {
 public enum ComparisonLook {
   /// SF Symbol of the tool.
   public static let symbol = "chart.line.uptrend.xyaxis"
-  /// From this change on the scale leaves the decimal out, so its label keeps its width.
-  static let wholePercents = 1.0
+  /// From this change on, which one decimal would round to "+100.0%", the scale leaves the decimal
+  /// out, so its label keeps its width.
+  static let wholePercents = 0.9995
+  /// Below this span of the scale, a fraction, one decimal would write neighbouring labels alike.
+  static let narrowSpan = 0.02
 
   private static let lines = [Palette.highlight, Palette.orange, Palette.info, Palette.warning]
   private static let texts = [Palette.highlightText, Palette.orangeText, Palette.infoText, Palette.warningText]
@@ -98,10 +106,39 @@ public enum ComparisonLook {
   public static func line(_ place: Int) -> Color { lines[place % lines.count] }
   public static func text(_ place: Int) -> Color { texts[place % texts.count] }
 
-  /// "+8.3%", "-2.5%", "+128%": a change (a fraction) on the scale and in the legend.
-  public static func percent(_ change: Double) -> String {
-    Percent.signed(fraction: change, fractionDigits: abs(change) < wholePercents ? Percent.moverDigits : .zero)
+  /// "+8.3%", "-2.5%", "+128%", and "+0.15%" on a narrow scale: a change (a fraction) on a scale that
+  /// shows `span`. A change off a narrow scale keeps one decimal, as its label has no room for more.
+  static func percent(_ change: Double, span: Double) -> String {
+    let digits = abs(change) >= wholePercents ? .zero
+      : span < narrowSpan && abs(change) <= span ? Percent.changeDigits : Percent.moverDigits
+    return Percent.signed(fraction: change, fractionDigits: digits)
   }
+}
+
+/// The price scale in percent while symbols are compared: read once for a drawing of the chart, then
+/// asked for each label.
+public struct PercentScale: Sendable {
+  private let comparison: ChartComparison
+  private let shown: Range<Int>
+  private let span: Double
+
+  /// The scale `prices` over the candles `shown` (their indices); nil without a price to start from.
+  public init?(_ comparison: ChartComparison?, shown: Range<Int>, prices: ClosedRange<Double>) {
+    guard let comparison, let low = comparison.change(prices.lowerBound, shown),
+      let high = comparison.change(prices.upperBound, shown) else { return nil }
+    self.comparison = comparison
+    self.shown = shown
+    span = high - low
+  }
+
+  /// The change a price of the scale stands for, a fraction.
+  public func change(_ price: Double) -> Double? { comparison.change(price, shown) }
+
+  /// A change as the scale and the legend write it.
+  public func percent(_ change: Double) -> String { ComparisonLook.percent(change, span: span) }
+
+  /// A price of the scale as its change.
+  public func text(_ price: Double) -> String { change(price).map(percent) ?? Money.missing }
 }
 
 public extension Tokens {

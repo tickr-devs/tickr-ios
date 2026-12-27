@@ -54,6 +54,7 @@ final class ChartModel {
     didSet {
       guard symbol != oldValue else { return }
       barsFailure = nil
+      comparison.show(symbol)
       rebuild()
     }
   }

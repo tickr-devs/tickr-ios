@@ -469,7 +469,7 @@ struct CandleChart: View {
   // MARK: price pane
 
   private var priceChart: some View {
-    let scale = priceScale
+    let scale = priceScale, scaleText = self.scaleText
     return Chart {
       // The lines and marks are clipped to the plot: a value off the scale (a closed trade's
       // stop, a line just past the stretch on screen) ends at the plot's edge instead of running
@@ -501,7 +501,7 @@ struct CandleChart: View {
           .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
           .annotation(position: .trailing, alignment: .center, spacing: 0,
             overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .plot))) {
-            priceTag(PriceTag(price: candle.close, fill: Palette.textSecondary, shownAt: candle.close))
+            priceTag(PriceTag(price: candle.close, fill: Palette.textSecondary, shownAt: candle.close), scaleText)
           }
         PointMark(x: .value(Plot.time, middle(candle)), y: .value(Plot.price, candle.close))
           .symbolSize(Self.scrubDotArea)
@@ -518,7 +518,7 @@ struct CandleChart: View {
           let plane = plane(proxy, scale, across: plot.minX - shown.minX, size: shown.size) {
           DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth,
             tags: tagMiddles(scale, plane), tagHeight: Double(tagRoom),
-            touched: selectedCandle.map { plane.y($0.close) }) { price, color in
+            touched: selectedCandle.map { plane.y($0.close) }, scaleText: scaleText) { price, color in
             pricePlate(price, color)
           }
           .offset(x: shown.minX, y: shown.minY)
@@ -553,7 +553,9 @@ struct CandleChart: View {
           .foregroundStyle(Palette.separator)
         AxisValueLabel {
           if let price = value.as(Double.self), AxisLabels.shows(price, tags: shownAt, clearance: clearance) {
-            ScalePrice(price, session: drawings, clearance: clearance) { axisLabel(value, Palette.textQuaternary) }
+            ScalePrice(price, session: drawings, clearance: clearance) {
+              axisLabel(price, scaleText, Palette.textQuaternary)
+            }
           }
         }
       }
@@ -561,7 +563,7 @@ struct CandleChart: View {
       AxisMarks(position: .trailing, values: tags.map(\.shownAt)) { value in
         AxisValueLabel {
           if let place = value.as(Double.self), let tag = tags.first(where: { $0.shownAt == place }) {
-            priceTag(tag)
+            priceTag(tag, scaleText)
           }
         }
       }
@@ -1038,28 +1040,36 @@ struct CandleChart: View {
   private var priceLegend: [LegendItem] {
     guard let index = legendIndex else { return [] }
     return Self.priceLegend(lines, intraday: series.timeframe.isIntraday, series: series, studies: studies, at: index)
-      + compared.map { line in
-        LegendItem(name: ComparisonWords.symbol(line.symbol),
-          value: (line.prices.value(at: index) ?? nil).flatMap(percentChange),
-          colour: ComparisonLook.text(line.place), shapes: percentShapes(line), format: ComparisonLook.percent)
-      }
+      + comparedLegend(at: index)
+  }
+
+  /// Each compared symbol's change at candle `index`. Its value keeps the width of its changes on
+  /// screen, so the legend stays still under the finger.
+  private func comparedLegend(at index: Int) -> [LegendItem] {
+    guard let scale = percentScale else { return [] }
+    let shown = visibleIndices
+    return compared.map { line in
+      let onScreen = line.prices[shown.clamped(to: line.prices.indices)]
+      return LegendItem(name: ComparisonWords.symbol(line.symbol),
+        value: (line.prices.value(at: index) ?? nil).flatMap(scale.change), colour: ComparisonLook.text(line.place),
+        shapes: Self.legendShapes(onScreen.map { $0.flatMap(scale.change) }, format: scale.percent), format: scale.percent)
+    }
   }
 
   /// The compared symbols' lines over the stretch on screen.
   private var compared: [ChartComparison.Line] { comparison?.lines(visibleIndices) ?? [] }
 
-  /// The change a price of the scale stands for while symbols are compared; nil otherwise.
-  private func percentChange(_ price: Double) -> Double? { comparison?.change(price, visibleIndices) }
-
-  /// A price on the scale: itself, or its change while symbols are compared.
-  private func scaleText(_ price: Double) -> String {
-    percentChange(price).map(ComparisonLook.percent) ?? Money.price(price)
+  /// The scale in percent while symbols are compared; nil otherwise.
+  private var percentScale: PercentScale? {
+    guard comparison != nil else { return nil }
+    return PercentScale(comparison, shown: visibleIndices, prices: priceScale.domain)
   }
 
-  /// The shapes of a compared line's changes on screen, so the legend keeps still under the finger.
-  private func percentShapes(_ line: ChartComparison.Line) -> [String] {
-    let shown = visibleIndices.clamped(to: line.prices.indices)
-    return Self.legendShapes(line.prices[shown].map { $0.flatMap(percentChange) }, format: ComparisonLook.percent)
+  /// How the scale writes a price: itself, or its change while symbols are compared. Read once for all
+  /// its labels: it measures the candles on screen.
+  private var scaleText: @Sendable (Double) -> String {
+    guard let scale = percentScale else { return { Money.price($0) } }
+    return { scale.text($0) }
   }
 
   /// The price pane's legend for `lines`: each drawn line's name and colour, with its value at
@@ -1557,7 +1567,7 @@ struct CandleChart: View {
     return places.map { plane.y($0) }
   }
 
-  private func priceTag(_ tag: PriceTag) -> some View {
+  private func priceTag(_ tag: PriceTag, _ scaleText: (Double) -> String) -> some View {
     pricePlate(scaleText(tag.price), tag.fill)
   }
 
@@ -1729,8 +1739,8 @@ struct CandleChart: View {
   }
 
   /// A scale label of fixed width (see `axisLabelWidth`).
-  private func axisLabel(_ value: AxisValue, _ colour: Color) -> some View {
-    Text(value.as(Double.self).map(scaleText) ?? String())
+  private func axisLabel(_ price: Double, _ scaleText: (Double) -> String, _ colour: Color) -> some View {
+    Text(scaleText(price))
       .font(Tokens.Typography.annotation)
       .foregroundStyle(colour)
       .frame(width: axisWidth, alignment: .leading)
