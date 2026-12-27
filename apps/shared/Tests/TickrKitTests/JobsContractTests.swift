@@ -35,6 +35,28 @@ import Testing
   }
 }
 
+/// GET /jobs `session.first_entry_at`: before the regular open when the bot trades the pre-market.
+@Suite struct FirstEntryContractTests {
+  @Test func firstEntryDecodes() throws {
+    let jobs = try Wire.decoder().decode(JobsV1.self, from: fixture("jobs-v1.no-next-session.json"))
+    let session = try #require(jobs.session)
+    #expect(session.firstEntryAt?.text == "2026-12-31T09:00:00.000Z")
+    #expect(session.flattenAt.date > session.regularClose.date)
+    let regular = try Wire.decoder().decode(JobsV1.self, from: fixture("jobs-v1.json"))
+    #expect(regular.session?.firstEntryAt?.text == "2026-11-16T14:30:00.000Z")
+  }
+
+  @Test("An older API without first_entry_at, or with null, decodes it as nil", arguments: [true, false])
+  func olderApi(_ absent: Bool) throws {
+    var object = try #require(JSONSerialization.jsonObject(with: fixture("jobs-v1.json")) as? [String: Any])
+    var times = try #require(object["session"] as? [String: Any])
+    times["first_entry_at"] = absent ? nil : NSNull()
+    object["session"] = times
+    let jobs = try Wire.decoder().decode(JobsV1.self, from: JSONSerialization.data(withJSONObject: object))
+    #expect(jobs.session != nil && jobs.session?.firstEntryAt == nil)
+  }
+}
+
 /// GET /jobs `next_session`: the next regular open, null with its cause when the calendar cannot answer.
 @Suite struct NextSessionContractTests {
   @Test func nextSessionDecodes() throws {
