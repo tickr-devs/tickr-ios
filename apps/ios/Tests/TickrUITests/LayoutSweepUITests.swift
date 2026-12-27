@@ -873,6 +873,60 @@ final class LayoutSweepUITests: XCTestCase {
     linkStates("lab-again", ["nostop"])
   }
 
+  /// The Connection sheet closes by itself once the link is back, from the message on the page and
+  /// from the one in the bar.
+  func testLinkSheetCloses() {
+    for (name, size) in [("page", "UICTContentSizeCategoryXXXL"), ("bar", nil)] as [(String, String?)] {
+      linkStart("s\(name)", size)
+      go("tab.positions")
+      turn("down")
+      sleep(45)
+      linkFrame("\(name)-0-down")
+      guard go("connection-state") || go("No connection") || go("Sin conexión") else {
+        print(app.debugDescription)
+        turn("up")
+        continue
+      }
+      linkFrame("\(name)-1-sheet")
+      turn("up")
+      say("bot up under the sheet")
+      // The next try may be 30 seconds away.
+      for step in 100..<200 {
+        frame("\(name)-2-up-\(step)")
+        usleep(250_000)
+      }
+      linkFrame("\(name)-3-after")
+    }
+  }
+
+  /// Settings' message on the page at an accessibility size and in the bar at the default one; Lab's
+  /// title after a scroll of its own height.
+  func testLinkSettingsAndSmallScroll() {
+    linkStart("sl", "UICTContentSizeCategoryAccessibilityL")
+    if go("home.settings") { linkStates("settings-large") }
+    linkStart("sd")
+    if go("home.settings") { linkStates("settings-default") }
+    linkStart("ls")
+    go("tab.lab")
+    turn("silent")
+    sleep(7)
+    linkFrame("lab-0-silent")
+    turn("up")
+    sleep(8)
+    linkFrame("lab-1-up")
+    for points in [45.0, 60.0, 80.0] {
+      let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7))
+      from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -points)),
+        withVelocity: .slow, thenHoldForDuration: 0.5)
+      sleep(2)
+      linkFrame("lab-2-drag-\(Int(points))")
+      app.swipeDown()
+      app.swipeDown()
+      sleep(3)
+      linkFrame("lab-3-back-\(Int(points))")
+    }
+  }
+
   /// The larger text sizes, and the phone on its side.
   func testLinkSizes() {
     linkStart("x", "UICTContentSizeCategoryXXXL")

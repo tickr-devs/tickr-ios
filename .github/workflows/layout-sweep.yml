@@ -179,6 +179,9 @@ jobs:
             *linkrest-d*)
               bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkRiskAndLab en light risklab-en-light
               bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkRiskAndLab es dark risklab-es-dark;;
+            *linkrest-e*)
+              bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkSettingsAndSmallScroll en light small-en-light
+              bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkSheetCloses es dark closes-es-dark;;
             *linkrest-c*) bash .github/frames/shoot.sh "^iPhone \\d+$" testLinkSizes en light rest-sizes;;
           esac
       - name: Dark iPad, and blocked entries at the largest text on the iPhone
