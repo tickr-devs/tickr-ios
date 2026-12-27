@@ -734,6 +734,11 @@ final class ChartToolsUITests: XCTestCase {
     sleep(1)
     turn(.landscapeLeft)
     shotOnce("p-2-turned")
+    if !pad {
+      app.windows.firstMatch.pinch(withScale: 0.5, velocity: -6)
+      sleep(2)
+      shotOnce("p-2b-turned-out")
+    }
     turn(.portrait)
     shotOnce("p-3-back")
     app.windows.firstMatch.pinch(withScale: 0.5, velocity: -6)

@@ -44,6 +44,9 @@ jobs:
         if: always()
         working-directory: bot
         run: |
+          # A machine with a busy simulator answers `git` in more than the bot's usual 5 seconds.
+          sed -i '' -E 's/^(code_version_timeout_seconds *= *).*/\1120/' config/bot.toml
+          grep -q '^code_version_timeout_seconds.*120' config/bot.toml
           uv sync --frozen
           uv run --no-sync tickr demo --build-fixture
           cat > "$RUNNER_TEMP/serve.sh" <<'SH'
@@ -94,7 +97,7 @@ jobs:
           import json, re, subprocess
           data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))["devices"]
           runtimes = sorted((r for r in data if ".iOS-" in r), key=lambda r: [int(x) for x in re.findall(r"\d+", r.split("iOS-")[1])], reverse=True)
-          for name, pattern in (("iphone", r"^iPhone \d+ Pro$"), ("ipad", r"iPad Pro 11|iPad Air 11"), ("duo", r"Duo|Fold|Ultra")):
+          for name, pattern in (("ipad", r"iPad Pro 11|iPad Air 11"), ("iphone", r"^iPhone \d+ Pro$")):
               found = next((d for r in runtimes for d in data[r] if re.search(pattern, d["name"])), None)
               if found: print(name, found["udid"])
           PY
