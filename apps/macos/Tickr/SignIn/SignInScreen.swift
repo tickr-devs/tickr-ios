@@ -32,10 +32,10 @@ enum SignInLayout {
 public struct SignInScreen: View {
   @State private var model: SignInModel
   @State private var online = true
-  /// Where the screen ends at the bottom, and where it would end without the keyboard's region,
-  /// in global coordinates (`keyboardProbes`).
-  @State private var screenBottom: CGFloat = .zero
-  @State private var bottomUnderKeyboard: CGFloat = .zero
+  /// The bottom of two empty views behind the screen, one keeping to the keyboard's region and
+  /// one reaching under it (`keyboardProbes`).
+  @State private var kept = ProbeEdge()
+  @State private var underKeyboard = ProbeEdge()
   let markShown: Bool
   let markMoved: (CGPoint) -> Void
 
@@ -71,18 +71,31 @@ public struct SignInScreen: View {
     }
   }
 
-  /// Two empty views that read where the screen ends with and without the keyboard's region
-  /// (`keyboardUp`). The keyboard shortens a view that keeps to the safe area, so its frame, not
-  /// its inset, shows it; the other view reaches under the keyboard. The Mac has no on-screen
-  /// keyboard: both stay zero there.
+  /// Two empty views behind the screen that read their bottom edge and bottom inset, one keeping
+  /// to the keyboard's region and one reaching under it (`keyboardUp`). The reader stands inside
+  /// `ignoresSafeArea`, so it sees the view that reaches under the keyboard, not the frame the
+  /// modifier reports to its parent. The Mac has no on-screen keyboard: both stay zero there.
   @ViewBuilder private var keyboardProbes: some View {
     #if os(iOS)
     Color.clear
-      .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { screenBottom = $0 }
+      .onGeometryChange(for: ProbeEdge.self) { ProbeEdge($0) } action: { kept = $0 }
     Color.clear
+      .onGeometryChange(for: ProbeEdge.self) { ProbeEdge($0) } action: { underKeyboard = $0 }
       .ignoresSafeArea(.keyboard)
-      .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottomUnderKeyboard = $0 }
     #endif
+  }
+
+  /// A probe's bottom edge (global coordinates) and bottom safe-area inset.
+  struct ProbeEdge: Equatable {
+    var bottom: CGFloat = .zero
+    var inset: CGFloat = .zero
+
+    init() {}
+
+    init(_ proxy: GeometryProxy) {
+      bottom = proxy.frame(in: .global).maxY
+      inset = proxy.safeAreaInsets.bottom
+    }
   }
 
   /// The screen's background: on iPhone and iPad also under the status bar and the home
@@ -171,9 +184,13 @@ public struct SignInScreen: View {
       }
   }
 
-  /// The on-screen keyboard is up: the screen ends above where it would end without the
-  /// keyboard's region. A hardware keyboard takes no room, so it leaves the strip on.
-  private var keyboardUp: Bool { bottomUnderKeyboard > screenBottom }
+  /// The on-screen keyboard is up: the view keeping to its region ends higher, or has a larger
+  /// bottom inset, than the one reaching under it (which of the two the keyboard changes depends
+  /// on whether the screen above is shortened or only inset). A hardware keyboard takes no room,
+  /// so it leaves the strip on.
+  private var keyboardUp: Bool {
+    underKeyboard.bottom > kept.bottom || kept.inset > underKeyboard.inset
+  }
 
   private var statusPill: some View {
     let state = String(localized: online ? L10n.SignIn.online : L10n.SignIn.offline)
