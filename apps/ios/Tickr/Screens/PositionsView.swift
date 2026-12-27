@@ -22,7 +22,7 @@ struct PositionsView: View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
       // Not beside Close all while the bar says that the bot is not fine: the row is that message's.
-      if model.isLive, !(barCloseAll && LinkMessage.speaks(model, alarms: true)), let status = model.status,
+      if model.isLive, !(barCloseAll && LinkMessage.Said.of(model, alarms: true) != nil), let status = model.status,
         let limit = model.settings?.risk.maxOpenPositions {
         let slots = Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)), status)
         // Beside Close all the count alone, so the row keeps room for the title once it scrolls up.
