@@ -61,12 +61,64 @@ end run
 A
   sleep 4
 }
+# Turns the wheel over the middle of the shown window.
+cat > "$RUNNER_TEMP/wheel.swift" <<'S'
+import CoreGraphics
+import Foundation
+let owner = Int32(CommandLine.arguments[1])!, lines = Int32(CommandLine.arguments[2])!
+let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+guard let window = windows.first(where: { $0[kCGWindowOwnerPID as String] as? Int32 == owner && $0[kCGWindowLayer as String] as? Int == 0 }),
+  let bounds = CGRect(dictionaryRepresentation: window[kCGWindowBounds as String] as! CFDictionary) else { exit(1) }
+let place = CGPoint(x: bounds.minX + bounds.width * 0.6, y: bounds.minY + bounds.height * 0.55)
+CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: place, mouseButton: .left)?.post(tap: .cghidEventTap)
+usleep(300_000)
+for _ in 0..<abs(lines) {
+  let turn = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: lines > 0 ? -20 : 20, wheel2: 0, wheel3: 0)
+  turn?.location = place
+  turn?.post(tap: .cghidEventTap)
+  usleep(8_000)
+}
+S
+swiftc -o "$RUNNER_TEMP/wheel" "$RUNNER_TEMP/wheel.swift" || exit 1
+# A screen from its top, a page of the wheel at a time, until two pictures are the same.
+pages() {
+  shot "$1-0"; last="$(md5 -q "$dir/$1-0.png")"
+  for page in 1 2 3 4 5; do
+    "$RUNNER_TEMP/wheel" "$pid" 22; sleep 2; shot "$1-$page"
+    now="$(md5 -q "$dir/$1-$page.png")"; [ "$now" = "$last" ] && { rm "$dir/$1-$page.png"; break; }; last="$now"
+  done
+}
+# Presses the control with this accessibility id anywhere in the front window.
+press() {
+  osascript - "$1" <<'A'
+on run arguments
+  tell application "System Events" to tell process "TickrMac"
+    repeat with part in (entire contents of window 1)
+      try
+        if (value of attribute "AXIdentifier" of part) is (item 1 of arguments) then
+          perform action "AXPress" of part
+          return "PRESSED " & (item 1 of arguments)
+        end if
+      end try
+    end repeat
+  end tell
+  return "NO " & (item 1 of arguments)
+end run
+A
+  sleep 3
+}
+walk() {
+  for screen in overview chart trades risk lab; do section "$screen"; pages "$screen"; done
+  osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
+  for tab in account status trading environment notifications storage advanced app; do press "settings-tab-$tab"; pages "settings-$tab"; done
+}
 for pair in "en light" "es dark"; do
   set -- $pair; name="mac-link-$1-$2"; dir="$out/$name"; mkdir -p "$dir"
   "$app/Contents/MacOS/TickrMac" -AppleLanguages "($1)" -ApplePersistenceIgnoreState YES -showTour NO -askForNotifications NO \
     -apiBaseURL "$base/$name/open" -appearance "$2" > "$dir/app.log" 2>&1 &
   pid=$!
   sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
+  if [ -n "$WALK" ]; then sleep 4; walk; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$GLIDE_ONLY" ]; then sleep 2; glide; kill $pid; wait $pid 2>/dev/null; continue; fi
   sleep 2; [ -n "$SCREENS_ONLY" ] || states overview
   for screen in risk trades; do section $screen; states $screen; done

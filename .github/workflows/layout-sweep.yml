@@ -277,7 +277,7 @@ jobs:
         env:
           GLIDE_ONLY: ${{ contains(inputs.sets, 'maclink-glide') && 'yes' || '' }}
           SCREENS_ONLY: ${{ contains(inputs.sets, 'maclink-screens') && 'yes' || '' }}
-        run: bash .github/frames/${{ contains(inputs.sets, 'maclink') && 'mac-link' || 'mac' }}.sh
+        run: bash .github/frames/${{ contains(inputs.sets, 'macwalk') && 'mac-walk' || contains(inputs.sets, 'maclink') && 'mac-link' || 'mac' }}.sh
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
