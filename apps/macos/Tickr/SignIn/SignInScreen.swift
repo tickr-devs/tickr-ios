@@ -32,6 +32,10 @@ enum SignInLayout {
 public struct SignInScreen: View {
   @State private var model: SignInModel
   @State private var online = true
+  /// The bottom of two empty views behind the screen, one keeping to the keyboard's region and
+  /// one reaching under it (`keyboardProbes`).
+  @State private var kept = ProbeEdge()
+  @State private var underKeyboard = ProbeEdge()
   let markShown: Bool
   let markMoved: (CGPoint) -> Void
 
@@ -57,12 +61,40 @@ public struct SignInScreen: View {
       }
     }
     .background(background)
+    .background { keyboardProbes }
     .keepsContentOffline()
     .environment(model)
     .task {
       for await path in NWPathMonitor() {
         online = path.status == .satisfied
       }
+    }
+  }
+
+  /// Two empty views behind the screen that read their bottom edge and bottom inset, one keeping
+  /// to the keyboard's region and one reaching under it (`keyboardUp`). The reader stands inside
+  /// `ignoresSafeArea`, so it sees the view that reaches under the keyboard, not the frame the
+  /// modifier reports to its parent. The Mac has no on-screen keyboard: both stay zero there.
+  @ViewBuilder private var keyboardProbes: some View {
+    #if os(iOS)
+    Color.clear
+      .onGeometryChange(for: ProbeEdge.self) { ProbeEdge($0) } action: { kept = $0 }
+    Color.clear
+      .onGeometryChange(for: ProbeEdge.self) { ProbeEdge($0) } action: { underKeyboard = $0 }
+      .ignoresSafeArea(.keyboard)
+    #endif
+  }
+
+  /// A probe's bottom edge (global coordinates) and bottom safe-area inset.
+  struct ProbeEdge: Equatable {
+    var bottom: CGFloat = .zero
+    var inset: CGFloat = .zero
+
+    init() {}
+
+    init(_ proxy: GeometryProxy) {
+      bottom = proxy.frame(in: .global).maxY
+      inset = proxy.safeAreaInsets.bottom
     }
   }
 
@@ -80,22 +112,34 @@ public struct SignInScreen: View {
   // MARK: Layouts
 
   private var column: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Tokens.Space.l) {
-        if model.step == .main {
-          mark(height: Self.markHeight(on: .iPhone))
-          SignInHeading(title: Text(L10n.SignIn.title), line: Text(L10n.SignIn.line))
-        } else {
-          SignInStepHeading()
+    ScrollViewReader { reader in
+      ScrollView {
+        VStack(alignment: .leading, spacing: Tokens.Space.l) {
+          if model.step == .main {
+            mark(height: Self.markHeight(on: .iPhone))
+            SignInHeading(title: Text(L10n.SignIn.title), line: Text(L10n.SignIn.line))
+          } else {
+            SignInStepHeading()
+          }
+          SignInForm()
         }
-        SignInForm()
+        .padding(.horizontal, Tokens.Space.l)
+        .padding(.vertical, Tokens.Space.xl)
       }
-      .padding(.horizontal, Tokens.Space.l)
-      .padding(.vertical, Tokens.Space.xl)
+      .scrollEdgeHints()
+      // When the keyboard rises, the field with the cursor goes to the top of what is left, so the
+      // rows under it (Sign In, "Forgot password?", "Use a recovery code") stand above the
+      // keyboard as far as they fit, and the field itself always stays in view. Only on rising:
+      // an interactive dismissal is left alone.
+      .onChange(of: keyboardUp) { _, up in
+        guard up, let field = model.focusedField else { return }
+        withAnimation(Tokens.Motion.standard) { reader.scrollTo(field, anchor: .top) }
+      }
+      .scrollDismissesKeyboard(.interactively)
+      .safeAreaInset(edge: .bottom) {
+        if !keyboardUp { statusPill.padding(.bottom, Tokens.Space.s) }
+      }
     }
-    .scrollEdgeHints()
-    .scrollDismissesKeyboard(.interactively)
-    .safeAreaInset(edge: .bottom) { statusPill.padding(.bottom, Tokens.Space.s) }
   }
 
   private var columns: some View {
@@ -120,7 +164,9 @@ public struct SignInScreen: View {
         .frame(maxWidth: .infinity)
       }
       .scrollEdgeHints()
-      .safeAreaInset(edge: .bottom) { statusPill.padding(.bottom, Tokens.Space.l) }
+      .safeAreaInset(edge: .bottom) {
+        if !keyboardUp { statusPill.padding(.bottom, Tokens.Space.l) }
+      }
     }
   }
 
@@ -136,6 +182,14 @@ public struct SignInScreen: View {
       } action: { centre in
         if !markShown { markMoved(centre) }
       }
+  }
+
+  /// The on-screen keyboard is up: the view keeping to its region ends higher, or has a larger
+  /// bottom inset, than the one reaching under it (which of the two the keyboard changes depends
+  /// on whether the screen above is shortened or only inset). A hardware keyboard takes no room,
+  /// so it leaves the strip on.
+  private var keyboardUp: Bool {
+    underKeyboard.bottom > kept.bottom || kept.inset > underKeyboard.inset
   }
 
   private var statusPill: some View {

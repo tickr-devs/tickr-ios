@@ -218,6 +218,10 @@ struct CandleChart: View {
   /// Fingers pinch the chart. The system clears it also when it ends the pinch itself, without
   /// `onEnded`, so the next pinch starts from the window shown.
   @GestureState private var isPinched = false
+  /// The candles on screen while zoomed; nil for the whole range, and before the chart is placed.
+  private var zoom: Double? {
+    viewport.isFitted || viewport.scroll == ChartViewport().scroll ? nil : viewport.visible
+  }
   /// Start of the newest candle the chart has taken in. A candle after it, a new minute bar that
   /// just arrived, is left out until it has grown in over the chart (the board's `grow`).
   @State private var grownThrough: Date?
@@ -245,6 +249,11 @@ struct CandleChart: View {
       // a card only a pane of words is higher at a large text size, by `paneGrowth`.
       GeometryReader { proxy in
         sized(proxy.size).panes
+          // "Back to live" eases to the whole range; a replay opens on its zoom at once.
+          .drawnAnewAfterZoom(zoom, pinched: isPinched, eased: viewport.isFitted) {
+            touch.wrappedValue = nil
+            if drawings.board.isHeld { drawings.board.cancel() }
+          }
           .onGeometryChange(for: CGFloat.self, of: { [panesHeight] in max($0.size.height - panesHeight, 0) },
             action: { paneGrowth = $0 })
       }

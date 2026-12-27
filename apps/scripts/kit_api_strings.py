@@ -292,6 +292,10 @@ for code, en, es in [
         "Ruptura: distancia bajo el disparador, ATR",
     ),
     ("sizing_risk_per_share", "Risk per share for sizing", "Riesgo por acción para el tamaño"),
+    ("sizing_price", "Price per share for sizing", "Precio por acción para el tamaño"),
+    ("planned_loss_limit_usd", "Planned loss per trade, USD", "Pérdida planeada por operación, USD"),
+    ("notional_cap_usd", "Largest position, USD", "Posición máxima, USD"),
+    ("daily_loss_room_usd", "Room left today, USD", "Margen de riesgo de hoy, USD"),
     ("quantity", "Quantity", "Cantidad"),
 ]:
     add("rule_" + code, "kit.rule." + code, en, es, R + code)
