@@ -128,12 +128,23 @@ public struct StoppedPositionsPanel<Start: View>: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// The rows in three columns, or each value on its own line where the columns are wider than the
-  /// panel (a long ticker or price at a large text size), so none is wrapped inside or cut.
+  /// The rows in three columns; where these are wider than the panel (a long ticker or price at a
+  /// large text size), in two lines each; at the largest sizes, every value on its own line. No value
+  /// is wrapped inside or cut, and all the rows look alike.
   private var table: some View {
     ViewThatFits(in: .horizontal) {
       columns
-      stacked
+      stacked { row in
+        HStack(alignment: .top, spacing: Tokens.Space.m) {
+          lines(.leading, symbol(row), shares(row))
+          Spacer(minLength: 0)
+          lines(.trailing, stop(row), columnTitle(StopText.stopColumn))
+        }
+      }
+      stacked { row in
+        lines(.leading, lines(.leading, symbol(row), shares(row)),
+          lines(.leading, columnTitle(StopText.stopColumn), stop(row)))
+      }
     }
   }
 
@@ -158,21 +169,23 @@ public struct StoppedPositionsPanel<Start: View>: View {
     }
   }
 
-  private var stacked: some View {
+  private func stacked<Content: View>(@ViewBuilder _ content: @escaping (StoppedPositions.Row) -> Content) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       ForEach(panel.rows) { row in
         StopRule()
-        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-          symbol(row)
-          shares(row)
-          columnTitle(StopText.stopColumn)
-          stop(row)
-        }
-        .padding(.vertical, Tokens.Space.xs)
-        .accessibilityElement(children: .combine)
+        content(row)
+          .padding(.vertical, Tokens.Space.xs)
+          .accessibilityElement(children: .combine)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func lines(_ alignment: HorizontalAlignment, _ first: some View, _ second: some View) -> some View {
+    VStack(alignment: alignment, spacing: Tokens.Space.xxs) {
+      first
+      second
+    }
   }
 
   /// `content` in the symbol column, which is as wide as its title and its longest ticker.

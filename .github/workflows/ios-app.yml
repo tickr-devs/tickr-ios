@@ -12,7 +12,7 @@ on:
     - cron: "23 7 * * *"
 # Runs on main are never cancelled.
 concurrency:
-  group: ios-app-${{ github.event.pull_request.number || github.ref }}
+  group: stop-frames-${{ github.sha }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # The workflow only reads the repository: its token can change nothing.
 permissions:
@@ -29,3 +29,8 @@ jobs:
       - uses: actions/checkout@v7
       # The build and test steps: the merge queue runs the same ones (apps-queue.yml).
       - uses: ./.github/actions/ios-app
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: stop-frames
+          path: /tmp/stop-frames
