@@ -439,6 +439,10 @@ public final class AppModel {
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
+  /// The headline before the link was lost, for the room it keeps while the title bar says the loss.
+  var headlineBeforeLoss: Headline {
+    response == nil ? headline : Headline.make(response: response, readFailed: false, run: botRun, now: botNow)
+  }
   /// The bot rests by its schedule (off until its next session, or about to start): nothing it
   /// reads changes then.
   public var restsBySchedule: Bool { botRun?.calm == true }
@@ -454,12 +458,11 @@ public final class AppModel {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
     return BotRun.make(response: response, staleSeconds: staleSeconds, now: botNow)
   }
-  /// The facts beside the live headline (mockup v108): the gate of the status, and the countdown
+  /// The facts beside the live `headline` (mockup v108): the gate of the status, and the countdown
   /// to the next start or end of the bot's trading day from /jobs, on the bot's clock.
-  public var headlineFacts: HeadlineBanner.Facts {
+  func headlineFacts(_ headline: Headline) -> HeadlineBanner.Facts {
     let boundary = jobs?.dayBoundary
     let offset = botClockOffset
-    let headline = headline
     return HeadlineBanner.Facts(gate: EntryGate.make(status, headline: headline)) { local in
       // Off by its schedule the headline names the bot's start; the market's open would only
       // compete with it (mockup v190, page p-off).
@@ -561,7 +564,7 @@ public final class AppModel {
   /// Open positions with no running bot behind them (TickrKit `Unattended`).
   public var unattendedPositions: Unattended? { Unattended.make(response) }
 
-  /// What an alarm above every screen is about.
+  /// What an alarm above a section, or in the place of Overview's headline, is about.
   enum ScreenAlarm: Equatable {
     /// Open positions no bot watches.
     case unattended(Unattended)
@@ -569,15 +572,29 @@ public final class AppModel {
     case missingStop
   }
 
-  /// The alarm above the shown section. On Overview a stopped bot's positions have their own panel
-  /// (`StoppedPositionsPanel`), and its headline says a missing stop: both only while it shows today.
+  /// The alarm above the shown section. Overview says each itself while it shows today: a stopped
+  /// bot's positions in their own panel (`StoppedPositionsPanel`), a missing stop in its headline and
+  /// any other in the headline's place (`headlineAlarm`).
   var screenAlarm: ScreenAlarm? {
-    let saidThere = section == .overview && isLive
-    if let unattended = unattendedPositions {
-      return unattended.reason == .stopped && saidThere ? nil : .unattended(unattended)
-    }
+    // The Symbols screen in Overview's place has no headline.
+    let saidThere = section == .overview && symbolsTab == nil && isLive
+    if let unattended = unattendedPositions { return saidThere ? nil : .unattended(unattended) }
     let missing = fetchError == nil && response?.stopAlarmEverywhere == true && !saidThere
     return missing ? .missingStop : nil
+  }
+
+  /// The alarm that takes the place of Overview's headline: open positions of a bot that is silent or
+  /// in a state this app does not know. Beside the day's result nothing under it moves; in a narrow
+  /// window it is taller than the headline, and the cards go down by the difference.
+  var headlineAlarm: ScreenAlarm? {
+    guard isLive, let unattended = unattendedPositions, unattended.reason != .stopped else { return nil }
+    return .unattended(unattended)
+  }
+
+  /// The headline says something `headlineAlarm` does not (a position without a stop, a missing broker
+  /// account), so it stands under it. From the last answer alone: a lost link hides it, in its place.
+  var headlineAddsToAlarm: Bool {
+    headlineAlarm != nil && Headline.addsToUnattended(response)
   }
 
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
