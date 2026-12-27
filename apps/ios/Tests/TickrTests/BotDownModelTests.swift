@@ -1,8 +1,11 @@
 import Foundation
+import SwiftUI
 import Synchronization
 import Testing
 @testable import Tickr
+import TickrDesign
 import TickrKit
+import UIKit
 
 /// Answers GET /status with the document the test sets, or not at all; every other route is one
 /// an older bot does not have.
@@ -119,5 +122,35 @@ struct StatusStub: APITransport {
     model.selectedDay = try WireDate("2026-11-13")
     #expect(model.unattended == nil)
     #expect(!model.pricesStand)
+  }
+}
+
+/// The positions of a bot that is down, in their panel on the narrowest iPhone.
+@MainActor
+@Suite struct StoppedPanelFitTests {
+  /// The narrowest iPhone's width less the page's insets on both sides, in points.
+  static let room: CGFloat = 375 - 2 * Tokens.Space.l
+
+  /// The panel over positions in `symbols`, each like the fixture's one.
+  static func panel(_ symbols: [String]) throws -> some View {
+    var object = try fixtureObject("status-response-v1.stopped-left-open.json")
+    var status = try #require(object["status"] as? [String: Any])
+    let position = try #require((status["positions"] as? [[String: Any]])?.first)
+    status["positions"] = symbols.map { symbol in position.merging(["symbol": symbol]) { $1 } }
+    object["status"] = status
+    let stopped = try #require(StoppedPositions.make(unattended: try decode(StatusResponseV1.self, object)))
+    return StoppedPositionsPanel(stopped) { EmptyView() }
+  }
+
+  private static func height(_ symbol: String, _ text: DynamicTypeSize) throws -> CGFloat {
+    UIHostingController(rootView: try panel([symbol]).environment(\.dynamicTypeSize, text))
+      .sizeThatFits(in: CGSize(width: room, height: .greatestFiniteMagnitude)).height
+  }
+
+  @Test("A five-letter ticker takes one line, as a one-letter one does", arguments: [
+    DynamicTypeSize.large, .xLarge, .xxLarge, .accessibility3, .accessibility5,
+  ])
+  func ticker(text: DynamicTypeSize) throws {
+    #expect(try Self.height("WXYZW", text) == Self.height("F", text))
   }
 }
