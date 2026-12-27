@@ -90,7 +90,7 @@ struct MonthCalendar: View {
     let total = DayCalendar.total(of: shown, days: model.days)
     return HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
       if let first = shown.firstDay {
-        CardLabel(L10n.Trades.monthLabel(first.formatted(.dateTime.month(.wide).year())))
+        CardLabel(L10n.Trades.monthLabel(first.formatted(.dateTime.month(.wide).year().locale(.app))))
           .contentTransition(.opacity)
       }
       // Always shown, so earlier months stay reachable; the arrow that leads nowhere is dimmed
@@ -132,7 +132,7 @@ struct MonthCalendar: View {
 
   /// Short weekday names, Monday to Friday, in the user's language.
   private var weekdays: [String] {
-    let names = Calendar.current.shortStandaloneWeekdaySymbols
+    let names = Calendar.app.shortStandaloneWeekdaySymbols
     return Array(names[(DayCalendar.monday - 1)...(DayCalendar.friday - 1)])
   }
 }

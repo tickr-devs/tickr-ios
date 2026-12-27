@@ -67,7 +67,7 @@ extension ReadinessCard.Row {
   }
 
   /// What the check found, in the person's language ("3 / 5", "missing", "last Nov 13").
-  public func value(locale: Locale = .autoupdatingCurrent) -> String {
+  public func value(locale: Locale = .app) -> String {
     if check.code == .cleanDays, let value = check.value { return value }
     if check.state == .unknown {
       let day = check.value.flatMap { try? WireDate($0) }

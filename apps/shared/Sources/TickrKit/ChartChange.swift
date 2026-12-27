@@ -31,7 +31,7 @@ public struct ChartChange: Hashable, Sendable {
   }
 
   /// "today", "since 09:30", "since Jun 22", with the year when it is not `now`'s.
-  public func words(now: Date = .now, locale: Locale = .autoupdatingCurrent) -> LocalizedStringResource {
+  public func words(now: Date = .now, locale: Locale = .app) -> LocalizedStringResource {
     switch period {
     case .today: L10n.chartChangeToday
     case .sinceTime(let start): L10n.chartChangeSinceTime(ClockText.minutes(start))

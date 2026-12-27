@@ -293,7 +293,7 @@ struct SettingID: Hashable {
 
 extension SettingSpecV1 {
   /// The bot's words for the setting, in the app's language.
-  var words: String { Locale.current.language.languageCode == .spanish ? descriptionEs : descriptionEn }
+  var words: String { Locale.app.language.languageCode == .spanish ? descriptionEs : descriptionEn }
 }
 
 extension SettingsVersionV1 {

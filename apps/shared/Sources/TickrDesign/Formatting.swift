@@ -321,11 +321,11 @@ public enum Volume {
 /// "vie 13 nov"), the New York day whatever the device's time zone (noon in New York is already
 /// the next day from UTC+7 eastward).
 public enum DayText {
-  public static func day(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
+  public static func day(_ date: Date, locale: Locale = .app) -> String {
     WireDate.dayText(date, locale: locale)
   }
 
-  public static func day(_ day: WireDate, locale: Locale = .autoupdatingCurrent) -> String {
+  public static func day(_ day: WireDate, locale: Locale = .app) -> String {
     day.dayText(locale: locale)
   }
 }

@@ -220,7 +220,7 @@ public struct TradingDayPicker: View {
 
   /// A month's name and year, in New York's calendar whatever the device's time zone.
   static var monthStyle: Date.FormatStyle {
-    var style = Date.FormatStyle.dateTime.month(.wide).year()
+    var style = Date.FormatStyle.dateTime.month(.wide).year().locale(.app)
     style.timeZone = WireDate.newYork.timeZone
     return style
   }
@@ -359,7 +359,7 @@ struct DayPickGrid: View {
 
   /// Short weekday names, Monday to Friday, in the user's language.
   static var weekdays: [String] {
-    let names = Calendar.current.shortStandaloneWeekdaySymbols
+    let names = Calendar.app.shortStandaloneWeekdaySymbols
     return Array(names[(DayCalendar.monday - 1)...(DayCalendar.friday - 1)])
   }
 }

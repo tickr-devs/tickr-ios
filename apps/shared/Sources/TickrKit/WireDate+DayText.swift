@@ -7,7 +7,7 @@ extension WireDate {
   /// The day as both apps write it: weekday, then the date, no comma ("Fri Nov 13", "vie 13 nov"),
   /// the New York day whatever the device's time zone (`DayText` in TickrDesign, and a date the bot
   /// names in a reason).
-  public static func dayText(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
+  public static func dayText(_ date: Date, locale: Locale = .app) -> String {
     var weekday = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)
     weekday.timeZone = newYork.timeZone
     return date.formatted(weekday) + daySpace + monthDayText(date, locale: locale)
@@ -27,7 +27,7 @@ extension WireDate {
   }
 
   /// This day as `dayText(_:locale:)` writes it.
-  public func dayText(locale: Locale = .autoupdatingCurrent) -> String {
+  public func dayText(locale: Locale = .app) -> String {
     Self.dayText(noonInNewYork, locale: locale)
   }
 }

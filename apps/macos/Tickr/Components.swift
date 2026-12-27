@@ -340,7 +340,7 @@ enum Format {
   /// Date styles of a chart over several sessions or months, in New York time and the person's
   /// language.
   private static func chartStyle(_ style: Date.FormatStyle) -> Date.FormatStyle {
-    var style = style
+    var style = style.locale(.app)
     style.timeZone = newYork
     return style
   }

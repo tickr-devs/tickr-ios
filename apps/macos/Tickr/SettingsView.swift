@@ -1017,7 +1017,7 @@ struct JobsSection: View {
 
   /// "Mon–Fri" for a run of days, else "Mon, Wed"; in the person's language.
   static func days(_ weekdays: [Int]) -> String {
-    let symbols = Calendar.current.shortWeekdaySymbols
+    let symbols = Calendar.app.shortWeekdaySymbols
     // Monday first, Sunday last, as a working week reads.
     let order = Array(Set(weekdays.map { $0 % week })).sorted { ($0 + week - 1) % week < ($1 + week - 1) % week }
     guard order.allSatisfy({ symbols.indices.contains($0) }), let first = order.first, let last = order.last else {

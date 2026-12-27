@@ -130,7 +130,7 @@ struct DayPickCell: View {
 
   /// "Friday, November 20, loss $92.02, 7 trades, needs a look".
   private var phrase: String {
-    var style = Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day()
+    var style = Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day().locale(.app)
     style.timeZone = WireDate.newYork.timeZone
     var parts = [day.noonInNewYork.formatted(style)]
     switch kind {

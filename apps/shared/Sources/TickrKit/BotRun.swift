@@ -105,7 +105,7 @@ extension BotRun {
 
   /// "Mon 04:00": the abbreviated weekday and New York time, as the session countdown writes a day
   /// away.
-  static func weekdayTime(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
+  static func weekdayTime(_ date: Date, locale: Locale = .app) -> String {
     var weekday = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)
     weekday.timeZone = WireDate.newYork.timeZone
     return String(localized: L10n.countdownWeekdayTime(date.formatted(weekday), ClockText.minutes(date)))

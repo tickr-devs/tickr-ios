@@ -56,13 +56,13 @@ public struct DayReason: Hashable, Sendable, Identifiable {
   /// UK."); nil when there were none.
   public static func ownTrades(_ clean: CleanDay) -> String? {
     guard !clean.ownSymbols.isEmpty else { return nil }
-    return String(localized: L10n.dayReasonOwnTrades(clean.ownSymbols.formatted(.list(type: .and, width: .narrow))))
+    return String(localized: L10n.dayReasonOwnTrades(clean.ownSymbols.formatted(.list(type: .and, width: .narrow).locale(.app))))
   }
 
   static func facts(_ cause: CleanCause) -> [Fact] {
     var facts: [Fact] = []
     if !cause.symbols.isEmpty {
-      let symbols = cause.symbols.formatted(.list(type: .and, width: .narrow))
+      let symbols = cause.symbols.formatted(.list(type: .and, width: .narrow).locale(.app))
       facts.append(Fact(label: String(localized: L10n.dayReasonSymbols), value: symbols))
     }
     if let first = cause.firstAt {

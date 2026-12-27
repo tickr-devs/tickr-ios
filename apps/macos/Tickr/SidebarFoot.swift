@@ -150,7 +150,7 @@ enum BotStateText {
   /// "15h 54m" in the person's language: hours and minutes, never a clock reading ("15:54:21").
   static func uptime(since start: Date, now: Date) -> String {
     let seconds = max(0, Int(now.timeIntervalSince(start)))
-    return Duration.seconds(seconds).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow))
+    return Duration.seconds(seconds).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow).locale(.app))
   }
 
   /// The bot's state in words, as the card and the rail's dot say it.

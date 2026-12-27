@@ -2153,7 +2153,7 @@ enum ChartFormat {
   static let year = newYork(Date.FormatStyle.dateTime.year())
 
   private static func newYork(_ style: Date.FormatStyle) -> Date.FormatStyle {
-    var style = style
+    var style = style.locale(.app)
     style.timeZone = WireDate.newYork.timeZone
     return style
   }

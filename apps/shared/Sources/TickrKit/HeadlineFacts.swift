@@ -63,7 +63,7 @@ public struct SessionCountdown: Equatable, Sendable {
 
   /// The time left, "9 h 25 m" or "42 m" under an hour; a day or more away, the start's weekday
   /// and New York time, "Mon 04:00".
-  public func value(locale: Locale = .autoupdatingCurrent) -> String {
+  public func value(locale: Locale = .app) -> String {
     if kind == .opensOn {
       var weekday = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)
       weekday.timeZone = WireDate.newYork.timeZone

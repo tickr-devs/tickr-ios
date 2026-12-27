@@ -80,7 +80,7 @@ enum SignInProblem: Equatable {
     case .wrongPassword: Text(L10n.SignIn.wrongDetail)
     case .tooMany(let wait?):
       Text(L10n.SignIn.manyWait(Duration.seconds(wait).formatted(
-        .units(allowed: [.hours, .minutes], width: .abbreviated, fractionalPart: .hide(rounded: .up)))))
+        .units(allowed: [.hours, .minutes], width: .abbreviated, fractionalPart: .hide(rounded: .up)).locale(.app))))
     case .tooMany(nil): Text(L10n.SignIn.manyLater)
     case .noAccount: Text(L10n.SignIn.noAccountDetail)
     case .needsStrongFactor: Text(L10n.SignIn.strongDetail)

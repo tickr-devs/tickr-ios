@@ -20,7 +20,7 @@ public enum ClockText {
   }
 
   /// "Tue 04:00", "mar 04:00": the New York weekday before the time, for a moment within a week.
-  public static func weekdayMinutes(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
+  public static func weekdayMinutes(_ date: Date, locale: Locale = .app) -> String {
     var weekday = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)
     weekday.timeZone = WireDate.newYork.timeZone
     return date.formatted(weekday) + WireDate.daySpace + minutes(date)
