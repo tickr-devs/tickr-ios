@@ -37,6 +37,25 @@ struct CandleChart: View {
         .compactMap { $0 }
     }
 
+    /// These lines without the study panes, for one of two charts.
+    var withoutPanes: Lines {
+      var lines = self
+      for pane in panes { lines.remove(pane) }
+      return lines
+    }
+
+    /// These lines while other symbols are compared: the averages and bands of the price give way to
+    /// the symbols' lines.
+    var compared: Lines {
+      var lines = self
+      lines.vwap = false
+      lines.fastEMA = false
+      lines.slowEMA = false
+      lines.movingAverages = false
+      lines.bollinger = false
+      return lines
+    }
+
     /// Stops drawing `pane` (its ×).
     mutating func remove(_ pane: Pane) {
       switch pane {
@@ -162,6 +181,12 @@ struct CandleChart: View {
   /// The person's drawings on the symbol; handed on to their layer, never read here, so a line under
   /// the finger does not redraw the candles.
   let drawings: DrawingSession
+  /// The symbols compared with this one, their lines over the candles and the scale in percent; nil
+  /// while none is.
+  var comparison: ChartComparison?
+  /// The crosshair shared with the other of two charts, and which one this is; nil with one chart.
+  var link: ChartSync?
+  var half = ChartSync.Half.first
   /// When the newest candle closes, while the bot's newest minutes draw it (`ChartModel`): its
   /// countdown hangs under the last price. Nil otherwise.
   var closesAt: Date?
@@ -203,8 +228,14 @@ struct CandleChart: View {
   /// The candle the finger last rested on, held after it lifts so its values can be read;
   /// a tap lets it go.
   @State private var held: Date?
-  /// The candle the readout, legends and crosshair show: the touched one, else the held one.
-  private var selected: Date? { touched ?? held }
+  /// The candle the readout, legends and crosshair show: the touched one, else the held one, else
+  /// the one with the moment pointed at in the other of two charts.
+  private var selected: Date? { pointed ?? linked }
+  private var pointed: Date? { touched ?? held }
+  private var linked: Date? {
+    link?.index(in: times.realCandles, series.timeframe, of: half)
+      .flatMap { series.candles.indices.contains($0) ? series.candles[$0].start : nil }
+  }
   /// The chart's selection: a touch moves it, and lifting the finger holds its last candle. So does
   /// drawing the chart anew under the finger, as the plot that would report the lift is gone.
   private var touch: Binding<Date?> {
@@ -312,7 +343,12 @@ struct CandleChart: View {
     // A replay opened or ended on the very day shown.
     .onChange(of: replaySlots == nil) { place() }
     .onChange(of: series) { old, new in viewport.take(new, slots: slotCount, previous: old) }
-    .sensoryFeedback(.selection, trigger: selectedCandle)
+    .onChange(of: pointed.flatMap(candle(at:))) { _, candle in
+      guard series.timeframe.isIntraday else { return }
+      link?.point(candle.flatMap { times.real[$0.start] }, in: half)
+    }
+    .onDisappear { link?.point(nil, in: half) }
+    .sensoryFeedback(.selection, trigger: pointed.flatMap(candle(at:)))
   }
 
   /// The height of the price pane and the study panes with their plots, in points.
@@ -603,6 +639,9 @@ struct CandleChart: View {
       ForEach(series.candles) { candle in
         barMarks(candle, coloured: lines.kind == .coloredBars)
       }
+    }
+    ForEach(compared) { line in
+      valueLine(line.symbol, line.prices, ComparisonLook.line(line.place), width: Tokens.Comparison.line)
     }
     if lines.bollinger {
       lineMarks(.bollingerUpper, studies.bollinger.map { $0?.upper }, Palette.accent.opacity(Tokens.Opacity.medium))
@@ -1020,6 +1059,28 @@ struct CandleChart: View {
   private var priceLegend: [LegendItem] {
     guard let index = legendIndex else { return [] }
     return Self.priceLegend(lines, intraday: series.timeframe.isIntraday, series: series, studies: studies, at: index)
+      + compared.map { line in
+        LegendItem(name: ComparisonWords.symbol(line.symbol),
+          value: (line.prices.value(at: index) ?? nil).flatMap(percentChange),
+          colour: ComparisonLook.text(line.place), shapes: percentShapes(line), format: ComparisonLook.percent)
+      }
+  }
+
+  /// The compared symbols' lines over the stretch on screen.
+  private var compared: [ChartComparison.Line] { comparison?.lines(visibleIndices) ?? [] }
+
+  /// The change a price of the scale stands for while symbols are compared; nil otherwise.
+  private func percentChange(_ price: Double) -> Double? { comparison?.change(price, visibleIndices) }
+
+  /// A price on the scale: itself, or its change while symbols are compared.
+  private func scaleText(_ price: Double) -> String {
+    percentChange(price).map(ComparisonLook.percent) ?? Money.price(price)
+  }
+
+  /// The shapes of a compared line's changes on screen, so the legend keeps still under the finger.
+  private func percentShapes(_ line: ChartComparison.Line) -> [String] {
+    let shown = visibleIndices.clamped(to: line.prices.indices)
+    return Self.legendShapes(line.prices[shown].map { $0.flatMap(percentChange) }, format: ComparisonLook.percent)
   }
 
   /// The price pane's legend for `lines`: each drawn line's name and colour, with its value at
@@ -1192,14 +1253,20 @@ struct CandleChart: View {
 
   @ChartContentBuilder
   private func lineMarks(_ id: Series, _ values: [Double?], _ colour: Color) -> some ChartContent {
+    valueLine(id.rawValue, values, colour, width: Tokens.Stroke.regular)
+  }
+
+  /// A line through one value per candle; `name` keeps it apart from the others.
+  @ChartContentBuilder
+  private func valueLine(_ name: String, _ values: [Double?], _ colour: Color, width: CGFloat) -> some ChartContent {
     ForEach(Array(zip(series.candles, values)), id: \.0.id) { candle, value in
       if let value {
         LineMark(
           x: .value(Plot.time, middle(candle)),
           y: .value(Plot.value, value),
-          series: .value(Plot.line, id))
+          series: .value(Plot.line, name))
           .foregroundStyle(colour)
-          .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+          .lineStyle(StrokeStyle(lineWidth: width))
           .interpolationMethod(.monotone)
       }
     }
@@ -1512,7 +1579,7 @@ struct CandleChart: View {
   }
 
   private func priceTag(_ tag: PriceTag) -> some View {
-    pricePlate(Money.price(tag.price), tag.fill)
+    pricePlate(scaleText(tag.price), tag.fill)
   }
 
   /// A price on the scale, on a plate of its line's colour.
@@ -1684,7 +1751,7 @@ struct CandleChart: View {
 
   /// A scale label of fixed width (see `axisLabelWidth`).
   private func axisLabel(_ value: AxisValue, _ colour: Color) -> some View {
-    Text(value.as(Double.self).map { Money.price($0) } ?? String())
+    Text(value.as(Double.self).map(scaleText) ?? String())
       .font(Tokens.Typography.annotation)
       .foregroundStyle(colour)
       .frame(width: axisWidth, alignment: .leading)
@@ -1844,9 +1911,10 @@ struct CandleChart: View {
   /// VWAP is a session's line: drawn on intraday candles only.
   private var showsVWAP: Bool { lines.vwap && series.timeframe.isIntraday }
 
-  private var selectedCandle: Candle? {
-    guard let selected else { return nil }
-    return series.candles.first { $0.start <= selected && selected < $0.end }
+  private var selectedCandle: Candle? { selected.flatMap(candle(at:)) }
+
+  private func candle(at time: Date) -> Candle? {
+    series.candles.first { $0.start <= time && time < $0.end }
   }
 
   /// Indices of the candles on screen; all of them when none is.
@@ -1881,6 +1949,7 @@ struct CandleChart: View {
     if showsVWAP { drawn.append(series.vwap) }
     if lines.fastEMA { drawn.append(series.fastEMA) }
     if lines.slowEMA { drawn.append(series.slowEMA) }
+    drawn += compared.map(\.prices)
     let levels = [shownPosition?.entryPrice.value, shownPosition?.stop].compactMap { $0.map(ChartFormat.double) }
     let span = ChartPriceSpan.bounds(of: prices, shown: shown, lines: drawn, levels: levels)
     let low = span?.lowerBound ?? 0
@@ -1993,6 +2062,7 @@ extension CandleChart: @MainActor Equatable {
       && lhs.trades == rhs.trades && lhs.position == rhs.position && lhs.events == rhs.events
       && lhs.lines == rhs.lines && lhs.livePrice == rhs.livePrice && lhs.viewport == rhs.viewport
       && lhs.replaySlots == rhs.replaySlots && lhs.growsBars == rhs.growsBars && lhs.drawings === rhs.drawings
+      && lhs.comparison == rhs.comparison && lhs.link === rhs.link && lhs.half == rhs.half
       && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.heights == rhs.heights && lhs.framed == rhs.framed && lhs.chartWidth == rhs.chartWidth
       && (lhs.expand == nil) == (rhs.expand == nil) && (lhs.closePane == nil) == (rhs.closePane == nil)
