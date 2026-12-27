@@ -153,6 +153,31 @@ final class SignInModel {
 
   // MARK: Moving between steps
 
+  func show(_ next: Step) {
+    problem = nil
+    keptPassword = nil
+    if next == .twoStep || next == .recovery { code = "" }
+    step = next
+  }
+
+  /// The back capsule: the recovery step goes back to the second step, every other step to the
+  /// sign-in, dropping a half-done tickr.bot sign-in.
+  func back() {
+    if step == .recovery {
+      show(.twoStep)
+      return
+    }
+    dropAccount()
+    code = ""
+    show(.main)
+  }
+
+  private func dropAccount() {
+    guard let account else { return }
+    self.account = nil
+    Task { await account.signOutOfSite() }
+  }
+
   // MARK: The hidden password
 
   /// The eye hid the password while it was being typed: the next key in the hidden field is the
@@ -189,31 +214,6 @@ final class SignInModel {
     else { return }
     keptPassword = nil
     password = whole
-  }
-
-  func show(_ next: Step) {
-    problem = nil
-    keptPassword = nil
-    if next == .twoStep || next == .recovery { code = "" }
-    step = next
-  }
-
-  /// The back capsule: the recovery step goes back to the second step, every other step to the
-  /// sign-in, dropping a half-done tickr.bot sign-in.
-  func back() {
-    if step == .recovery {
-      show(.twoStep)
-      return
-    }
-    dropAccount()
-    code = ""
-    show(.main)
-  }
-
-  private func dropAccount() {
-    guard let account else { return }
-    self.account = nil
-    Task { await account.signOutOfSite() }
   }
 
   // MARK: Steps

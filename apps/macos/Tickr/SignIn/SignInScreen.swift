@@ -32,9 +32,10 @@ enum SignInLayout {
 public struct SignInScreen: View {
   @State private var model: SignInModel
   @State private var online = true
-  /// The screen's bottom inset, and the same without the keyboard's region (`keyboardProbes`).
-  @State private var keyboardInset: CGFloat = .zero
-  @State private var restInset: CGFloat = .zero
+  /// Where the screen ends at the bottom, and where it would end without the keyboard's region,
+  /// in global coordinates (`keyboardProbes`).
+  @State private var screenBottom: CGFloat = .zero
+  @State private var bottomUnderKeyboard: CGFloat = .zero
   let markShown: Bool
   let markMoved: (CGPoint) -> Void
 
@@ -70,15 +71,17 @@ public struct SignInScreen: View {
     }
   }
 
-  /// Two empty views that read the bottom inset with and without the keyboard's region
-  /// (`keyboardUp`). The Mac has no on-screen keyboard: both stay zero there.
+  /// Two empty views that read where the screen ends with and without the keyboard's region
+  /// (`keyboardUp`). The keyboard shortens a view that keeps to the safe area, so its frame, not
+  /// its inset, shows it; the other view reaches under the keyboard. The Mac has no on-screen
+  /// keyboard: both stay zero there.
   @ViewBuilder private var keyboardProbes: some View {
     #if os(iOS)
     Color.clear
-      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { keyboardInset = $0 }
+      .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { screenBottom = $0 }
     Color.clear
       .ignoresSafeArea(.keyboard)
-      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { restInset = $0 }
+      .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottomUnderKeyboard = $0 }
     #endif
   }
 
@@ -168,9 +171,9 @@ public struct SignInScreen: View {
       }
   }
 
-  /// The on-screen keyboard is up: the screen's bottom inset is larger than the same inset
-  /// without the keyboard's region. A hardware keyboard shows none, so it leaves the strip on.
-  private var keyboardUp: Bool { keyboardInset > restInset }
+  /// The on-screen keyboard is up: the screen ends above where it would end without the
+  /// keyboard's region. A hardware keyboard takes no room, so it leaves the strip on.
+  private var keyboardUp: Bool { bottomUnderKeyboard > screenBottom }
 
   private var statusPill: some View {
     let state = String(localized: online ? L10n.SignIn.online : L10n.SignIn.offline)
