@@ -112,12 +112,17 @@ walk() {
   osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
   for tab in account status trading environment notifications storage advanced app; do press "settings-tab-$tab"; pages "settings-$tab"; done
 }
-for pair in "en light" "es dark"; do
-  set -- $pair; name="mac-link-$1-$2"; dir="$out/$name"; mkdir -p "$dir"
+# The session strip and the Market card: extended hours traded (hours-all), the regular session only (hours-day).
+times() { section risk; pages risk; osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
+  for tab in status trading; do press "settings-tab-$tab"; pages "settings-$tab"; done; }
+pairs=("en light" "es dark"); [ -z "$HOURS" ] || pairs=("en light -hours-all" "es dark -hours-all" "en dark -hours-day" "es light -hours-day")
+for pair in "${pairs[@]}"; do
+  set -- $pair; name="mac-link-$1-$2$3"; dir="$out/$name"; mkdir -p "$dir"
   "$app/Contents/MacOS/TickrMac" -AppleLanguages "($1)" -ApplePersistenceIgnoreState YES -showTour NO -askForNotifications NO \
     -apiBaseURL "$base/$name/open" -appearance "$2" > "$dir/app.log" 2>&1 &
   pid=$!
   sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
+  if [ -n "$HOURS" ]; then sleep 4; times; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$WALK" ]; then sleep 4; walk; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$GLIDE_ONLY" ]; then sleep 2; glide; kill $pid; wait $pid 2>/dev/null; continue; fi
   sleep 2; [ -n "$SCREENS_ONLY" ] || states overview

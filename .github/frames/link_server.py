@@ -171,6 +171,15 @@ def status(doc, state, name):
             st["written_at"] = ts(s["last"]); doc["age_seconds"] = f"{age:.1f}"; doc["stale"] = age > 15
         return doc
 
+def hours(doc, every):
+    """The trading day of a session named hours-all (04:00 to 20:00, all sold at 19:49) or hours-day (the regular one, 15:45)."""
+    day = doc["session"]
+    if day:
+        close = parse(day["regular_close"])
+        day["first_entry_at"] = day["premarket_open"] if every else day["regular_open"]
+        day["last_entry_at"], day["flatten_at"] = (ts(close + timedelta(minutes=m)) for m in ((223, 229) if every else (-25, -15)))
+    return doc
+
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def send(self, code, doc):
@@ -204,6 +213,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"queued": bool(hit), "accepted": {"command": hit["doc"], "warning": None, "api_version": 1} if hit else None, "api_version": 1})
         code, body = upstream(path)
         if code == 200 and bare == "/status": body = json.dumps(status(json.loads(body), state, name)).encode()
+        if code == 200 and bare == "/jobs" and "hours-" in name: body = json.dumps(hours(json.loads(body), "hours-all" in name)).encode()
         self.send(code, body)
     def do_POST(self):
         name, state, path = self.route(); s = sess(name, state)

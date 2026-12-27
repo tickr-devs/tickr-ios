@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios')
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -209,6 +209,16 @@ jobs:
           sleep 2; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
           bash .github/frames/shoot.sh "^iPhone \\d+$" testOldStop en light oldstop-light
           bash .github/frames/shoot.sh "^iPhone \\d+$" testOldStop es dark oldstop-es-dark
+      - name: The session card with and without extended hours, iPhone and iPad
+        if: contains(inputs.sets, 'hoursios')
+        run: |
+          python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
+          sleep 2; curl -sf http://127.0.0.1:8795/hours-all/open/jobs | grep -c first_entry_at
+          for device in "^iPhone \\d+$" "iPad Pro 13"; do
+            case "$device" in *iPad*) kind=tab ;; *) kind=hand ;; esac
+            bash .github/frames/shoot.sh "$device" testHours en light "hours-$kind-en-light"
+            bash .github/frames/shoot.sh "$device" testHours es dark "hours-$kind-es-dark"
+          done
       - name: RISK ring of a stopped bot, iPhone and iPad
         if: contains(inputs.sets, 'linkring')
         run: |
@@ -276,6 +286,7 @@ jobs:
       - name: Mac window
         env:
           GLIDE_ONLY: ${{ contains(inputs.sets, 'maclink-glide') && 'yes' || '' }}
+          HOURS: ${{ contains(inputs.sets, 'daytimes') && 'yes' || '' }}
           SCREENS_ONLY: ${{ contains(inputs.sets, 'maclink-screens') && 'yes' || '' }}
         run: bash .github/frames/${{ contains(inputs.sets, 'macwalk') && 'mac-walk' || contains(inputs.sets, 'maclink') && 'mac-link' || 'mac' }}.sh
       - name: Keep the pictures

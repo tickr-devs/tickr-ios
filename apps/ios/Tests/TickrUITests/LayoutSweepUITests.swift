@@ -1039,6 +1039,25 @@ final class LayoutSweepUITests: XCTestCase {
     pages("stopped-old", 3)
   }
 
+  /// The session card with extended hours traded, then with the regular session only.
+  func testHours() {
+    for day in ["hours-all", "hours-day"] {
+      linkStart(day)
+      if pad {
+        guard section("overview") else { continue }
+        let gear = app.buttons.matching(NSPredicate(format: "identifier == 'sidebar-settings' OR label IN %@",
+          ["Settings", "Configuración", "Ajustes"])).firstMatch
+        guard gear.waitForExistence(timeout: 5) else { say("MISS gear"); print(app.debugDescription); continue }
+        gear.tap()
+        sleep(3)
+        for tab in ["status", "trading"] where go("settings-tab-\(tab)") { pages("\(day)-\(tab)", 3) }
+      } else if go("home.settings"), go("settings.status") {
+        pages("\(day)-status", 3)
+      }
+    }
+    print(app.debugDescription)
+  }
+
   func testLinkPad() {
     linkStart("p")
     linkStates("overview", ["unknown"])
