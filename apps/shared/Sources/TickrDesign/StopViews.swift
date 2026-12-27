@@ -128,93 +128,42 @@ public struct StoppedPositionsPanel<Start: View>: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// The rows in three columns, or each value on its own line where the columns are wider than the
-  /// panel (a long ticker or price at a large text size), so none is wrapped inside or cut.
   private var table: some View {
-    ViewThatFits(in: .horizontal) {
-      columns
-      stacked
-    }
-  }
-
-  private var columns: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Tokens.Space.m) {
-        symbolCell(columnTitle(StopText.symbolColumn))
-        columnTitle(StopText.quantityColumn).frame(maxWidth: .infinity, alignment: .leading)
-        columnTitle(StopText.stopColumn)
+        Text(StopText.symbolColumn).frame(width: StopRule.symbolWidth, alignment: .leading)
+        Text(StopText.quantityColumn).frame(maxWidth: .infinity, alignment: .leading)
+        Text(StopText.stopColumn)
       }
+      .font(Tokens.Typography.caption)
+      .foregroundStyle(Palette.textQuaternary)
       .padding(.bottom, Tokens.Space.xs)
       ForEach(panel.rows) { row in
         StopRule()
         HStack(spacing: Tokens.Space.m) {
-          symbolCell(symbol(row))
-          shares(row).frame(maxWidth: .infinity, alignment: .leading)
-          stop(row)
+          Text(verbatim: row.symbol)
+            .font(Tokens.Typography.calloutMono.weight(.bold))
+            .foregroundStyle(Palette.textPrimary)
+            .frame(width: StopRule.symbolWidth, alignment: .leading)
+          Text(StopText.shares(Shares.text(row.quantity)))
+            .font(Tokens.Typography.callout)
+            .foregroundStyle(Palette.textTertiary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Text(verbatim: row.stop.map { Money.dollar + Money.price($0) } ?? Money.missing)
+            .font(Tokens.Typography.calloutMono)
+            .foregroundStyle(tone.text)
         }
         .padding(.vertical, Tokens.Space.xs)
         .accessibilityElement(children: .combine)
       }
     }
-  }
-
-  private var stacked: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      ForEach(panel.rows) { row in
-        StopRule()
-        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-          symbol(row)
-          shares(row)
-          columnTitle(StopText.stopColumn)
-          stop(row)
-        }
-        .padding(.vertical, Tokens.Space.xs)
-        .accessibilityElement(children: .combine)
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  /// `content` in the symbol column, which is as wide as its title and its longest ticker.
-  private func symbolCell(_ content: some View) -> some View {
-    ZStack(alignment: .leading) {
-      columnTitle(StopText.symbolColumn).hidden()
-      // The tickers' font gives every letter the same width.
-      if let widest = panel.rows.max(by: { $0.symbol.count < $1.symbol.count }) { symbol(widest).hidden() }
-      content
-    }
-    .frame(minWidth: StopRule.symbolWidth, alignment: .leading)
-  }
-
-  private func columnTitle(_ title: LocalizedStringResource) -> some View {
-    Text(title)
-      .font(Tokens.Typography.caption)
-      .foregroundStyle(Palette.textQuaternary)
-  }
-
-  private func symbol(_ row: StoppedPositions.Row) -> some View {
-    SymbolText(row.symbol)
-      .font(Tokens.Typography.calloutMono.weight(.bold))
-      .foregroundStyle(Palette.textPrimary)
-  }
-
-  private func shares(_ row: StoppedPositions.Row) -> some View {
-    Text(StopText.shares(Shares.text(row.quantity)))
-      .font(Tokens.Typography.callout)
-      .foregroundStyle(Palette.textTertiary)
-  }
-
-  private func stop(_ row: StoppedPositions.Row) -> some View {
-    Text(verbatim: row.stop.map { Money.dollar + Money.price($0) } ?? Money.missing)
-      .font(Tokens.Typography.calloutMono)
-      .foregroundStyle(tone.text)
   }
 }
 
 /// The thin line between two rows of the steps or the panel's table, and the panel's constants
 /// (a generic view cannot hold stored ones).
 struct StopRule: View {
-  /// Least width of the panel's symbol column, in points (the boards' 56).
+  /// Width of the panel's symbol column, in points (the boards' 56).
   static let symbolWidth: CGFloat = Tokens.Size.iconWell + Tokens.Space.m
   /// SF Symbol of the stopped-with-positions panel.
   static let panelSymbol = "exclamationmark.triangle.fill"
