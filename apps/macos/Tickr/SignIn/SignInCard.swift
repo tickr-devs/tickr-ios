@@ -50,7 +50,7 @@ struct SignInCard: View {
       if model.writeHidden(typed) == .waitForKey { Task { model.turnEnded() } }
     }
     #else
-    $model.password
+    Bindable(model).password
     #endif
   }
 
