@@ -125,7 +125,7 @@ struct SignInModelTests {
     #expect(model.problem == nil)
     #expect(BotTokens.kept(in: keychain)?.deviceKey == OneKey.name)
     #expect(model.password.isEmpty && model.keptPassword == nil)
-    #expect(model.passwordChanged(to: "") == .stand)
+    #expect(model.writeHidden("") == .stand)
   }
 
   @Test("Closing the passkey sheet says nothing")
@@ -168,6 +168,8 @@ struct SignInModelTests {
     #expect(PasswordKeep.after(kept: "made-up", typed: "") == .waitForKey)
     #expect(PasswordKeep.afterTurn(kept: "made-up", typed: "") == .replace("made-u"))
     #expect(PasswordKeep.afterTurn(kept: "made-up", typed: "c") == .stand)
+    // A one-character password followed by the same character, in one write or after the emptying.
+    #expect(PasswordKeep.after(kept: "a", typed: "a") == .replace("aa"))
   }
 
   @Test("Plain typing, a paste and an empty kept password stand as typed")
@@ -175,7 +177,7 @@ struct SignInModelTests {
     #expect(PasswordKeep.after(kept: "made-up", typed: "made-upc") == .stand)
     #expect(PasswordKeep.after(kept: "made-up", typed: "pasted secret") == .stand)
     #expect(PasswordKeep.after(kept: "", typed: "c") == .stand)
-    #expect(PasswordKeep.after(kept: "made-up", typed: "made-up") == .stand)
+    #expect(PasswordKeep.after(kept: "made-up", typed: "made-up") == .keep)
   }
 
   @Test("The model keeps the password only between the eye hiding it and the next key")
@@ -183,23 +185,37 @@ struct SignInModelTests {
     let model = SignInModel(device: .iPhone, ended: nil)
     model.password = "old"
     model.passwordHidden()
-    #expect(model.passwordChanged(to: "n") == .replace("oldn"))
+    #expect(model.writeHidden("n") == .replace("oldn"))
     #expect(model.password == "oldn" && model.keptPassword == nil)
-    #expect(model.passwordChanged(to: "x") == .stand && model.password == "oldn")
+    #expect(model.writeHidden("oldnx") == .stand && model.password == "oldnx")
 
     model.passwordHidden()
-    #expect(model.passwordChanged(to: "") == .waitForKey)
-    model.password = ""
-    model.turnEnded(after: "oldn")
+    #expect(model.writeHidden("") == .waitForKey && model.password.isEmpty)
+    model.turnEnded()
     #expect(model.password == "old" && model.keptPassword == nil)
 
     model.passwordHidden()
     model.dropKeptPassword()
-    #expect(model.passwordChanged(to: "n") == .stand)
+    #expect(model.writeHidden("n") == .stand && model.password == "n")
 
     model.passwordHidden()
     model.show(.forgot)
     #expect(model.keptPassword == nil)
+  }
+
+  @Test("The same character after a one-character password is a key, in one write or two")
+  func sameCharacter() {
+    let model = SignInModel(device: .iPhone, ended: nil)
+    model.password = "a"
+    model.passwordHidden()
+    #expect(model.writeHidden("a") == .replace("aa") && model.password == "aa")
+
+    model.password = "a"
+    model.passwordHidden()
+    #expect(model.writeHidden("") == .waitForKey)
+    #expect(model.writeHidden("a") == .replace("aa"))
+    model.turnEnded()
+    #expect(model.password == "aa" && model.keptPassword == nil)
   }
 
   @Test("The iPad's code tiles take the docked keyboard; the iPhone's the number pad")

@@ -38,7 +38,7 @@ final class SignInModel {
   /// scrolls it into view when the keyboard rises.
   var focusedField: SignInFieldID?
   /// The password as the eye hid it while it was being typed: iOS empties a secure field at the
-  /// first key after it takes the cursor, and `passwordChanged` acts on that key as the dots on
+  /// first key after it takes the cursor, and `writeHidden` acts on that key as the dots on
   /// screen suggest (`PasswordKeep`). Nil once that key came, another field took the cursor, the
   /// password was shown, or the model emptied it.
   private(set) var keptPassword: String?
@@ -155,7 +155,7 @@ final class SignInModel {
 
   func show(_ next: Step) {
     problem = nil
-    keptPassword = nil
+    dropKeptPassword()
     if next == .twoStep || next == .recovery { code = "" }
     step = next
   }
@@ -191,17 +191,24 @@ final class SignInModel {
     keptPassword = nil
   }
 
-  /// The hidden field's text changed to `typed`. Returns `.waitForKey` when the field was emptied
-  /// and the caller should call `turnEnded(after:)` at the end of this turn.
+  /// The hidden field wrote `typed` (its binding's setter on iOS). Stores it, or what the first
+  /// key after the eye hid the password means (`PasswordKeep`). Returns `.waitForKey` when the
+  /// field was emptied: the caller then calls `turnEnded()` at the end of this turn.
   @discardableResult
-  func passwordChanged(to typed: String) -> PasswordKeep.Decision {
-    guard let kept = keptPassword, typed != kept else { return .stand }
+  func writeHidden(_ typed: String) -> PasswordKeep.Decision {
+    guard let kept = keptPassword else {
+      password = typed
+      return .stand
+    }
     let decision = PasswordKeep.after(kept: kept, typed: typed)
     switch decision {
-    case .stand: keptPassword = nil
-    case .waitForKey: break
+    case .keep, .waitForKey:
+      password = typed
+    case .stand:
+      dropKeptPassword()
+      password = typed
     case .replace(let whole):
-      keptPassword = nil
+      dropKeptPassword()
       password = whole
     }
     return decision
@@ -209,10 +216,10 @@ final class SignInModel {
 
   /// The end of the turn in which the hidden field was emptied: no key came with it, so it was a
   /// delete.
-  func turnEnded(after kept: String) {
-    guard keptPassword == kept, case .replace(let whole) = PasswordKeep.afterTurn(kept: kept, typed: password)
+  func turnEnded() {
+    guard let kept = keptPassword, case .replace(let whole) = PasswordKeep.afterTurn(kept: kept, typed: password)
     else { return }
-    keptPassword = nil
+    dropKeptPassword()
     password = whole
   }
 
@@ -274,7 +281,7 @@ final class SignInModel {
       problem = .keychain
       return
     }
-    keptPassword = nil
+    dropKeptPassword()
     password = ""
     Container.shared.signInState().signedIn(email: answer.email)
   }
@@ -283,24 +290,28 @@ final class SignInModel {
 /// The first key in the hidden password field after the eye hid it (`SignInModel.keptPassword`).
 /// iOS empties a secure field at that key; it acts instead as the dots on screen suggest: a
 /// character goes after the password, a delete takes its last character. iOS may report the
-/// emptying and a typed character as two changes in one turn, so an emptied field waits for the
-/// end of the turn. Text that grows from the kept password is plain typing, and anything else (a
-/// paste, AutoFill) stands.
+/// emptying and a typed character as one write or as two in one turn, so an emptied field waits
+/// for the end of the turn, and a single character is that key even when it equals a
+/// one-character kept password. Text that grows from the kept password is plain typing, and anything
+/// else (a paste, AutoFill) stands.
 enum PasswordKeep {
   enum Decision: Equatable {
-    /// The text stands as typed.
+    /// The text stands as typed and the guard ends.
     case stand
+    /// The kept password written back unchanged: no key yet, the guard stays.
+    case keep
     /// The field was emptied: decide at the end of the turn (`afterTurn`).
     case waitForKey
     /// The password becomes this.
     case replace(String)
   }
 
-  /// The field's text went from `kept` to `typed`.
+  /// The field wrote `typed` while `kept` was kept.
   static func after(kept: String, typed: String) -> Decision {
-    guard !kept.isEmpty, typed != kept else { return .stand }
+    guard !kept.isEmpty else { return .stand }
     if typed.isEmpty { return .waitForKey }
-    return typed.count == 1 ? .replace(kept + typed) : .stand
+    if typed.count == 1 { return .replace(kept + typed) }
+    return typed == kept ? .keep : .stand
   }
 
   /// At the end of the turn the field was emptied in, its text is `typed`: still empty means a

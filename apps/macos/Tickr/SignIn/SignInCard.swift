@@ -38,13 +38,19 @@ struct SignInCard: View {
       // ends the guard.
       if let field, field != .password { model.dropKeptPassword() }
     }
+  }
+
+  /// The hidden field's text. On iOS its writes go through the model, which acts on the first key
+  /// after the eye hid the password (`SignInModel.writeHidden`); the Mac keeps what is typed.
+  private var hiddenPassword: Binding<String> {
     #if os(iOS)
-    .onChange(of: model.password) { _, typed in
-      guard let kept = model.keptPassword else { return }
-      if model.passwordChanged(to: typed) == .waitForKey {
-        Task { model.turnEnded(after: kept) }
-      }
+    Binding {
+      model.password
+    } set: { typed in
+      if model.writeHidden(typed) == .waitForKey { Task { model.turnEnded() } }
     }
+    #else
+    $model.password
     #endif
   }
 
@@ -77,7 +83,7 @@ struct SignInCard: View {
         if model.showsPassword {
           TextField(text: $model.password) { Text(L10n.SignIn.password) }
         } else {
-          SecureField(text: $model.password) { Text(L10n.SignIn.password) }
+          SecureField(text: hiddenPassword) { Text(L10n.SignIn.password) }
         }
       }
       .textContentType(.password)
