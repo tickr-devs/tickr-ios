@@ -13,6 +13,11 @@ public struct SessionSpan: Hashable, Sendable {
   public let regularClose: Date
   /// Whether `start` and `end` are the calendar's own (false only for an older bot's session).
   public let extendedHoursKnown: Bool
+  /// Whether the bot trades before the regular session (its first entry of the day comes before the
+  /// open); nil from an older bot, which does not say.
+  public let tradesPreMarket: Bool?
+  /// Whether the bot trades after the regular session (it sells everything after the close).
+  public let tradesAfterHours: Bool
 
   /// How long a full day's extended sessions run around the regular one, in hours (pre-market from
   /// 04:00, post-market to 20:00 New York): only for a session from a bot older than
@@ -32,8 +37,13 @@ public struct SessionSpan: Hashable, Sendable {
       ?? regularOpen.addingTimeInterval(-Self.olderBotPreMarketHours * Self.secondsPerHour)
     end = session.extendedClose?.date
       ?? regularClose.addingTimeInterval(Self.olderBotPostMarketHours * Self.secondsPerHour)
+    tradesPreMarket = session.firstEntryAt.map { $0.date < session.regularOpen.date }
+    tradesAfterHours = flatten > regularClose
     extendedHoursKnown = session.premarketOpen != nil && session.extendedClose != nil
   }
+
+  /// When the last session the bot trades in ends: from `flatten` to it nothing is bought or held.
+  public var tradingEnd: Date { tradesAfterHours ? end : regularClose }
 
   /// Where `date` falls on the strip, from 0 at its start to 1 at its end.
   public func share(_ date: Date) -> Double {
