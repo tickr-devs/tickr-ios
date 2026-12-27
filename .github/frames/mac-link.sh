@@ -88,27 +88,31 @@ pages() {
     now="$(md5 -q "$dir/$1-$page.png")"; [ "$now" = "$last" ] && { rm "$dir/$1-$page.png"; break; }; last="$now"
   done
 }
-# Presses the control with this accessibility id anywhere in the front window.
+# Clicks a place of the front window, points from its corner.
+cat > "$RUNNER_TEMP/click.swift" <<'S'
+import CoreGraphics
+import Foundation
+let owner = Int32(CommandLine.arguments[1])!, x = Double(CommandLine.arguments[2])!, y = Double(CommandLine.arguments[3])!
+let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+guard let window = windows.first(where: { $0[kCGWindowOwnerPID as String] as? Int32 == owner && $0[kCGWindowLayer as String] as? Int == 0 }),
+  let bounds = CGRect(dictionaryRepresentation: window[kCGWindowBounds as String] as! CFDictionary) else { exit(1) }
+let place = CGPoint(x: bounds.minX + x, y: bounds.minY + y)
+for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+  CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: place, mouseButton: .left)?.post(tap: .cghidEventTap)
+  usleep(150_000)
+}
+S
+swiftc -o "$RUNNER_TEMP/click" "$RUNNER_TEMP/click.swift" || exit 1
+# Chooses a page in the list of the Settings window: the rows stand at fixed heights.
 press() {
-  osascript - "$1" <<'A'
-on run arguments
-  tell application "System Events" to tell process "TickrMac"
-    repeat with part in (entire contents of window 1)
-      try
-        if (value of attribute "AXIdentifier" of part) is (item 1 of arguments) then
-          perform action "AXPress" of part
-          return "PRESSED " & (item 1 of arguments)
-        end if
-      end try
-    end repeat
-  end tell
-  return "NO " & (item 1 of arguments)
-end run
-A
-  sleep 3
+  case "$1" in
+    *account) at=61 ;; *status) at=136 ;; *trading) at=174 ;; *environment) at=212 ;; *notifications) at=250 ;;
+    *storage) at=288 ;; *advanced) at=327 ;; *app) at=396 ;;
+  esac
+  "$RUNNER_TEMP/click" "$pid" 110 "$at"; sleep 3
 }
 walk() {
-  for screen in overview chart trades risk lab; do section "$screen"; pages "$screen"; done
+  [ -n "$SETTINGS_ONLY" ] || for screen in overview chart trades risk lab; do section "$screen"; pages "$screen"; done
   osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
   for tab in account status trading environment notifications storage advanced app; do press "settings-tab-$tab"; pages "settings-$tab"; done
 }

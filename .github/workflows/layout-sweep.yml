@@ -286,6 +286,7 @@ jobs:
       - name: Mac window
         env:
           GLIDE_ONLY: ${{ contains(inputs.sets, 'maclink-glide') && 'yes' || '' }}
+          SETTINGS_ONLY: ${{ contains(inputs.sets, 'pagesonly') && 'yes' || '' }}
           HOURS: ${{ contains(inputs.sets, 'daytimes') && 'yes' || '' }}
           SCREENS_ONLY: ${{ contains(inputs.sets, 'maclink-screens') && 'yes' || '' }}
         run: bash .github/frames/${{ contains(inputs.sets, 'macwalk') && 'mac-walk' || contains(inputs.sets, 'maclink') && 'mac-link' || 'mac' }}.sh
