@@ -298,6 +298,7 @@ struct SettingsForm<Content: View>: View {
     let titleWraps = ScreenBarMetrics.titleWraps(title, page: width, at: typeSize)
     Form {
       if titleWraps { FormTitle(title) }
+      FormLinkMessage()
       content
     }
     .formMargins()

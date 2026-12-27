@@ -55,7 +55,7 @@ private struct StatusBanner: View {
   var body: some View {
     let headline = model.headline
     HeadlineBanner(headline.text, detail: headline.detail, tone: headline.tone, alarm: headline.severity == .alarm,
-      pulse: AnyHashable(headline.pulse), facts: model.headlineFacts)
+      pulse: AnyHashable(headline.pulse), facts: model.headlineFacts(headline))
   }
 }
 

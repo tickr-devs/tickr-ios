@@ -9,7 +9,8 @@ import TickrKit
 /// what it dropped (a tap on a stage opens its symbols, the Risk screen for Risk, or the broker
 /// check's detail), and "Symbols at each stage ›". While Home's ornaments move, ticker dots fall
 /// through the bars (`FunnelDrops`, IOSFunnel board, mockup v159). A status that is stale, failed or from an
-/// earlier session shows faint rings and says so; a recorded day shows that day's flow.
+/// earlier session shows faint rings and says so, but for the Risk of a bot that said it stopped, which
+/// stays red; a recorded day shows that day's flow.
 struct FunnelCard: View {
   let status: StatusV1
   /// The shown day's flow: stage counts and the day's stops; nil until read.
@@ -163,12 +164,10 @@ struct FunnelCard: View {
 
 extension FunnelCard {
   /// The nine stages as the rings and bars draw them. Nothing live while the status is not
-  /// current: no counts, no colours.
+  /// current: no counts, no colours but a stopped bot's red Risk.
   fileprivate var stages: [FunnelStage] {
     guard current || recorded else {
-      return PipelineStage.allCases.map {
-        FunnelStage(stage: $0, color: Palette.textQuaternary, text: Palette.textQuaternary, count: nil, value: nil)
-      }
+      return Self.notCurrent(risk: Tone.risk(model.response, readFailed: model.fetchError != nil, run: model.botRun))
     }
     let positions = recorded ? [] : status.positions
     // A position the bot is selling counts as looked after: its stop is off on purpose.
@@ -197,6 +196,17 @@ extension FunnelCard {
         count: openFirst ? (positions.isEmpty ? nil : verified) : dayVerified, value: stops ?? Format.missing),
       checkStage,
     ]
+  }
+
+  /// The stages of a status that is not current: faint, without a value. A bot that said it stopped
+  /// stays stopped, however old its last status: its Risk (`risk`, see `Tone.risk`) is red, lit by
+  /// the dash that stands for its missing count.
+  static func notCurrent(risk: Tone?) -> [FunnelStage] {
+    PipelineStage.allCases.map { stage in
+      let alarm = stage == .risk && risk == .loss
+      return FunnelStage(stage: stage, color: alarm ? Tone.loss.fill : Palette.textQuaternary,
+        text: alarm ? Tone.loss.text : Palette.textQuaternary, count: nil, value: alarm ? Format.missing : nil)
+    }
   }
 
   /// A stage in its own colour (or `tone`'s), drawn to `count`; `value` stands in for a missing count.

@@ -329,6 +329,105 @@ struct AppModelTests {
     #expect(model.accountError != nil)
   }
 
+  /// The fixture of each route a card of the shown day is read from.
+  static let dayFiles = ["/symbols": "symbols-v1.json", "/skipped": "skipped-v1.json",
+    "/performance": "performance-v1.json", "/events": "day-events-v1.json", "/flow": "flow-v1.json",
+    "/watching": "watching-v1.json", "/movers": "movers-v1.json"]
+
+  @Test("Without a link the cards keep what they show, but never under another day; a refusal clears them")
+  func lostLinkKeepsCards() async throws {
+    let clock = MovingClock(try WireTime("2026-11-16T15:00:00.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    let files = Self.dayFiles.merging(
+      ["/account": "account-response-v1.json", "/lab/replay": "lab-replay-v1.json"]) { day, _ in day }
+    try RouteProtocol.routes.withLock { routes in
+      for (path, name) in files { routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name)) }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    func readAll() async {
+      await model.refreshAccount()
+      await model.refreshFlow()
+      await model.refreshSkipped()
+      await model.refreshPerformance()
+      await model.refreshLabReplay()
+    }
+    func ofTheDay() -> [Bool] {
+      [model.symbols != nil, model.skipped != nil, model.performance != nil, model.events != nil, model.flow != nil,
+        model.watching != nil, model.movers != nil]
+    }
+    func shown() -> [Bool] { ofTheDay() + [model.account != nil, model.labReplay != nil] }
+    await readAll()
+    #expect(shown().allSatisfy { $0 })
+    RouteProtocol.routes.withLock { $0.down = true }
+    await readAll()
+    #expect(shown().allSatisfy { $0 })
+    // The clock passes midnight while the link is down: the day before goes.
+    clock.advance(Self.daySeconds)
+    await readAll()
+    #expect(!ofTheDay().contains(true))
+    clock.advance(-Self.daySeconds)
+    RouteProtocol.routes.withLock { $0.down = false }
+    await readAll()
+    #expect(shown().allSatisfy { $0 })
+    #expect(model.accountError == nil && model.symbolsError == nil && model.performanceError == nil)
+    RouteProtocol.routes.withLock { routes in
+      for path in files.keys { routes.bodies[path] = nil }
+    }
+    await readAll()
+    // The cards with a strip keep this day's reads and say so on it.
+    #expect([model.account == nil, model.labReplay == nil, model.symbols == nil, model.skipped == nil,
+      model.performance == nil, model.events == nil].allSatisfy { $0 })
+    #expect(model.flowStale != nil && model.watchingStale != nil && model.moversStale != nil)
+  }
+
+  /// The longest a test waits for the turn of the day, and how often it looks.
+  static let turnWait = Duration.seconds(20)
+  static let turnPoll = Duration.milliseconds(50)
+
+  @Test("Midnight without a link takes the day before off the cards, with no read to say so")
+  func midnightWithoutLink() async throws {
+    let clock = MovingClock(try WireTime("2026-11-17T04:59:59.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    try RouteProtocol.routes.withLock { routes in
+      for (path, name) in Self.dayFiles {
+        routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name))
+      }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshFlow()
+    await model.refreshSkipped()
+    await model.refreshPerformance()
+    RouteProtocol.routes.withLock { $0.down = true }
+    let turn = model.followDayTurn()
+    defer { turn.cancel() }
+    await Task.yield()
+    #expect(model.symbols != nil && model.events != nil && model.performance != nil)
+    clock.advance(MovingClock.step)
+    let waiting = ContinuousClock()
+    let deadline = waiting.now.advanced(by: Self.turnWait)
+    while model.symbols != nil, waiting.now < deadline { try await Task.sleep(for: Self.turnPoll) }
+    #expect(model.symbols == nil && model.flow == nil && model.watching == nil && model.movers == nil)
+    #expect(model.skipped == nil && model.events == nil && model.performance == nil)
+  }
+
+  @Test("At another address without a link nothing of the bot before stays, its journal neither")
+  func otherAddressForgetsCards() async throws {
+    let noon = try WireTime("2026-11-16T15:00:00.000Z").date
+    Container.shared.now.register { { noon } }
+    try RouteProtocol.routes.withLock { routes in
+      for (path, name) in Self.dayFiles {
+        routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name))
+      }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshFlow()
+    #expect(model.events != nil)
+    RouteProtocol.routes.withLock { $0.down = true }
+    model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    await model.refreshFlow()
+    #expect(model.events == nil && model.symbols == nil && model.flow == nil)
+  }
+
   @Test("A failed broker-account read clears the list and says why; a bot without the route says nothing")
   func brokerAccountsFailure() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
@@ -443,6 +542,8 @@ struct AppModelTests {
   /// and Retry clears the strip once the read answers.
   @Test("The shown day's flow and watched symbols are read; a failed read keeps each, dated")
   func flowAndWatching() async throws {
+    let noon = try WireTime("2026-11-16T15:00:00.000Z").date
+    Container.shared.now.register { { noon } }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     let flow = try Data(contentsOf: fixturesDir.appendingPathComponent("flow-v1.json"))
     RouteProtocol.routes.withLock {
@@ -534,8 +635,9 @@ struct AppModelTests {
   func screenAlarm() async throws {
     let waitingClose = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.close-stop-unconfirmed.json"))
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    let read = { (state: String, stop: String) in
-      let body = try Self.status(botState: state) { status in
+    #expect(model.headlineBeforeLoss == model.headline, "nothing was read")
+    let read = { (state: String, stop: String, stale: Bool) in
+      let body = try Self.status(botState: state, stale: stale) { status in
         guard var positions = status["positions"] as? [[String: Any]] else { return }
         positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": stop]) { $1 }
         status["positions"] = positions
@@ -543,11 +645,11 @@ struct AppModelTests {
       RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
       await model.refreshStatus()
     }
-    try await read("running", "missing")
+    try await read("running", "missing", false)
     #expect(model.screenAlarm == nil)
     model.section = .risk
     #expect(model.screenAlarm == .missingStop)
-    try await read("running", "verified")
+    try await read("running", "verified", false)
     #expect(model.screenAlarm == nil)
     #expect(PositionsAlarm(.missingStop, headline: Headline(text: "", severity: .alarm)).tone == .loss)
     RouteProtocol.routes.withLock { $0.bodies["/status"] = waitingClose }
@@ -555,13 +657,43 @@ struct AppModelTests {
     #expect(model.screenAlarm == .missingStop)
     #expect(PositionsAlarm(.missingStop, headline: model.headline).tone == .warning, "a waiting close is amber")
     let stopped = Unattended(reason: .stopped, count: 1)
-    try await read("stopped", "missing")
+    try await read("stopped", "missing", false)
     #expect(model.screenAlarm == .unattended(stopped))
+    #expect(model.headlineAlarm == nil, "its own panel says it")
     model.section = .overview
     #expect(model.screenAlarm == nil, "its own panel says it")
+    model.symbolsTab = .fastMovers
+    #expect(model.screenAlarm == .unattended(stopped), "the Symbols screen has no such panel")
+    try await read("running", "missing", false)
+    #expect(model.screenAlarm == .missingStop, "nor a headline")
+    model.symbolsTab = nil
+    let unknown = Unattended(reason: .unknown, count: 1)
+    try await read("resting", "verified", false)
+    #expect(model.screenAlarm == nil && model.headlineAlarm == .unattended(unknown), "it stands in the headline's place")
+    #expect(!model.headlineAddsToAlarm)
+    try await read("resting", "missing", false)
+    #expect(model.headlineAlarm == .unattended(unknown) && model.headlineAddsToAlarm, "the missing stop stays said")
+    let answered = try #require(RouteProtocol.routes.withLock { $0.bodies["/status"] })
+    let said = model.headline
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.headline != said && model.headlineBeforeLoss == said)
+    #expect(model.headlineAlarm == .unattended(unknown) && model.headlineAddsToAlarm, "it keeps its place without a link")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answered }
+    await model.refreshStatus()
+    try await read("running", "verified", true)
+    #expect(model.screenAlarm == nil && model.headlineAlarm == .unattended(Unattended(reason: .silent, count: 1)))
+    #expect(!model.headlineAddsToAlarm, "nothing of a silent bot is known to hold")
+    try await read("resting", "verified", false)
+    model.section = .risk
+    #expect(model.screenAlarm == .unattended(unknown))
+    model.section = .overview
+    try await read("stopped", "missing", false)
     model.selectedDay = try WireDate("2026-11-13")
     #expect(model.screenAlarm == .unattended(stopped), "a recorded day has no such panel")
-    try await read("running", "missing")
+    try await read("resting", "verified", false)
+    #expect(model.screenAlarm == .unattended(unknown) && model.headlineAlarm == nil, "nor the live headline")
+    try await read("running", "missing", false)
     #expect(model.screenAlarm == .missingStop, "a recorded day's header does not say it")
     model.section = .risk
     RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }

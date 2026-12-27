@@ -77,6 +77,18 @@ import TickrKit
     #expect(try status(block: "closing", gateOpen: false, fence: "closing:t1").riskTone == .loss)
   }
 
+  @Test("Of a status that is not current only a stopped bot's Risk is lit, in red")
+  func riskOfAnOldStatus() throws {
+    let lit = { (name: String) in
+      let answer = try decode(StatusResponseV1.self, fixtureObject("status-response-v1.\(name).json"))
+      return FunnelCard.notCurrent(risk: Tone.risk(answer, readFailed: false, run: nil)).filter { $0.value != nil }
+    }
+    let stopped = try lit("operator-stopped")
+    #expect(stopped.map(\.stage) == [.risk])
+    #expect(stopped.first?.color == Tone.loss.fill && stopped.first?.text == Tone.loss.text)
+    #expect(try lit("stale").isEmpty)
+  }
+
   /// The bot's own stop after refused broker stops offers Resume, whatever cause the entry block
   /// names, and so does the operator's pause; Pause otherwise.
   @Test func refusedStopsOfferResume() throws {
