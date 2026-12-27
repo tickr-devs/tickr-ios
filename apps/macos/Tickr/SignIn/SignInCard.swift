@@ -8,10 +8,6 @@ struct SignInCard: View {
   @Environment(SignInModel.self) private var model
   /// The field being typed in: a tap anywhere in a field's box puts the cursor there.
   @FocusState private var typing: SignInFieldID?
-  /// The password when the hidden field last took the cursor: iOS empties a secure field at the
-  /// first key after it takes the focus, and this puts the text back (`keepPassword`). Nil once
-  /// that key came, or the cursor went to another field.
-  @State private var keptPassword: String?
 
   /// SF Symbols of the card's commands and fields.
   static let passkeySymbol = "person.badge.key"
@@ -37,16 +33,19 @@ struct SignInCard: View {
       }
     }
     .onChange(of: typing) { _, field in
-      model.typing = field != nil
-      // The swap of the eye passes through nil on its way back to the password: only another
-      // field ends the guard.
-      if field == .password {
-        keptPassword = model.showsPassword ? nil : model.password
-      } else if field != nil {
-        keptPassword = nil
+      model.focusedField = field
+      // The eye's swap passes through nil on its way back to the password: only another field
+      // ends the guard.
+      if let field, field != .password { model.dropKeptPassword() }
+    }
+    #if os(iOS)
+    .onChange(of: model.password) { _, typed in
+      guard let kept = model.keptPassword else { return }
+      if model.passwordChanged(to: typed) == .waitForKey {
+        Task { model.turnEnded(after: kept) }
       }
     }
-    .onChange(of: model.password) { _, new in keepPassword(new) }
+    #endif
   }
 
   private var title: LocalizedStringResource {
@@ -107,7 +106,7 @@ struct SignInCard: View {
 
   @ViewBuilder private var emailedCode: some View {
     @Bindable var model = model
-    CodeCells(code: $model.code) { Task { await model.confirmCode() } }
+    CodeCells(code: $model.code, typing: $typing) { Task { await model.confirmCode() } }
     CodeFacts()
     command(L10n.SignIn.signIn, symbol: Self.signInSymbol, tier: .primary, action: .confirmCode) {
       await model.confirmCode()
@@ -121,7 +120,7 @@ struct SignInCard: View {
 
   @ViewBuilder private var secondStep: some View {
     @Bindable var model = model
-    CodeCells(code: $model.code) { Task { await model.verify() } }
+    CodeCells(code: $model.code, typing: $typing) { Task { await model.verify() } }
     command(L10n.SignIn.verify, symbol: Self.signInSymbol, tier: .primary, action: .verify) {
       await model.verify()
     }
@@ -206,28 +205,15 @@ struct SignInCard: View {
   private func showOrHidePassword() {
     let wasTyping = typing == .password
     model.showsPassword.toggle()
-    guard wasTyping else { return }
-    Task { typing = .password }
-  }
-
-  /// The first key in the hidden field after it took the cursor acts on the password as the dots
-  /// on screen suggest, instead of replacing it: a character goes after it, a delete takes its
-  /// last character. iOS may report its emptying and a typed character as two changes in one
-  /// turn, so an emptied field waits for the end of the turn: a character by then is typing, none
-  /// is a delete. Text that grows from the kept password is plain typing, and anything else (a
-  /// paste, AutoFill) stands.
-  private func keepPassword(_ new: String) {
-    guard let kept = keptPassword, !kept.isEmpty, new != kept else { return }
-    if new.isEmpty {
-      Task {
-        guard keptPassword == kept, model.password.isEmpty else { return }
-        keptPassword = nil
-        model.password = String(kept.dropLast())
-      }
+    guard wasTyping, !model.showsPassword else {
+      model.dropKeptPassword()
+      if wasTyping { Task { typing = .password } }
       return
     }
-    keptPassword = nil
-    if new.count == 1 { model.password = kept + new }
+    #if os(iOS)
+    model.passwordHidden()
+    #endif
+    Task { typing = .password }
   }
 
   /// The footer rows reach the card's edges, as every card's footer links do.
@@ -258,6 +244,8 @@ struct OrDivider: View {
 /// The card's text fields, for its focus.
 enum SignInFieldID: Hashable {
   case email, password, recovery
+  /// The code tiles' field (`CodeCells`).
+  case code
 }
 
 /// A field row: a tile with the field's symbol in its tone, then the field. A plain field answers
@@ -298,6 +286,14 @@ struct SignInField<Content: View>: View {
     .onTapGesture {
       if let field { typing?.wrappedValue = field }
     }
+    .scrollID(field)
+  }
+}
+
+extension View {
+  /// The scroll id of a field's box, so the column can bring it into view; none without a field.
+  @ViewBuilder fileprivate func scrollID(_ field: SignInFieldID?) -> some View {
+    if let field { id(field) } else { self }
   }
 }
 

@@ -34,9 +34,14 @@ final class SignInModel {
   var code = ""
   var recoveryCode = ""
   var showsPassword = false
-  /// A field of the card has the cursor. On iPhone and iPad the keyboard is up then, and the
-  /// status strip steps aside so it never covers the field being typed in.
-  var typing = false
+  /// The card's field with the cursor, nil for none (`SignInCard`'s focus); the iPhone column
+  /// scrolls it into view when the keyboard rises.
+  var focusedField: SignInFieldID?
+  /// The password as the eye hid it while it was being typed: iOS empties a secure field at the
+  /// first key after it takes the cursor, and `passwordChanged` acts on that key as the dots on
+  /// screen suggest (`PasswordKeep`). Nil once that key came, another field took the cursor, the
+  /// password was shown, or the model emptied it.
+  private(set) var keptPassword: String?
   private(set) var busy: Action?
   private(set) var problem: SignInProblem?
   /// When the emailed code was sent, for its expiry pill.
@@ -148,8 +153,47 @@ final class SignInModel {
 
   // MARK: Moving between steps
 
+  // MARK: The hidden password
+
+  /// The eye hid the password while it was being typed: the next key in the hidden field is the
+  /// one iOS would empty it at.
+  func passwordHidden() {
+    keptPassword = password.isEmpty ? nil : password
+  }
+
+  /// The password was shown, or another field took the cursor.
+  func dropKeptPassword() {
+    keptPassword = nil
+  }
+
+  /// The hidden field's text changed to `typed`. Returns `.waitForKey` when the field was emptied
+  /// and the caller should call `turnEnded(after:)` at the end of this turn.
+  @discardableResult
+  func passwordChanged(to typed: String) -> PasswordKeep.Decision {
+    guard let kept = keptPassword, typed != kept else { return .stand }
+    let decision = PasswordKeep.after(kept: kept, typed: typed)
+    switch decision {
+    case .stand: keptPassword = nil
+    case .waitForKey: break
+    case .replace(let whole):
+      keptPassword = nil
+      password = whole
+    }
+    return decision
+  }
+
+  /// The end of the turn in which the hidden field was emptied: no key came with it, so it was a
+  /// delete.
+  func turnEnded(after kept: String) {
+    guard keptPassword == kept, case .replace(let whole) = PasswordKeep.afterTurn(kept: kept, typed: password)
+    else { return }
+    keptPassword = nil
+    password = whole
+  }
+
   func show(_ next: Step) {
     problem = nil
+    keptPassword = nil
     if next == .twoStep || next == .recovery { code = "" }
     step = next
   }
@@ -230,7 +274,38 @@ final class SignInModel {
       problem = .keychain
       return
     }
+    keptPassword = nil
     password = ""
     Container.shared.signInState().signedIn(email: answer.email)
+  }
+}
+
+/// The first key in the hidden password field after the eye hid it (`SignInModel.keptPassword`).
+/// iOS empties a secure field at that key; it acts instead as the dots on screen suggest: a
+/// character goes after the password, a delete takes its last character. iOS may report the
+/// emptying and a typed character as two changes in one turn, so an emptied field waits for the
+/// end of the turn. Text that grows from the kept password is plain typing, and anything else (a
+/// paste, AutoFill) stands.
+enum PasswordKeep {
+  enum Decision: Equatable {
+    /// The text stands as typed.
+    case stand
+    /// The field was emptied: decide at the end of the turn (`afterTurn`).
+    case waitForKey
+    /// The password becomes this.
+    case replace(String)
+  }
+
+  /// The field's text went from `kept` to `typed`.
+  static func after(kept: String, typed: String) -> Decision {
+    guard !kept.isEmpty, typed != kept else { return .stand }
+    if typed.isEmpty { return .waitForKey }
+    return typed.count == 1 ? .replace(kept + typed) : .stand
+  }
+
+  /// At the end of the turn the field was emptied in, its text is `typed`: still empty means a
+  /// delete.
+  static func afterTurn(kept: String, typed: String) -> Decision {
+    typed.isEmpty ? .replace(String(kept.dropLast())) : .stand
   }
 }

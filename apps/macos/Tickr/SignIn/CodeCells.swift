@@ -10,8 +10,11 @@ struct CodeCells: View {
   static let noPrompt = ""
   @Environment(SignInModel.self) private var model
   @Binding var code: String
+  /// The card's focus: the tiles take the cursor as `SignInFieldID.code`.
+  let typing: FocusState<SignInFieldID?>.Binding
   let submit: () -> Void
-  @FocusState private var focused: Bool
+
+  private var focused: Bool { typing.wrappedValue == .code }
 
   var body: some View {
     let digits = Array(code.filter(\.isNumber).prefix(SignInLimits.codeLength))
@@ -22,13 +25,12 @@ struct CodeCells: View {
         .textFieldStyle(.plain)
         .textContentType(.oneTimeCode)
         #if os(iOS)
-        .keyboardType(Self.keyboard(on: model.device))
+        .keyboardType(Self.docksKeyboard(on: model.device) ? .numbersAndPunctuation : .numberPad)
         #endif
         // The tiles show the digits: the field's own text and caret are not drawn.
         .foregroundStyle(.clear)
         .tint(.clear)
-        .focused($focused)
-        .onChange(of: focused) { _, now in model.typing = now }
+        .focused(typing, equals: .code)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onSubmit(submit)
         .onChange(of: code) { _, typed in
@@ -45,17 +47,16 @@ struct CodeCells: View {
       .accessibilityHidden(true)
     }
     .frame(height: SignInLayout.codeCell)
-    .onAppear { focused = true }
+    .id(SignInFieldID.code)
+    .onAppear { typing.wrappedValue = .code }
   }
 
-  #if os(iOS)
-  /// The digits keyboard: the number pad on iPhone. On iPad the number pad is a small popover
-  /// pinned to the field, which the system may open above the tiles, over the step's back button,
-  /// title and line; the docked keyboard in its numbers layout leaves the top of the screen free.
-  static func keyboard(on device: SignInDevice) -> UIKeyboardType {
-    device == .iPad ? .numbersAndPunctuation : .numberPad
+  /// Whether the tiles ask for the docked keyboard in its numbers layout rather than the number
+  /// pad: on iPad, where the number pad is a small popover pinned to the field that the system
+  /// may open above the tiles, over the step's back button, title and line.
+  static func docksKeyboard(on device: SignInDevice) -> Bool {
+    device == .iPad
   }
-  #endif
 
   private func cell(_ digit: String?, next: Bool) -> some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)

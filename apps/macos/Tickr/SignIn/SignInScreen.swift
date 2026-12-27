@@ -32,6 +32,9 @@ enum SignInLayout {
 public struct SignInScreen: View {
   @State private var model: SignInModel
   @State private var online = true
+  /// The screen's bottom inset, and the same without the keyboard's region (`keyboardProbes`).
+  @State private var keyboardInset: CGFloat = .zero
+  @State private var restInset: CGFloat = .zero
   let markShown: Bool
   let markMoved: (CGPoint) -> Void
 
@@ -57,6 +60,7 @@ public struct SignInScreen: View {
       }
     }
     .background(background)
+    .background { keyboardProbes }
     .keepsContentOffline()
     .environment(model)
     .task {
@@ -64,6 +68,18 @@ public struct SignInScreen: View {
         online = path.status == .satisfied
       }
     }
+  }
+
+  /// Two empty views that read the bottom inset with and without the keyboard's region
+  /// (`keyboardUp`). The Mac has no on-screen keyboard: both stay zero there.
+  @ViewBuilder private var keyboardProbes: some View {
+    #if os(iOS)
+    Color.clear
+      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { keyboardInset = $0 }
+    Color.clear
+      .ignoresSafeArea(.keyboard)
+      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { restInset = $0 }
+    #endif
   }
 
   /// The screen's background: on iPhone and iPad also under the status bar and the home
@@ -93,17 +109,15 @@ public struct SignInScreen: View {
         }
         .padding(.horizontal, Tokens.Space.l)
         .padding(.vertical, Tokens.Space.xl)
-        .id(Self.columnEnd)
       }
       .scrollEdgeHints()
-      // Once the keyboard has risen (the bottom inset grew), the column shows its end: the card's
-      // command and last rows (Sign In, "Forgot password?", "Use a recovery code") stand above the
-      // keyboard and the heading scrolls up.
-      .onGeometryChange(for: CGFloat.self) { proxy in
-        proxy.safeAreaInsets.bottom
-      } action: { _ in
-        guard keyboardUp else { return }
-        withAnimation(Tokens.Motion.standard) { reader.scrollTo(Self.columnEnd, anchor: .bottom) }
+      // When the keyboard rises, the field with the cursor goes to the top of what is left, so the
+      // rows under it (Sign In, "Forgot password?", "Use a recovery code") stand above the
+      // keyboard as far as they fit, and the field itself always stays in view. Only on rising:
+      // an interactive dismissal is left alone.
+      .onChange(of: keyboardUp) { _, up in
+        guard up, let field = model.focusedField else { return }
+        withAnimation(Tokens.Motion.standard) { reader.scrollTo(field, anchor: .top) }
       }
       .scrollDismissesKeyboard(.interactively)
       .safeAreaInset(edge: .bottom) {
@@ -111,9 +125,6 @@ public struct SignInScreen: View {
       }
     }
   }
-
-  /// Scroll id of the column's content, whose bottom edge the keyboard scrolls to.
-  static let columnEnd = "sign-in-column"
 
   private var columns: some View {
     HStack(spacing: .zero) {
@@ -157,14 +168,9 @@ public struct SignInScreen: View {
       }
   }
 
-  /// The keyboard is up: a field has the cursor on iPhone or iPad (the Mac has no on-screen keyboard).
-  private var keyboardUp: Bool {
-    #if os(iOS)
-    model.typing
-    #else
-    false
-    #endif
-  }
+  /// The on-screen keyboard is up: the screen's bottom inset is larger than the same inset
+  /// without the keyboard's region. A hardware keyboard shows none, so it leaves the strip on.
+  private var keyboardUp: Bool { keyboardInset > restInset }
 
   private var statusPill: some View {
     let state = String(localized: online ? L10n.SignIn.online : L10n.SignIn.offline)
