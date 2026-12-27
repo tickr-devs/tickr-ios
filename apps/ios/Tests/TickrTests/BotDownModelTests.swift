@@ -154,34 +154,3 @@ struct StatusStub: APITransport {
     #expect(try Self.height("WXYZW", text) == Self.height("F", text))
   }
 }
-
-extension StoppedPanelFitTests {
-  @Test func film() async throws {
-    let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-    try FileManager.default.createDirectory(atPath: "/tmp/stop-frames", withIntermediateDirectories: true)
-    let texts: [(String, DynamicTypeSize)] = [("large", .large), ("xxl", .xxLarge), ("ax1", .accessibility1), ("ax5", .accessibility5)]
-    for (name, text) in texts {
-      for style in [UIUserInterfaceStyle.light, .dark] {
-        for language in ["en_US", "es_US"] {
-          let panel = try Self.panel(["F", "WXYZW", "BRK.B"])
-          let view = ScrollView {
-            panel.padding(Tokens.Space.l)
-          }
-          .background(Palette.surface)
-          .environment(\.dynamicTypeSize, text).environment(\.locale, Locale(identifier: language))
-          let window = UIWindow(windowScene: scene)
-          window.overrideUserInterfaceStyle = style
-          window.frame = CGRect(x: 0, y: 0, width: 375, height: text == .accessibility5 ? 1800 : 700)
-          window.rootViewController = UIHostingController(rootView: view)
-          window.makeKeyAndVisible()
-          try await Task.sleep(for: .milliseconds(600))
-          let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-          }
-          try image.pngData()?.write(to: URL(filePath: "/tmp/stop-frames/\(name)-\(style == .dark ? "dark" : "light")-\(language).png"))
-          window.isHidden = true
-        }
-      }
-    }
-  }
-}
