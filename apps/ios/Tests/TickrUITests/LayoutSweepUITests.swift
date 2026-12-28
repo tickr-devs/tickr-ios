@@ -1133,6 +1133,13 @@ final class LayoutSweepUITests: XCTestCase {
     go("QRTZ")
     sleep(5)
     frame("symbol-4-another")
+    // Settings opened for the first time while the jobs cannot be read.
+    linkStart("jobs")
+    turn("nojobs")
+    app.terminate()
+    launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/open")
+    sleep(8)
+    if go("home.settings"), go("settings.status") { pages("jobs-status", 3) }
   }
 
   /// The screens that show a position's stop, with the bot answering and silent; Risk without a link too.
