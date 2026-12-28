@@ -1109,6 +1109,32 @@ final class LayoutSweepUITests: XCTestCase {
     frame("two-4-back")
   }
 
+  /// The iPhone's zoom after another tab, over the day and over a longer period; the newest candles beside the
+  /// whole-screen button; another symbol opens on the whole range.
+  func testZoomStays() {
+    linkStart("stays")
+    guard go("tab.chart") else { return }
+    sleep(6)
+    let plot = { (x: CGFloat) in self.app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.42)) }
+    for (name, period) in [("day", ""), ("week", word("Week", "Semana"))] {
+      if !period.isEmpty { go(period); sleep(4) }
+      frame("\(name)-0-whole")
+      app.pinch(withScale: 2.5, velocity: 2)
+      sleep(2)
+      frame("\(name)-1-pinched")
+      for _ in 0..<4 { plot(0.7).press(forDuration: 0.05, thenDragTo: plot(0.1)) }
+      sleep(3)
+      frame("\(name)-2-newest")
+      go("tab.positions")
+      go("tab.chart")
+      sleep(4)
+      frame("\(name)-3-returned")
+    }
+    go("QRTZ")
+    sleep(5)
+    frame("symbol-4-another")
+  }
+
   /// The screens that show a position's stop, with the bot answering and silent; Risk without a link too.
   func testSilentStops() {
     linkStart("stops")
