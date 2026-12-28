@@ -103,6 +103,12 @@ final class ChartModel {
     let day: WireDate?
   }
 
+  private struct BarsRead: Equatable {
+    let url: URL
+    let symbol: String
+    let day: WireDate
+  }
+
   struct DecisionsKey: Hashable {
     let symbol: String
     let day: WireDate
@@ -152,6 +158,8 @@ final class ChartModel {
   /// What the board on screen was last read whole for; nil once a part of it may be another bot's,
   /// day's or symbol's. A failed read keeps the board only while it is still for the same.
   @ObservationIgnored private var board: Board?
+  /// The day's bars that answered last, since the read of a day began.
+  @ObservationIgnored private var barsRead: BarsRead?
   /// The symbol the read of the days or a day opens on; nil once the person picked another meanwhile.
   @ObservationIgnored private var askedSymbol: String?
   /// The last read of the days failed over a chart already shown: `recover` reads them again.
@@ -242,10 +250,15 @@ final class ChartModel {
   }
 
   /// Back to the chosen day in the period shown before, read again at once: the chart took nothing
-  /// live meanwhile.
+  /// live meanwhile, and nothing of a symbol picked in the replay, which a longer period needs read
+  /// too for the minutes chosen after it.
   func endReplay(_ url: URL?) async {
+    let shown = board
     leaveReplay()
-    if let url, range == .oneDay { await loadShown(url) }
+    guard let url, range == .oneDay || !holdsDayBars else { return }
+    // The bars are read here, and a failure is said in the chart's place: the board stands.
+    board = shown
+    await loadShown(url)
   }
 
   /// Closes the replay: the period shown before, and a symbol the chosen day has.
@@ -256,6 +269,8 @@ final class ChartModel {
     if let day, let symbol, !day.barSymbols.contains(symbol) { self.symbol = symbolBefore }
     periodBefore = nil
     symbolBefore = nil
+    // A symbol picked in the replay had no bars of the day read: there is nothing of it to keep.
+    if !holdsDayBars { board = nil }
   }
 
   // MARK: two charts
@@ -298,12 +313,13 @@ final class ChartModel {
   /// Reads the chosen symbol's bars of the chosen day; a failure stands in the chart's place while
   /// no candle does.
   private func loadShown(_ url: URL) async {
+    let asked = symbol
     do {
       try await loadBars(url)
     } catch is CancellationError {
       return
     } catch {
-      if series == nil { barsFailure = ErrorText.cause(error) }
+      if asked == symbol, series == nil || !holdsDayBars { barsFailure = ErrorText.cause(error) }
     }
   }
 
@@ -359,11 +375,7 @@ final class ChartModel {
   /// failed read leaves the chart already shown where it is (each visit to the tab reads again, and
   /// the chart may be in use by the time the read fails).
   func load(_ url: URL, preferring preferred: String?) async {
-    if replay.isOpen {
-      leaveReplay()
-      // A symbol picked in the replay had no bars of the day read: there is nothing of it to keep.
-      if !holdsDayBars { board = nil }
-    }
+    leaveReplay()
     let request = begin()
     askedSymbol = preferred
     if board?.url != url { board = nil }
@@ -637,10 +649,13 @@ final class ChartModel {
     // The candles on screen are another symbol's: none are left to keep until its own are read.
     if opened != symbol { board = nil }
     symbol = opened
+    let asked = opened.map { BarsRead(url: url, symbol: $0, day: selectedDay) }
+    barsRead = nil
     do {
       try await loadBars(url)
-    } catch where symbol != opened && !(error is CancellationError) {
-      // Another symbol was picked meanwhile: it reads its own bars and says its own failure.
+    } catch where !(error is CancellationError) && (symbol != opened || barsRead == asked) {
+      // Another symbol was picked meanwhile, which reads its own bars and says its own failure; or
+      // another read (the reload loop, a pick) has brought these bars since.
     }
   }
 
@@ -668,6 +683,7 @@ final class ChartModel {
       dayChart = nil
       bars = captured
     }
+    barsRead = BarsRead(url: url, symbol: symbol, day: selectedDay)
     barsFailure = nil
     rebuild()
     await loadDecisions(url, symbol: symbol, day: selectedDay)

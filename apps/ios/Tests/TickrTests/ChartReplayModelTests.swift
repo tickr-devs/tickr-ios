@@ -120,8 +120,8 @@ private struct ReplayDayStub: APITransport {
   }
 }
 
-/// Answers as `ReplayDayStub`, and GET /chart in the range and interval asked for, but fails the reads
-/// of the `refused` paths.
+/// Answers as `ReplayDayStub`, with GET /bars and GET /chart for the symbol, range and interval asked for,
+/// but fails the reads of the `refused` paths.
 private final class CutStub: APITransport {
   /// Every path the chart reads.
   static let all: Set<String> = ["/days", "/days/2026-11-16", "/bars", "/chart"]
@@ -141,14 +141,16 @@ private final class CutStub: APITransport {
     await held?()
     if refused.withLock({ $0.contains(path) }) { throw URLError(.timedOut) }
     if path == "/days" { answered.withLock { $0 += 1 } }
-    guard path == "/chart" else { return try await ReplayDayStub().response(to: request) }
-    let fixture = try Data(contentsOf: fixturesDir.appending(path: "chart-v1.json"))
-    var chart = try #require(try JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+    guard let name = ["/chart": "chart-v1.json", "/bars": "bars-v1.json"][path] else {
+      return try await ReplayDayStub().response(to: request)
+    }
+    let fixture = try Data(contentsOf: fixturesDir.appending(path: name))
+    var body = try #require(try JSONSerialization.jsonObject(with: fixture) as? [String: Any])
     for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-    where ["range", "interval"].contains(item.name) { chart[item.name] = item.value }
+    where ["symbol", "range", "interval"].contains(item.name) { body[item.name] = item.value }
     let response = try #require(HTTPURLResponse(url: url, statusCode: ChartAnswers.okStatus, httpVersion: "HTTP/1.1",
       headerFields: ["Content-Type": "application/json"]))
-    return (try JSONSerialization.data(withJSONObject: chart), response)
+    return (try JSONSerialization.data(withJSONObject: body), response)
   }
 }
 
@@ -225,6 +227,36 @@ private final class CutStub: APITransport {
     await chart.load(Self.address, preferring: Self.picked)
     #expect(link.meanwhile.withLock { $0 == nil })
     #expect(chart.phase == .loaded && chart.symbol == Self.symbol && chart.drawnSeries != nil)
+  }
+
+  @Test("Bars read again meanwhile keep the chart when the first read of them fails")
+  func barsReadMeanwhile() async throws {
+    let chart = ChartModel(), link = self.link
+    link.meanwhile.withLock {
+      $0 = ("/bars", {
+        await chart.reloadBars(Self.address)
+        link.refused.withLock { $0 = ["/bars"] }
+      })
+    }
+    await chart.load(Self.address, preferring: Self.symbol)
+    #expect(link.meanwhile.withLock { $0 == nil })
+    #expect(chart.phase == .loaded && chart.drawnSeries != nil)
+  }
+
+  @Test("After a replay ended in a longer period, a symbol picked in it has its minutes, or says why not",
+    arguments: [false, true])
+  func minutesAfterTheReplay(refused: Bool) async throws {
+    let chart = ChartModel()
+    await chart.load(Self.address, preferring: Self.symbol)
+    chart.choose(period: .week)
+    await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
+    await chart.show(symbol: Self.picked, from: Self.address)
+    try #require(!chart.holdsDayBars)
+    if refused { refuse(["/bars"]) }
+    await chart.endReplay(Self.address)
+    #expect(chart.period == .week && chart.symbol == Self.picked)
+    chart.choose(period: .minutes(.m1))
+    #expect((chart.barsFailure != nil) == refused && (chart.drawnSeries == nil) == refused)
   }
 
   @Test("A symbol picked in a replay has nothing of the day to keep: the failed read is said")
