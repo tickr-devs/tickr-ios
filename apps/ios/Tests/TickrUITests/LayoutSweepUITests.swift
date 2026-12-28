@@ -26,7 +26,7 @@ final class LayoutSweepUITests: XCTestCase {
   ]
   /// Seconds a tab gets to load and finish its entrance animations.
   private static let settle: UInt32 = 3
-  /// Seconds to wait for the tab bar.
+  /// Seconds to wait for the tab bar, then for the first answer of the demo.
   private static let wait: TimeInterval = 15
   /// Accessibility identifiers of the tab bar's buttons, in order (the app's `AccessibilityID`):
   /// the app draws the design's own tab bar, so the tabs are found by identifier.
@@ -41,7 +41,7 @@ final class LayoutSweepUITests: XCTestCase {
     "settings.advanced", "settings.about",
   ]
   /// The sheet each pushed screen opens from, when it is not on Home itself.
-  private static let screenSheets = ["home.risk": "home.funnel"]
+  private static let screenSheets = ["home.risk": funnel]
   private static let back = "nav.back"
   private static let activitySection = "activity.section"
   /// Activity's panes on today: the trades, what was not taken and the events.
@@ -49,7 +49,9 @@ final class LayoutSweepUITests: XCTestCase {
   /// Home's sheets: the funnel row and the day capsule (a button only where the day can change),
   /// in the order the sweep opens them; and the X that closes every card sheet
   /// (TickrDesign's `ListCap.closeID`).
-  private static let homeSheets = ["home.funnel", daySwitch]
+  private static let homeSheets = [funnel, daySwitch]
+  /// The funnel row, on Home once the status is read.
+  private static let funnel = "home.funnel"
   private static let daySwitch = "home.daySwitch"
   private static let sheetClose = "card-sheet.close"
   /// The variable that has the system's log messages repeated in an app's output.
@@ -106,6 +108,11 @@ final class LayoutSweepUITests: XCTestCase {
         let tabs = Self.tabs.map { app.buttons[$0] }
         guard tabs[0].waitForExistence(timeout: Self.wait) else {
           XCTFail("no tab bar (\(language), \(size))")
+          continue
+        }
+        // The first pictures are of the read day, not of the screens waiting for the bot's first answer.
+        guard app.buttons[Self.funnel].firstMatch.waitForExistence(timeout: Self.wait) else {
+          XCTFail("Home got no status from the demo (\(language), \(size))")
           continue
         }
         sleep(Self.settle)
