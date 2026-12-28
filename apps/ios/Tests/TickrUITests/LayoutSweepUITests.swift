@@ -1064,6 +1064,10 @@ final class LayoutSweepUITests: XCTestCase {
     let chart = { self.pad ? self.section("chart") : self.go("tab.chart") }
     guard chart() else { print(app.debugDescription); return }
     sleep(5)
+    if pad {
+      frame("cut-0-whole")
+      for _ in 0..<3 { go(word("Zoom In", "Ampliar")) }
+    }
     frame("cut-1-open")
     if pad { _ = section("overview") } else { go("tab.home") }
     turn("nochart")

@@ -130,7 +130,9 @@ times() { section risk; pages risk; osascript -e 'tell application "System Event
   for tab in status trading; do press "settings-tab-$tab"; pages "settings-$tab"; done; }
 # The chart left and opened again while its reads fail, then with the link back.
 cut() {
-  section chart; sleep 8; shot cut-1-open; section overview; turn nochart 1; section chart; shot cut-2-again
+  section chart; sleep 8; shot cut-0-whole
+  for _ in 1 2 3; do osascript -e 'tell application "System Events" to keystroke "=" using command down'; sleep 1; done
+  sleep 2; shot cut-1-open; section overview; turn nochart 1; section chart; shot cut-2-again
   sleep 14; shot cut-3-after-18; sleep 14; shot cut-4-after-32; turn up 14; shot cut-5-back
   curl -s "$base/$name/__log" > "$dir/reads.json"
 }
