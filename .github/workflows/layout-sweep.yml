@@ -261,8 +261,9 @@ jobs:
       - name: The stop of a silent bot, iPhone and iPad
         if: contains(inputs.sets, 'stopios')
         run: |
-          pkill -f link_server.py || true; python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
-          sleep 3; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
+          # The demo of an earlier step can be stuck by now: shoot.sh starts a new one.
+          pkill -f link_server.py || true; pkill -f "tickr demo" || true; sleep 2
+          python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
           for device in "^iPhone \\d+$" "iPad Pro 13"; do
             case "$device" in *iPad*) kind=tab ;; *) kind=hand ;; esac
             bash .github/frames/shoot.sh "$device" testSilentStops en light "stops-$kind-en-light"
@@ -271,8 +272,9 @@ jobs:
       - name: The zoom after another tab, iPhone
         if: contains(inputs.sets, 'staysios')
         run: |
-          pkill -f link_server.py || true; python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
-          sleep 3; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
+          # The demo of an earlier step can be stuck by now: shoot.sh starts a new one.
+          pkill -f link_server.py || true; pkill -f "tickr demo" || true; sleep 2
+          python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
           bash .github/frames/shoot.sh "^iPhone \\d+$" testZoomStays en light stays-light
       - name: RISK ring of a stopped bot, iPhone and iPad
         if: contains(inputs.sets, 'linkring')
