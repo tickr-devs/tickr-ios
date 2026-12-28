@@ -34,6 +34,10 @@ final class ChartModel {
   /// The symbol shown on a bot's day, kept while that day is shown: held here, as the Chart's screen
   /// is built anew when the iPad turns.
   var kept: ChartSymbol?
+  /// The window of the screen's chart, kept with its candles while another screen is open.
+  var viewport = Viewport.opening
+  /// The window before the replay, which it goes back to.
+  var viewportBefore = Viewport.opening
   /// The replay of a finished day; while it is open the Chart shows its minute instead of the day.
   let replay = ReplaySession()
   /// What the Chart showed when the replay opened, kept with it: the Chart's screen is built anew
@@ -317,13 +321,18 @@ final class ChartModel {
   @ObservationIgnored private var reading: ChartReading?
 
   /// Starts on `reading`. Read again (the screen came back, or the link did over a failed read), it
-  /// keeps the candles already drawn: they stay while the read runs and when it fails. Another symbol,
-  /// day, range, interval or bot forgets them. Whether the chart starts with none.
+  /// keeps the candles already drawn and their window: they stay while the read runs and when it
+  /// fails. Another symbol, day, range, interval or bot forgets them, and so does an answer without
+  /// candles. Whether the chart starts with none.
   func begin(_ reading: ChartReading) -> Bool {
-    let kept = reading == self.reading && (dayChart != nil || bars != nil || rangeChart != nil)
+    let drawn = [dayChart?.bars.isEmpty, bars?.bars.isEmpty, rangeChart?.bars.isEmpty].contains(false)
+    let kept = drawn && reading == self.reading
     self.reading = reading
-    if !kept { clear() }
-    return !kept
+    guard !kept else { return false }
+    clear()
+    // The replay keeps its own window; the day it goes back to opens anew.
+    if replay.isOpen { viewportBefore = Viewport.opening } else { viewport = Viewport.opening }
+    return true
   }
 
   /// Forgets the shown bars, candles and decisions when the symbol, day or range changes. The

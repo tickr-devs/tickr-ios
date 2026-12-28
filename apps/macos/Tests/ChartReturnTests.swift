@@ -5,13 +5,20 @@ import Testing
 @testable import TickrKit
 @testable import TickrScreens
 
-/// Answers GET /bars from the contract's fixture while the link is up; every other read fails.
+/// Answers GET /bars from the contract's fixture, with no bars when `empty`, while the link is up;
+/// every other read fails.
 private final class CutLink: APITransport {
   let cut = Mutex(false)
+  let empty = Mutex(false)
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     guard let url = request.url, url.path() == "/bars", !cut.withLock({ $0 }) else { throw URLError(.timedOut) }
-    let body = try Data(contentsOf: fixturesDir.appending(path: "bars-v1.json"))
+    var body = try Data(contentsOf: fixturesDir.appending(path: "bars-v1.json"))
+    if empty.withLock({ $0 }) {
+      var answer = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+      answer["bars"] = [Any]()
+      body = try JSONSerialization.data(withJSONObject: answer)
+    }
     let response = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
       headerFields: ["Content-Type": "application/json"]))
     return (body, response)
@@ -42,21 +49,23 @@ struct ChartReturnTests {
     return anew
   }
 
-  @Test("The same reading keeps its candles while the read fails, and reads again once the link is back")
+  @Test("The same reading keeps its candles and their window while the read fails, and reads again once the link is back")
   func keepsTheCandles() async throws {
     let chart = ChartModel(), reading = try reading()
     #expect(await visit(chart, reading))
     let drawn = try #require(chart.plot(timeframe: .m1))
+    let window = Viewport(visible: 40)
+    chart.viewport = window
     link.cut.withLock { $0 = true }
     #expect(await !visit(chart, reading))
     #expect(chart.error != nil && chart.holds("ABCD"))
     #expect(chart.plot(timeframe: .m1)?.revision == drawn.revision)
     link.cut.withLock { $0 = false }
     #expect(await !visit(chart, reading))
-    #expect(chart.error == nil && chart.plot(timeframe: .m1) != nil)
+    #expect(chart.error == nil && chart.plot(timeframe: .m1) != nil && chart.viewport == window)
   }
 
-  @Test("Another bot, symbol, day, range or interval forgets the candles")
+  @Test("Another bot, symbol, day, range or interval forgets the candles and their window")
   func anotherReading() async throws {
     let others = [
       try reading("http://other.test"), try reading(symbol: "WXYZ"), try reading(day: "2026-11-13"),
@@ -66,13 +75,20 @@ struct ChartReturnTests {
       let chart = ChartModel()
       _ = await visit(chart, try reading())
       try #require(chart.bars != nil)
-      #expect(chart.begin(other) && chart.bars == nil)
+      chart.viewport = Viewport(visible: 40)
+      #expect(chart.begin(other) && chart.bars == nil && chart.viewport == Viewport.opening)
     }
   }
 
-  @Test("With no candles yet a failure is forgotten: the chart says it loads")
-  func nothingToKeep() async throws {
+  @Test("With no candles yet, never read or none answered, a failure is forgotten: the chart says it loads",
+    arguments: [false, true])
+  func nothingToKeep(answered: Bool) async throws {
     let chart = ChartModel(), reading = try reading()
+    if answered {
+      link.empty.withLock { $0 = true }
+      _ = await visit(chart, reading)
+      try #require(chart.bars?.bars.isEmpty == true && chart.error == nil)
+    }
     link.cut.withLock { $0 = true }
     _ = await visit(chart, reading)
     try #require(chart.error != nil)

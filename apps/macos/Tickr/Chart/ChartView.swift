@@ -11,7 +11,6 @@ struct ChartView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(AppModel.self) private var model
   @Environment(ChartModel.self) private var chart
-  @State private var viewport = Viewport.opening
   /// The candle under the pointer: the chart, the header's readout and the explain card share it.
   @State private var pointer = ChartPointer()
   /// How many times the link came back over a failed chart read (`LoadKey.recoveries`).
@@ -44,14 +43,14 @@ struct ChartView: View {
   /// The chart tools are open.
   @State private var showsTools = false
   @AppStorage(Keys.decisions) private var showDecisions = true
-  /// The window before the replay, which it goes back to.
-  @State private var viewportBefore = Viewport.opening
   /// The other of two charts, while it is open.
   @State private var second = Container.shared.secondChart()
   /// The second chart's symbols are open.
   @State private var choosesSecond = false
 
   typealias Keys = ChartKeys
+
+  private var viewport: Viewport { chart.viewport }
 
   /// Height of the separators between chip groups, in points.
   static let separatorHeight: CGFloat = 20
@@ -162,7 +161,7 @@ struct ChartView: View {
     // the one before. A replay that goes on after another screen takes its own window again.
     .onChange(of: replayGround, initial: true) { old, new in
       guard replayed else { return }
-      if !chart.keepsReplay(over: new) { reopen(viewportBefore) } else if old == new { reopen(Viewport.replay) }
+      if !chart.keepsReplay(over: new) { reopen(chart.viewportBefore) } else if old == new { reopen(Viewport.replay) }
     }
     // The bot's newest minutes over the live day's market data (every range reaches today).
     .task(id: LiveMinutesKey(endpoint: model.endpoint, symbol: daySymbol, live: model.isLive)) {
@@ -342,7 +341,7 @@ struct ChartView: View {
     Task {
       guard let shift = await chart.readOlder(reading, shown: plot, in: window) else { return }
       // A replay opened meanwhile: the window it goes back to moves.
-      if replayed { viewportBefore.move(by: shift) } else { viewport.move(by: shift) }
+      if replayed { chart.viewportBefore.move(by: shift) } else { chart.viewport.move(by: shift) }
     }
   }
 
@@ -428,12 +427,9 @@ struct ChartView: View {
   }
 
   private func keepLoading() async {
-    let anew = chart.begin(reading)
+    // Other candles come: none is pointed.
+    if chart.begin(reading), !replayed { unpoint() }
     chart.hasSymbol = daySymbol != nil
-    // The replay keeps its own window; the day it goes back to opens anew. Candles kept keep theirs.
-    if anew {
-      if replayed { viewportBefore = Viewport.opening } else { reopen(Viewport.opening) }
-    }
     await chart.keepReading(reading)
   }
 
@@ -449,7 +445,7 @@ struct ChartView: View {
     guard let symbol, let day = days.first(where: { $0.day == model.shownDay }) ?? days.first else { return nil }
     return {
       showsTools = false
-      viewportBefore = viewport
+      chart.viewportBefore = viewport
       play(symbol, day: day.day)
     }
   }
@@ -507,12 +503,16 @@ struct ChartView: View {
   private func endReplay() {
     guard replayed else { return }
     chart.replay.close()
-    reopen(viewportBefore)
+    reopen(chart.viewportBefore)
   }
 
   /// Shows `window` with nothing pointed: the candles under the pointer are others.
   private func reopen(_ window: Viewport) {
-    viewport = window
+    chart.viewport = window
+    unpoint()
+  }
+
+  private func unpoint() {
     pointer.unpin()
     pointer.index = nil
   }
@@ -733,7 +733,7 @@ struct ChartView: View {
   }
 
   /// The active chart's window and candles, for the zoom and the scroller.
-  private var window: Binding<Viewport> { secondActive ? $second.viewport : $viewport }
+  private var window: Binding<Viewport> { secondActive ? $second.viewport : Bindable(chart).viewport }
   private var windowPlot: ChartPlot? { secondActive ? secondPlot : plot }
 
   /// The shown period; nil for a range and interval no period reads (kept from before the period
@@ -1044,7 +1044,7 @@ struct ChartView: View {
         livePrice: livePrice,
         currentPrice: { [model, symbol, replayed] in replayed ? nil : Self.livePrice(of: symbol, in: model) },
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
-        viewport: $viewport, pointer: pointer, drawings: chart.drawings, comparison: comparison, closePane: { close($0) })
+        viewport: Bindable(chart).viewport, pointer: pointer, drawings: chart.drawings, comparison: comparison, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself
         // only when what it draws changed.
         .equatable()
