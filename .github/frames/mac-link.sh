@@ -136,6 +136,16 @@ cut() {
   sleep 14; shot cut-3-after-18; sleep 14; shot cut-4-after-32; turn up 14; shot cut-5-back
   curl -s "$base/$name/__log" > "$dir/reads.json"
 }
+# The screens that show a position's stop, with the bot answering, silent, and Risk without a link; the menu bar's panel last.
+stops() {
+  for state in up silent; do
+    [ $state = up ] || turn silent 9
+    for screen in overview chart trades risk; do section $screen; pages "$state-$screen"; done
+  done
+  osascript -e 'tell application "System Events" to tell process "TickrMac" to click menu bar item 1 of menu bar 2'; sleep 4
+  screencapture -x "$dir/silent-menu.png"
+  osascript -e 'tell application "System Events" to key code 53'; turn up 9; turn down 45; section risk; pages down-risk; turn up 1
+}
 pairs=("en light" "es dark"); [ -z "$ROWS" ] || pairs=("en light" "en dark"); [ -z "$HOURS" ] || pairs=("en light -hours-all" "es dark -hours-all" "en dark -hours-day" "es light -hours-day")
 for pair in "${pairs[@]}"; do
   set -- $pair; name="mac-link-$1-$2$3"; dir="$out/$name"; mkdir -p "$dir"
@@ -145,6 +155,7 @@ for pair in "${pairs[@]}"; do
   sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
   if [ -n "$ROWS" ]; then sleep 4; rows; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$HOURS" ]; then sleep 4; times; kill $pid; wait $pid 2>/dev/null; continue; fi
+  if [ -n "$STOPS" ]; then sleep 4; stops; [ -z "$CUT" ] || cut; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$CUT" ]; then sleep 4; cut; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$WALK" ]; then sleep 4; walk; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$GLIDE_ONLY" ]; then sleep 2; glide; kill $pid; wait $pid 2>/dev/null; continue; fi

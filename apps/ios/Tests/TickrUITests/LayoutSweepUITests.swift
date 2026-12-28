@@ -1109,6 +1109,58 @@ final class LayoutSweepUITests: XCTestCase {
     frame("two-4-back")
   }
 
+  /// The screens that show a position's stop, with the bot answering and silent; Risk without a link too.
+  func testSilentStops() {
+    linkStart("stops")
+    for state in ["up", "silent"] {
+      if state == "silent" {
+        turn(state)
+        sleep(9)
+      }
+      if pad {
+        for name in ["overview", "chart", "trades", "risk"] where section(name) { pages("\(state)-\(name)", 3) }
+        continue
+      }
+      if go("tab.positions") {
+        pages("\(state)-positions", 3)
+        if go(word("How it was protected", "Cómo se protegió")) {
+          pages("\(state)-how", 3)
+          let close = app.buttons["card-sheet.close"].firstMatch
+          if close.exists { close.tap(); sleep(2) }
+        }
+      }
+      if go("tab.home"), go("home.funnel"), go("home.risk") {
+        pages("\(state)-risk", 2)
+        if state == "silent" { tapAlarm("silent-risk") } else { go("nav.back") }
+      }
+    }
+    if pad {
+      turn("up")
+      sleep(9)
+      turn("down")
+      sleep(45)
+      pages("down-risk", 3)
+    } else {
+      linkStart("large", "UICTContentSizeCategoryAccessibilityXXXL")
+      turn("silent")
+      sleep(9)
+      if go("home.funnel"), go("home.risk") {
+        frame("large-risk")
+        tapAlarm("large-risk")
+      }
+    }
+    print(app.debugDescription)
+  }
+
+  /// Taps the alarm about the bot and shows where it leads.
+  private func tapAlarm(_ name: String) {
+    let pill = app.descendants(matching: .any).matching(identifier: "botDown.pill").firstMatch
+    guard pill.exists, pill.isHittable else { return say("MISS the alarm on \(name)") }
+    pill.tap()
+    sleep(3)
+    frame("\(name)-tapped")
+  }
+
   /// The labels of the position and its stop beside the whole-screen button, before a zoom, after each and back.
   func testChartZoom() {
     linkStart("zoom")
