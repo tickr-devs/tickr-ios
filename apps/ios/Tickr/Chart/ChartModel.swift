@@ -554,7 +554,8 @@ final class ChartModel {
     }
     if unread {
       await load(url, preferring: symbol)
-    } else if range == .oneDay, series == nil {
+    } else if !holdsDayBars || (range == .oneDay && series == nil) {
+      // Behind a longer period too: the minutes chosen after it are drawn from them.
       await reloadBars(url)
     }
     // The days do not bring a longer range's candles.
@@ -651,11 +652,12 @@ final class ChartModel {
     symbol = opened
     let asked = opened.map { BarsRead(url: url, symbol: $0, day: selectedDay) }
     barsRead = nil
+    askedSymbol = opened
     do {
       try await loadBars(url)
-    } catch where !(error is CancellationError) && (symbol != opened || barsRead == asked) {
-      // Another symbol was picked meanwhile, which reads its own bars and says its own failure; or
-      // another read (the reload loop, a pick) has brought these bars since.
+    } catch where !(error is CancellationError) && (askedSymbol != opened || barsRead == asked) {
+      // A symbol was picked meanwhile, this one again or another: it reads its own bars and says its
+      // own failure. Or another read (the reload loop) has brought these bars since.
     }
   }
 
@@ -673,10 +675,12 @@ final class ChartModel {
     // interval, else (a recorded day, or no market data) the bot's capture.
     let read = try await DayBars.read(
       client(url), symbol: symbol, day: selectedDay, today: Container.shared.appModel().today, interval: asked)
-    // A slower answer for a symbol, day or interval no longer chosen is dropped.
-    guard symbol == self.symbol, selectedDay == self.selectedDay, asked == dayInterval else { return }
+    // A slower answer for a symbol or day no longer chosen is dropped, and market data in an interval
+    // no longer chosen; the capture is in minutes, which every interval is drawn from.
+    guard symbol == self.symbol, selectedDay == self.selectedDay else { return }
     switch read {
     case .marketData(let chart):
+      guard asked == dayInterval else { return }
       dayChart = chart
       bars = nil
     case .capture(let captured):

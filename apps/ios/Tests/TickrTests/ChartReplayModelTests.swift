@@ -257,6 +257,58 @@ private final class CutStub: APITransport {
     #expect(chart.period == .week && chart.symbol == Self.picked)
     chart.choose(period: .minutes(.m1))
     #expect((chart.barsFailure != nil) == refused && (chart.drawnSeries == nil) == refused)
+    guard refused else { return }
+    // Back in the longer period, the link's return reads the day's candles all the same.
+    chart.choose(period: .week)
+    refuse([])
+    await chart.recover(Self.address)
+    chart.choose(period: .minutes(.m1))
+    #expect(chart.barsFailure == nil && chart.drawnSeries != nil)
+  }
+
+  @Test("Minutes chosen while a recorded day's bars are read draw them")
+  func minutesDuringTheBars() async throws {
+    let chart = ChartModel()
+    await chart.load(Self.address, preferring: Self.symbol)
+    chart.choose(period: .week)
+    await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
+    await chart.show(symbol: Self.picked, from: Self.address)
+    link.meanwhile.withLock { $0 = ("/bars", { await chart.choose(period: .minutes(.m1)) }) }
+    await chart.endReplay(Self.address)
+    #expect(chart.period == .minutes(.m1) && chart.symbol == Self.picked && chart.drawnSeries != nil)
+  }
+
+  @Test("The asked symbol picked again keeps the board while its own read runs, when the first one fails")
+  func symbolPickedAgain() async throws {
+    let chart = ChartModel(), link = self.link
+    await chart.load(Self.address, preferring: Self.symbol)
+    // Each stream ends once its moment has come.
+    let start = AsyncStream.makeStream(of: Void.self), held = AsyncStream.makeStream(of: Void.self)
+    let answer = AsyncStream.makeStream(of: Void.self)
+    let again = Task {
+      for await _ in start.stream {}
+      await chart.show(symbol: Self.picked, from: Self.address)
+    }
+    link.meanwhile.withLock {
+      $0 = ("/bars", {
+        await chart.show(symbol: Self.symbol, from: Self.address)
+        link.meanwhile.withLock {
+          $0 = ("/bars", {
+            held.continuation.finish()
+            for await _ in answer.stream {}
+          })
+        }
+        start.continuation.finish()
+        for await _ in held.stream {}
+        link.refused.withLock { $0 = ["/bars"] }
+      })
+    }
+    await chart.load(Self.address, preferring: Self.picked)
+    #expect(chart.phase == .loaded && chart.symbol == Self.picked)
+    refuse([])
+    answer.continuation.finish()
+    await again.value
+    #expect(chart.phase == .loaded && chart.drawnSeries != nil)
   }
 
   @Test("A symbol picked in a replay has nothing of the day to keep: the failed read is said")
