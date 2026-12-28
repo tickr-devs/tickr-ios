@@ -141,6 +141,10 @@ final class ChartModel {
 
   /// Number of the newest load of the days or a day (see `begin()`).
   @ObservationIgnored private var latestRequest = 0
+  /// The bot the shown day was read from; a failed read of another bot never leaves it on screen.
+  @ObservationIgnored private var readFrom: URL?
+  /// The last read of the days failed over a chart already shown: `recover` reads them again.
+  @ObservationIgnored private var missedRead = false
 
   /// Symbols with captured bars on the chosen day: open positions first, then the symbols traded
   /// that day, then the rest.
@@ -340,7 +344,9 @@ final class ChartModel {
     await show(shown, from: url)
   }
 
-  /// Load the days list and the newest day, keeping the chosen day and symbol when still listed.
+  /// Load the days list and the newest day, keeping the chosen day and symbol when still listed. A
+  /// failed read leaves the chart already shown where it is (each visit to the tab reads again, and
+  /// the chart may be in use by the time the read fails).
   func load(_ url: URL, preferring preferred: String?) async {
     leaveReplay()
     let request = begin()
@@ -361,12 +367,23 @@ final class ChartModel {
         selectedDay = (days.lastSession ?? days.first)?.day
       }
       try await loadDay(url, preferring: preferred, request: request)
-      if request == latestRequest { phase = .loaded }
+      guard request == latestRequest else { return }
+      phase = .loaded
+      readFrom = url
+      missedRead = false
     } catch is CancellationError {
       return
     } catch {
-      if request == latestRequest { phase = .failed(ErrorText.text(error)) }
+      guard request == latestRequest else { return }
+      missedRead = shows(preferred, from: url)
+      phase = missedRead ? .loaded : .failed(ErrorText.text(error))
     }
+  }
+
+  /// Whether the chart of the chosen day, of `preferred` when one is asked for, is drawn from `url`.
+  private func shows(_ preferred: String?, from url: URL) -> Bool {
+    readFrom == url && day != nil && day?.day == selectedDay && drawnSeries != nil
+      && (preferred == nil || preferred == symbol)
   }
 
   /// Switch to another recorded day; none while the demo day is on. The day becomes the app's
@@ -388,7 +405,9 @@ final class ChartModel {
     phase = .loading
     do {
       try await loadDay(url, preferring: symbol, request: request)
-      if request == latestRequest { phase = .loaded }
+      guard request == latestRequest else { return }
+      phase = .loaded
+      readFrom = url
     } catch is CancellationError {
       return
     } catch {
@@ -494,6 +513,8 @@ final class ChartModel {
       return
     }
     if case .failed = phase {
+      await load(url, preferring: symbol)
+    } else if missedRead {
       await load(url, preferring: symbol)
     } else if range == .oneDay {
       if series == nil { await reloadBars(url) }

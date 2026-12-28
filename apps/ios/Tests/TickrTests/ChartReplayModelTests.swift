@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import Synchronization
 import Testing
 @testable import Tickr
 import TickrDesign
@@ -116,6 +117,81 @@ private struct ReplayDayStub: APITransport {
     chart.closeSecond()
     chart.openSecond()
     #expect(chart.link.index(in: candles, chart.timeframe, of: .second) == nil)
+  }
+}
+
+/// Answers as `ReplayDayStub` while the link is up; while it is cut every read fails.
+private final class CutStub: APITransport {
+  let cut = Mutex(false)
+  /// Reads of the days list that were answered.
+  let answered = Mutex(0)
+
+  func response(to request: URLRequest) async throws -> (Data, URLResponse) {
+    if cut.withLock({ $0 }) { throw URLError(.timedOut) }
+    if request.url?.path() == "/days" { answered.withLock { $0 += 1 } }
+    return try await ReplayDayStub().response(to: request)
+  }
+}
+
+/// The Chart tab reads its days again on every visit: a read that fails takes nothing off the screen.
+@MainActor
+@Suite(.container, .serialized) struct ChartRereadTests {
+  static let address = URL(string: "http://chart.test")!
+  static let symbol = "ABCD"
+  private let link = CutStub()
+
+  init() {
+    Container.shared.apiClient.register { [link] endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: link)
+    }
+  }
+
+  private func cut(_ down: Bool) { link.cut.withLock { $0 = down } }
+
+  /// A chart read once, with the link cut after it.
+  private func shownThenCut() async throws -> ChartModel {
+    let chart = ChartModel()
+    await chart.load(Self.address, preferring: Self.symbol)
+    try #require(chart.phase == .loaded && chart.drawnSeries != nil)
+    cut(true)
+    return chart
+  }
+
+  @Test("A failed read again keeps the shown chart, and is made up for once the link is back")
+  func keepsTheChart() async throws {
+    let chart = try await shownThenCut()
+    let shown = chart.drawnCandles
+    for asked in [Self.symbol, nil] {
+      await chart.load(Self.address, preferring: asked)
+      #expect(chart.phase == .loaded && chart.drawnCandles == shown && chart.symbol == Self.symbol)
+    }
+    cut(false)
+    let before = link.answered.withLock { $0 }
+    await chart.recover(Self.address)
+    #expect(chart.phase == .loaded && link.answered.withLock { $0 } == before + 1)
+    // Made up for: the next return of the link reads nothing more.
+    await chart.recover(Self.address)
+    #expect(link.answered.withLock { $0 } == before + 1)
+  }
+
+  @Test("Another symbol, another bot or a first read that fails says so")
+  func saysTheFailure() async throws {
+    let other = try #require(URL(string: "http://other.test"))
+    for (address, symbol) in [(Self.address, "WXYZ"), (other, Self.symbol)] {
+      cut(false)
+      let chart = try await shownThenCut()
+      await chart.load(address, preferring: symbol)
+      guard case .failed = chart.phase else {
+        Issue.record("the failed read of \(symbol) at \(address) is not said")
+        continue
+      }
+    }
+    let first = ChartModel()
+    await first.load(Self.address, preferring: Self.symbol)
+    guard case .failed = first.phase else {
+      Issue.record("the failed first read is not said")
+      return
+    }
   }
 }
 
