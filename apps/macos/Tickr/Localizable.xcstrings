@@ -9162,6 +9162,23 @@
         }
       }
     },
+    "risk.nextReadSilent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next read unknown: the bot isn’t answering"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima lectura desconocida: el bot no responde"
+          }
+        }
+      }
+    },
     "risk.nextReadUnknown" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -117,6 +117,25 @@ struct SettingsStatesTests {
     #expect(BrokerVerdict(matches: false, stands: false) == .mismatch)
   }
 
+  @Test("The broker check names the next read only for a bot that answers, and never says that a silent one is off")
+  func nextBrokerRead() {
+    let time = Date(timeIntervalSince1970: 0)
+    func read(
+      _ planned: Date?, heard: Bool = false, silent: Bool = false, readFailed: Bool = false, jobsFailed: Bool = false
+    ) -> NextBrokerRead {
+      NextBrokerRead(planned: planned, heard: heard, silent: silent, readFailed: readFailed, jobsFailed: jobsFailed)
+    }
+    #expect(read(time, heard: true) == .at(time))
+    #expect(read(time, heard: true, jobsFailed: true) == .at(time))
+    #expect(read(nil, heard: true) == .none)
+    #expect(read(nil, heard: true, jobsFailed: true) == .unread)
+    #expect(read(time, silent: true) == .silent)
+    #expect(read(nil, silent: true, jobsFailed: true) == .silent)
+    #expect(read(time, readFailed: true) == .unread)
+    #expect(read(time) == .none, "off by its schedule")
+    #expect(NextBrokerRead.silent.time == nil)
+  }
+
   @Test("Resume entries is offered while they are paused or stopped after refused stops, else Pause")
   func pauseOrResume() throws {
     #expect(AppModel.pauseAction(try status { $0["fences"] = [Self.stopsRefused] }) == .resumeEntries)
