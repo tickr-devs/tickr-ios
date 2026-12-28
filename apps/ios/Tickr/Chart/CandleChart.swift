@@ -205,7 +205,7 @@ struct CandleChart: View {
   var closePane: ((Pane) -> Void)?
   /// How much higher the panes are than `panesHeight`, in points: words that need more than a pane.
   @State private var paneGrowth: CGFloat = 0
-  /// Where the button that opens the chart on the whole screen lies; nil without it.
+  /// Where the button that opens the chart on the whole screen lies, or lay last.
   @State private var expandFrame: CGRect?
   /// The value scales' width, grown with Dynamic Type so a price such as 128.40 is never cut.
   @ScaledMetric(relativeTo: .caption2) private var axisWidth = CandleChart.axisLabelWidth
@@ -1456,7 +1456,7 @@ struct CandleChart: View {
     }
     return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, glyphs: glyphs,
       levels: positionLevels, spots: extremeSpots(scale), proxy: proxy, glyphSide: Self.markerSide,
-      cover: expandFrame, window: window)
+      cover: expand == nil ? nil : expandFrame, window: window)
   }
 
   /// The high's and low's labels as `extremes` draws them, for the plates to go around.

@@ -67,7 +67,7 @@ struct CandleChart: View {
   /// The bid the chart was last drawn again for: the scale's labels keep clear of the
   /// price's tag there. Set when the tag has moved too far from it (`tagLeft`); nil before.
   @State private var drawnPrice: Double?
-  /// Where the button that opens the chart on the whole screen lies; nil without it.
+  /// Where the button that opens the chart on the whole screen lies, or lay last.
   @State private var expandFrame: CGRect?
   /// Each band pane's plot height, in points (RSI, stochastic): whether its band labels fit.
   @State private var bandHeights: [ChartPane: CGFloat] = [:]
@@ -184,10 +184,13 @@ struct CandleChart: View {
     }
   }
 
+  /// Whether the chart shows the button that opens it on the whole screen.
+  private var opensWhole: Bool { fullChart?.wrappedValue == false }
+
   /// Opens the chart on the whole screen: a round button in the price pane's lower corner, clear
   /// of the price scale and of the time axis, which is the price pane's while it has no study.
   @ViewBuilder private var expandButton: some View {
-    if let fullChart, !fullChart.wrappedValue {
+    if let fullChart, opensWhole {
       Button { fullChart.wrappedValue = true } label: {
         Image(systemName: FullChartSymbols.expand)
       }
@@ -661,7 +664,7 @@ struct CandleChart: View {
         textColor: level.textColor, since: max(level.since, windowStart))
     }
     return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, levels: lines, proxy: proxy,
-      cover: expandFrame, window: visibleLength)
+      cover: opensWhole ? expandFrame : nil, window: visibleLength)
   }
 
   /// The drawings over the part of the plot on screen; nil without candles or room.
