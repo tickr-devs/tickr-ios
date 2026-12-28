@@ -96,7 +96,7 @@ struct SecondChartView: View {
       content.padding(.horizontal, Tokens.Space.s)
     }
     .task(id: LoadKey(reading: reading, recoveries: recoveries)) {
-      chart.clear()
+      _ = chart.begin(reading)
       chart.hasSymbol = reading.symbol != nil
       await chart.keepReading(reading)
     }

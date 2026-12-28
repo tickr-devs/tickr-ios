@@ -104,7 +104,8 @@ struct ChartView: View {
   static let menuSymbol = "chevron.down"
   static let toolsSymbol = "slider.horizontal.3"
 
-  /// What a read depends on: a change starts a new read and forgets the old bars.
+  /// What a read depends on: a change starts a new read, and another reading forgets the old bars
+  /// (`ChartModel.begin`).
   private struct LoadKey: Equatable {
     let reading: ChartReading
     /// Counts the link's returns that found a failed read: each one loads the chart again.
@@ -427,10 +428,12 @@ struct ChartView: View {
   }
 
   private func keepLoading() async {
-    chart.clear()
+    let anew = chart.begin(reading)
     chart.hasSymbol = daySymbol != nil
-    // The replay keeps its own window; the day it goes back to opens anew.
-    if replayed { viewportBefore = Viewport.opening } else { reopen(Viewport.opening) }
+    // The replay keeps its own window; the day it goes back to opens anew. Candles kept keep theirs.
+    if anew {
+      if replayed { viewportBefore = Viewport.opening } else { reopen(Viewport.opening) }
+    }
     await chart.keepReading(reading)
   }
 
