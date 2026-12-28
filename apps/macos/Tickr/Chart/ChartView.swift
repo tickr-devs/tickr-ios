@@ -1044,7 +1044,8 @@ struct ChartView: View {
         livePrice: livePrice,
         currentPrice: { [model, symbol, replayed] in replayed ? nil : Self.livePrice(of: symbol, in: model) },
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
-        viewport: Bindable(chart).viewport, pointer: pointer, drawings: chart.drawings, comparison: comparison, closePane: { close($0) })
+        viewport: Bindable(chart).viewport, pointer: pointer,
+        drawings: chart.drawings, comparison: comparison, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself
         // only when what it draws changed.
         .equatable()
