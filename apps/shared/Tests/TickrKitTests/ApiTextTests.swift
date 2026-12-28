@@ -176,4 +176,10 @@ struct ApiTextTests {
     // One open position with a verified stop: the headline says what the bot holds.
     #expect(Headline.make(response: calm, readFailed: false).text == String(localized: L10n.headlineHoldingOne))
   }
+
+  @Test("What an entry was sized from has names of its own",
+    arguments: ["sizing_price", "planned_loss_limit_usd", "notional_cap_usd", "daily_loss_room_usd"])
+  func sizingChecksAreNamed(_ rule: String) {
+    #expect(CheckRule(rawValue: rule) != nil)
+  }
 }

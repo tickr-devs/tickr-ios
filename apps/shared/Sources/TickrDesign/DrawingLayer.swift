@@ -15,6 +15,8 @@ public struct DrawingLayer<Tag: View>: View {
   let tagHeight: Double
   /// The middle of the touched candle's tag, where the chart draws one under this layer.
   let touched: Double?
+  /// How the scale writes a price: a level's tag reads as the labels around it.
+  let scaleText: (Double) -> String
   /// A level's price on the scale, drawn as the chart draws its own tags.
   let tag: (_ price: String, _ color: Color) -> Tag
   /// A touch is on the layer.
@@ -24,7 +26,8 @@ public struct DrawingLayer<Tag: View>: View {
 
   public init(
     session: DrawingSession, plane: ChartPlane, scaleWidth: CGFloat, tags: [Double], tagHeight: Double,
-    touched: Double? = nil, @ViewBuilder tag: @escaping (_ price: String, _ color: Color) -> Tag
+    touched: Double? = nil, scaleText: @escaping (Double) -> String,
+    @ViewBuilder tag: @escaping (_ price: String, _ color: Color) -> Tag
   ) {
     self.session = session
     self.plane = plane
@@ -32,6 +35,7 @@ public struct DrawingLayer<Tag: View>: View {
     self.tags = tags
     self.tagHeight = tagHeight
     self.touched = touched
+    self.scaleText = scaleText
     self.tag = tag
   }
 
@@ -83,7 +87,7 @@ public struct DrawingLayer<Tag: View>: View {
     return ZStack {
       ForEach(Array(zip(levels, places)), id: \.0.id) { level, place in
         if let place {
-          tag(Money.price(Money.decimal(level.start.price)), level.ink.color)
+          tag(scaleText(level.start.price), level.ink.color)
             .position(x: plane.size.width + scaleWidth / 2, y: place)
         }
       }

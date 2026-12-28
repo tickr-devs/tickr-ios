@@ -261,13 +261,15 @@ public struct ChartMarkPlates: View {
 }
 
 extension View {
-  /// Reports this button's frame while it lies over a chart, for `ChartMarkPlates`' `cover`.
+  /// Reports this button's frame over a chart, for `ChartMarkPlates`' `cover`. The last frame stays when
+  /// the button goes, and the chart passes it on only while it shows the button: panes drawn anew
+  /// (`drawnAnewAfterZoom`) bring a new button before the old one goes, whose farewell would forget
+  /// the new one's frame.
   public func coversPlates(_ cover: Binding<CGRect?>) -> some View {
     onGeometryChange(for: CGRect.self) { proxy in
       proxy.frame(in: .named(ChartMarkPlates.space))
     } action: { frame in
       cover.wrappedValue = frame
     }
-    .onDisappear { cover.wrappedValue = nil }
   }
 }

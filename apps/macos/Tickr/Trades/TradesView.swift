@@ -449,14 +449,13 @@ private struct TradesTable: View {
   }
 
   /// AppKit's table layout around the columns, in points (measured with Accessibility on macOS
-  /// 27): the inset at each edge of the table and the gap between two cells.
+  /// 27): the inset at each edge of the table (the gap between two cells is `TradeCellSize.spacing`).
   static let edgeInset: CGFloat = 16
-  static let cellSpacing: CGFloat = 17
 
   /// Width the table needs for every column at its least width, in points: below it the columns
   /// are cut.
   static let leastWidth: CGFloat = Column.leastWidths.reduce(0, +)
-    + cellSpacing * CGFloat(Column.leastWidths.count - 1) + edgeInset * CardArrangement.paddedEdges
+    + TradeCellSize.spacing * CGFloat(Column.leastWidths.count - 1) + edgeInset * CardArrangement.paddedEdges
 
   #if os(iOS)
   /// How much larger iOS draws the table's text (callout, at the screen's Dynamic Type size) than
@@ -643,6 +642,8 @@ private struct TradesTable: View {
     // iPad).
     .scrollContentBackground(.hidden)
     #if os(macOS)
+    // Plain rows, as the design's: the system's stripes are its own grey, not the palette's.
+    .alternatingRowBackgrounds(.disabled)
     // A double-click opens the trade's chart; a click selects it.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu) { ids in
       if let row = row(ids) { showOnChart(row.symbol) }
@@ -675,24 +676,18 @@ private struct TradesTable: View {
 
   /// One cell of `row`: one of the first rows rises in its turn (`step`, see `RowEntrance`) after
   /// the card as the table appears, any other shows at once; and the whole row takes a light tint
-  /// under the pointer, as the design's rows. Each cell's tint reaches half the gap to the next, so
-  /// the row tints as one.
+  /// under the pointer, as the design's rows (`TradeCell`).
   private func cell(_ row: TradeRow, step: Int?, @ViewBuilder _ content: () -> some View) -> some View {
     // The selected row has its own, stronger fill.
     let lit = hovered == row.id && selection != row.id
-    return content()
-      #if os(iOS)
-      // iPadOS writes a selected row's plain text in white, for a full tint; here the tint is a
-      // light wash (see `table`).
-      .foregroundStyle(Palette.textPrimary)
-      #endif
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background {
-        Rectangle().fill(Palette.info.opacity(lit ? Tokens.Opacity.wash : 0))
-          .padding(-Self.cellOutset)
-          .allowsHitTesting(false)
-      }
-      .animation(Tokens.Motion.quick, value: lit)
+    return TradeCell(lit: lit) {
+      content()
+        #if os(iOS)
+        // iPadOS writes a selected row's plain text in white, for a full tint; here the tint is a
+        // light wash (see `table`).
+        .foregroundStyle(Palette.textPrimary)
+        #endif
+    }
       .onHover { inside in
         if inside { hovered = row.id } else if hovered == row.id { hovered = nil }
       }
@@ -700,10 +695,6 @@ private struct TradesTable: View {
         risen.insert(row.id)
       })
   }
-
-  /// How far a hovered row's tint reaches past each cell, in points: half the table's cell gaps.
-  static let cellOutset = EdgeInsets(
-    top: Tokens.Space.xs, leading: Tokens.Space.xs / 2, bottom: Tokens.Space.xs, trailing: Tokens.Space.xs / 2)
 
   /// A column's title as the design's table heads read: mono label type, uppercase.
   private static func header(_ title: LocalizedStringResource) -> Text {
@@ -715,6 +706,43 @@ private struct TradesTable: View {
   private func row(_ ids: Set<TradeRow.ID>) -> TradeRow? {
     guard let id = ids.first else { return nil }
     return rows.first { $0.id == id }
+  }
+}
+
+/// The room around the cells of the day's trades table, in points.
+enum TradeCellSize {
+  /// AppKit's gap between two cells (measured with Accessibility on macOS 27).
+  static let spacing: CGFloat = 17
+  /// How far a cell's tint reaches past it.
+  static let outset = EdgeInsets(
+    top: Tokens.Space.xs, leading: spacing / 2, bottom: Tokens.Space.xs, trailing: spacing / 2)
+}
+
+/// One cell of the day's trades table, tinted while its row is `lit`. A row has no background of
+/// its own, so its cells' tints meet: each is as tall as the row's badge, whatever it holds, and
+/// reaches half the gap to the next cell and the row's edges above and below.
+struct TradeCell<Content: View>: View {
+  let lit: Bool
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    // Not a ZStack: that takes only the size of its children of the highest layout priority, and a
+    // symbol's text (`SymbolText`) has one, so its cell would be as low as the text.
+    HStack(spacing: 0) {
+      // Gives every cell the height of the tallest, at any text size, and no width.
+      Badge(L10n.Trades.open, tone: Tone.openPosition)
+        .fixedSize()
+        .frame(width: 0)
+        .hidden()
+      content
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background {
+      Rectangle().fill(Palette.info.opacity(lit ? Tokens.Opacity.wash : 0))
+        .padding(-TradeCellSize.outset)
+        .allowsHitTesting(false)
+    }
+    .animation(Tokens.Motion.quick, value: lit)
   }
 }
 

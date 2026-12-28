@@ -371,6 +371,9 @@ import TickrScreens
     var replaySlots: Int?
     var growsBars = true
     var drawings = DrawingSession()
+    var comparison: ChartComparison?
+    var link: ChartSync?
+    var half = ChartSync.Half.first
     var closesAt: Date?
     var botClockOffset: TimeInterval = 0
     var heights = PaneHeights()
@@ -384,6 +387,7 @@ import TickrScreens
         series: series, times: times, studies: studies, readoutShapes: ReadoutShapes(series.candles), atr: atr,
         trades: trades, position: position, events: events, lines: lines, livePrice: livePrice,
         viewport: .constant(viewport), replaySlots: replaySlots, growsBars: growsBars, drawings: drawings,
+        comparison: comparison, link: link, half: half,
         closesAt: closesAt, botClockOffset: botClockOffset, heights: heights,
         framed: framed, expand: expand, closePane: closePane, chartWidth: chartWidth)
     }
@@ -422,6 +426,7 @@ import TickrScreens
       ("replaySlots", { $0.replaySlots = series.candles.count }),
       ("growsBars", { $0.growsBars = false }),
       ("drawings", { $0.drawings = DrawingSession() }),
+      ("comparison", { $0.comparison = ChartComparison(candles: series.candles, others: []) }),
       ("viewport", { $0.viewport.visible = ChartViewport.fewestVisible }),
       ("closesAt", { $0.closesAt = .distantFuture }),
       ("botClockOffset", { $0.botClockOffset = 1 }),

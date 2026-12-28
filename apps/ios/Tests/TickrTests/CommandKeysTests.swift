@@ -72,11 +72,7 @@ private final class LosingBot: APITransport {
   }
 
   /// A model that has just turned to the bot: its settings are not read yet.
-  private func joined() -> AppModel {
-    let model = AppModel()
-    model.connection = Connection(address: address)
-    return model
-  }
+  private func joined() -> AppModel { .pointed(at: address) }
 
   @Test("Each status read names its own address to the key store, so a model that joins it later keeps the keys")
   func readNamesItsAddress() async throws {
@@ -126,8 +122,7 @@ private final class LosingBot: APITransport {
   func outcome(refusal: Int?) async throws {
     let bot = try LosingBot(botState: .stopped, refusal: refusal)
     Container.shared.apiClient.register { APIClient(baseURL: $0.baseURL, token: $0.token, transport: bot) }
-    let model = AppModel()
-    model.connection = Connection(address: try #require(URL(string: "http://bot.test")))
+    let model = AppModel.pointed(at: try #require(URL(string: "http://bot.test")))
     await model.refresh()
     await model.startBot()
     #expect(bot.keys.withLock { $0.count } == 1)
@@ -146,8 +141,7 @@ private final class LosingBot: APITransport {
 
   private func model(_ bot: LosingBot) async throws -> AppModel {
     Container.shared.apiClient.register { APIClient(baseURL: $0.baseURL, token: $0.token, transport: bot) }
-    let model = AppModel()
-    model.connection = Connection(address: try #require(URL(string: "http://bot.test")))
+    let model = AppModel.pointed(at: try #require(URL(string: "http://bot.test")))
     await model.refresh()
     return model
   }
@@ -190,9 +184,7 @@ private final class LosingBot: APITransport {
 @Suite(.container) struct OwnerDeclinedTests {
   private func model(_ bot: LosingBot) throws -> AppModel {
     Container.shared.apiClient.register { APIClient(baseURL: $0.baseURL, token: $0.token, transport: bot) }
-    let model = AppModel()
-    model.connection = Connection(address: try #require(URL(string: "http://bot.test")))
-    return model
+    return .pointed(at: try #require(URL(string: "http://bot.test")))
   }
 
   @Test("A command the owner did not confirm is said under its card and never sent")

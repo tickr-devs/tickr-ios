@@ -31,6 +31,13 @@ final class ChartModel {
   private(set) var decisionsError: String?
   /// The Chart shows a symbol; without one there are no decisions to ask the bot for.
   var hasSymbol = false
+  /// The symbol shown on a bot's day, kept while that day is shown: held here, as the Chart's screen
+  /// is built anew when the iPad turns.
+  var kept: ChartSymbol?
+  /// The window of the screen's chart, kept with its candles while another screen is open.
+  var viewport = Viewport.opening
+  /// The window before the replay, which it goes back to.
+  var viewportBefore = Viewport.opening
   /// The replay of a finished day; while it is open the Chart shows its minute instead of the day.
   let replay = ReplaySession()
   /// What the Chart showed when the replay opened, kept with it: the Chart's screen is built anew
@@ -42,12 +49,15 @@ final class ChartModel {
   @ObservationIgnored private var replayGround: ReplayGround?
   /// The person's drawings on the shown symbol.
   let drawings = DrawingSession()
+  /// The symbols compared with the shown one.
+  let comparison = ComparisonSession()
   /// Counts the minutes the replay showed; its plots carry it as their revision.
   @ObservationIgnored private var replayRevision = 0
   /// The replay's last plot, reused while its minute and the timeframe stay the same.
   @ObservationIgnored private var replayedPlot: ChartPlot?
 
-  init() {
+  init(liveOwner: String = ChartModel.liveOwner) {
+    owner = liveOwner
     replay.drawn = { [weak self] in
       self?.replayRevision += 1
       self?.replayedPlot = nil
@@ -272,7 +282,7 @@ final class ChartModel {
     // a fresh /chart answer: the follower's first read brings them back.
     took(nil, follower: follower)
     guard let socket = client.liveSocket else { return }
-    await socket.follow(Self.liveOwner, { [client] in [client.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
+    await socket.follow(owner, { [client] in [client.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
       let read: ChartLiveResponseV1?
       do {
         read = try await client.chartLive(symbol: symbol)
@@ -291,8 +301,13 @@ final class ChartModel {
     took(nil, follower: liveFollower)
   }
 
-  /// The live socket's name for the chart's follower.
+  /// The live socket's name for the chart's follower; the second chart has its own, or one would end
+  /// the other's.
+  @ObservationIgnored private let owner: String
+  /// The name of the screen's own chart, not a text a person reads.
   static let liveOwner = "mac.chart-live"
+  /// The name of the second of two charts, not a text a person reads.
+  static let secondLiveOwner = "mac.chart-live.second"
   /// Counts the followers started; only the newest one's reads are kept.
   @ObservationIgnored private var liveFollower = 0
 
@@ -300,6 +315,24 @@ final class ChartModel {
     guard follower == liveFollower, read != liveMinutes else { return }
     liveMinutes = read
     revision += 1
+  }
+
+  /// What the candles held are read of (`begin`).
+  @ObservationIgnored private var reading: ChartReading?
+
+  /// Starts on `reading`. Read again (the screen came back, or the link did over a failed read), it
+  /// keeps the candles already drawn and their window: they stay while the read runs and when it
+  /// fails. Another symbol, day, range, interval or bot forgets them, and so does an answer without
+  /// candles. Whether the chart starts with none.
+  func begin(_ reading: ChartReading) -> Bool {
+    let drawn = [dayChart?.bars.isEmpty, bars?.bars.isEmpty, rangeChart?.bars.isEmpty].contains(false)
+    let kept = drawn && reading == self.reading
+    self.reading = reading
+    guard !kept else { return false }
+    clear()
+    // The replay keeps its own window; the day it goes back to opens anew.
+    if replay.isOpen { viewportBefore = Viewport.opening } else { viewport = Viewport.opening }
+    return true
   }
 
   /// Forgets the shown bars, candles and decisions when the symbol, day or range changes. The

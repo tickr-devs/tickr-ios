@@ -110,6 +110,11 @@ public final class ComparisonSession {
     }
   }
 
+  /// The chart shows `symbol` now: it is not compared with itself, so its place is free again.
+  public func show(_ symbol: String?) {
+    if let symbol, picks.contains(where: { $0.symbol == symbol }) { toggle(symbol) }
+  }
+
   public func close() {
     guard isOpen else { return }
     picks = []

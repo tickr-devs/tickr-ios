@@ -54,6 +54,7 @@ final class ChartModel {
     didSet {
       guard symbol != oldValue else { return }
       barsFailure = nil
+      comparison.show(symbol)
       rebuild()
     }
   }
@@ -94,6 +95,20 @@ final class ChartModel {
   /// The symbol and day `decisions` and `decisionsFailure` are about.
   private(set) var decisionsFor: DecisionsKey?
 
+  private struct Board: Equatable {
+    let url: URL
+    /// The day the app showed (`AppModel.shownDay`) when it was read: the chart may stand on an
+    /// earlier session.
+    let shownDay: WireDate
+    let day: WireDate?
+  }
+
+  private struct BarsRead: Equatable {
+    let url: URL
+    let symbol: String
+    let day: WireDate
+  }
+
   struct DecisionsKey: Hashable {
     let symbol: String
     let day: WireDate
@@ -120,6 +135,13 @@ final class ChartModel {
   let replay = ReplaySession()
   /// The person's drawings on the chosen symbol.
   let drawings = DrawingSession()
+  /// The symbols compared with the chosen one.
+  let comparison = ComparisonSession()
+  /// The second chart beside this one, with its own symbol and period; nil with one chart.
+  private(set) var second: ChartModel?
+  /// The crosshair the two share, a new one for each second chart: what the first pointed at when the
+  /// last one closed is no longer known.
+  private(set) var link = ChartSync()
   /// Candles of the whole replayed day in the chosen minutes; nil outside a replay.
   private(set) var replaySlots: Int?
   /// The period shown before the replay, which it goes back to.
@@ -133,6 +155,15 @@ final class ChartModel {
 
   /// Number of the newest load of the days or a day (see `begin()`).
   @ObservationIgnored private var latestRequest = 0
+  /// What the board on screen was last read whole for; nil once a part of it may be another bot's,
+  /// day's or symbol's. A failed read keeps the board only while it is still for the same.
+  @ObservationIgnored private var board: Board?
+  /// The day's bars that answered last, since the read of a day began.
+  @ObservationIgnored private var barsRead: BarsRead?
+  /// The symbol the read of the days or a day opens on; nil once the person picked another meanwhile.
+  @ObservationIgnored private var askedSymbol: String?
+  /// The last read of the days failed over a chart already shown: `recover` reads them again.
+  @ObservationIgnored private var missedRead = false
 
   /// Symbols with captured bars on the chosen day: open positions first, then the symbols traded
   /// that day, then the rest.
@@ -208,6 +239,8 @@ final class ChartModel {
     guard let symbol else { return }
     // One tool at a time.
     drawings.close()
+    comparison.close()
+    closeSecond()
     if !replay.isOpen {
       periodBefore = period
       symbolBefore = symbol
@@ -217,10 +250,15 @@ final class ChartModel {
   }
 
   /// Back to the chosen day in the period shown before, read again at once: the chart took nothing
-  /// live meanwhile.
+  /// live meanwhile, and nothing of a symbol picked in the replay, which a longer period needs read
+  /// too for the minutes chosen after it.
   func endReplay(_ url: URL?) async {
+    let shown = board
     leaveReplay()
-    if let url, range == .oneDay { await loadShown(url) }
+    guard let url, range == .oneDay || !holdsDayBars else { return }
+    // The bars are read here, and a failure is said in the chart's place: the board stands.
+    board = shown
+    await loadShown(url)
   }
 
   /// Closes the replay: the period shown before, and a symbol the chosen day has.
@@ -231,17 +269,57 @@ final class ChartModel {
     if let day, let symbol, !day.barSymbols.contains(symbol) { self.symbol = symbolBefore }
     periodBefore = nil
     symbolBefore = nil
+    // A symbol picked in the replay had no bars of the day read: there is nothing of it to keep.
+    if !holdsDayBars { board = nil }
+  }
+
+  // MARK: two charts
+
+  /// Opens the second chart on the same symbol in five-minute candles, or one-minute ones beside a
+  /// first chart of five.
+  func openSecond() {
+    guard second == nil, symbol != nil else { return }
+    // One tool at a time.
+    drawings.close()
+    comparison.close()
+    let beside = Container.shared.chartModel()
+    beside.liveOwner = Self.secondLiveOwner
+    beside.choose(period: .minutes(period == .minutes(.m5) ? .m1 : .m5))
+    link = ChartSync()
+    second = beside
+  }
+
+  func closeSecond() { second = nil }
+
+  /// Takes the day `main` shows, and its symbol where this chart has none or the day lacks its own,
+  /// then reads its own candles; what `main` has not read yet, this chart waits for.
+  func stand(beside main: ChartModel, from url: URL?) async {
+    if selectedDay != main.selectedDay {
+      bars = nil
+      dayChart = nil
+      barsFailure = nil
+      clearDecisions()
+    }
+    days = main.days
+    day = main.day
+    selectedDay = main.selectedDay
+    phase = main.phase
+    guard let day, let url else { return rebuild() }
+    if symbol.map(day.barSymbols.contains) != true { symbol = main.symbol }
+    rebuild()
+    await loadShown(url)
   }
 
   /// Reads the chosen symbol's bars of the chosen day; a failure stands in the chart's place while
   /// no candle does.
   private func loadShown(_ url: URL) async {
+    let asked = symbol
     do {
       try await loadBars(url)
     } catch is CancellationError {
       return
     } catch {
-      if series == nil { barsFailure = ErrorText.cause(error) }
+      if asked == symbol, series == nil || !holdsDayBars { barsFailure = ErrorText.cause(error) }
     }
   }
 
@@ -253,6 +331,8 @@ final class ChartModel {
     guard isToday, let symbol else { return nil }
     return Container.shared.appModel().livePrice(symbol)
   }
+  /// The candles with their lines, nil while there are none to draw.
+  var drawnSeries: ChartSeries? { drawnCandles == nil ? nil : series }
   /// The candles on screen, nil while none are drawn yet.
   var drawnCandles: [Candle]? {
     guard let candles = series?.candles, !candles.isEmpty else { return nil }
@@ -291,10 +371,14 @@ final class ChartModel {
     await show(shown, from: url)
   }
 
-  /// Load the days list and the newest day, keeping the chosen day and symbol when still listed.
+  /// Load the days list and the newest day, keeping the chosen day and symbol when still listed. A
+  /// failed read leaves the chart already shown where it is (each visit to the tab reads again, and
+  /// the chart may be in use by the time the read fails).
   func load(_ url: URL, preferring preferred: String?) async {
     leaveReplay()
     let request = begin()
+    askedSymbol = preferred
+    if board?.url != url { board = nil }
     phase = .loading
     do {
       let listed = try await client(url).days().days
@@ -311,13 +395,26 @@ final class ChartModel {
         // Today unrecorded: the last session, never a weekend or holiday the bot happened to run on.
         selectedDay = (days.lastSession ?? days.first)?.day
       }
-      try await loadDay(url, preferring: preferred, request: request)
-      if request == latestRequest { phase = .loaded }
+      try await loadDay(url, request: request)
+      guard request == latestRequest else { return }
+      phase = .loaded
+      board = Board(url: url, shownDay: shown, day: selectedDay)
+      missedRead = false
     } catch is CancellationError {
       return
     } catch {
-      if request == latestRequest { phase = .failed(ErrorText.text(error)) }
+      guard request == latestRequest else { return }
+      missedRead = keepsBoard(url)
+      phase = missedRead ? .loaded : .failed(ErrorText.text(error))
     }
+  }
+
+  /// Whether the board on screen still answers what a failed read of `url` asked for: the same bot
+  /// and day, and the symbol asked for or the one picked meanwhile. A period or a symbol picked
+  /// meanwhile is read by itself and says its own failure in the chart's place.
+  private func keepsBoard(_ url: URL) -> Bool {
+    guard day != nil, askedSymbol == nil || askedSymbol == symbol else { return false }
+    return board == Board(url: url, shownDay: Container.shared.appModel().shownDay, day: selectedDay)
   }
 
   /// Switch to another recorded day; none while the demo day is on. The day becomes the app's
@@ -331,6 +428,8 @@ final class ChartModel {
     // The last day's trades, symbols and candles must not stay on screen under the new date while
     // its answer is on the way (a recorded day can take many seconds): the chart shows loading.
     self.day = nil
+    board = nil
+    askedSymbol = symbol
     bars = nil
     dayChart = nil
     barsFailure = nil
@@ -338,8 +437,10 @@ final class ChartModel {
     rebuild()
     phase = .loading
     do {
-      try await loadDay(url, preferring: symbol, request: request)
-      if request == latestRequest { phase = .loaded }
+      try await loadDay(url, request: request)
+      guard request == latestRequest else { return }
+      phase = .loaded
+      board = Board(url: url, shownDay: app.shownDay, day: day)
     } catch is CancellationError {
       return
     } catch {
@@ -351,6 +452,7 @@ final class ChartModel {
   func show(symbol: String, from url: URL) async {
     // The last symbol's failure is not this one's; its candles go with the name (`symbol`).
     rangeFailure = nil
+    askedSymbol = nil
     self.symbol = symbol
     // The replay goes on with the new symbol on the same day.
     if replay.isOpen, let day = replay.day {
@@ -436,6 +538,12 @@ final class ChartModel {
   /// Whether older candles can be read in front of the shown ones.
   var hasOlder: Bool { range != .oneDay && rangeChart?.nextBefore != nil }
 
+  /// The last read of the days or a day failed, whether or not the board stayed.
+  private var unread: Bool {
+    if case .failed = phase { return true }
+    return missedRead
+  }
+
   /// After the link to the bot comes back: reads at once what a cut left unread (a failed load, or
   /// a day, symbol, range or interval chosen while the link was down), instead of waiting for the
   /// next reload, which a recorded day or a daily range never has.
@@ -444,13 +552,14 @@ final class ChartModel {
       if case .failed = replay.phase, let day = replay.day { await playDay(day, from: url) }
       return
     }
-    if case .failed = phase {
+    if unread {
       await load(url, preferring: symbol)
-    } else if range == .oneDay {
-      if series == nil { await reloadBars(url) }
-    } else if rangeChart == nil || rangeFailure != nil {
-      await loadRange(url)
+    } else if !holdsDayBars || (range == .oneDay && series == nil) {
+      // Behind a longer period too: the minutes chosen after it are drawn from them.
+      await reloadBars(url)
     }
+    // The days do not bring a longer range's candles.
+    if range != .oneDay, rangeChart == nil || rangeFailure != nil { await loadRange(url) }
   }
 
   /// When the newest candle closes while the bot's newest minutes draw it (an intraday interval):
@@ -475,7 +584,7 @@ final class ChartModel {
     // a fresh /chart answer: the follower's first read brings them back.
     took(nil, follower: follower)
     guard takesLiveMinutes, let symbol, let socket = api.liveSocket else { return }
-    await socket.follow(Self.liveOwner, { [api] in [api.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
+    await socket.follow(liveOwner, { [api] in [api.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
       let read: ChartLiveResponseV1?
       do {
         read = try await api.chartLive(symbol: symbol)
@@ -494,8 +603,13 @@ final class ChartModel {
     took(nil, follower: liveFollower)
   }
 
-  /// The live socket's name for the chart's follower.
-  static let liveOwner = "ios.chart-live"
+  /// The live socket's name for the chart's follower; the second chart has its own, or one would end
+  /// the other's.
+  @ObservationIgnored private var liveOwner = ChartModel.firstLiveOwner
+  /// The name of the screen's own chart, not a text a person reads.
+  static let firstLiveOwner = "ios.chart-live"
+  /// The name of the second of two charts, not a text a person reads.
+  static let secondLiveOwner = "ios.chart-live.second"
   /// Counts the followers started; only the newest one's reads are kept.
   @ObservationIgnored private var liveFollower = 0
 
@@ -519,7 +633,7 @@ final class ChartModel {
     return latestRequest
   }
 
-  private func loadDay(_ url: URL, preferring preferred: String?, request: Int) async throws {
+  private func loadDay(_ url: URL, request: Int) async throws {
     guard let selectedDay else {
       day = nil
       bars = nil
@@ -531,9 +645,20 @@ final class ChartModel {
     day = loaded
     // The symbol asked for or already shown, else the first chip: an open position, else the
     // symbol traded last.
-    let candidates = [preferred, symbol].compactMap { $0 }
-    symbol = candidates.first(where: loaded.barSymbols.contains) ?? symbols.first
-    try await loadBars(url)
+    let candidates = [askedSymbol, symbol].compactMap { $0 }
+    let opened = candidates.first(where: loaded.barSymbols.contains) ?? symbols.first
+    // The candles on screen are another symbol's: none are left to keep until its own are read.
+    if opened != symbol { board = nil }
+    symbol = opened
+    let asked = opened.map { BarsRead(url: url, symbol: $0, day: selectedDay) }
+    barsRead = nil
+    askedSymbol = opened
+    do {
+      try await loadBars(url)
+    } catch where !(error is CancellationError) && (askedSymbol != opened || barsRead == asked) {
+      // A symbol was picked meanwhile, this one again or another: it reads its own bars and says its
+      // own failure. Or another read (the reload loop) has brought these bars since.
+    }
   }
 
   private func loadBars(_ url: URL) async throws {
@@ -550,16 +675,19 @@ final class ChartModel {
     // interval, else (a recorded day, or no market data) the bot's capture.
     let read = try await DayBars.read(
       client(url), symbol: symbol, day: selectedDay, today: Container.shared.appModel().today, interval: asked)
-    // A slower answer for a symbol, day or interval no longer chosen is dropped.
-    guard symbol == self.symbol, selectedDay == self.selectedDay, asked == dayInterval else { return }
+    // A slower answer for a symbol or day no longer chosen is dropped, and market data in an interval
+    // no longer chosen; the capture is in minutes, which every interval is drawn from.
+    guard symbol == self.symbol, selectedDay == self.selectedDay else { return }
     switch read {
     case .marketData(let chart):
+      guard asked == dayInterval else { return }
       dayChart = chart
       bars = nil
     case .capture(let captured):
       dayChart = nil
       bars = captured
     }
+    barsRead = BarsRead(url: url, symbol: symbol, day: selectedDay)
     barsFailure = nil
     rebuild()
     await loadDecisions(url, symbol: symbol, day: selectedDay)

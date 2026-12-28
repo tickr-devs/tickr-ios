@@ -557,6 +557,37 @@ pointer or the touched candle. A Fibonacci's words stay whole inside the plot, a
 | `retracementDigits` | 1 | Decimals of a retracement's percent |
 | `kindColumns` | 3 | Kinds across in the narrow bar's choice |
 
+## Comparison of symbols (`Tokens.Comparison`)
+
+`ComparisonPanel` (TickrDesign), a page of the chart tools, chooses up to four other symbols. Each
+is a line over the candles by its change from the first candle on screen (`ComparisonLook`:
+`highlight`, `orange`, `info`, `warning` by place); the price scale and its tags then read in percent,
+and the price's averages and bands are not drawn. Percents have one decimal: none from 100% on, two on
+a scale narrower than 2% (`PercentScale`). A symbol whose candles are not read yet, or that
+has none here, stands in the legend with "—".
+
+| Token | Value | Use |
+|---|---|---|
+| `line` | 1.8 pt | A compared symbol's line |
+| `dot` | 9 pt | The line's colour on the symbol's chip |
+| `chip` | 84 pt | Least width of a symbol's chip in the panel's grid |
+| `symbolsShown` | 12 | Chips before "Show all" |
+
+## Two charts (`Tokens.TwoCharts`)
+
+The second chart shows the first one's day with its own symbol, period and chart type: under it on an
+upright iPhone, beside it on the whole screen, the iPad and the Mac, where the side column gives its
+width. `ChartHalfHeader` (TickrDesign) over each names it; the active one stands on `selection`, and the
+period row, the chart type and the zoom act on it. `ChartSync` (TickrKit) shows the moment pointed at in
+one also in the other. The studies' panes are not drawn while two are open; they stay chosen. The
+drawing, the replay and the comparison close the second chart.
+
+| Token | Value | Use |
+|---|---|---|
+| `header` | 32 pt | Least height of the line over each chart |
+| `close` | 40 pt | Width of the × at its end |
+| `stacked` | 246 pt | Height of each of two charts one over the other, grown with the charts' text, so no further than `CandleChart.largestText` |
+
 ## Components
 
 | Component | Where | Rule |

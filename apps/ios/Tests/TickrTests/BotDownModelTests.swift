@@ -52,8 +52,7 @@ struct StatusStub: APITransport {
     object["stale"] = stale
     let body = try JSONSerialization.data(withJSONObject: object)
     StatusStub.body.withLock { $0 = body }
-    let model = AppModel()
-    model.connection = Connection(address: Self.address)
+    let model = AppModel.pointed(at: Self.address)
     await model.refresh()
     #expect(model.response != nil && model.readFailure == nil)
     return model
