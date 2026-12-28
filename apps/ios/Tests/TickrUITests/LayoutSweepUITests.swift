@@ -1109,6 +1109,27 @@ final class LayoutSweepUITests: XCTestCase {
     frame("two-4-back")
   }
 
+  /// The labels of the position and its stop beside the whole-screen button, before a zoom, after each and back.
+  func testChartZoom() {
+    linkStart("zoom")
+    guard pad ? section("chart") : go("tab.chart") else { print(app.debugDescription); return }
+    sleep(6)
+    frame("zoom-0-whole")
+    for step in 1...3 {
+      if pad { go(word("Zoom In", "Ampliar")) } else { app.pinch(withScale: 1.8, velocity: 2) }
+      sleep(2)
+      frame("zoom-\(step)-in")
+    }
+    sleep(15)
+    frame("zoom-4-later")
+    if pad { _ = section("overview"); _ = section("chart") } else { go("tab.home"); go("tab.chart") }
+    sleep(4)
+    frame("zoom-5-returned")
+    if pad { go(word("Zoom Out", "Reducir")) } else { app.pinch(withScale: 0.5, velocity: -2) }
+    sleep(2)
+    frame("zoom-6-out")
+  }
+
   /// Risk with a broker balance at the largest and the ordinary text size, and the sheets under its lines.
   func testBrokerMoney() {
     for (name, size) in [("money-largest", "UICTContentSizeCategoryAccessibilityXXXL"), ("money-ordinary", "UICTContentSizeCategoryL")] {
