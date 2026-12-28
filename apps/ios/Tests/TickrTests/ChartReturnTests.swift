@@ -1,6 +1,7 @@
 import SwiftUI
 import Testing
 @testable import Tickr
+import TickrDesign
 import TickrKit
 import UIKit
 
