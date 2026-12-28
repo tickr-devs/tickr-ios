@@ -238,11 +238,15 @@ jobs:
           bash .github/frames/shoot.sh "^iPhone \\d+$" testBrokerMoney es dark money-es-dark
       - name: The chart while its reads fail, iPhone and iPad
         if: contains(inputs.sets, 'cutios')
+        env:
+          TAB_ONLY: ${{ contains(inputs.sets, 'tabonly') && 'yes' || '' }}
         run: |
           python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
           sleep 2; curl -sf http://127.0.0.1:8795/try/open/status > /dev/null
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testChartCut en light cut-hand
-          curl -s http://127.0.0.1:8795/cut-hand-chart/__log > "$RUNNER_TEMP/out/cut-hand/reads.json"
+          if [ -z "$TAB_ONLY" ]; then
+            bash .github/frames/shoot.sh "^iPhone \\d+$" testChartCut en light cut-hand
+            curl -s http://127.0.0.1:8795/cut-hand-chart/__log > "$RUNNER_TEMP/out/cut-hand/reads.json"
+          fi
           bash .github/frames/shoot.sh "iPad Pro 13" testChartCut es dark cut-tab
           curl -s http://127.0.0.1:8795/cut-tab-chart/__log > "$RUNNER_TEMP/out/cut-tab/reads.json"
       - name: RISK ring of a stopped bot, iPhone and iPad
@@ -314,6 +318,7 @@ jobs:
           GLIDE_ONLY: ${{ contains(inputs.sets, 'maclink-glide') && 'yes' || '' }}
           SETTINGS_ONLY: ${{ contains(inputs.sets, 'pagesonly') && 'yes' || '' }}
           ROWS: ${{ contains(inputs.sets, 'rowtint') && 'yes' || '' }}
+          CUT: ${{ contains(inputs.sets, 'maclink-cut') && 'yes' || '' }}
           LAB_ONLY: ${{ contains(inputs.sets, 'labonly') && 'yes' || '' }}
           HOURS: ${{ contains(inputs.sets, 'daytimes') && 'yes' || '' }}
           SCREENS_ONLY: ${{ contains(inputs.sets, 'maclink-screens') && 'yes' || '' }}

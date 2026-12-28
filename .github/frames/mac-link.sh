@@ -128,6 +128,12 @@ rows() {
 # The session strip and the Market card: extended hours traded (hours-all), the regular session only (hours-day).
 times() { section risk; pages risk; osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
   for tab in status trading; do press "settings-tab-$tab"; pages "settings-$tab"; done; }
+# The chart left and opened again while its reads fail, then with the link back.
+cut() {
+  section chart; sleep 8; shot cut-1-open; section overview; turn nochart 1; section chart; shot cut-2-again
+  sleep 14; shot cut-3-after-18; sleep 14; shot cut-4-after-32; turn up 14; shot cut-5-back
+  curl -s "$base/$name/__log" > "$dir/reads.json"
+}
 pairs=("en light" "es dark"); [ -z "$ROWS" ] || pairs=("en light" "en dark"); [ -z "$HOURS" ] || pairs=("en light -hours-all" "es dark -hours-all" "en dark -hours-day" "es light -hours-day")
 for pair in "${pairs[@]}"; do
   set -- $pair; name="mac-link-$1-$2$3"; dir="$out/$name"; mkdir -p "$dir"
@@ -137,6 +143,7 @@ for pair in "${pairs[@]}"; do
   sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
   if [ -n "$ROWS" ]; then sleep 4; rows; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$HOURS" ]; then sleep 4; times; kill $pid; wait $pid 2>/dev/null; continue; fi
+  if [ -n "$CUT" ]; then sleep 4; cut; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$WALK" ]; then sleep 4; walk; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$GLIDE_ONLY" ]; then sleep 2; glide; kill $pid; wait $pid 2>/dev/null; continue; fi
   sleep 2; [ -n "$SCREENS_ONLY" ] || states overview

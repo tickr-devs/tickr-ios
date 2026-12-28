@@ -1088,6 +1088,21 @@ final class LayoutSweepUITests: XCTestCase {
     turn("up")
     sleep(12)
     frame("cut-6-back")
+    // The same with a second chart beside the first.
+    guard pad, go(word("Chart tools", "Herramientas del gráfico")), go("chart.two.open") else { return }
+    let sheet = app.buttons["card-sheet.close"].firstMatch
+    if sheet.exists { sheet.tap() }
+    sleep(12)
+    frame("two-1-open")
+    _ = section("overview")
+    turn("nochart")
+    guard section("chart") else { return }
+    frame("two-2-again")
+    sleep(26)
+    frame("two-3-after")
+    turn("up")
+    sleep(12)
+    frame("two-4-back")
   }
 
   /// Risk with a broker balance at the largest and the ordinary text size, and the sheets under its lines.
