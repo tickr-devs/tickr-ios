@@ -1058,6 +1058,38 @@ final class LayoutSweepUITests: XCTestCase {
     print(app.debugDescription)
   }
 
+  /// The chart opened again while its reads fail after a wait, with the symbols of the whole-screen chart open meanwhile.
+  func testChartCut() {
+    linkStart("chart")
+    let chart = { self.pad ? self.section("chart") : self.go("tab.chart") }
+    guard chart() else { print(app.debugDescription); return }
+    sleep(5)
+    frame("cut-1-open")
+    if pad { _ = section("overview") } else { go("tab.home") }
+    turn("nochart")
+    guard chart() else { return }
+    frame("cut-2-again")
+    if !pad {
+      XCUIDevice.shared.orientation = .landscapeLeft
+      sleep(3)
+      go("chart.full.symbol")
+      frame("cut-3-symbols")
+    }
+    for wait in 1...4 {
+      sleep(8)
+      frame("cut-4-after-\(wait * 8)")
+    }
+    print(app.debugDescription)
+    let close = app.buttons["card-sheet.close"].firstMatch
+    if close.exists { close.tap() }
+    XCUIDevice.shared.orientation = .portrait
+    sleep(4)
+    frame("cut-5-upright")
+    turn("up")
+    sleep(12)
+    frame("cut-6-back")
+  }
+
   /// Risk with a broker balance at the largest and the ordinary text size, and the sheets under its lines.
   func testBrokerMoney() {
     for (name, size) in [("money-largest", "UICTContentSizeCategoryAccessibilityXXXL"), ("money-ordinary", "UICTContentSizeCategoryL")] {

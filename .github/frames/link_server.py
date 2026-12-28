@@ -3,7 +3,7 @@ that obeys each command in the steps and order the real one does (runtime/servic
 demo's commands. Address: http://127.0.0.1:8795/<session>/<start>, start = flat | open (two positions) | refuse (two
 positions, every command refused) | stuck (two positions; the broker never confirms that the stop of a closed
 one is off: step stop_unconfirmed) | gone (two positions, the broker holds none of the first: sold by hand) | buy (one position, a second bought every BUY seconds while
-fewer than two are held: its stop is pending for CONFIRM seconds under one fence unprotected:<trade>). GET /<session>/__silent | __down | __unknown | __nostop | __lost | __up switches the session while the app runs: the bot stops writing its status, the server closes every connection unanswered, the bot reports a state no app knows, the first position loses its stop, both of these, all fine again. GET /<session>/__reset starts over; GET /<session>/__log = what happened and when.
+fewer than two are held: its stop is pending for CONFIRM seconds under one fence unprotected:<trade>). GET /<session>/__silent | __down | __unknown | __nostop | __lost | __nochart | __up switches the session while the app runs: the bot stops writing its status, the server closes every connection unanswered, the bot reports a state no app knows, the first position loses its stop, both of these, the reads of the chart fail after CUT seconds, all fine again. GET /<session>/__reset starts over; GET /<session>/__log = what happened and when.
 Seconds: TAKE a command waits for the loop pass, DRAIN stopping to stopped, HOST start accepted to the bot's first
 status, RECOVER starting to running, SELL close taken to sold (no stop meanwhile, one fence closing:<trade> a position). A stopped bot writes no status: its age grows."""
 import argparse, json, threading, time, urllib.error, urllib.request, uuid
@@ -30,6 +30,7 @@ def pos_doc(p, opened):
 def block(cause, text, attention): return {"cause": cause, "text": text, "attention": attention, "params": {}}
 
 TAKE, DRAIN, HOST, RECOVER, SELL, BUY, CONFIRM = 3, 6, 10, 15, 6, 20, 3
+CUT = 12  # a read of the chart on a link that loses it
 LIFT, GAP = 4, 3  # LIFT: the stop comes off before a sale (step cancelling_stop); GAP: between the sales of Close all
 TRADE = json.loads('{"symbol": "WXYZ", "quantity": "20", "entry_price": "5.10", "exit_price": "5.02", "opened_at": "2026-11-16T15:00:00.123Z", "closed_at": "2026-11-16T15:00:00.123Z", "exit_reason": "stop", "result_gross_usd": "-1.60", "planned_loss_usd": "50", "stop_confirmed_after_seconds": "1.250", "entry": {"client_order_id": "ap-0002-e", "intent_at": "2026-11-16T15:00:00.123Z", "sent_at": "2026-11-16T15:00:00.125Z", "send_outcome": "unknown", "latest_outcome": "acknowledged", "sends": 1, "filled_at": "2026-11-16T15:00:04.123Z"}, "entry_cause": null, "strategy": {"name": "price-action-v1", "version": "1", "settings_version": null}, "code_version": "6c4eec8b0f3a91d2e5b7c6a8d9e0f1a2b3c4d5e6-dirty", "result_exact_usd": "-1.67", "decider": {"kind": "strategy", "name": "price-action-v1", "version": "1"}, "entry_cause_codes": []}')
 S = {}
@@ -226,7 +227,7 @@ class H(BaseHTTPRequestHandler):
         name, state, path = self.route(); bare = path.split("?")[0]
         if state == "__reset":
             S.pop(name, None); return self.send(200, {"reset": name})
-        if state in ("__silent", "__down", "__unknown", "__nostop", "__lost", "__up"):
+        if state in ("__silent", "__down", "__unknown", "__nostop", "__lost", "__nochart", "__up"):
             if name not in S: return self.error(404, "not_found", "open the app on this session first")
             S[name]["mode"] = (state[2:], time.time()); S[name].pop("silent_at", None); say(S[name], state[2:])
             return self.send(200, {name: state[2:]})
@@ -238,6 +239,8 @@ class H(BaseHTTPRequestHandler):
         if bare == "/commands/receipt":
             hit = next((c for c in s["cmds"] if c["key"] == self.headers.get("Idempotency-Key")), None)
             return self.send(200, {"queued": bool(hit), "accepted": {"command": hit["doc"], "warning": None, "api_version": 1} if hit else None, "api_version": 1})
+        if s.get("mode", ("up",))[0] == "nochart" and (bare in ("/bars", "/chart") or bare.startswith("/days")):
+            say(s, f"cut {bare}"); time.sleep(CUT); self.close_connection = True; self.connection.shutdown(2); return
         if bare == "/account" and "money" in name: return self.send(200, money())
         code, body = upstream(path)
         if code == 200 and bare == "/status": body = json.dumps(status(json.loads(body), state, name)).encode()
