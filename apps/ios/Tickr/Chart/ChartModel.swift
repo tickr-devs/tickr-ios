@@ -95,6 +95,14 @@ final class ChartModel {
   /// The symbol and day `decisions` and `decisionsFailure` are about.
   private(set) var decisionsFor: DecisionsKey?
 
+  private struct Board: Equatable {
+    let url: URL
+    /// The day the app showed (`AppModel.shownDay`) when it was read: the chart may stand on an
+    /// earlier session.
+    let shownDay: WireDate
+    let day: WireDate?
+  }
+
   struct DecisionsKey: Hashable {
     let symbol: String
     let day: WireDate
@@ -141,8 +149,11 @@ final class ChartModel {
 
   /// Number of the newest load of the days or a day (see `begin()`).
   @ObservationIgnored private var latestRequest = 0
-  /// The bot the shown day was read from; a failed read of another bot never leaves it on screen.
-  @ObservationIgnored private var readFrom: URL?
+  /// What the board on screen was last read whole for; nil once a part of it may be another bot's,
+  /// day's or symbol's. A failed read keeps the board only while it is still for the same.
+  @ObservationIgnored private var board: Board?
+  /// The symbol the read of the days or a day opens on; nil once the person picked another meanwhile.
+  @ObservationIgnored private var askedSymbol: String?
   /// The last read of the days failed over a chart already shown: `recover` reads them again.
   @ObservationIgnored private var missedRead = false
 
@@ -350,6 +361,8 @@ final class ChartModel {
   func load(_ url: URL, preferring preferred: String?) async {
     leaveReplay()
     let request = begin()
+    askedSymbol = preferred
+    if board?.url != url { board = nil }
     phase = .loading
     do {
       let listed = try await client(url).days().days
@@ -366,24 +379,26 @@ final class ChartModel {
         // Today unrecorded: the last session, never a weekend or holiday the bot happened to run on.
         selectedDay = (days.lastSession ?? days.first)?.day
       }
-      try await loadDay(url, preferring: preferred, request: request)
+      try await loadDay(url, request: request)
       guard request == latestRequest else { return }
       phase = .loaded
-      readFrom = url
+      board = Board(url: url, shownDay: shown, day: selectedDay)
       missedRead = false
     } catch is CancellationError {
       return
     } catch {
       guard request == latestRequest else { return }
-      missedRead = shows(preferred, from: url)
+      missedRead = keepsBoard(url)
       phase = missedRead ? .loaded : .failed(ErrorText.text(error))
     }
   }
 
-  /// Whether the chart of the chosen day, of `preferred` when one is asked for, is drawn from `url`.
-  private func shows(_ preferred: String?, from url: URL) -> Bool {
-    readFrom == url && day != nil && day?.day == selectedDay && drawnSeries != nil
-      && (preferred == nil || preferred == symbol)
+  /// Whether the board on screen still answers what a failed read of `url` asked for: the same bot
+  /// and day, and the symbol asked for or the one picked meanwhile. A period or a symbol picked
+  /// meanwhile is read by itself and says its own failure in the chart's place.
+  private func keepsBoard(_ url: URL) -> Bool {
+    guard day != nil, askedSymbol == nil || askedSymbol == symbol else { return false }
+    return board == Board(url: url, shownDay: Container.shared.appModel().shownDay, day: selectedDay)
   }
 
   /// Switch to another recorded day; none while the demo day is on. The day becomes the app's
@@ -397,6 +412,8 @@ final class ChartModel {
     // The last day's trades, symbols and candles must not stay on screen under the new date while
     // its answer is on the way (a recorded day can take many seconds): the chart shows loading.
     self.day = nil
+    board = nil
+    askedSymbol = symbol
     bars = nil
     dayChart = nil
     barsFailure = nil
@@ -404,10 +421,10 @@ final class ChartModel {
     rebuild()
     phase = .loading
     do {
-      try await loadDay(url, preferring: symbol, request: request)
+      try await loadDay(url, request: request)
       guard request == latestRequest else { return }
       phase = .loaded
-      readFrom = url
+      board = Board(url: url, shownDay: app.shownDay, day: day)
     } catch is CancellationError {
       return
     } catch {
@@ -419,6 +436,7 @@ final class ChartModel {
   func show(symbol: String, from url: URL) async {
     // The last symbol's failure is not this one's; its candles go with the name (`symbol`).
     rangeFailure = nil
+    askedSymbol = nil
     self.symbol = symbol
     // The replay goes on with the new symbol on the same day.
     if replay.isOpen, let day = replay.day {
@@ -504,6 +522,12 @@ final class ChartModel {
   /// Whether older candles can be read in front of the shown ones.
   var hasOlder: Bool { range != .oneDay && rangeChart?.nextBefore != nil }
 
+  /// The last read of the days or a day failed, whether or not the board stayed.
+  private var unread: Bool {
+    if case .failed = phase { return true }
+    return missedRead
+  }
+
   /// After the link to the bot comes back: reads at once what a cut left unread (a failed load, or
   /// a day, symbol, range or interval chosen while the link was down), instead of waiting for the
   /// next reload, which a recorded day or a daily range never has.
@@ -512,15 +536,13 @@ final class ChartModel {
       if case .failed = replay.phase, let day = replay.day { await playDay(day, from: url) }
       return
     }
-    if case .failed = phase {
+    if unread {
       await load(url, preferring: symbol)
-    } else if missedRead {
-      await load(url, preferring: symbol)
-    } else if range == .oneDay {
-      if series == nil { await reloadBars(url) }
-    } else if rangeChart == nil || rangeFailure != nil {
-      await loadRange(url)
+    } else if range == .oneDay, series == nil {
+      await reloadBars(url)
     }
+    // The days do not bring a longer range's candles.
+    if range != .oneDay, rangeChart == nil || rangeFailure != nil { await loadRange(url) }
   }
 
   /// When the newest candle closes while the bot's newest minutes draw it (an intraday interval):
@@ -594,7 +616,7 @@ final class ChartModel {
     return latestRequest
   }
 
-  private func loadDay(_ url: URL, preferring preferred: String?, request: Int) async throws {
+  private func loadDay(_ url: URL, request: Int) async throws {
     guard let selectedDay else {
       day = nil
       bars = nil
@@ -606,8 +628,11 @@ final class ChartModel {
     day = loaded
     // The symbol asked for or already shown, else the first chip: an open position, else the
     // symbol traded last.
-    let candidates = [preferred, symbol].compactMap { $0 }
-    symbol = candidates.first(where: loaded.barSymbols.contains) ?? symbols.first
+    let candidates = [askedSymbol, symbol].compactMap { $0 }
+    let opened = candidates.first(where: loaded.barSymbols.contains) ?? symbols.first
+    // The candles on screen are another symbol's: none are left to keep until its own are read.
+    if opened != symbol { board = nil }
+    symbol = opened
     try await loadBars(url)
   }
 

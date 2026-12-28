@@ -120,16 +120,30 @@ private struct ReplayDayStub: APITransport {
   }
 }
 
-/// Answers as `ReplayDayStub` while the link is up; while it is cut every read fails.
+/// Answers as `ReplayDayStub`, and GET /chart in the range and interval asked for, but fails the reads
+/// of the `refused` paths.
 private final class CutStub: APITransport {
-  let cut = Mutex(false)
+  /// Every path the chart reads.
+  static let all: Set<String> = ["/days", "/days/2026-11-16", "/bars", "/chart"]
+  let refused = Mutex<Set<String>>([])
   /// Reads of the days list that were answered.
   let answered = Mutex(0)
+  /// Runs once while the next read of the days list is held.
+  let meanwhile = Mutex<(@Sendable () async -> Void)?>(nil)
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
-    if cut.withLock({ $0 }) { throw URLError(.timedOut) }
-    if request.url?.path() == "/days" { answered.withLock { $0 += 1 } }
-    return try await ReplayDayStub().response(to: request)
+    let url = try #require(request.url), path = url.path()
+    if path == "/days", let held = meanwhile.withLock({ next in defer { next = nil }; return next }) { await held() }
+    if refused.withLock({ $0.contains(path) }) { throw URLError(.timedOut) }
+    if path == "/days" { answered.withLock { $0 += 1 } }
+    guard path == "/chart" else { return try await ReplayDayStub().response(to: request) }
+    let fixture = try Data(contentsOf: fixturesDir.appending(path: "chart-v1.json"))
+    var chart = try #require(try JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+    for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    where ["range", "interval"].contains(item.name) { chart[item.name] = item.value }
+    let response = try #require(HTTPURLResponse(url: url, statusCode: ChartAnswers.okStatus, httpVersion: "HTTP/1.1",
+      headerFields: ["Content-Type": "application/json"]))
+    return (try JSONSerialization.data(withJSONObject: chart), response)
   }
 }
 
@@ -137,7 +151,9 @@ private final class CutStub: APITransport {
 @MainActor
 @Suite(.container, .serialized) struct ChartRereadTests {
   static let address = URL(string: "http://chart.test")!
+  static let other = URL(string: "http://other.test")!
   static let symbol = "ABCD"
+  static let picked = "WXYZ"
   private let link = CutStub()
 
   init() {
@@ -146,15 +162,19 @@ private final class CutStub: APITransport {
     }
   }
 
-  private func cut(_ down: Bool) { link.cut.withLock { $0 = down } }
+  private func refuse(_ paths: Set<String>) { link.refused.withLock { $0 = paths } }
 
   /// A chart read once, with the link cut after it.
   private func shownThenCut() async throws -> ChartModel {
     let chart = ChartModel()
     await chart.load(Self.address, preferring: Self.symbol)
     try #require(chart.phase == .loaded && chart.drawnSeries != nil)
-    cut(true)
+    refuse(CutStub.all)
     return chart
+  }
+
+  private func saysFailure(_ chart: ChartModel) -> Bool {
+    if case .failed = chart.phase { true } else { false }
   }
 
   @Test("A failed read again keeps the shown chart, and is made up for once the link is back")
@@ -165,7 +185,7 @@ private final class CutStub: APITransport {
       await chart.load(Self.address, preferring: asked)
       #expect(chart.phase == .loaded && chart.drawnCandles == shown && chart.symbol == Self.symbol)
     }
-    cut(false)
+    refuse([])
     let before = link.answered.withLock { $0 }
     await chart.recover(Self.address)
     #expect(chart.phase == .loaded && link.answered.withLock { $0 } == before + 1)
@@ -174,24 +194,63 @@ private final class CutStub: APITransport {
     #expect(link.answered.withLock { $0 } == before + 1)
   }
 
+  @Test("A symbol picked while the days are read stays, whether the read fails or answers late")
+  func symbolPickedMeanwhile() async throws {
+    let chart = try await shownThenCut()
+    for refused in [["/days"], []] as [Set<String>] {
+      refuse([])
+      await chart.show(symbol: Self.symbol, from: Self.address)
+      refuse(refused)
+      link.meanwhile.withLock { $0 = { await chart.show(symbol: Self.picked, from: Self.address) } }
+      await chart.load(Self.address, preferring: Self.symbol)
+      #expect(chart.phase == .loaded && chart.symbol == Self.picked)
+    }
+  }
+
+  @Test("A period picked while the failing read runs keeps the board; the link's return reads its candles")
+  func periodPickedMeanwhile() async throws {
+    let chart = try await shownThenCut()
+    link.meanwhile.withLock { $0 = { await chart.choose(period: .week) } }
+    await chart.load(Self.address, preferring: Self.symbol)
+    #expect(chart.phase == .loaded && chart.drawnSeries == nil)
+    await chart.loadRange(Self.address)
+    #expect(chart.rangeFailure != nil)
+    refuse([])
+    await chart.recover(Self.address)
+    #expect(chart.period == .week && chart.rangeFailure == nil && chart.drawnSeries != nil)
+  }
+
   @Test("Another symbol, another bot or a first read that fails says so")
   func saysTheFailure() async throws {
-    let other = try #require(URL(string: "http://other.test"))
-    for (address, symbol) in [(Self.address, "WXYZ"), (other, Self.symbol)] {
-      cut(false)
+    for (address, symbol) in [(Self.address, Self.picked), (Self.other, Self.symbol)] {
+      refuse([])
       let chart = try await shownThenCut()
       await chart.load(address, preferring: symbol)
-      guard case .failed = chart.phase else {
-        Issue.record("the failed read of \(symbol) at \(address) is not said")
-        continue
-      }
+      #expect(saysFailure(chart), "\(symbol) at \(address)")
     }
     let first = ChartModel()
     await first.load(Self.address, preferring: Self.symbol)
-    guard case .failed = first.phase else {
-      Issue.record("the failed first read is not said")
-      return
-    }
+    #expect(saysFailure(first))
+  }
+
+  @Test("The app's shown day changed since: the old day never stays without a word")
+  func shownDayChanged() async throws {
+    let chart = try await shownThenCut()
+    let app = Container.shared.appModel()
+    app.selectedDay = try WireDate("2026-11-13")
+    defer { app.selectedDay = nil }
+    await chart.load(Self.address, preferring: Self.symbol)
+    #expect(saysFailure(chart))
+  }
+
+  @Test("A day read halfway from another bot never stays as the first one's")
+  func otherBotHalfRead() async throws {
+    let chart = try await shownThenCut()
+    refuse(["/bars"])
+    await chart.load(Self.other, preferring: Self.symbol)
+    refuse(CutStub.all)
+    await chart.load(Self.address, preferring: Self.symbol)
+    #expect(saysFailure(chart))
   }
 }
 
