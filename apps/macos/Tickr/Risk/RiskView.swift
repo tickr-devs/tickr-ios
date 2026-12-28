@@ -159,7 +159,7 @@ private struct FigureRow: View {
   }
 }
 
-/// When an old status said the room left, "at 15:03:09 ET", in amber when the bot should answer and
+/// When an old status said the room left or the positions held, "at 15:03:09 ET", in amber when the bot should answer and
 /// quiet when its silence is expected; nothing while the status stands.
 struct RoomWrittenAt: View {
   @Environment(AppModel.self) private var model
@@ -703,7 +703,10 @@ private struct SlotsCard: View {
 
   var body: some View {
     Card(model.status == nil ? L10n.Position.titleUnknown : L10n.Risk.slots(model.positions.count + entries.count,
-      model.settings.map { String($0.risk.maxOpenPositions) } ?? Format.missing)) {
+      model.settings.map { String($0.risk.maxOpenPositions) } ?? Format.missing), trailing: {
+      // When a silent bot's positions and stops were true, as at the room left.
+      if !model.positions.isEmpty { RoomWrittenAt() }
+    }, content: {
       if model.status == nil {
         // How many slots are taken is unknown then: no slot is drawn free.
         Footnote(L10n.Common.unavailable)
@@ -712,7 +715,7 @@ private struct SlotsCard: View {
       } else {
         Footnote(model.settingsError == nil ? L10n.Common.unavailable : L10n.Risk.settingsUnavailable)
       }
-    }
+    })
   }
 }
 
@@ -752,8 +755,8 @@ private struct LimitsCard: View {
 }
 
 /// One tile per position the config allows, as on the design: an open position's symbol, size,
-/// entry and what it can lose at its stop, then the stop with its state (confirmed green, pending
-/// amber, missing or unknown red), and one word, "Free", for each unused slot. More positions than
+/// entry and what it can lose at its stop, then the stop with its state (confirmed green, pending or
+/// last seen by a silent bot amber, missing or unknown red), and one word, "Free", for each unused slot. More positions than
 /// the limit (a broker mismatch) still show every one.
 private struct PositionSlots: View {
   @Environment(AppModel.self) private var model
@@ -767,6 +770,8 @@ private struct PositionSlots: View {
   static let tileHeight: CGFloat = 74
   /// Symbol after a confirmed stop.
   static let confirmedSymbol = "checkmark"
+  /// Symbol after a stop a silent bot last saw working.
+  static let oldSymbol = "clock"
 
   private var free: Int { max(0, limit - positions.count - entries.count) }
 
@@ -793,7 +798,8 @@ private struct PositionSlots: View {
   }
 
   private func taken(_ row: PositionRow) -> some View {
-    let state = model.status?.coverState(row.position) ?? row.position.stop.state
+    let state = model.stopTone(row.position)
+    let old = row.position.stop.state.isProtected && model.standingStatus == nil
     let title = model.stopTitle(row.position)
     let colors = colors(state)
     return tile(frame: colors.frame) {
@@ -810,6 +816,8 @@ private struct PositionSlots: View {
         if let stop = row.stop { Text(L10n.Risk.slotStop(Format.price(stop))) } else { Text(verbatim: title) }
         if state.isProtected {
           Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
+        } else if old {
+          Image(systemName: Self.oldSymbol).accessibilityHidden(true)
         }
       }
       .font(Tokens.Typography.annotationBold)

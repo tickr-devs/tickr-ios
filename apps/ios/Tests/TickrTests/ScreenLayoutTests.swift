@@ -419,7 +419,7 @@ import TickrScreens
       ("studies", { $0.studies = CandleStudies(candles: series.candles) }),
       ("atr", { $0.atr = [0.1] }),
       ("trades", { $0.trades = trades }),
-      ("position", { $0.position = ChartHolding(position, in: nil) }),
+      ("position", { $0.position = ChartHolding(position, in: nil, current: true) }),
       ("events", { $0.events = events }),
       ("lines", { $0.lines.rsi = true }),
       ("livePrice", { $0.livePrice = 12.4 }),

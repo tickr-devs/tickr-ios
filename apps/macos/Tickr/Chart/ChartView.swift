@@ -265,7 +265,9 @@ struct ChartView: View {
   /// The open position on the shown symbol; in a replay what the bot held at its minute.
   private var holding: ChartHolding? {
     if replayed { return chart.replay.frame?.position.map { ChartHolding($0) } }
-    return model.positions.first { $0.id == symbol }.map { ChartHolding($0.position, in: model.status) }
+    return model.positions.first { $0.id == symbol }.map {
+      ChartHolding($0.position, in: model.status, current: model.standingStatus != nil)
+    }
   }
 
   /// The shown symbol's live bid and ask while the live day is shown.

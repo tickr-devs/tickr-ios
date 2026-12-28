@@ -13539,6 +13539,23 @@
         }
       }
     },
+    "stop.checked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisado %@"
+          }
+        }
+      }
+    },
     "stop.missing" : {
       "extractionState" : "manual",
       "localizations" : {

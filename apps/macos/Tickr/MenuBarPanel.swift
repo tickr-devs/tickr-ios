@@ -155,7 +155,8 @@ private struct MenuPositions: View {
     } else {
       VStack(spacing: Tokens.Space.s) {
         ForEach(positions, id: \.symbol) { position in
-          MenuPosition(position: position, status: model.status, row: model.positions.first { $0.id == position.symbol })
+          MenuPosition(position: position, status: model.status, current: model.standingStatus != nil,
+            row: model.positions.first { $0.id == position.symbol })
             .transition(.moving(from: .top, reduceMotion: reduceMotion))
         }
       }
@@ -171,6 +172,8 @@ struct MenuPosition: View {
   /// with its old position, whose stop is off, and the next status no longer has its close, so the
   /// two together would flash a missing stop.
   let status: StatusV1?
+  /// Whether that status still stands; a silent bot's last one proves no stop.
+  let current: Bool
   /// The position with its latest bar; nil until a fresh bar arrives.
   let row: PositionRow?
 
@@ -223,7 +226,7 @@ struct MenuPosition: View {
       HStack {
         HStack(spacing: Tokens.Space.xs + Tokens.Space.xxs) {
           StopGlyph(state: status?.coverState(position) ?? position.stop.state, symbol: position.symbol,
-            price: position.stop.price)
+            price: position.stop.price, said: status?.stopSaid(position, current: current))
           if let stop = position.stop.price?.value {
             Text(L10n.MenuBar.stop(Format.price(stop)))
               .hint(L10n.Position.stopLevel(Format.price(stop)))
