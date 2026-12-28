@@ -128,12 +128,17 @@ private final class CutStub: APITransport {
   let refused = Mutex<Set<String>>([])
   /// Reads of the days list that were answered.
   let answered = Mutex(0)
-  /// Runs once while the next read of the days list is held.
-  let meanwhile = Mutex<(@Sendable () async -> Void)?>(nil)
+  /// Runs once while the next read of its path is held.
+  let meanwhile = Mutex<(path: String, run: @Sendable () async -> Void)?>(nil)
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let url = try #require(request.url), path = url.path()
-    if path == "/days", let held = meanwhile.withLock({ next in defer { next = nil }; return next }) { await held() }
+    let held = meanwhile.withLock { next in
+      guard next?.path == path else { return nil as (@Sendable () async -> Void)? }
+      defer { next = nil }
+      return next?.run
+    }
+    await held?()
     if refused.withLock({ $0.contains(path) }) { throw URLError(.timedOut) }
     if path == "/days" { answered.withLock { $0 += 1 } }
     guard path == "/chart" else { return try await ReplayDayStub().response(to: request) }
@@ -201,16 +206,42 @@ private final class CutStub: APITransport {
       refuse([])
       await chart.show(symbol: Self.symbol, from: Self.address)
       refuse(refused)
-      link.meanwhile.withLock { $0 = { await chart.show(symbol: Self.picked, from: Self.address) } }
+      link.meanwhile.withLock { $0 = ("/days", { await chart.show(symbol: Self.picked, from: Self.address) }) }
       await chart.load(Self.address, preferring: Self.symbol)
       #expect(chart.phase == .loaded && chart.symbol == Self.picked)
     }
   }
 
+  @Test("A symbol picked while the asked one's bars are read keeps its chart when they fail")
+  func symbolPickedDuringTheBars() async throws {
+    let chart = ChartModel(), link = self.link
+    await chart.load(Self.address, preferring: Self.symbol)
+    link.meanwhile.withLock {
+      $0 = ("/bars", {
+        await chart.show(symbol: Self.symbol, from: Self.address)
+        link.refused.withLock { $0 = ["/bars"] }
+      })
+    }
+    await chart.load(Self.address, preferring: Self.picked)
+    #expect(link.meanwhile.withLock { $0 == nil })
+    #expect(chart.phase == .loaded && chart.symbol == Self.symbol && chart.drawnSeries != nil)
+  }
+
+  @Test("A symbol picked in a replay has nothing of the day to keep: the failed read is said")
+  func symbolPickedInTheReplay() async throws {
+    let chart = ChartModel()
+    await chart.load(Self.address, preferring: Self.symbol)
+    await chart.playDay(try WireDate("2026-11-16"), from: Self.address)
+    await chart.show(symbol: Self.picked, from: Self.address)
+    refuse(CutStub.all)
+    await chart.load(Self.address, preferring: Self.picked)
+    #expect(chart.symbol == Self.picked && saysFailure(chart))
+  }
+
   @Test("A period picked while the failing read runs keeps the board; the link's return reads its candles")
   func periodPickedMeanwhile() async throws {
     let chart = try await shownThenCut()
-    link.meanwhile.withLock { $0 = { await chart.choose(period: .week) } }
+    link.meanwhile.withLock { $0 = ("/days", { await chart.choose(period: .week) }) }
     await chart.load(Self.address, preferring: Self.symbol)
     #expect(chart.phase == .loaded && chart.drawnSeries == nil)
     await chart.loadRange(Self.address)

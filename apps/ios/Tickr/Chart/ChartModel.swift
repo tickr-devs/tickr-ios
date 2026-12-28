@@ -359,7 +359,11 @@ final class ChartModel {
   /// failed read leaves the chart already shown where it is (each visit to the tab reads again, and
   /// the chart may be in use by the time the read fails).
   func load(_ url: URL, preferring preferred: String?) async {
-    leaveReplay()
+    if replay.isOpen {
+      leaveReplay()
+      // A symbol picked in the replay had no bars of the day read: there is nothing of it to keep.
+      if !holdsDayBars { board = nil }
+    }
     let request = begin()
     askedSymbol = preferred
     if board?.url != url { board = nil }
@@ -633,7 +637,11 @@ final class ChartModel {
     // The candles on screen are another symbol's: none are left to keep until its own are read.
     if opened != symbol { board = nil }
     symbol = opened
-    try await loadBars(url)
+    do {
+      try await loadBars(url)
+    } catch where symbol != opened && !(error is CancellationError) {
+      // Another symbol was picked meanwhile: it reads its own bars and says its own failure.
+    }
   }
 
   private func loadBars(_ url: URL) async throws {
