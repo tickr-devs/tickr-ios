@@ -165,7 +165,8 @@ struct StatusScreen: View {
       if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
       connectionCard.cardRise(step: Order.connection.rawValue)
       if model.isConfigured {
-        SessionSection(times: model.jobs?.session, cause: model.jobs?.sessionCauseText,
+        SessionSection(
+          shown: SessionSection.Shown(model.jobs?.session, cause: model.jobs?.sessionCauseText, error: model.jobsError),
           moving: SessionSection.stripesMove(reduceMotion: reduceMotion, model: model))
           .cardRise(step: Order.session.rawValue)
         SettingsCard(nil) { checkRow }.cardRise(step: Order.check.rawValue)

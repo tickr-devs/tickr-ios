@@ -43,4 +43,13 @@ import TickrKit
     #expect(words(nil) == plain)
     #expect(try words(span(firstEntry: nil, flatten: Self.evening)) == plain)
   }
+
+  @Test("Without a session the card says why, that the read failed, or that nothing is known yet: never nothing")
+  func withoutASession() throws {
+    let times = try #require(try fixture(JobsV1.self, "jobs-v1.json").session)
+    #expect(SessionSection.Shown(times, cause: nil, error: nil) == .session(times))
+    #expect(SessionSection.Shown(nil, cause: "weekend", error: nil) == .none(cause: "weekend"))
+    #expect(SessionSection.Shown(nil, cause: nil, error: "timed out") == .failed("timed out"))
+    #expect(SessionSection.Shown(nil, cause: nil, error: nil) == .unknown)
+  }
 }
