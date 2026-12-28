@@ -480,8 +480,11 @@ private struct TradingValues: View {
           SettingsRow(L10n.Settings.maxQuoteAge, value: Format.seconds(settings.risk.maxQuoteAgeSeconds.value))
         }
         SettingsCard(L10n.Settings.session) {
-          SettingsRow(L10n.Settings.lastEntry, value: Self.beforeClose(settings.session.lastEntryMinutesBeforeClose))
-          SettingsRow(L10n.Settings.flatten, value: Self.beforeClose(settings.session.flattenMinutesBeforeClose))
+          // Today's own times: the last session the bot trades in may end after the regular close.
+          if let session = model.jobs?.session {
+            SettingsRow(L10n.Settings.lastEntry, value: Self.time(session.lastEntryAt))
+            SettingsRow(L10n.Settings.flatten, value: Self.time(session.flattenAt))
+          }
           SettingsRow(L10n.Settings.halfDays) {
             Text(settings.session.halfDaysEnabled ? L10n.Settings.traded : L10n.Settings.notTraded)
           }
@@ -507,7 +510,7 @@ private struct TradingValues: View {
     }
   }
 
-  private static func beforeClose(_ minutes: Int) -> String { String(localized: L10n.Settings.beforeClose(minutes)) }
+  private static func time(_ time: WireTime) -> String { String(localized: L10n.Risk.clock(Format.marketMinute(time.date))) }
 }
 
 // MARK: - Notifications
@@ -1105,9 +1108,10 @@ private struct JobRow<Meta: View>: View {
   }
 }
 
-/// Today's session as the design's strip: pre-market and post-market striped and dashed, marked
-/// "not traded" (the bot trades the regular session only), the regular session in the accent with the
-/// minutes after the flatten time in amber, the open, last entry, flatten and close times above
+/// Today's session as the design's strip: the regular session in the accent; pre-market and
+/// post-market in the same colour where the bot trades them, else striped and dashed, marked "not
+/// traded" (without the mark from an older bot, which does not say); the minutes from the flatten
+/// time to the end of the bot's day in amber, the open, last entry, flatten and close times above
 /// and below, and a line at now with a dot on it, both inside the bar, clear of the labels.
 ///
 /// Its motion, as the design's: the now line glides to each new minute (`Motion.nowGlide`), and
@@ -1141,14 +1145,28 @@ struct SessionStrip: View {
       }
       bar
       StripMarks(places: [
-        .init(share: 0, inset: Tokens.Space.s), .init(share: span.share(flatten), trailing: true),
+        .init(share: span.share(flatten), trailing: true),
+        .init(share: span.tradesPreMarket == false ? 0 : span.share(span.regularClose), inset: Tokens.Space.s),
       ], above: false) {
-        mark(L10n.Settings.notTraded, color: Palette.textQuaternary)
-          .hint(L10n.Settings.notTradedHint)
         mark(L10n.Settings.markFlatten(Format.marketMinute(flatten)), color: Palette.warningText)
+        if let hint = Self.untradedHint(span) {
+          mark(L10n.Settings.notTraded, color: Palette.textQuaternary)
+            .hint(hint)
+        }
       }
     }
     .accessibilityElement(children: .combine)
+  }
+
+  /// Which of the extended hours the bot does not trade; nil when it trades both, or does not say.
+  static func untradedHint(_ span: SessionSpan) -> LocalizedStringResource? {
+    guard let early = span.tradesPreMarket else { return nil }
+    switch (early, span.tradesAfterHours) {
+    case (true, true): return nil
+    case (true, false): return L10n.Settings.notTradedAfterHours
+    case (false, true): return L10n.Settings.notTradedPreMarket
+    case (false, false): return L10n.Settings.notTradedHint
+    }
   }
 
   private var bar: some View {
@@ -1160,13 +1178,11 @@ struct SessionStrip: View {
       let close = x(span.regularClose)
       let flatten = x(span.flatten)
       ZStack(alignment: .topLeading) {
-        planned.frame(width: open)
-        Rectangle().fill(Palette.accent.opacity(Tokens.Opacity.glow))
-          .overlay(Rectangle().strokeBorder(Palette.accent, lineWidth: Tokens.Stroke.thin))
-          .frame(width: close - open).offset(x: open)
+        extended(traded: span.tradesPreMarket == true).frame(width: open)
+        traded.frame(width: close - open).offset(x: open)
+        extended(traded: span.tradesAfterHours).frame(width: width - close).offset(x: close)
         Rectangle().fill(Palette.warning.opacity(Tokens.Opacity.faint))
-          .frame(width: close - flatten).offset(x: flatten)
-        planned.frame(width: width - close).offset(x: close)
+          .frame(width: x(span.tradingEnd) - flatten).offset(x: flatten)
         if span.contains(minute) {
           Rectangle().fill(Palette.textPrimary)
             .frame(width: Tokens.Stroke.bold)
@@ -1195,6 +1211,16 @@ struct SessionStrip: View {
       .font(Tokens.Typography.annotation)
       .foregroundStyle(color)
       .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// A stretch the bot trades in.
+  private var traded: some View {
+    Rectangle().fill(Palette.accent.opacity(Tokens.Opacity.glow))
+      .overlay(Rectangle().strokeBorder(Palette.accent, lineWidth: Tokens.Stroke.thin))
+  }
+
+  @ViewBuilder private func extended(traded trades: Bool) -> some View {
+    if trades { traded } else { planned }
   }
 
   /// A planned stretch: the highlight's stripes inside its dashed outline, as the design's.
