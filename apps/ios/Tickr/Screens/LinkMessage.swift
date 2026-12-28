@@ -23,7 +23,7 @@ extension EnvironmentValues {
 struct LinkMessage: View {
   @Environment(AppModel.self) private var model
   @Environment(\.openURL) private var openURL
-  /// The screen repeats Home's alarm (every tab but Home).
+  /// The screen repeats Home's alarm (every tab but Home, and Risk).
   let alarms: Bool
   /// Told when the Connection sheet opens and when it has closed.
   let opened: @MainActor (Bool) -> Void
@@ -136,7 +136,7 @@ struct ConnectionPrompt: View {
   }
 }
 
-/// Home's headline on every other tab while open positions have no bot watching them (board
+/// Home's headline on every other tab, and on Risk pushed over Home, while open positions have no bot watching them (board
 /// PUnattended) or one of them has no stop (board PNoStop): the same pill with a chevron, and a
 /// press opens Home, where they and Start bot are. Nothing otherwise.
 struct BotDownPill: View {
@@ -150,12 +150,14 @@ struct BotDownPill: View {
 
   @Environment(AppModel.self) private var model
   @Environment(\.verticalSizeClass) private var verticalSizeClass
+  @Environment(\.dismiss) private var dismiss
   var place = Place.page
 
   var body: some View {
     if model.alarmsEverywhere {
       Button {
-        model.selectedTab = .home
+        // On the Home tab only a screen pushed over Home shows it: back to Home itself.
+        if model.selectedTab == .home { dismiss() } else { model.selectedTab = .home }
       } label: {
         Self.face(model.headline, place: place, landscape: verticalSizeClass == .compact)
       }
