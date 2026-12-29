@@ -625,7 +625,7 @@ private struct ProtectionCard: View {
 }
 
 /// What the bot proved about this position, step by step, drawn top to bottom.
-private struct ProtectionSteps: View {
+struct ProtectionSteps: View {
   /// Side of a step's dot, in points.
   static let dotSide: CGFloat = 14
   /// Glow around a step's dot, in points.
@@ -733,6 +733,13 @@ private struct ProtectionSteps: View {
     var tone: Tone { stateTone ?? (ok ? .profit : .loss) }
   }
 
+  /// The colour of the last read's dot, as its time on the card: green while the read is current, amber
+  /// once it is an old one (a silent bot), red when the broker was never read.
+  static func brokerTone(readAt: Date?, current: Bool) -> Tone {
+    guard readAt != nil else { return .loss }
+    return current ? .profit : .warning
+  }
+
   private var steps: [Step] {
     [
       Step(label: L10n.Positions.entrySent, detail: entryDetail, ok: entryProven),
@@ -744,7 +751,8 @@ private struct ProtectionSteps: View {
       Step(label: L10n.Positions.stopWorking, detail: said.title, badge: true, ok: said.state.isProtected,
         stateTone: said.state.tone),
       Step(label: L10n.Positions.reconciled, detail: brokerReadAt.map(Format.clock) ?? Format.missing,
-        ok: brokerReadAt != nil && reconciled),
+        ok: brokerReadAt != nil && reconciled,
+        stateTone: Self.brokerTone(readAt: brokerReadAt, current: reconciled)),
     ]
   }
 }
