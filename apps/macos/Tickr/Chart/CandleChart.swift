@@ -71,6 +71,8 @@ struct CandleChart: View {
   @State private var expandFrame: CGRect?
   /// Each band pane's plot height, in points (RSI, stochastic): whether its band labels fit.
   @State private var bandHeights: [ChartPane: CGFloat] = [:]
+  /// Height of the volume pane's name with its gap above, in points; zero until it is laid out.
+  @State private var volumeNameHeight: CGFloat = 0
 
   /// Share of a candle's slot its body fills; the rest is the gap between candles.
   static let bodyShare = 0.66
@@ -731,6 +733,9 @@ struct CandleChart: View {
     }
     .font(Tokens.Typography.annotation)
     .foregroundStyle(Palette.textQuaternary)
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+      if pane == .volume { volumeNameHeight = height + Tokens.Space.xs }
+    }
     .padding(Tokens.Space.xs)
     // Clear of the × at the top right: a long name (the volume's, at large text sizes on an
     // iPad) wraps before it reaches the button.
@@ -1277,7 +1282,15 @@ struct CandleChart: View {
   /// Zero to the largest volume on screen, with room above it for the pane's name.
   private var volumeSpan: ClosedRange<Double> {
     let ceiling = candles[visibleIndices].map(\.volume).max() ?? 0
-    return 0...max(ceiling * (1 + Self.volumeHeadroom), 1)
+    return 0...max(Self.volumeTop(largest: ceiling, name: volumeNameHeight), 1)
+  }
+
+  /// The top of the volume scale that ends a bar of `largest` right under a name reaching `name` points
+  /// into the pane: the name's share of the pane's own height, at least `volumeHeadroom` and at most
+  /// `volumeNameMost` (a name on several lines at the largest text sizes leaves the bars their half).
+  static func volumeTop(largest: Double, name: CGFloat) -> Double {
+    let least = volumeHeadroom / (1 + volumeHeadroom)
+    return largest / (1 - min(max(Double(name / Tokens.Chart.studyPaneHeight), least), volumeNameMost))
   }
 
   private var pinch: some Gesture {
@@ -1294,8 +1307,10 @@ struct CandleChart: View {
 
   /// Relative volume: one decimal ("2.6").
   static let ratioDigits = 1
-  /// Share of the largest volume on screen left free above it, for the pane's name.
+  /// Least share of the largest volume on screen left free above it, for the pane's name.
   static let volumeHeadroom = 0.35
+  /// Largest share of the volume pane its name takes from the bars.
+  static let volumeNameMost = 0.5
 
   /// "23.4K": a volume, as on the iPhone (`Volume.compact`).
   static func volumeText(_ value: Double) -> String {
