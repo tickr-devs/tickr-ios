@@ -208,6 +208,15 @@ import TickrScreens
     #expect(!ScreenBarMetrics.titleWraps(long, page: nil, at: .xxxLarge))
     #expect(ScreenBarMetrics.titleWraps(L10n.Settings.account, page: large, at: .accessibility1))
   }
+
+  /// On a folded Duo, whose title would share the bar's row with a message, every pushed page has its
+  /// name over the content, before the page is laid out too.
+  @Test func aPushedScreensNameLeavesTheRowOfAFoldedDuo() {
+    for page: CGFloat? in [nil, 375, 650] {
+      #expect(ScreenBarMetrics.titleWraps(L10n.Settings.account, page: page, at: .large, inRow: true))
+      #expect(!ScreenBarMetrics.titleWraps(L10n.Settings.account, page: page, at: .large, inRow: false))
+    }
+  }
 }
 
 @MainActor @Suite struct LaunchLandingTests {

@@ -272,7 +272,7 @@ struct CandleChart: View {
   }
 
   /// Where the price tags are drawn on the axis, in prices: placed apart as `AxisTags` draws
-  /// them (`AxisLabels.placed`), a high or low beside a plate left out.
+  /// them (`AxisLabels.placed`), a high or low beside a plate and a tag off the scale left out.
   private func shownTagValues(span: ClosedRange<Double>) -> [Double] {
     let tags = priceTags
     let range = span.upperBound - span.lowerBound
@@ -458,10 +458,12 @@ struct CandleChart: View {
   fileprivate func redraw(at price: Double) { drawnPrice = price }
 
   /// Whether the price's tag at `now` stands too far from `drawn`, where the chart was last drawn
-  /// around it, on a pane `height` points tall that shows `span` of price: past
-  /// `tagSlack` it would reach the scale's labels.
-  static func tagLeft(_ drawn: Double, now: Double, span: Double, height: CGFloat) -> Bool {
+  /// around it, on a pane `height` points tall that shows `scale`: past `tagSlack` it would reach the
+  /// scale's labels. Or whether it came onto the scale or left it: off the scale no label gives way to it.
+  static func tagLeft(_ drawn: Double, now: Double, scale: ClosedRange<Double>, height: CGFloat) -> Bool {
+    let span = scale.upperBound - scale.lowerBound
     guard span > 0 else { return false }
+    if scale.contains(drawn) != scale.contains(now) { return true }
     return abs(now - drawn) / span * Double(height) > Double(tagSlack)
   }
 
@@ -654,19 +656,21 @@ struct CandleChart: View {
       ChartMarkPlates.Plate(time: mark.time, price: mark.price, label: mark.label, color: mark.color,
         textColor: mark.color, side: .above)
     }
-    let columns = candles[drawn].map { candle in
+    // Only what the chart draws is in the plates' way: a line's closes, never the candles behind them.
+    let line = lines.kind.drawsLine ? ChartMarkPlates.pieces(of: candles[drawn].map { ($0.middle, $0.close) }) : []
+    let columns = lines.kind.drawsLine ? [] : drawnCandles[drawn].map { candle in
       ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
     }
     let glyphs = marks.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
       + decisions.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
     // Where the line begins on screen (the entry, or the left edge), on a plate so candles under
     // it never hide it; at the right end it ran into the price tags on the scale.
-    let lines = levels.map { level in
+    let positions = levels.map { level in
       ChartMarkPlates.Level(price: level.price, label: level.label, color: level.color,
         textColor: level.textColor, since: max(level.since, windowStart))
     }
-    return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, levels: lines, proxy: proxy,
-      cover: opensWhole ? expandFrame : nil, window: visibleLength)
+    return ChartMarkPlates(plates: trades + verdicts, columns: columns, line: line, glyphs: glyphs, levels: positions,
+      proxy: proxy, cover: opensWhole ? expandFrame : nil, window: visibleLength)
   }
 
   /// The drawings over the part of the plot on screen; nil without candles or room.
@@ -1583,7 +1587,7 @@ private struct AxisTags: View {
   private func leftAt(_ price: Double?, height: CGFloat) -> Double? {
     guard let price, let drawn = tags.first(where: \.isPrice)?.value,
       let top = proxy.value(atY: 0, as: Double.self), let bottom = proxy.value(atY: height, as: Double.self),
-      CandleChart.tagLeft(drawn, now: price, span: top - bottom, height: height)
+      CandleChart.tagLeft(drawn, now: price, scale: min(bottom, top)...top, height: height)
     else { return nil }
     return price
   }
@@ -1591,14 +1595,14 @@ private struct AxisTags: View {
   /// The tags inside the plot with where each sits (`AxisLabels.placed`): the coloured plates
   /// (last price, entry, stop) moved apart top to bottom so no two are closer than
   /// `CandleChart.tagSpacing`, and kept inside the plot's `height`; a plain high or low that close
-  /// to a plate is left out.
+  /// to a plate is left out, and so is a tag off the scale.
   /// With each, where the forming candle's countdown under it sits (one `tagSpacing` lower), for
   /// a tag with `closesAt` whose countdown fits inside the plot (`AxisLabels.countdownFits`); the
   /// room under it is kept only then.
   static func placed(_ tags: [AxisTag], proxy: ChartProxy, height: CGFloat) -> [(tag: AxisTag, y: CGFloat, countdown: CGFloat?)] {
     let spacing = Double(CandleChart.tagSpacing)
     let inside: [(tag: AxisTag, axis: AxisLabels.Tag)] = tags.compactMap { tag in
-      guard let y = proxy.position(forY: tag.value), y >= 0, y <= height else { return nil }
+      guard let y = proxy.position(forY: tag.value) else { return nil }
       let tall = tag.closesAt != nil && AxisLabels.countdownFits(under: Double(y), spacing: spacing, height: Double(height))
       return (tag: tag, axis: AxisLabels.Tag(y: Double(y), plain: tag.plain, tall: tall))
     }

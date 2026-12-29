@@ -31,13 +31,13 @@ public enum SystemText {
   // MARK: ages
 
   public static func secondsAgo(_ value: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.secondsAgo", defaultValue: "\(value)\u{00A0}s ago", bundle: bundle)
+    LocalizedStringResource("kit.system.secondsAgo", defaultValue: "\(value)\u{00A0}s\u{00A0}ago", bundle: bundle)
   }
   public static func minutesAgo(_ value: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.minutesAgo", defaultValue: "\(value)\u{00A0}min ago", bundle: bundle)
+    LocalizedStringResource("kit.system.minutesAgo", defaultValue: "\(value)\u{00A0}min\u{00A0}ago", bundle: bundle)
   }
   public static func hoursAgo(_ value: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.hoursAgo", defaultValue: "\(value)\u{00A0}h ago", bundle: bundle)
+    LocalizedStringResource("kit.system.hoursAgo", defaultValue: "\(value)\u{00A0}h\u{00A0}ago", bundle: bundle)
   }
   public static func ago(_ age: SystemCard.Age) -> LocalizedStringResource {
     switch age {

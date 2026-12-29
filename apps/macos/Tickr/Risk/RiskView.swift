@@ -108,7 +108,7 @@ enum RiskEntryGate: Hashable {
 
 /// A figure row of the design's mono list: the label, the value at the right.
 private struct FigureRow: View {
-  let label: Text
+  let label: PartsText
   let value: String
   var color: Color = Palette.textSecondary
   /// The value goes under the label where the two do not fit on one line: a value of several words
@@ -116,7 +116,7 @@ private struct FigureRow: View {
   var stacks = false
 
   init(_ label: LocalizedStringResource, value: String, color: Color = Palette.textSecondary, stacks: Bool = false) {
-    self.label = Text(label)
+    self.label = PartsText(label)
     self.value = value
     self.color = color
     self.stacks = stacks
@@ -845,8 +845,12 @@ private struct PositionSlots: View {
   let positions: [PositionRow]
   let entries: [EntryRow]
 
-  /// Tiles in a row, as the design draws three slots across the card.
+  /// Tiles in a row, as the design draws three slots across the card; fewer in a narrow one.
   static let columns = 3
+  /// Least width of a tile, in points; it grows with the text. A longer stop line ("stop 1,234.50" and its
+  /// mark) widens it further (`SlotGrid`).
+  static let leastWidth: CGFloat = 104
+  @ScaledMetric(relativeTo: .caption) private var least = Self.leastWidth
   /// Height of a tile, so free and taken tiles line up, in points.
   static let tileHeight: CGFloat = 74
   /// Symbol after a confirmed stop.
@@ -857,8 +861,7 @@ private struct PositionSlots: View {
   private var free: Int { max(0, limit - positions.count - entries.count) }
 
   var body: some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .top),
-      count: Self.columns), spacing: Tokens.Space.s) {
+    SlotGrid(most: Self.columns, least: least, spacing: Tokens.Space.s) {
       ForEach(positions) { row in
         taken(row)
       }
@@ -887,14 +890,18 @@ private struct PositionSlots: View {
       SymbolText(row.position.symbol)
         .font(Tokens.Typography.bodyMono.bold())
         .foregroundStyle(Palette.textPrimary)
-      Text(L10n.Risk.slotSize(Format.quantity(row.quantity), Format.price(row.entry),
+      PartsText(L10n.Risk.slotSize(Format.quantity(row.quantity), Format.price(row.entry),
         Risk.plannedLoss(entry: row.entry, stop: row.stop, quantity: row.quantity).map(Money.usd) ?? Format.missing))
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
       // Without a stop price the line says the state ("No stop"), never a bare dash.
       HStack(spacing: Tokens.Space.xxs) {
-        if let stop = row.stop { Text(L10n.Risk.slotStop(Format.price(stop))) } else { Text(verbatim: title) }
+        if let stop = row.stop {
+          Text(L10n.Risk.slotStop(Format.price(stop))).fixedSize()
+        } else {
+          Text(verbatim: title)
+        }
         if state.isProtected {
           Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
         } else if old {
@@ -952,7 +959,7 @@ private struct PositionSlots: View {
 private struct SessionCard: View {
   @Environment(AppModel.self) private var model
 
-  /// Width of the clock's side, in points.
+  /// Width of the clock's side, in points; the session's hours may take more.
   static let clockWidth: CGFloat = 132
   /// Least width of the times beside the clock, in points: narrower, they go under it.
   static let figuresMinWidth: CGFloat = 180
@@ -968,7 +975,10 @@ private struct SessionCard: View {
       // being squeezed into slivers.
       ViewThatFits(in: .horizontal) {
         HStack(alignment: .top, spacing: Tokens.Space.m) {
-          clock.frame(width: Self.clockWidth, alignment: .leading)
+          // Wider where the hours are ("abierta · 09:30–16:00"), so they never run over the divider;
+          // without them the cause wraps in the clock's width.
+          clock.frame(minWidth: Self.clockWidth, maxWidth: session == nil ? Self.clockWidth : nil, alignment: .leading)
+            .fixedSize(horizontal: session != nil, vertical: false)
           if let settings = model.settings?.session {
             figures(settings)
               .frame(minWidth: Self.figuresMinWidth)
