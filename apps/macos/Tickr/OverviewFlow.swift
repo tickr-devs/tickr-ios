@@ -302,23 +302,21 @@ struct WatchingRow: View {
           let name = Text(verbatim: title)
             .font(Tokens.Typography.caption)
             .foregroundStyle(Palette.textTertiary)
-          let figures = Text(verbatim: state)
-            .font(Tokens.Typography.captionMono)
-            .foregroundStyle(Palette.textSecondary)
           ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
               name.frame(maxWidth: .infinity, alignment: .leading)
-              figures
+              // Whole beside the name: offered half the row, it wrapped with room left over.
+              figures(Text(verbatim: state)).fixedSize()
             }
             VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
               name
-              figures
+              figures(PartsText(verbatim: state))
             }
           }
           .plainTip(check.note)
         } else {
           // No failed check: what the record holds and lacks, in place of the check.
-          Text(verbatim: state)
+          PartsText(verbatim: state)
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textTertiary)
         }
@@ -340,6 +338,13 @@ struct WatchingRow: View {
     .overlay {
       RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin)
     }
+  }
+
+  /// Where the measured value stands, as the row's figures.
+  private func figures(_ text: some View) -> some View {
+    text
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textSecondary)
   }
 
   /// How far the measured value has come towards passing, as a thin bar in the verdict's colour;
