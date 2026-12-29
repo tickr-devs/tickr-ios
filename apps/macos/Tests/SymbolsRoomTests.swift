@@ -63,8 +63,8 @@ import TickrDesign
       #expect(try #require(measured.titles[column]) > 0, "\(column)")
     }
     let long = SymbolsGrid.atrWidth + 40
-    let room = SymbolsColumnRoom(time: 70, outcome: 160, badge: 90, stage: 150, stageBelow: 80, titles: [.atr: long - 10, .last: 1],
-      arrow: 10)
+    let room = SymbolsColumnRoom(time: 70, outcome: 160, badge: 90, stage: 150, stageBelow: 80,
+      titles: [.atr: long - 10, .last: 1], arrow: 10)
     let fit = SymbolsTableFit(room: room)
     #expect(fit.width(.atr) == long)
     #expect(fit.width(.last) == SymbolsGrid.lastWidth)
