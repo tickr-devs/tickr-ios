@@ -288,7 +288,7 @@ extension ActivityView {
 }
 
 /// What a day card shows: the net result, the counts and the running total of closed trades.
-private struct DayFigures: Equatable {
+struct DayFigures: Equatable {
   /// The day's trades counted for the chips under the result; `open` only for today.
   struct Tally: Hashable {
     let closed: Int
@@ -354,9 +354,12 @@ private struct DayFigures: Equatable {
   }
 }
 
-private struct DayCard: View {
+/// A day's result with its counts and its curve, at the top of Activity and over a past day.
+struct DayCard: View {
   /// Size of the day's result curve, in points.
   static let curveSize = CGSize(width: 120, height: 50)
+  /// Width of the curve beside a result too long for its whole width, in points.
+  static let curveNarrow: CGFloat = 60
   /// Symbols of the day's chips: closed trades, wins, losses, open positions.
   static let closedSymbol = "checkmark"
   static let winsSymbol = "arrow.up"
@@ -370,65 +373,18 @@ private struct DayCard: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    // At accessibility text sizes the curve goes under the figures, so the result keeps the width.
-    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.m))
-      : AnyLayout(HStackLayout(spacing: Tokens.Space.m))
-    layout {
-      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        HStack(spacing: Tokens.Space.s) {
-          // One pulse per real change of the day's tally (a trade closed, a position opened).
-          if live { PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: figures.tally) }
-          Text(verbatim: label)
+    // The result stays on one line: beside it the curve gives way first, then goes under the figures,
+    // as at accessibility text sizes. A day without closed trades has no curve; one point would draw
+    // as a lone ring.
+    Group {
+      if figures.curve.count > 1, !typeSize.isAccessibilitySize {
+        ViewThatFits(in: .horizontal) {
+          beside(curveWidth: Self.curveSize.width)
+          beside(curveWidth: Self.curveNarrow)
+          stacked
         }
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textTertiary)
-        // Counts up from zero as the card appears, redrawn in place at each step: a rolling
-        // digit transition over the count's long spring left the digits between this line and
-        // the chips for most of a second.
-        Group {
-          if let result = figures.result {
-            CountingFigure(NSDecimalNumber(decimal: result).doubleValue, period: label, format: {
-              Money.signedUSD(Decimal($0))
-            }, content: { counted in
-              // At accessibility text sizes the figure has the card's width and stays on one line.
-              if typeSize.isAccessibilitySize {
-                WholeFigure(Money.signedUSD(result), font: Tokens.Typography.titleMonoBold) { counted }
-              } else {
-                counted
-              }
-            })
-            .foregroundStyle(Palette.result(result))
-          } else {
-            Text(verbatim: Format.missing)
-              .foregroundStyle(Palette.textQuaternary)
-          }
-        }
-        .font(Tokens.Typography.titleMonoBold)
-        // As on the design: the day's counts as chips; VoiceOver reads the sentence.
-        ChipFlow {
-          IconMetric(Self.closedSymbol, label: L10n.Activity.hintClosed, value: String(figures.tally.closed),
-            compact: true)
-          IconMetric(Self.winsSymbol, label: L10n.Activity.hintWins,
-            value: String(localized: L10n.Activity.chipWins(figures.tally.wins)), tone: .profit,
-            color: Tone.profit.text, compact: true)
-          IconMetric(Self.lossesSymbol, label: L10n.Activity.hintLosses,
-            value: String(localized: L10n.Activity.chipLosses(figures.tally.losses)), tone: .series,
-            color: Tone.series.text, compact: true)
-          if let open = figures.tally.open, open > 0 {
-            IconMetric(Self.openSymbol, label: L10n.Activity.hintOpen,
-              value: String(localized: L10n.Activity.chipOpen(open)), tone: .accent, color: Tone.accent.text,
-              compact: true)
-          }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(figures.counts))
-      }
-      Spacer(minLength: 0)
-      // A day without closed trades has no curve; one point would draw as a lone ring.
-      if figures.curve.count > 1 {
-        // The day's result colour, as its figure (IOSActivity: green, red, muted at zero).
-        DrawnSparkline(values: figures.curve, color: figures.result.map(Palette.result) ?? Palette.textQuaternary)
-          .frame(width: Self.curveSize.width, height: Self.curveSize.height)
+      } else {
+        stacked
       }
     }
     // Stacked, the figures would leave the card narrower than the page.
@@ -436,6 +392,79 @@ private struct DayCard: View {
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .tickrCard()
+  }
+
+  private func beside(curveWidth: CGFloat) -> some View {
+    HStack(spacing: Tokens.Space.m) {
+      result
+      Spacer(minLength: 0)
+      curve(width: curveWidth)
+    }
+  }
+
+  private var stacked: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      result
+      if figures.curve.count > 1 { curve(width: Self.curveSize.width) }
+    }
+  }
+
+  /// The day's result colour, as its figure (IOSActivity: green, red, muted at zero).
+  private func curve(width: CGFloat) -> some View {
+    DrawnSparkline(values: figures.curve, color: figures.result.map(Palette.result) ?? Palette.textQuaternary)
+      .frame(width: width, height: Self.curveSize.height)
+  }
+
+  /// The day, its result and its counts. The day and the counts wrap, so they ask for no width of their
+  /// own: the result alone decides whether the curve fits beside it.
+  private var result: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      HStack(spacing: Tokens.Space.s) {
+        // One pulse per real change of the day's tally (a trade closed, a position opened).
+        if live { PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: figures.tally) }
+        Text(verbatim: label)
+      }
+      .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle(Palette.textTertiary)
+      // Counts up from zero as the card appears, redrawn in place at each step: a rolling
+      // digit transition over the count's long spring left the digits between this line and
+      // the chips for most of a second.
+      Group {
+        if let result = figures.result {
+          CountingFigure(NSDecimalNumber(decimal: result).doubleValue, period: label, format: {
+            Money.signedUSD(Decimal($0))
+          }, content: { counted in
+            // On one line at every text size, never "+" alone over the amount.
+            WholeFigure(Money.signedUSD(result), font: Tokens.Typography.titleMonoBold) { counted }
+          })
+          .foregroundStyle(Palette.result(result))
+        } else {
+          Text(verbatim: Format.missing)
+            .foregroundStyle(Palette.textQuaternary)
+        }
+      }
+      .font(Tokens.Typography.titleMonoBold)
+      // As on the design: the day's counts as chips; VoiceOver reads the sentence.
+      ChipFlow {
+        IconMetric(Self.closedSymbol, label: L10n.Activity.hintClosed, value: String(figures.tally.closed),
+          compact: true)
+        IconMetric(Self.winsSymbol, label: L10n.Activity.hintWins,
+          value: String(localized: L10n.Activity.chipWins(figures.tally.wins)), tone: .profit,
+          color: Tone.profit.text, compact: true)
+        IconMetric(Self.lossesSymbol, label: L10n.Activity.hintLosses,
+          value: String(localized: L10n.Activity.chipLosses(figures.tally.losses)), tone: .series,
+          color: Tone.series.text, compact: true)
+        if let open = figures.tally.open, open > 0 {
+          IconMetric(Self.openSymbol, label: L10n.Activity.hintOpen,
+            value: String(localized: L10n.Activity.chipOpen(open)), tone: .accent, color: Tone.accent.text,
+            compact: true)
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(figures.counts))
+      .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
   }
 }
 
