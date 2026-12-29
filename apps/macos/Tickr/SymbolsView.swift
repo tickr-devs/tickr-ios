@@ -21,6 +21,8 @@ struct SymbolsView: View {
   @State private var detailHeight: CGFloat?
   /// The widths of the columns sized by their content, nil until they are laid out.
   @State private var room: SymbolsColumnRoom?
+  /// Whether the person has moved the line of tabs since the shown one was chosen.
+  @State private var tabsMoved = false
 
   /// Width of the detail beside the table, in points (the design's).
   static let detailWidth: CGFloat = 300
@@ -170,11 +172,29 @@ struct SymbolsView: View {
     ViewThatFits(in: .horizontal) {
       tabLine
       ScrollViewReader { proxy in
-        ScrollView(.horizontal) { tabLine }
+        ScrollView(.horizontal) {
+          tabLine
+            // The counts arrive and widen the tabs before the shown one. A line the person has moved stays
+            // where they left it: a count gains a digit during the day too.
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+              if !tabsMoved { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
+            }
+        }
           .withoutScrollIndicators()
-          .onAppear { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
+          .onAppear {
+            tabsMoved = false
+            proxy.scrollTo(TabButton(tab: tab), anchor: .center)
+          }
+          .onScrollPhaseChange { _, phase in
+            if phase == .interacting { tabsMoved = true }
+          }
           .onChange(of: tab) { _, tab in
+            tabsMoved = false
             withAnimation(Tokens.Motion.quick) { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
+          }
+          // The sidebar opens beside it: the shown tab stays in sight as the line narrows, unless moved.
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+            if !tabsMoved { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
           }
       }
     }
@@ -233,45 +253,38 @@ struct SymbolsView: View {
       query: SymbolsQuery(filter: filter, search: search, order: shownOrder, live: { model.shownPrice($0) }))
   }
 
-  /// The table across the screen's width. Narrower than its columns need, it is compact: the reasons go
-  /// under their badges and the stages' names under their tracks (an unfolded iPhone, an upright iPad with
-  /// its sidebar). Narrower still, it scrolls sideways at that width, as the table of Trades does, and no
-  /// column is cut or runs to the screen's edge.
+  /// The table across the screen's width, in the widest form that fits it (`SymbolsTableFit.Arrangement`): an
+  /// upright iPad with its sidebar and an unfolded iPhone are narrower than the whole table. Narrower than
+  /// even the narrowest form, it scrolls sideways at that width, as the table of Trades does, and no column
+  /// is cut or runs to the screen's edge.
   @ViewBuilder private var fittedTable: some View {
     let fastMovers = tab == .fastMovers
     let width = screenWidth.map { $0 - Tokens.Space.l * CardArrangement.paddedEdges }
-    if !beside, let room, let width, width < SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room) {
-      let least = SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room, compact: true)
-      Group {
-        if width < least {
-          ScrollView(.horizontal) { table.frame(width: least) }
-            .withoutScrollIndicators()
-        } else {
-          table
-        }
+    if !beside, let room, let width {
+      let fit = SymbolsTableFit(room: room, form: .fitting(width, fastMovers: fastMovers, room: room))
+      let least = SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room, form: fit.form)
+      if width < least {
+        ScrollView(.horizontal) { table(fit).frame(width: least) }
+          .withoutScrollIndicators()
+      } else {
+        table(fit)
       }
-      .environment(\.symbolsFit, SymbolsTableFit(room: room, compact: true))
     } else {
-      table.environment(\.symbolsFit, SymbolsTableFit(room: room))
+      table(SymbolsTableFit(room: room))
     }
   }
 
-  private var table: some View {
+  private func table(_ fit: SymbolsTableFit) -> some View {
     let shown = lines
     let fastMovers = tab == .fastMovers
     let current = selected ?? shown.first?.symbol
     return VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 0) {
-        ForEach(SymbolsColumn.table(fastMovers: fastMovers)) { column in
-          Button {
-            let next = shownOrder.clicked(column)
-            // Where live prices move the lines the detail stays on its symbol, not on whichever is first.
-            if next.followsLivePrices { selected = current }
-            order = next
-          } label: {
-            SymbolsColumnTitle(column: column, fastMovers: fastMovers, order: shownOrder)
+        ForEach(fit.columns(fastMovers: fastMovers)) { column in
+          VStack(alignment: column.isFigure ? .trailing : .leading, spacing: 0) {
+            sortButton(column)
+            if let below = fit.below(column) { sortButton(below) }
           }
-          .buttonStyle(.plain)
           .modifier(SymbolsGrid.Cell(column: column))
         }
       }
@@ -341,6 +354,20 @@ struct SymbolsView: View {
     .tickrCard()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(L10n.Symbols.listLabel))
+    .environment(\.symbolsFit, fit)
+  }
+
+  /// A column's title, which sorts the table by it.
+  private func sortButton(_ column: SymbolsColumn) -> some View {
+    Button {
+      let next = shownOrder.clicked(column)
+      // Where live prices move the lines the detail stays on its symbol, not on whichever is first.
+      if next.followsLivePrices { selected = selected ?? lines.first?.symbol }
+      order = next
+    } label: {
+      SymbolsColumnTitle(column: column, fastMovers: tab == .fastMovers, order: shownOrder)
+    }
+    .buttonStyle(.plain)
   }
 
   /// Whether the shown tab's rows are being read: none yet and no failure.
@@ -401,6 +428,8 @@ private enum SymbolsSkeleton {
   static let track: CGFloat = 57
   static let trackHeight: CGFloat = 10
   static let stage: CGFloat = 52
+  /// What stands under a symbol and a price in the narrow table: a time, a change.
+  static let below: CGFloat = 48
   static let outcomePill: CGFloat = 64
   /// The detail panel's blocks, in points: the symbol and its badge, the price, the screeners'
   /// line, the sparkline, the headline's word and caption, and the steps' title.
@@ -449,18 +478,22 @@ struct SymbolsSkeletonRow: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      ForEach(SymbolsColumn.table(fastMovers: fastMovers)) { column in
-        cell(column).modifier(SymbolsGrid.Cell(column: column))
+      ForEach(fit.columns(fastMovers: fastMovers)) { column in
+        VStack(alignment: column.isFigure ? .trailing : .leading, spacing: Tokens.Space.xs) {
+          cell(column)
+          if fit.below(column) != nil { SkeletonBlock(.line, width: Look.below) }
+        }
+        .modifier(SymbolsGrid.Cell(column: column))
       }
     }
     .padding(.horizontal, Tokens.Space.xs)
     .padding(.vertical, Tokens.Space.xs)
-    .frame(maxWidth: .infinity, minHeight: SymbolsGrid.rowHeight, alignment: .leading)
+    .frame(maxWidth: .infinity, minHeight: fit.rowHeight, alignment: .leading)
     .overlay(alignment: .bottom) { SkeletonGridLine() }
   }
 
   @ViewBuilder private func cell(_ column: SymbolsColumn) -> some View {
-    let stacked = fit.compact
+    let stacked = fit.form != .whole
     let parts = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
       : AnyLayout(HStackLayout(spacing: Tokens.Space.xs))
     switch column {
@@ -473,7 +506,9 @@ struct SymbolsSkeletonRow: View {
     case .outcome:
       parts {
         SkeletonBlock(.pill, width: Look.outcomePill)
-        SkeletonBlock(.line, width: stacked ? Look.stage : pick(Look.outcomes))
+        // The reason has the room left beside the badge, as its words do: with the detail beside the table a
+        // longer block pushed the time over the card's edge.
+        SkeletonBlock(.line).frame(maxWidth: stacked ? Look.stage : pick(Look.outcomes))
       }
     case .last, .change, .volume, .atr, .dollars, .screener, .time: SkeletonBlock(.line, width: Look.figure)
     }
@@ -525,12 +560,15 @@ struct SymbolsGrid: View {
     }
   }
 
-  /// The narrowest table with every column readable, in points: the design's columns, and the clock,
-  /// the outcome and the longer words as wide as `room` measured them; `compact` as `SymbolsTableFit` says.
-  static func leastWidth(fastMovers: Bool, room: SymbolsColumnRoom, compact: Bool = false) -> CGFloat {
-    let fit = SymbolsTableFit(room: room, compact: compact)
-    let columns = SymbolsColumn.table(fastMovers: fastMovers).map { column in
-      fit.width(column) ?? (column == .time ? room.time : compact ? room.badge : room.outcome)
+  /// The narrowest table of `form` with every column readable, in points: the design's columns, and the
+  /// clock, the outcome and the longer words as wide as `room` measured them.
+  static func leastWidth(
+    fastMovers: Bool, room: SymbolsColumnRoom, form: SymbolsTableFit.Arrangement = .whole
+  ) -> CGFloat {
+    let fit = SymbolsTableFit(room: room, form: form)
+    let columns = fit.columns(fastMovers: fastMovers).map { column in
+      fit.width(column) ?? (column == .time ? room.time
+        : form == .whole ? room.outcome : room.badge - fit.saved)
     }
     return columns.reduce(0, +) + Tokens.Space.xs * CardArrangement.paddedEdges
   }
@@ -538,6 +576,10 @@ struct SymbolsGrid: View {
   /// Heights of the title row and the least height of a line, in points (the design's).
   static let headerHeight: CGFloat = 30
   static let rowHeight: CGFloat = 32
+  /// The least height of a line of the narrow table, in points: two lines of text in most cells.
+  static let narrowRowHeight: CGFloat = 44
+  /// The room at each side of a column of the narrow table, in points.
+  static let narrowInset: CGFloat = 6
   /// Opacity of the zebra stripe (the design's 2.2 %).
   static let zebraOpacity = 0.022
 
@@ -558,11 +600,11 @@ struct SymbolsGrid: View {
           content
         }
         .fixedSize()
-        .padding(.horizontal, Tokens.Space.s)
+        .padding(.horizontal, fit.inset)
       } else if let width = fit.width(column) {
-        content.padding(.horizontal, Tokens.Space.s).frame(width: width, alignment: alignment)
+        content.padding(.horizontal, fit.inset).frame(width: width, alignment: alignment)
       } else {
-        content.padding(.horizontal, Tokens.Space.s).frame(maxWidth: .infinity, alignment: alignment)
+        content.padding(.horizontal, fit.inset).frame(maxWidth: .infinity, alignment: alignment)
       }
     }
   }
@@ -581,15 +623,19 @@ struct SymbolsGrid: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      ForEach(SymbolsColumn.table(fastMovers: fastMovers)) { column in
-        cell(column).modifier(Cell(column: column))
+      ForEach(fit.columns(fastMovers: fastMovers)) { column in
+        VStack(alignment: column.isFigure ? .trailing : .leading, spacing: Tokens.Space.xxs) {
+          cell(column)
+          if let below = fit.below(column) { cell(below).font(Tokens.Typography.annotation) }
+        }
+        .modifier(Cell(column: column))
       }
     }
     .font(Tokens.Typography.captionMono)
     .foregroundStyle(Palette.textSecondary)
     .padding(.horizontal, Tokens.Space.xs)
     .padding(.vertical, Tokens.Space.xs)
-    .frame(maxWidth: .infinity, minHeight: Self.rowHeight, alignment: .leading)
+    .frame(maxWidth: .infinity, minHeight: fit.rowHeight, alignment: .leading)
     .background(selected ? Palette.selection : zebra ? Palette.textPrimary.opacity(Self.zebraOpacity) : .clear)
     .overlay(alignment: .leading) {
       if selected { Rectangle().fill(Palette.info).frame(width: Tokens.Stroke.bold) }
@@ -608,13 +654,7 @@ struct SymbolsGrid: View {
     let mover = line.mover
     switch column {
     case .symbol:
-      HStack(spacing: Tokens.Space.s) {
-        SymbolText(line.symbol)
-          .font(Tokens.Typography.symbolCompact.monospaced())
-          .fontWeight(.bold)
-          .foregroundStyle(Palette.textPrimary)
-        SymbolsLineBadge(line: line)
-      }
+      SymbolsNameCell(symbol: line.symbol, open: line.position)
     case .last:
       figure(shown.price.map { Money.price($0) })
     case .change:
@@ -634,13 +674,13 @@ struct SymbolsGrid: View {
       dash
     case .stage:
       if let row {
-        StageTrack(colors: row.trackColors, title: line.stageTitle ?? row.furthest.title, stacked: fit.compact)
+        StageTrack(colors: row.trackColors, title: line.stageTitle ?? row.furthest.title, stacked: fit.form != .whole)
       } else {
         dash
       }
     case .outcome:
       if let row {
-        let layout = fit.compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+        let layout = fit.form != .whole ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
           : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Space.s))
         layout {
           SymbolsOutcomeBadge.slot(SymbolsOutcome(row))
@@ -669,28 +709,81 @@ struct SymbolsGrid: View {
   }
 }
 
-/// How the table's columns stand: as wide as `room` measured where a word is wider than the design's
-/// column, and `compact` in a table too narrow for them, with the outcome's reason under its badge, the
-/// stage's name under its track and the sort's arrow in the gap after its column (`arrowInGap`).
+/// How the table's columns stand: in one of three forms, as wide as `room` measured where a word is wider
+/// than the design's column; the sort's arrow stands in the gap after a column that has no room for it
+/// (`arrowInGap`).
 struct SymbolsTableFit: Equatable {
+  enum Arrangement: Equatable {
+    /// Every column on its own, the reason and the stage's name beside their badge and track.
+    case whole
+    /// The outcome's reason under its badge, the stage's name under its track and the sort's arrow in the
+    /// gap after its column.
+    case compact
+    /// Compact, with the time under the symbol, the change under the price, and short titles.
+    case narrow
+
+    /// The first form that `width` points hold with every column readable; the narrow one where none does.
+    @MainActor static func fitting(_ width: CGFloat, fastMovers: Bool, room: SymbolsColumnRoom) -> Arrangement {
+      [Arrangement.whole, .compact].first {
+        width >= SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room, form: $0)
+      } ?? .narrow
+    }
+  }
+
   /// nil until measured: the design's widths.
   var room: SymbolsColumnRoom?
-  var compact = false
+  var form = Arrangement.whole
+
+  /// The table's columns: the narrow form has none for the time and the change (`below`).
+  func columns(fastMovers: Bool) -> [SymbolsColumn] {
+    SymbolsColumn.table(fastMovers: fastMovers).filter { form != .narrow || ($0 != .time && $0 != .change) }
+  }
+
+  /// The column that stands under `column` in the narrow form; nil for none.
+  func below(_ column: SymbolsColumn) -> SymbolsColumn? {
+    guard form == .narrow else { return nil }
+    return column == .symbol ? .time : column == .last ? .change : nil
+  }
+
+  /// The room at each side of a column, in points, and what a column saves against the usual room.
+  @MainActor var inset: CGFloat { form == .narrow ? SymbolsGrid.narrowInset : Tokens.Space.s }
+  @MainActor var saved: CGFloat { (Tokens.Space.s - inset) * CardArrangement.paddedEdges }
+
+  /// The least height of a line, in points.
+  @MainActor var rowHeight: CGFloat { form == .narrow ? SymbolsGrid.narrowRowHeight : SymbolsGrid.rowHeight }
+
+  /// The least height of a column's title, in points: the title row's, which two share where one stands
+  /// under the other.
+  @MainActor func titleHeight(_ column: SymbolsColumn) -> CGFloat {
+    guard form == .narrow else { return SymbolsGrid.headerHeight }
+    let stacked = SymbolsColumn.allCases.contains { below($0) == column } || below(column) != nil
+    return SymbolsColumnTitle.stackedHeight * (stacked ? 1 : SymbolsColumnTitle.stackedTitles)
+  }
 
   /// A column's width, in points; nil for the clock's and the outcome's, sized by their content.
   @MainActor func width(_ column: SymbolsColumn) -> CGFloat? {
+    guard let own = ownWidth(column) else { return nil }
+    guard form == .narrow else { return own }
+    let symbol = column == .symbol ? room?.symbol ?? 0 : 0
+    return max(own, symbol, below(column).flatMap { ownWidth($0) } ?? 0) - saved
+  }
+
+  /// `column`'s width with the usual room at its sides, without what stands under it.
+  @MainActor private func ownWidth(_ column: SymbolsColumn) -> CGFloat? {
+    let titles = form == .narrow ? room?.shortTitles : room?.titles
+    let title = titles?[column] ?? 0
+    // The clock is narrower than any symbol with its badge: only its title counts.
+    if column == .time && form == .narrow { return title }
     guard let design = SymbolsGrid.width(column) else { return nil }
-    guard let room else { return design }
-    let title = room.titles[column] ?? 0
-    guard column == .stage else { return max(design, title) }
-    return compact ? max(room.stageBelow, title) : max(design, room.stage, title)
+    guard column == .stage, let room else { return max(design, title) }
+    return form == .whole ? max(design, room.stage, title) : max(room.stageBelow, title)
   }
 
   /// Whether the sort's arrow stands in the gap after `column` instead of beside its title: in the compact
-  /// table always, else where the title's longest word leaves it no room. A column made wider for it would
+  /// and the narrow table always, else where the title's longest word leaves it no room. A column made wider for it would
   /// push the detail under the table in the window's first width.
   @MainActor func arrowInGap(_ column: SymbolsColumn) -> Bool {
-    guard !compact else { return true }
+    guard form == .whole else { return true }
     guard let room, let word = room.titles[column], let width = width(column) else { return false }
     return word + room.arrow > width
   }
@@ -707,6 +800,8 @@ extension EnvironmentValues {
 struct SymbolsColumnRoom: Equatable {
   var time: CGFloat
   var outcome: CGFloat
+  /// The symbol's column with a long symbol and the badge of an open position.
+  var symbol: CGFloat = 0
   /// The outcome's column with the badge alone, its reason under it.
   var badge: CGFloat = 0
   /// The stage's column with the widest name beside its track, and under it.
@@ -714,6 +809,8 @@ struct SymbolsColumnRoom: Equatable {
   var stageBelow: CGFloat = 0
   /// The columns of a set width as their titles' longest words need them, and the sort's arrow with its gap.
   var titles: [SymbolsColumn: CGFloat] = [:]
+  /// The same for the narrow table's titles, the clock's too.
+  var shortTitles: [SymbolsColumn: CGFloat] = [:]
   var arrow: CGFloat = 0
 
   /// Draws nothing; keeps `room` at the columns' widths.
@@ -723,11 +820,16 @@ struct SymbolsColumnRoom: Equatable {
     /// Room for a reason's words beside the badge at the standard text size, in points: under it a
     /// reason broke into single letters.
     static let reasonLeast: CGFloat = 56
+    /// As long as a stock's symbol gets.
+    static let longSymbol = "WWWWW"
 
     var body: some View {
       VStack(alignment: .leading, spacing: 0) {
         Color.clear.modifier(SymbolsGrid.Cell(column: .time))
           .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in keep { $0.time = width } }
+        SymbolsNameCell(symbol: Self.longSymbol, open: true)
+          .padding(.horizontal, Tokens.Space.s)
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in keep { $0.symbol = width } }
         SymbolsOutcomeBadge.slot(.waiting)
           .padding(.horizontal, Tokens.Space.s)
           .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in keep { $0.badge = width } }
@@ -746,6 +848,13 @@ struct SymbolsColumnRoom: Equatable {
             .padding(.horizontal, Tokens.Space.s)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
               keep { $0.titles[column] = width }
+            }
+        }
+        ForEach(SymbolsColumn.allCases) { column in
+          SymbolsColumnTitle.LongestWord(column: column, short: true)
+            .padding(.horizontal, Tokens.Space.s)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+              keep { $0.shortTitles[column] = width }
             }
         }
         SymbolsColumnTitle.arrow(ascending: true)
@@ -782,14 +891,29 @@ struct SymbolsColumnTitle: View {
   let order: SymbolsOrder
   @Environment(\.symbolsFit) private var fit
 
-  /// The compact table's arrow stands before the time's title: after it the card's edge cut it off.
-  private var arrowFirst: Bool { column == .time }
+  /// The least height of a title that has another one under or over it, in points: the least size of a
+  /// control on iOS and iPadOS (Apple HIG, Accessibility).
+  static let stackedHeight: CGFloat = 28
+  /// Titles over one another in a stacked column.
+  static let stackedTitles: CGFloat = 2
+
+  /// Where the arrow stands before its title: the compact table's time, which the card's edge follows, and
+  /// the narrow table's figures, which the next title follows closely. Its volume has room after it alone:
+  /// the longest of these titles, with the shortest one next.
+  private var arrowFirst: Bool {
+    switch fit.form {
+    case .whole: false
+    case .compact: column == .time
+    case .narrow: column.isFigure && column != .volume && column != .time
+    }
+  }
 
   var body: some View {
     let sorted = order.column == column
+    let title = column.title(fastMovers: fastMovers)
     let inGap = fit.arrowInGap(column)
     HStack(spacing: Tokens.Space.xxs) {
-      Self.words(Text(column.title(fastMovers: fastMovers)))
+      Self.words(Text(fit.form == .narrow ? column.shortTitle(fastMovers: fastMovers) : title))
         .foregroundStyle(sorted ? Palette.textPrimary : Palette.textQuaternary)
         .fixedSize(horizontal: false, vertical: true)
         .overlay(alignment: arrowFirst ? .leading : .trailing) {
@@ -803,7 +927,10 @@ struct SymbolsColumnTitle: View {
         }
       if sorted && !inGap { Self.arrow(ascending: order.ascending) }
     }
+    // The whole of the column's title cell answers a tap, not the word alone.
+    .frame(maxWidth: .infinity, minHeight: fit.titleHeight(column), alignment: column.isFigure ? .trailing : .leading)
     .contentShape(Rectangle())
+    .accessibilityLabel(Text(title))
     .accessibilityAddTraits(sorted ? [.isSelected, .isButton] : .isButton)
   }
 
@@ -827,10 +954,11 @@ struct SymbolsColumnTitle: View {
   /// The title's words over one another: the narrowest the title is with no word broken. For the column's width (`SymbolsColumnRoom.Probe`).
   struct LongestWord: View {
     let column: SymbolsColumn
+    var short = false
 
     var body: some View {
       ZStack {
-        let title = String(localized: column.title(fastMovers: true))
+        let title = String(localized: short ? column.shortTitle(fastMovers: true) : column.title(fastMovers: true))
         ForEach(title.split(separator: " ").map(String.init), id: \.self) { word in
           SymbolsColumnTitle.words(Text(verbatim: word)).fixedSize()
         }
@@ -839,12 +967,28 @@ struct SymbolsColumnTitle: View {
   }
 }
 
-/// The OPEN badge (teal) beside a symbol with an open position.
-private struct SymbolsLineBadge: View {
-  let line: SymbolsLine
+/// A line's symbol with the OPEN badge of its position.
+private struct SymbolsNameCell: View {
+  let symbol: String
+  let open: Bool
 
   var body: some View {
-    if line.position {
+    HStack(spacing: Tokens.Space.s) {
+      SymbolText(symbol)
+        .font(Tokens.Typography.symbolCompact.monospaced())
+        .fontWeight(.bold)
+        .foregroundStyle(Palette.textPrimary)
+      SymbolsLineBadge(open: open)
+    }
+  }
+}
+
+/// The OPEN badge (teal) beside a symbol with an open position.
+private struct SymbolsLineBadge: View {
+  let open: Bool
+
+  var body: some View {
+    if open {
       Badge(SymbolsText.position, color: Palette.accentText)
     }
   }
@@ -934,7 +1078,7 @@ private struct SymbolsDetailPanel: View {
             .font(Tokens.Typography.quote)
             .fontWeight(.bold)
             .foregroundStyle(Palette.textPrimary)
-          SymbolsLineBadge(line: line)
+          SymbolsLineBadge(open: line.position)
           Spacer(minLength: Tokens.Space.s)
           Text(verbatim: shown.price.map { Money.price($0) } ?? Format.missing)
             .font(Tokens.Typography.figure)

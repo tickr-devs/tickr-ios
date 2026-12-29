@@ -44,6 +44,16 @@ public enum SymbolsColumn: String, CaseIterable, Identifiable, Hashable, Sendabl
     case .time: fastMovers ? L10n.symbolsColumnFlagged : L10n.symbolsColumnSeen
     }
   }
+
+  /// The title in the narrow table: shorter where the language's own word is wider than the figures.
+  public func shortTitle(fastMovers: Bool) -> LocalizedStringResource {
+    switch self {
+    case .volume: L10n.symbolsColumnVolumeShort
+    case .atr: L10n.symbolsColumnAtrShort
+    case .dollars: L10n.symbolsColumnDollarsShort
+    case .symbol, .last, .change, .screener, .stage, .outcome, .time: title(fastMovers: fastMovers)
+    }
+  }
 }
 
 /// What the person asked the table for: the filter, the search and the order.

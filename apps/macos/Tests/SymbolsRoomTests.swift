@@ -51,19 +51,79 @@ import TickrKit
     #expect(room.arrow > 0)
     #expect(room.stageBelow < room.stage)
     let whole = SymbolsGrid.leastWidth(fastMovers: true, room: room)
-    let compact = SymbolsGrid.leastWidth(fastMovers: true, room: room, compact: true)
+    let compact = SymbolsGrid.leastWidth(fastMovers: true, room: room, form: .compact)
     #expect(whole - compact >= SymbolsColumnRoom.Probe.reasonLeast + SymbolsGrid.stageWidth - room.stage)
     // An upright iPad with its sidebar open, less the page's edges.
     #expect(compact <= 796 - Tokens.Space.l * CardArrangement.paddedEdges)
   }
 
-  @Test("The loading rows of the compact table are no wider than its columns")
-  func loadingRows() async throws {
+  @Test("With the sidebar open an unfolded iPhone gets the narrow table, and it fits with nothing to scroll to")
+  func narrow() async throws {
     let room = try await measuredRoom()
-    let least = SymbolsGrid.leastWidth(fastMovers: true, room: room, compact: true)
+    #expect(room.symbol > 0)
+    let page: CGFloat = 595
+    let form = SymbolsTableFit.Arrangement.fitting(page, fastMovers: true, room: room)
+    #expect(form == .narrow)
+    #expect(SymbolsGrid.leastWidth(fastMovers: true, room: room, form: form) <= page)
+    for form in [SymbolsTableFit.Arrangement.whole, .compact] {
+      let least = SymbolsGrid.leastWidth(fastMovers: true, room: room, form: form)
+      #expect(SymbolsTableFit.Arrangement.fitting(least, fastMovers: true, room: room) == form)
+    }
+  }
+
+  @Test("The narrow table keeps every column: the time under the symbol, the change under the price")
+  func narrowKeepsEveryColumn() {
+    for fastMovers in [true, false] {
+      let fit = SymbolsTableFit(form: .narrow)
+      let columns = fit.columns(fastMovers: fastMovers)
+      let below = columns.compactMap(fit.below)
+      #expect(below == [.time, .change])
+      #expect(Set(columns + below) == Set(SymbolsColumn.table(fastMovers: fastMovers)))
+      let compact = SymbolsTableFit(form: .compact)
+      #expect(compact.columns(fastMovers: fastMovers) == SymbolsColumn.table(fastMovers: fastMovers))
+      #expect(compact.columns(fastMovers: fastMovers).compactMap(compact.below).isEmpty)
+    }
+  }
+
+  @Test("A title answers a tap over its column's whole width, at least as tall as the least control",
+    arguments: [SymbolsTableFit.Arrangement.whole, .compact, .narrow])
+  func titleTargets(_ form: SymbolsTableFit.Arrangement) {
+    let column: CGFloat = 160
+    let least: CGFloat = 28
+    let fit = SymbolsTableFit(form: form)
+    for title in SymbolsColumn.table(fastMovers: true) {
+      let view = SymbolsColumnTitle(column: title, fastMovers: true, order: SymbolsOrder(column: title, ascending: false))
+        .environment(\.symbolsFit, fit)
+      let size = NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: column, height: 0))
+      #expect(size.width == column)
+      #expect(size.height >= least)
+    }
+    // Beside two stacked titles a single one is as tall as both.
+    #expect(SymbolsTableFit(form: .narrow).titleHeight(.volume)
+      == SymbolsTableFit(form: .narrow).titleHeight(.last) + SymbolsTableFit(form: .narrow).titleHeight(.change))
+  }
+
+  @Test("A narrow column holds what stands under it, a long symbol with its badge, and its short title")
+  func narrowWidths() {
+    let room = SymbolsColumnRoom(time: 70, outcome: 160, symbol: 140, badge: 110, stageBelow: 80,
+      titles: [.atr: 120], shortTitles: [.atr: 50, .volume: 90, .time: 60], arrow: 10)
+    let fit = SymbolsTableFit(room: room, form: .narrow)
+    #expect(fit.width(.symbol) == 140 - fit.saved)
+    #expect(fit.width(.last) == SymbolsGrid.changeWidth - fit.saved)
+    #expect(fit.width(.atr) == SymbolsGrid.atrWidth - fit.saved)
+    #expect(fit.width(.volume) == 90 - fit.saved)
+    #expect(fit.width(.stage) == 80 - fit.saved)
+    #expect(fit.width(.outcome) == nil)
+  }
+
+  @Test("The loading rows are no wider than the table's columns, in each of its forms",
+    arguments: [SymbolsTableFit.Arrangement.whole, .compact, .narrow])
+  func loadingRows(_ form: SymbolsTableFit.Arrangement) async throws {
+    let room = try await measuredRoom()
+    let least = SymbolsGrid.leastWidth(fastMovers: true, room: room, form: form)
     for index in 0..<6 {
       let row = SymbolsSkeletonRow(index: index, fastMovers: true)
-        .environment(\.symbolsFit, SymbolsTableFit(room: room, compact: true))
+        .environment(\.symbolsFit, SymbolsTableFit(room: room, form: form))
       #expect(NSHostingView(rootView: row.fixedSize()).fittingSize.width <= least + 0.5)
     }
   }
@@ -83,7 +143,7 @@ import TickrKit
     #expect(!fit.arrowInGap(.last))
     #expect(fit.width(.last) == SymbolsGrid.lastWidth)
     #expect(fit.width(.stage) == 150)
-    let compact = SymbolsTableFit(room: room, compact: true)
+    let compact = SymbolsTableFit(room: room, form: .compact)
     #expect(compact.width(.stage) == 80)
     #expect(compact.width(.atr) == long - 10)
     #expect(compact.arrowInGap(.last))
@@ -116,9 +176,19 @@ import TickrKit
     #expect(CGFloat(try #require(arrow.last)) < Tokens.Space.l)
   }
 
-  private func compactTitle(_ column: SymbolsColumn, sortedBy sorted: SymbolsColumn) -> some View {
+  @Test("The narrow table's figures have their arrow before them, clear of the next title",
+    arguments: [SymbolsColumn.last, .change, .atr, .dollars])
+  func narrowArrow(_ column: SymbolsColumn) throws {
+    let arrow = try blueColumns(in: compactTitle(column, sortedBy: column, form: .narrow)
+      .padding(.leading, Tokens.Space.l))
+    #expect(CGFloat(try #require(arrow.last)) < Tokens.Space.l)
+  }
+
+  private func compactTitle(
+    _ column: SymbolsColumn, sortedBy sorted: SymbolsColumn, form: SymbolsTableFit.Arrangement = .compact
+  ) -> some View {
     SymbolsColumnTitle(column: column, fastMovers: true, order: SymbolsOrder(column: sorted, ascending: false))
-      .environment(\.symbolsFit, SymbolsTableFit(compact: true))
+      .environment(\.symbolsFit, SymbolsTableFit(form: form))
       .fixedSize()
   }
 
