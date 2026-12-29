@@ -98,8 +98,8 @@ import TickrKit
     #expect(fit.width(.outcome) == nil)
   }
 
-  @Test("The loading rows of the compact and the narrow table are no wider than its columns",
-    arguments: [SymbolsTableFit.Arrangement.compact, .narrow])
+  @Test("The loading rows are no wider than the table's columns, in each of its forms",
+    arguments: [SymbolsTableFit.Arrangement.whole, .compact, .narrow])
   func loadingRows(_ form: SymbolsTableFit.Arrangement) async throws {
     let room = try await measuredRoom()
     let least = SymbolsGrid.leastWidth(fastMovers: true, room: room, form: form)
