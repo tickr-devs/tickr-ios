@@ -2427,11 +2427,21 @@ enum L10n {
         defaultValue: "No next read: the bot is not running",
         bundle: L10n.bundle)
     }
-    /// GET /jobs failed.
+    /// The bot is silent when it should answer: whether it still reads the broker is not known.
+    static var nextReadSilent: LocalizedStringResource {
+      LocalizedStringResource("risk.nextReadSilent",
+        defaultValue: "Next read unknown: the bot isn’t answering",
+        bundle: L10n.bundle)
+    }
+    /// GET /jobs, or the bot's status, could not be read.
     static var jobsUnavailable: LocalizedStringResource {
       LocalizedStringResource("risk.jobsUnavailable",
         defaultValue: "Next read unknown: jobs unavailable",
         bundle: L10n.bundle)
+    }
+    /// The bot's status or GET /jobs has not answered yet.
+    static var jobsReading: LocalizedStringResource {
+      LocalizedStringResource("risk.jobsReading", defaultValue: "Reading the jobs…", bundle: L10n.bundle)
     }
     /// Loss card pill while the bot status is unknown.
     static var entriesUnknown: LocalizedStringResource {

@@ -8890,6 +8890,23 @@
         }
       }
     },
+    "risk.jobsReading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the jobs…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo los trabajos…"
+          }
+        }
+      }
+    },
     "risk.jobsUnavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9141,6 +9158,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Próxima lectura a las %1$@"
+          }
+        }
+      }
+    },
+    "risk.nextReadSilent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next read unknown: the bot isn’t answering"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima lectura desconocida: el bot no responde"
           }
         }
       }
