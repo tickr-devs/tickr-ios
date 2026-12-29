@@ -1095,7 +1095,7 @@ struct SymbolsDetailPanel: View {
   @AppStorage(ChartView.Keys.symbol) private var chartSymbol = ""
   /// Today's price line, kept while the same symbol's line is read again.
   @State private var dayLine: SymbolDayLine?
-  /// The symbol whose line was read last, with a line or without; another one's is still loading.
+  /// The symbol whose line was read last, with a line or without; nil while another's is read.
   @State private var shownLineSymbol: String?
   let line: SymbolsLine
 
@@ -1195,7 +1195,10 @@ struct SymbolsDetailPanel: View {
   private func readDayLine() async {
     let symbol = line.symbol
     let previous = SymbolDayLine.previousClose(price: SymbolsBoard.price(line), changePct: line.row?.changePct)
-    if shownLineSymbol != symbol { dayLine = nil }
+    if shownLineSymbol != symbol {
+      dayLine = nil
+      shownLineSymbol = nil
+    }
     let read = await model.symbolDayLine(symbol, previousClose: previous)
     guard !Task.isCancelled, line.symbol == symbol else { return }
     dayLine = read
