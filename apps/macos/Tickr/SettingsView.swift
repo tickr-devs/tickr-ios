@@ -690,16 +690,18 @@ private struct StorageSettings: View {
 }
 
 /// How many days are recorded, since when, and how many have candles: three across, fewer where a sheet is
-/// too narrow for a word of theirs (an unfolded iPhone).
+/// too narrow for a word of theirs (an unfolded iPhone), and one under the other at the accessibility text
+/// sizes, where a tile needs the whole row for its words.
 struct RecordedDays: View {
   /// nil until the list was read: dashes, never a zero for "not known".
   let days: [DaySummary]?
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// How many stand side by side where they fit.
   static let across = 3
 
   var body: some View {
-    SlotGrid(most: Self.across, least: .zero, spacing: Tokens.Space.s) {
+    SlotGrid(most: typeSize.isAccessibilitySize ? 1 : Self.across, least: .zero, spacing: Tokens.Space.s) {
       StatTile(value: count(days), label: L10n.Settings.recordedDays)
       StatTile(value: days?.last.map { DayText.day($0.day) } ?? Format.missing, label: L10n.Settings.firstRecordedDay)
       StatTile(value: count(days?.filter(\.hasBars)), label: L10n.Settings.daysWithBars)
