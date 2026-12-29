@@ -27,4 +27,11 @@ import TickrDesign
     #expect(RoomLevel(room: 0, limit: nil, current: false) == .old)
     #expect(RoomLevel(room: nil, limit: 5000, current: true) == .unknown)
   }
+
+  @Test("the gauge has a needle only for a known share, a room used up included")
+  func needle() {
+    #expect(LossGauge.pointer(RoomLevel.share(room: 5000, limit: nil)) == 0)
+    #expect(LossGauge.pointer(RoomLevel.share(room: nil, limit: 5000)) == 0)
+    #expect(LossGauge.pointer(RoomLevel.share(room: 0, limit: 5000)) == 1)
+  }
 }
