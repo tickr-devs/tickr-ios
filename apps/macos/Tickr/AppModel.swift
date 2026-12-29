@@ -918,7 +918,6 @@ public final class AppModel {
     token = endpoint.token
     signedIn = endpoint.signedIn
     demoSwitch = false
-    selectedDay = nil
     reconnect()
     followSignIn()
   }
@@ -958,7 +957,6 @@ public final class AppModel {
     let was = demoDay
     change()
     guard demoDay != was else { return }
-    selectedDay = nil
     reconnect()
     followSignIn()
   }
@@ -969,8 +967,12 @@ public final class AppModel {
     desk.use(baseURL)
   }
 
-  /// Start again from nothing on `baseURL`: nothing read from the other address stays on screen.
+  /// Start again from nothing on `baseURL`, on today: nothing read from the other address stays on
+  /// screen or is kept for a day picked later.
   private func reconnect() {
+    selectedDay = nil
+    pastDays = PastDays()
+    todayParts = nil
     // A question asked of the other address (or the other side of the demo switch) is never
     // answered here: it names a command for where the app no longer points.
     confirming = nil
