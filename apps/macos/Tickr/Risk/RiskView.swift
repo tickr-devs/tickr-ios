@@ -108,7 +108,7 @@ enum RiskEntryGate: Hashable {
 
 /// A figure row of the design's mono list: the label, the value at the right.
 private struct FigureRow: View {
-  let label: Text
+  let label: PartsText
   let value: String
   var color: Color = Palette.textSecondary
   /// The value goes under the label where the two do not fit on one line: a value of several words
@@ -116,7 +116,7 @@ private struct FigureRow: View {
   var stacks = false
 
   init(_ label: LocalizedStringResource, value: String, color: Color = Palette.textSecondary, stacks: Bool = false) {
-    self.label = Text(label)
+    self.label = PartsText(label)
     self.value = value
     self.color = color
     self.stacks = stacks
@@ -890,7 +890,7 @@ private struct PositionSlots: View {
       SymbolText(row.position.symbol)
         .font(Tokens.Typography.bodyMono.bold())
         .foregroundStyle(Palette.textPrimary)
-      Text(L10n.Risk.slotSize(Format.quantity(row.quantity), Format.price(row.entry),
+      PartsText(L10n.Risk.slotSize(Format.quantity(row.quantity), Format.price(row.entry),
         Risk.plannedLoss(entry: row.entry, stop: row.stop, quantity: row.quantity).map(Money.usd) ?? Format.missing))
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textTertiary)
@@ -959,7 +959,7 @@ private struct PositionSlots: View {
 private struct SessionCard: View {
   @Environment(AppModel.self) private var model
 
-  /// Width of the clock's side, in points.
+  /// Width of the clock's side, in points; the session's hours may take more.
   static let clockWidth: CGFloat = 132
   /// Least width of the times beside the clock, in points: narrower, they go under it.
   static let figuresMinWidth: CGFloat = 180
@@ -975,7 +975,10 @@ private struct SessionCard: View {
       // being squeezed into slivers.
       ViewThatFits(in: .horizontal) {
         HStack(alignment: .top, spacing: Tokens.Space.m) {
-          clock.frame(width: Self.clockWidth, alignment: .leading)
+          // Wider where the hours are ("abierta · 09:30–16:00"), so they never run over the divider;
+          // without them the cause wraps in the clock's width.
+          clock.frame(minWidth: Self.clockWidth, maxWidth: session == nil ? Self.clockWidth : nil, alignment: .leading)
+            .fixedSize(horizontal: session != nil, vertical: false)
           if let settings = model.settings?.session {
             figures(settings)
               .frame(minWidth: Self.figuresMinWidth)

@@ -29,6 +29,34 @@ struct MarkPlateLayoutTests {
     #expect(try #require(centres[1]) == CGPoint(x: 300, y: 150 + offset + size.height / 2))
   }
 
+  @Test("A plate stays near its mark on a line that leaves no clear place beside it, never far along the line")
+  func alongALine() throws {
+    // A steep stretch covers everything within reach of the mark; past x 200 the line is flat and clear.
+    let line = stride(from: 0, to: 400, by: 10).map { x in
+      x < 200 ? CGRect(x: x, y: 60, width: 10, height: 180) : CGRect(x: x, y: 150, width: 10, height: 1)
+    }
+    let mark = CGPoint(x: 100, y: 150)
+    func distance(_ obstacles: MarkPlateLayout.Obstacles) throws -> CGFloat {
+      let centres = MarkPlateLayout.place([.init(id: 0, anchor: mark, size: size, side: .above)],
+        avoiding: obstacles, in: frame, offset: offset, gap: gap)
+      return reach(try #require(centres[0]), from: mark)
+    }
+    #expect(try distance(.init(line: line)) <= MarkPlateLayout.reach)
+    // The same pieces taken for candles let it go: what lies behind a candle counts as near.
+    #expect(try distance(.init(candles: line)) > MarkPlateLayout.reach)
+  }
+
+  @Test("A line of closes is kept clear of between its closes too, from the lower to the higher")
+  func piecesOfALine() {
+    let start = Date(timeIntervalSinceReferenceDate: 0)
+    let closes = [10.0, 12, 11].enumerated().map { (time: start.addingTimeInterval(Double($0.offset) * 60), price: $0.element) }
+    let pieces = ChartMarkPlates.pieces(of: closes)
+    #expect(pieces.map(\.low) == [10, 11])
+    #expect(pieces.map(\.high) == [12, 12])
+    #expect(pieces.map(\.start) == closes.dropLast().map(\.time))
+    #expect(pieces.map(\.end) == closes.dropFirst().map(\.time))
+  }
+
   @Test("A plate keeps clear of a line's label already drawn")
   func reservedLabel() throws {
     // A stop line's label right under a decision's mark: the plate takes the space above it.
