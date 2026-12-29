@@ -129,10 +129,11 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   private var alarmsPushed = false
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.titleInBarRow) private var titleInBarRow
   /// The page's width, once it is laid out.
   @State private var width: CGFloat?
   private var titleWraps: Bool {
-    titleShown && tab == nil && ScreenBarMetrics.titleWraps(title, page: width, at: typeSize)
+    titleShown && tab == nil && ScreenBarMetrics.titleWraps(title, page: width, at: typeSize, inRow: titleInBarRow)
   }
 
   init(
@@ -249,8 +250,13 @@ enum ScreenBarMetrics {
   /// Whether a pushed screen shows its title over the content, where it wraps. The bar keeps a large
   /// title on one line and cuts one wider than the `page` (nil before it is laid out); at an
   /// accessibility text size every pushed screen's title wraps. A tab's name is one short word.
-  static func titleWraps(_ title: LocalizedStringResource, page: CGFloat?, at size: DynamicTypeSize) -> Bool {
-    if size.isAccessibilitySize { return true }
+  /// Where the title would stand in the bar's own row (`inRow`, the folded Duo) it is over the content
+  /// too: beside a message about the link or the bot the row has no room for it, and nothing else on
+  /// the page may say its name.
+  static func titleWraps(
+    _ title: LocalizedStringResource, page: CGFloat?, at size: DynamicTypeSize, inRow: Bool = false
+  ) -> Bool {
+    if inRow || size.isAccessibilitySize { return true }
     guard let page else { return false }
     let font = UIFont.systemFont(ofSize: TextMeasure.pointSize(.largeTitle, at: size), weight: .bold)
     return TextMeasure.width(String(localized: title), font: font) > page - Tokens.Space.l - Tokens.Space.l
