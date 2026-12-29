@@ -215,37 +215,25 @@ private struct SymbolList: View {
 }
 
 /// The open position's title and its result now. The result and "now" keep their line, and the title's two
-/// words go under each other for a long one. At the accessibility text sizes the title stands above, and
-/// the result is as large as the card's width allows.
+/// words go under each other for a long one. The rail shows at the Mac's type sizes only: at the
+/// accessibility sizes an iPad has the iPhone screens (`ScreenLayout.pick`).
 struct PositionCardHead: View {
-  @Environment(\.dynamicTypeSize) private var typeSize
   let r: Decimal?
 
   var body: some View {
-    if typeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        CardLabel(L10n.Chart.positionOnChart)
-        SizedToFit { result }
-      }
-    } else {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        CardLabel(L10n.Chart.positionOnChart)
-        Spacer(minLength: 0)
-        result
-      }
-    }
-  }
-
-  private var result: some View {
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      Text(verbatim: r.map(Risk.text) ?? Format.missing)
-        .font(Tokens.Typography.figure)
-        .foregroundStyle(r.map(Palette.result) ?? Palette.textQuaternary)
-      Text(L10n.Chart.positionRNow)
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textQuaternary)
+      CardLabel(L10n.Chart.positionOnChart)
+      Spacer(minLength: 0)
+      Group {
+        Text(verbatim: r.map(Risk.text) ?? Format.missing)
+          .font(Tokens.Typography.figure)
+          .foregroundStyle(r.map(Palette.result) ?? Palette.textQuaternary)
+        Text(L10n.Chart.positionRNow)
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
+      }
+      .fixedSize()
     }
-    .fixedSize()
   }
 }
 
