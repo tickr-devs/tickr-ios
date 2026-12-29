@@ -737,7 +737,8 @@ struct SymbolsGrid: View {
 }
 
 /// How the table's columns stand: in one of three forms, as wide as `room` measured where a word is wider
-/// than the design's column.
+/// than the design's column; the sort's arrow stands in the gap after a column that has no room for it
+/// (`arrowInGap`).
 struct SymbolsTableFit: Equatable {
   enum Arrangement: Equatable {
     /// Every column on its own, the reason and the stage's name beside their badge and track.
@@ -789,12 +790,21 @@ struct SymbolsTableFit: Equatable {
   /// `column`'s width with the usual room at its sides, without what stands under it.
   @MainActor private func ownWidth(_ column: SymbolsColumn) -> CGFloat? {
     let titles = form == .narrow ? room?.shortTitles : room?.titles
-    let title = (titles?[column] ?? 0) + (form == .whole ? room?.arrow ?? 0 : 0)
+    let title = titles?[column] ?? 0
     // The clock is narrower than any symbol with its badge: only its title counts.
     if column == .time && form == .narrow { return title }
     guard let design = SymbolsGrid.width(column) else { return nil }
     guard column == .stage, let room else { return max(design, title) }
     return form == .whole ? max(design, room.stage, title) : max(room.stageBelow, title)
+  }
+
+  /// Whether the sort's arrow stands in the gap after `column` instead of beside its title: in the compact
+  /// and the narrow table always, else where the title's longest word leaves it no room. A column made wider for it would
+  /// push the detail under the table in the window's first width.
+  @MainActor func arrowInGap(_ column: SymbolsColumn) -> Bool {
+    guard form == .whole else { return true }
+    guard let room, let word = room.titles[column], let width = width(column) else { return false }
+    return word + room.arrow > width
   }
 }
 
@@ -918,12 +928,13 @@ struct SymbolsColumnTitle: View {
   var body: some View {
     let sorted = order.column == column
     let title = column.title(fastMovers: fastMovers)
+    let inGap = fit.arrowInGap(column)
     HStack(spacing: Tokens.Space.xxs) {
       Self.words(Text(fit.form == .narrow ? column.shortTitle(fastMovers: fastMovers) : title))
         .foregroundStyle(sorted ? Palette.textPrimary : Palette.textQuaternary)
         .fixedSize(horizontal: false, vertical: true)
         .overlay(alignment: arrowFirst ? .leading : .trailing) {
-          if sorted && fit.form != .whole {
+          if sorted && inGap {
             Self.arrow(ascending: order.ascending)
               .fixedSize()
               .padding(arrowFirst ? .trailing : .leading, Tokens.Space.xxs)
@@ -931,7 +942,7 @@ struct SymbolsColumnTitle: View {
               .frame(width: 0, alignment: arrowFirst ? .trailing : .leading)
           }
         }
-      if sorted && fit.form == .whole { Self.arrow(ascending: order.ascending) }
+      if sorted && !inGap { Self.arrow(ascending: order.ascending) }
     }
     .frame(minHeight: fit.form == .narrow ? Self.narrowHeight : nil)
     .contentShape(Rectangle())

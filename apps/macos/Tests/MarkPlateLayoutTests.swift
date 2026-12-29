@@ -42,7 +42,7 @@ struct MarkPlateLayoutTests {
       return reach(try #require(centres[0]), from: mark)
     }
     #expect(try distance(.init(line: line)) <= MarkPlateLayout.reach)
-    // The same pieces taken for candles let it go: what lies behind a candle counts as near.
+    // The same pieces taken for candles let it go one piece's width further.
     #expect(try distance(.init(candles: line)) > MarkPlateLayout.reach)
   }
 
@@ -217,6 +217,18 @@ struct MarkPlateLayoutTests {
     let centre = try #require(centres[0])
     #expect(centre.y == 150)
     #expect(centre.x - size.width / 2 >= 100 + offset)
+  }
+
+  @Test("Where every candle fills the height, a plate covers one near its mark, never one far along the row")
+  func amongTallCandles() throws {
+    // A candle every 10 points from top to bottom, those far to the right a little lower: the least
+    // covered places lie there.
+    let candles = stride(from: CGFloat(0), to: 400, by: 10).map { x in
+      CGRect(x: x, y: x < 180 ? 0 : 140, width: 6, height: 300)
+    }
+    let mark = CGPoint(x: 103, y: 150)
+    let centre = try #require(place([.init(id: 0, anchor: mark, size: size, side: .above)], candles: candles)[0])
+    #expect(reach(centre, from: mark) <= MarkPlateLayout.reach + candles[0].width / size.height)
   }
 
   @Test("A plate slides sideways off a candle beside its mark before moving further away")
