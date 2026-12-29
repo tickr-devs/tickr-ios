@@ -28188,6 +28188,23 @@
         }
       }
     },
+    "kit.symbols.column.atrShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mov."
+          }
+        }
+      }
+    },
     "kit.symbols.column.change" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28218,6 +28235,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "$ negociados"
+          }
+        }
+      }
+    },
+    "kit.symbols.column.dollarsShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "$ traded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "$ neg."
           }
         }
       }
@@ -28354,6 +28388,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volumen"
+          }
+        }
+      }
+    },
+    "kit.symbols.column.volumeShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vol."
           }
         }
       }

@@ -51,10 +51,51 @@ import TickrKit
     #expect(room.arrow > 0)
     #expect(room.stageBelow < room.stage)
     let whole = SymbolsGrid.leastWidth(fastMovers: true, room: room)
-    let compact = SymbolsGrid.leastWidth(fastMovers: true, room: room, compact: true)
+    let compact = SymbolsGrid.leastWidth(fastMovers: true, room: room, form: .compact)
     #expect(whole - compact >= SymbolsColumnRoom.Probe.reasonLeast + SymbolsGrid.stageWidth - room.stage)
     // An upright iPad with its sidebar open, less the page's edges.
     #expect(compact <= 796 - Tokens.Space.l * CardArrangement.paddedEdges)
+  }
+
+  @Test("With the sidebar open an unfolded iPhone gets the narrow table, and it fits with nothing to scroll to")
+  func narrow() async throws {
+    let room = try await measuredRoom()
+    #expect(room.symbol > 0)
+    let page: CGFloat = 595
+    let form = SymbolsTableFit.Arrangement.fitting(page, fastMovers: true, room: room)
+    #expect(form == .narrow)
+    #expect(SymbolsGrid.leastWidth(fastMovers: true, room: room, form: form) <= page)
+    for form in [SymbolsTableFit.Arrangement.whole, .compact] {
+      let least = SymbolsGrid.leastWidth(fastMovers: true, room: room, form: form)
+      #expect(SymbolsTableFit.Arrangement.fitting(least, fastMovers: true, room: room) == form)
+    }
+  }
+
+  @Test("The narrow table keeps every column: the time under the symbol, the change under the price")
+  func narrowKeepsEveryColumn() {
+    for fastMovers in [true, false] {
+      let fit = SymbolsTableFit(form: .narrow)
+      let columns = fit.columns(fastMovers: fastMovers)
+      let below = columns.compactMap(fit.below)
+      #expect(below == [.time, .change])
+      #expect(Set(columns + below) == Set(SymbolsColumn.table(fastMovers: fastMovers)))
+      let compact = SymbolsTableFit(form: .compact)
+      #expect(compact.columns(fastMovers: fastMovers) == SymbolsColumn.table(fastMovers: fastMovers))
+      #expect(compact.columns(fastMovers: fastMovers).compactMap(compact.below).isEmpty)
+    }
+  }
+
+  @Test("A narrow column holds what stands under it, a long symbol with its badge, and its short title")
+  func narrowWidths() {
+    let room = SymbolsColumnRoom(time: 70, outcome: 160, symbol: 140, badge: 110, stageBelow: 80,
+      titles: [.atr: 120], shortTitles: [.atr: 50, .volume: 90, .time: 60], arrow: 10)
+    let fit = SymbolsTableFit(room: room, form: .narrow)
+    #expect(fit.width(.symbol) == 140 - fit.saved)
+    #expect(fit.width(.last) == SymbolsGrid.changeWidth - fit.saved)
+    #expect(fit.width(.atr) == SymbolsGrid.atrWidth - fit.saved)
+    #expect(fit.width(.volume) == 90 - fit.saved)
+    #expect(fit.width(.stage) == 80 - fit.saved)
+    #expect(fit.width(.outcome) == nil)
   }
 
   @Test("A column is as wide as its title's longest word and its widest stage, never narrower than the design's")
@@ -70,7 +111,7 @@ import TickrKit
     #expect(fit.width(.atr) == long)
     #expect(fit.width(.last) == SymbolsGrid.lastWidth)
     #expect(fit.width(.stage) == 150)
-    let compact = SymbolsTableFit(room: room, compact: true)
+    let compact = SymbolsTableFit(room: room, form: .compact)
     #expect(compact.width(.stage) == 80)
     #expect(compact.width(.atr) == long - 10, "The sort's arrow stands in the gap after the column")
     #expect(SymbolsTableFit().width(.atr) == SymbolsGrid.atrWidth)
@@ -91,22 +132,27 @@ import TickrKit
 
   @Test("The compact table's sort arrow stands after its title, over none of its letters")
   func compactArrow() throws {
-    func title(sortedBy column: SymbolsColumn) -> some View {
-      SymbolsColumnTitle(column: .atr, fastMovers: true, order: SymbolsOrder(column: column, ascending: false))
-        .environment(\.symbolsFit, SymbolsTableFit(compact: true))
-        .fixedSize()
-    }
-    let word = NSHostingView(rootView: title(sortedBy: .last)).fittingSize.width
-    let renderer = ImageRenderer(content: title(sortedBy: .atr).padding(.trailing, Tokens.Space.l)
-      .environment(\.colorScheme, .light))
-    let picture = try #require(renderer.cgImage)
-    // The arrow alone is blue; the sorted title is nearly black.
-    let first = try #require(firstBlue(in: picture))
-    #expect(CGFloat(first) >= word.rounded(.down))
+    let word = NSHostingView(rootView: compactTitle(.atr, sortedBy: .last)).fittingSize.width
+    let arrow = try blueColumns(in: compactTitle(.atr, sortedBy: .atr).padding(.trailing, Tokens.Space.l))
+    #expect(CGFloat(try #require(arrow.first)) >= word.rounded(.down))
   }
 
-  /// The first column of `picture`'s pixels with a clearly blue one.
-  private func firstBlue(in picture: CGImage) -> Int? {
+  @Test("The time's title is the last, so its arrow stands before it, clear of the card's edge and of its letters")
+  func compactArrowAtTheEdge() throws {
+    let arrow = try blueColumns(in: compactTitle(.time, sortedBy: .time).padding(.leading, Tokens.Space.l))
+    #expect(CGFloat(try #require(arrow.last)) < Tokens.Space.l)
+  }
+
+  private func compactTitle(_ column: SymbolsColumn, sortedBy sorted: SymbolsColumn) -> some View {
+    SymbolsColumnTitle(column: column, fastMovers: true, order: SymbolsOrder(column: sorted, ascending: false))
+      .environment(\.symbolsFit, SymbolsTableFit(form: .compact))
+      .fixedSize()
+  }
+
+  /// The columns of pixels of `view`, drawn in light, with a clearly blue one: the arrow alone is blue, the
+  /// sorted title is nearly black.
+  private func blueColumns(in view: some View) throws -> [Int] {
+    let picture = try #require(ImageRenderer(content: view.environment(\.colorScheme, .light)).cgImage)
     let channels = 4, clearly = 100
     var pixels = [UInt8](repeating: 0, count: picture.width * picture.height * channels)
     pixels.withUnsafeMutableBytes { bytes in
@@ -115,7 +161,7 @@ import TickrKit
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
         .draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
     }
-    return (0..<picture.width).first { x in
+    return (0..<picture.width).filter { x in
       (0..<picture.height).contains { y in
         let pixel = (y * picture.width + x) * channels
         return Int(pixels[pixel + 2]) - Int(pixels[pixel]) > clearly
