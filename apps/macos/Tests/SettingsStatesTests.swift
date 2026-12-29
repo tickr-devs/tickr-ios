@@ -121,9 +121,11 @@ struct SettingsStatesTests {
   func nextBrokerRead() {
     let time = Date(timeIntervalSince1970: 0)
     func read(
-      _ planned: Date?, heard: Bool = false, silent: Bool = false, readFailed: Bool = false, jobsFailed: Bool = false
+      _ planned: Date?, answered: Bool = true, heard: Bool = false, silent: Bool = false, readFailed: Bool = false,
+      jobsFailed: Bool = false
     ) -> NextBrokerRead {
-      NextBrokerRead(planned: planned, heard: heard, silent: silent, readFailed: readFailed, jobsFailed: jobsFailed)
+      NextBrokerRead(planned: planned, answered: answered, heard: heard, silent: silent, readFailed: readFailed,
+        jobsFailed: jobsFailed)
     }
     #expect(read(time, heard: true) == .at(time))
     #expect(read(time, heard: true, jobsFailed: true) == .at(time))
@@ -133,6 +135,9 @@ struct SettingsStatesTests {
     #expect(read(nil, silent: true, jobsFailed: true) == .silent)
     #expect(read(time, readFailed: true) == .unread)
     #expect(read(time) == .none, "off by its schedule")
+    #expect(read(nil, answered: false) == .reading, "nothing read yet")
+    #expect(read(nil, answered: false, heard: true) == .reading, "the status came before the jobs")
+    #expect(read(nil, answered: false, heard: true, jobsFailed: true) == .unread)
     #expect(NextBrokerRead.silent.time == nil)
   }
 

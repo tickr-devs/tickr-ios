@@ -2436,6 +2436,10 @@ enum L10n {
         defaultValue: "Next read unknown: jobs unavailable",
         bundle: L10n.bundle)
     }
+    /// The bot's status or GET /jobs has not answered yet.
+    static var jobsReading: LocalizedStringResource {
+      LocalizedStringResource("risk.jobsReading", defaultValue: "Reading the jobs…", bundle: L10n.bundle)
+    }
     /// Loss card pill while the bot status is unknown.
     static var entriesUnknown: LocalizedStringResource {
       LocalizedStringResource("risk.entriesUnknown", defaultValue: "Status unknown", bundle: L10n.bundle)

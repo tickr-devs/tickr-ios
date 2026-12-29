@@ -8890,6 +8890,23 @@
         }
       }
     },
+    "risk.jobsReading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the jobs…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo los trabajos…"
+          }
+        }
+      }
+    },
     "risk.jobsUnavailable" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -973,13 +973,13 @@ struct JobsSection: View {
     case nightlyFetch = "nightly-fetch"
   }
 
-  /// The next reconcile counting down while the bot runs, else when it last ran (New York time).
+  /// The next reconcile counting down while the bot answers, else when it last ran (New York time).
   private func reconcile(_ job: ReconcileJobV1) -> some View {
-    let running = job.nextAt.map { $0.date > model.botNow } ?? false
-    return row((.info, running), name: Text(L10n.Settings.reconcile),
+    let next = job.upcoming(now: model.botNow, heard: model.standingStatus != nil)
+    return row((.info, next != nil), name: Text(L10n.Settings.reconcile),
       when: Text(L10n.Settings.every(Format.seconds(job.intervalSeconds.value))),
       state: Text(L10n.Settings.whileBotRuns)) {
-      if let next = job.nextAt?.date, next > model.botNow {
+      if let next {
         TimerPhrase(L10n.Settings.nextIn,
           timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
       } else if let last = job.lastAt {

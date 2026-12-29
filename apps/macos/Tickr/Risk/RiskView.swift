@@ -476,10 +476,13 @@ enum NextBrokerRead: Equatable {
   case silent
   /// The app's own read failed.
   case unread
+  /// The first answers are still on their way.
+  case reading
 
-  /// `planned`: the time in the last GET /jobs; `heard`: the bot's status still stands; `silent`: it does
-  /// not though the bot should answer; `readFailed` and `jobsFailed`: the newest GET /status and GET /jobs.
-  init(planned: Date?, heard: Bool, silent: Bool, readFailed: Bool, jobsFailed: Bool) {
+  /// `planned`: the time in the last GET /jobs; `answered`: both GET /status and GET /jobs answered once;
+  /// `heard`: the bot's status still stands; `silent`: it does not though the bot should answer;
+  /// `readFailed` and `jobsFailed`: the newest GET /status and GET /jobs.
+  init(planned: Date?, answered: Bool, heard: Bool, silent: Bool, readFailed: Bool, jobsFailed: Bool) {
     if readFailed {
       self = .unread
     } else if silent {
@@ -487,7 +490,7 @@ enum NextBrokerRead: Equatable {
     } else if heard, let planned {
       self = .at(planned)
     } else {
-      self = jobsFailed ? .unread : .none
+      self = jobsFailed ? .unread : answered ? .none : .reading
     }
   }
 
@@ -499,6 +502,7 @@ enum NextBrokerRead: Equatable {
     case .none: L10n.Risk.nextReadUnknown
     case .silent: L10n.Risk.nextReadSilent
     case .unread: L10n.Risk.jobsUnavailable
+    case .reading: L10n.Risk.jobsReading
     }
   }
 }
@@ -591,7 +595,8 @@ private struct ReconciliationCard: View {
   }
 
   private var nextRead: NextBrokerRead {
-    NextBrokerRead(planned: model.jobs?.reconcile.nextAt?.date, heard: botHeard, silent: model.botSilent,
+    NextBrokerRead(planned: model.jobs?.reconcile.nextAt?.date,
+      answered: model.response != nil && model.jobs != nil, heard: botHeard, silent: model.botSilent,
       readFailed: model.fetchError != nil, jobsFailed: model.jobsError != nil)
   }
 
