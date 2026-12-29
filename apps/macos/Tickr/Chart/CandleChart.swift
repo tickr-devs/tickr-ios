@@ -458,10 +458,12 @@ struct CandleChart: View {
   fileprivate func redraw(at price: Double) { drawnPrice = price }
 
   /// Whether the price's tag at `now` stands too far from `drawn`, where the chart was last drawn
-  /// around it, on a pane `height` points tall that shows `span` of price: past
-  /// `tagSlack` it would reach the scale's labels.
-  static func tagLeft(_ drawn: Double, now: Double, span: Double, height: CGFloat) -> Bool {
+  /// around it, on a pane `height` points tall that shows `scale`: past `tagSlack` it would reach the
+  /// scale's labels. Or whether it came onto the scale or left it: off the scale no label gives way to it.
+  static func tagLeft(_ drawn: Double, now: Double, scale: ClosedRange<Double>, height: CGFloat) -> Bool {
+    let span = scale.upperBound - scale.lowerBound
     guard span > 0 else { return false }
+    if scale.contains(drawn) != scale.contains(now) { return true }
     return abs(now - drawn) / span * Double(height) > Double(tagSlack)
   }
 
@@ -1583,7 +1585,7 @@ private struct AxisTags: View {
   private func leftAt(_ price: Double?, height: CGFloat) -> Double? {
     guard let price, let drawn = tags.first(where: \.isPrice)?.value,
       let top = proxy.value(atY: 0, as: Double.self), let bottom = proxy.value(atY: height, as: Double.self),
-      CandleChart.tagLeft(drawn, now: price, span: top - bottom, height: height)
+      CandleChart.tagLeft(drawn, now: price, scale: min(bottom, top)...top, height: height)
     else { return nil }
     return price
   }
