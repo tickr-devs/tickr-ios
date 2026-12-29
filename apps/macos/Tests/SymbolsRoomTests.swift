@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import Testing
 import TickrDesign
+import TickrKit
 @testable import TickrScreens
 
 @Suite @MainActor struct SymbolsRoomTests {
@@ -85,6 +86,40 @@ import TickrDesign
     #expect(SymbolsView.showsDetailBeside(screen: screen, fastMovers: false, room: room))
     for wider in [SymbolsColumnRoom(time: 70, outcome: 161), SymbolsColumnRoom(time: 71, outcome: 160)] {
       #expect(!SymbolsView.showsDetailBeside(screen: screen, fastMovers: false, room: wider))
+    }
+  }
+
+  @Test("The compact table's sort arrow stands after its title, over none of its letters")
+  func compactArrow() throws {
+    func title(sortedBy column: SymbolsColumn) -> some View {
+      SymbolsColumnTitle(column: .atr, fastMovers: true, order: SymbolsOrder(column: column, ascending: false))
+        .environment(\.symbolsFit, SymbolsTableFit(compact: true))
+        .fixedSize()
+    }
+    let word = NSHostingView(rootView: title(sortedBy: .last)).fittingSize.width
+    let renderer = ImageRenderer(content: title(sortedBy: .atr).padding(.trailing, Tokens.Space.l)
+      .environment(\.colorScheme, .light))
+    let picture = try #require(renderer.cgImage)
+    // The arrow alone is blue; the sorted title is nearly black.
+    let first = try #require(firstBlue(in: picture))
+    #expect(CGFloat(first) >= word.rounded(.down))
+  }
+
+  /// The first column of `picture`'s pixels with a clearly blue one.
+  private func firstBlue(in picture: CGImage) -> Int? {
+    let channels = 4, clearly = 100
+    var pixels = [UInt8](repeating: 0, count: picture.width * picture.height * channels)
+    pixels.withUnsafeMutableBytes { bytes in
+      CGContext(data: bytes.baseAddress, width: picture.width, height: picture.height, bitsPerComponent: 8,
+        bytesPerRow: picture.width * channels, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+        .draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+    }
+    return (0..<picture.width).first { x in
+      (0..<picture.height).contains { y in
+        let pixel = (y * picture.width + x) * channels
+        return Int(pixels[pixel + 2]) - Int(pixels[pixel]) > clearly
+      }
     }
   }
 }

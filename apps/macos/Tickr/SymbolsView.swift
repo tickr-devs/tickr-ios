@@ -751,7 +751,7 @@ struct SymbolsColumnRoom: Equatable {
 }
 
 /// A column's title: a button that sorts by it; the sorted one shows ▲ or ▼ in blue.
-private struct SymbolsColumnTitle: View {
+struct SymbolsColumnTitle: View {
   let column: SymbolsColumn
   let fastMovers: Bool
   let order: SymbolsOrder
@@ -768,7 +768,8 @@ private struct SymbolsColumnTitle: View {
             Self.arrow(ascending: order.ascending)
               .fixedSize()
               .padding(.leading, Tokens.Space.xxs)
-              .alignmentGuide(.trailing) { $0[.leading] }
+              // No width of its own, so it starts at the title's end instead of ending there.
+              .frame(width: 0, alignment: .leading)
           }
         }
       if sorted && !fit.compact { Self.arrow(ascending: order.ascending) }
