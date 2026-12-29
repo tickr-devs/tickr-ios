@@ -60,6 +60,24 @@ struct AxisLabelsTests {
     #expect(AxisLabels.placed(tags, spacing: 18, height: 50) == [10, 28, 46])
   }
 
+  @Test("A plate at the axis's top stays whole under the legend, and pushes the next one down")
+  func plateAtTheTop() {
+    let tags = [AxisLabels.Tag(y: 1, plain: false), AxisLabels.Tag(y: 12, plain: false), AxisLabels.Tag(y: 60, plain: true)]
+    #expect(AxisLabels.placed(tags, spacing: 18, height: 200) == [9, 27, 60])
+    let tall = [AxisLabels.Tag(y: 0, plain: false, tall: true)]
+    #expect(AxisLabels.placed(tall, spacing: 18, height: 200) == [9])
+  }
+
+  @Test("A tag above or below the axis takes no place and moves no other, with its countdown or without")
+  func offTheAxis() {
+    let tags = [
+      AxisLabels.Tag(y: -200, plain: false, tall: true), AxisLabels.Tag(y: 10, plain: false),
+      AxisLabels.Tag(y: 60, plain: true), AxisLabels.Tag(y: 190, plain: false),
+      AxisLabels.Tag(y: 260, plain: false), AxisLabels.Tag(y: 300, plain: true),
+    ]
+    #expect(AxisLabels.placed(tags, spacing: 18, height: 200) == [nil, 10, 60, 190, nil, nil])
+  }
+
   @Test("A countdown fits under a plate only where its whole plate stays above the axis's bottom")
   func countdownFits() {
     #expect(AxisLabels.countdownFits(under: 100, spacing: 18, height: 200))

@@ -282,6 +282,7 @@ struct BotLink: Equatable {
 /// configuration are read (`AppModel.readsSettings`).
 struct SettingsForm<Content: View>: View {
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.titleInBarRow) private var titleInBarRow
   /// The page's width, once it is laid out.
   @State private var width: CGFloat?
   let title: LocalizedStringResource
@@ -295,7 +296,7 @@ struct SettingsForm<Content: View>: View {
   }
 
   var body: some View {
-    let titleWraps = ScreenBarMetrics.titleWraps(title, page: width, at: typeSize)
+    let titleWraps = ScreenBarMetrics.titleWraps(title, page: width, at: typeSize, inRow: titleInBarRow)
     Form {
       if titleWraps { FormTitle(title) }
       FormLinkMessage()

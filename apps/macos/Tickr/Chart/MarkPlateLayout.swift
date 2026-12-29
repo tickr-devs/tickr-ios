@@ -31,10 +31,14 @@ public enum MarkPlateLayout {
     var offset: CGFloat?
   }
 
-  /// What a plate should not cover where it can help it, on screen: the candles, and the marks'
-  /// glyphs (its own mark's glyph, the one centred on its anchor, is not in its way).
+  /// What a plate should not cover where it can help it, on screen: the candles or, where the chart
+  /// draws closes, the line's pieces, and the marks' glyphs (its own mark's glyph, the one centred on
+  /// its anchor, is not in its way).
   struct Obstacles {
     var candles: [CGRect] = []
+    /// Kept clear as a candle is, but it never counts as crossed on the way to a plate (`room`): it
+    /// runs the whole width, and a plate far along it would read as near.
+    var line: [CGRect] = []
     var glyphs: [CGRect] = []
   }
 
@@ -102,14 +106,15 @@ public enum MarkPlateLayout {
   ) -> [Int: CGPoint] {
     let inside = frame.insetBy(dx: gap, dy: gap)
     let candles = obstacles.candles.filter { $0.intersects(frame) }
+    let line = obstacles.line.filter { $0.intersects(frame) }
     let glyphs = obstacles.glyphs.filter { $0.intersects(frame) }
     let options: [Options] = items.filter { frame.contains($0.anchor) }.map { item in
       // Only its own glyph, the one centred on its anchor, is not in its way: another mark's glyph
       // the anchor merely falls inside (a fill's arrow under a decision's dot) still is.
-      let others = Obstacles(candles: candles, glyphs: glyphs.filter { !centred($0, on: item.anchor) })
+      let others = Obstacles(candles: candles, line: line, glyphs: glyphs.filter { !centred($0, on: item.anchor) })
       let places = candidates(item, offset: item.offset ?? offset, gap: gap, near: others, in: inside).map { rect in
         (rect: rect, cover: Cover(
-          glyphs: covered(rect, by: others.glyphs, gap: gap), candles: covered(rect, by: others.candles, gap: gap)))
+          glyphs: covered(rect, by: others.glyphs, gap: gap), candles: covered(rect, by: others.candles + others.line, gap: gap)))
       }
       return Options(id: item.id, places: places)
     }
@@ -217,7 +222,7 @@ public enum MarkPlateLayout {
     }
     let centred = item.anchor.x - size.width / 2
     let span = size.width + reach * size.height
-    let beside = (obstacles.candles + obstacles.glyphs).filter {
+    let beside = (obstacles.candles + obstacles.line + obstacles.glyphs).filter {
       $0.maxX >= item.anchor.x - span && $0.minX <= item.anchor.x + span
     }
     for obstacle in beside {
