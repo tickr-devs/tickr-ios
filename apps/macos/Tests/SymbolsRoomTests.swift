@@ -143,9 +143,19 @@ import TickrKit
     #expect(CGFloat(try #require(arrow.last)) < Tokens.Space.l)
   }
 
-  private func compactTitle(_ column: SymbolsColumn, sortedBy sorted: SymbolsColumn) -> some View {
+  @Test("The narrow table's price and change have their arrow before them, clear of the next title",
+    arguments: [SymbolsColumn.last, .change])
+  func narrowArrow(_ column: SymbolsColumn) throws {
+    let arrow = try blueColumns(in: compactTitle(column, sortedBy: column, form: .narrow)
+      .padding(.leading, Tokens.Space.l))
+    #expect(CGFloat(try #require(arrow.last)) < Tokens.Space.l)
+  }
+
+  private func compactTitle(
+    _ column: SymbolsColumn, sortedBy sorted: SymbolsColumn, form: SymbolsTableFit.Arrangement = .compact
+  ) -> some View {
     SymbolsColumnTitle(column: column, fastMovers: true, order: SymbolsOrder(column: sorted, ascending: false))
-      .environment(\.symbolsFit, SymbolsTableFit(form: .compact))
+      .environment(\.symbolsFit, SymbolsTableFit(form: form))
       .fixedSize()
   }
 
