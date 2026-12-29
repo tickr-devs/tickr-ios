@@ -767,7 +767,10 @@ struct HomePositionRow: View {
           ViewThatFits(in: .horizontal) {
             content(.sparkline)
             content(.figures)
-            content(.stacked)
+            HStack(spacing: Tokens.Space.s) {
+              content(.stacked).frame(maxWidth: .infinity, alignment: .leading)
+              chevron
+            }
           }
         }
       }
@@ -787,7 +790,7 @@ struct HomePositionRow: View {
   private func content(_ form: Arrangement) -> some View {
     let layout = form == .stacked
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.m))
-      : AnyLayout(HStackLayout(spacing: form == .sparkline ? Tokens.Space.m : Tokens.Space.s))
+      : AnyLayout(HStackLayout(spacing: form == .sparkline ? Tokens.Space.m : Tokens.Space.xs))
     return layout {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
         HStack(spacing: Tokens.Space.s) {
@@ -847,7 +850,8 @@ struct HomePositionRow: View {
           }
         }
       }
-      Spacer(minLength: 0)
+      // Without the sparkline the figures take the room left themselves: a spacer has a gap on each side.
+      if form != .figures { Spacer(minLength: 0) }
       VStack(alignment: form == .stacked ? .leading : .trailing, spacing: Tokens.Space.xxs) {
         if let marks {
           if current {
@@ -879,15 +883,19 @@ struct HomePositionRow: View {
       }
       // Each value on one line. Stacked, a value wraps instead of widening the card past the screen.
       .fixedSize(horizontal: form != .stacked, vertical: form == .stacked)
+      .padding(.leading, form == .figures ? Tokens.Space.xs : 0)
+      .frame(maxWidth: form == .figures ? .infinity : nil, alignment: .trailing)
       .layoutPriority(1)
-      if form != .stacked {
-        // The row opens the position.
-        Image(systemName: Symbols.next)
-          .font(Tokens.Typography.annotationBold)
-          .foregroundStyle(Palette.textQuaternary)
-          .accessibilityHidden(true)
-      }
+      if form != .stacked { chevron }
     }
+  }
+
+  /// The row opens the position.
+  private var chevron: some View {
+    Image(systemName: Symbols.next)
+      .font(Tokens.Typography.annotationBold)
+      .foregroundStyle(Palette.textQuaternary)
+      .accessibilityHidden(true)
   }
 
   private var stopLine: LocalizedStringResource {
