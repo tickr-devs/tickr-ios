@@ -233,26 +233,30 @@ struct SymbolsView: View {
       query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
   }
 
-  /// The table across the screen's width. Narrower than its columns need, the reasons go under their
-  /// badges (an unfolded iPhone, an upright iPad with its sidebar); narrower still, it scrolls sideways at
-  /// that width, as the table of Trades does, and no column is cut or runs to the screen's edge.
+  /// The table across the screen's width. Narrower than its columns need, it is compact: the reasons go
+  /// under their badges and the stages' names under their tracks (an unfolded iPhone, an upright iPad with
+  /// its sidebar). Narrower still, it scrolls sideways at that width, as the table of Trades does, and no
+  /// column is cut or runs to the screen's edge.
   @ViewBuilder private var fittedTable: some View {
     let fastMovers = tab == .fastMovers
     let width = screenWidth.map { $0 - Tokens.Space.l * CardArrangement.paddedEdges }
     if !beside, let room, let width, width < SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room) {
-      let least = SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room, reasonsBelow: true)
-      if width < least {
-        ScrollView(.horizontal) { table(reasonsBelow: true).frame(width: least) }
-          .withoutScrollIndicators()
-      } else {
-        table(reasonsBelow: true)
+      let least = SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room, compact: true)
+      Group {
+        if width < least {
+          ScrollView(.horizontal) { table.frame(width: least) }
+            .withoutScrollIndicators()
+        } else {
+          table
+        }
       }
+      .environment(\.symbolsFit, SymbolsTableFit(room: room, compact: true))
     } else {
-      table(reasonsBelow: false)
+      table.environment(\.symbolsFit, SymbolsTableFit(room: room))
     }
   }
 
-  private func table(reasonsBelow: Bool) -> some View {
+  private var table: some View {
     let shown = lines
     let fastMovers = tab == .fastMovers
     let current = selected ?? shown.first?.symbol
@@ -289,7 +293,7 @@ struct SymbolsView: View {
                 selected = line.symbol
               } label: {
                 SymbolsGrid(line: line, fastMovers: fastMovers, zebra: !index.isMultiple(of: SymbolsGrid.stripeEvery),
-                  selected: line.symbol == current, reasonsBelow: reasonsBelow)
+                  selected: line.symbol == current)
               }
               .buttonStyle(.plain)
               .id(line.symbol)
@@ -474,24 +478,18 @@ struct SymbolsGrid: View {
   let fastMovers: Bool
   let zebra: Bool
   let selected: Bool
-  /// The outcome's reason stands under its badge, in a table too narrow for the two side by side.
-  var reasonsBelow = false
+  @Environment(\.symbolsFit) private var fit
 
-  /// The design's column widths, in points; the outcome takes the rest.
+  /// The design's column widths, in points; the outcome takes the rest. A column whose title has a longer
+  /// word is as wide as that word (`SymbolsTableFit.width`).
   static let symbolWidth: CGFloat = 130
   static let lastWidth: CGFloat = 66
   static let changeWidth: CGFloat = 80
   /// Wide enough for the widest figure on its bold capsule ("40.1×", "-21.2", "51.8×").
+  static let volumeWidth: CGFloat = 60
   static let atrWidth: CGFloat = 60
   static let dollarsWidth: CGFloat = 64
   static let stageWidth: CGFloat = 142
-  #if os(macOS)
-  /// As the move's column.
-  static let volumeWidth: CGFloat = 60
-  #else
-  /// Holds the title "VOLUME" in one piece: it is larger on an iPad and an unfolded iPhone.
-  static let volumeWidth: CGFloat = 68
-  #endif
   /// The time column is as wide as its clock ("09:32:01") in the lines' font, never a set width:
   /// a time on two lines read "09:32" over ":01".
   static let timeShapes = FigureShapes.shapes([ClockText.seconds(.distantPast)])
@@ -511,12 +509,12 @@ struct SymbolsGrid: View {
     }
   }
 
-  /// The narrowest table with every column readable, in points: the design's columns, and the clock
-  /// and the outcome as wide as `room` measured them, with the reasons beside the badges or below.
-  static func leastWidth(fastMovers: Bool, room: SymbolsColumnRoom, reasonsBelow: Bool = false) -> CGFloat {
-    let outcome = reasonsBelow ? room.badge : room.outcome
+  /// The narrowest table with every column readable, in points: the design's columns, and the clock,
+  /// the outcome and the longer words as wide as `room` measured them; `compact` as `SymbolsTableFit` says.
+  static func leastWidth(fastMovers: Bool, room: SymbolsColumnRoom, compact: Bool = false) -> CGFloat {
+    let fit = SymbolsTableFit(room: room, compact: compact)
     let columns = SymbolsColumn.table(fastMovers: fastMovers).map { column in
-      width(column) ?? (column == .time ? room.time : outcome)
+      fit.width(column) ?? (column == .time ? room.time : compact ? room.badge : room.outcome)
     }
     return columns.reduce(0, +) + Tokens.Space.xs * CardArrangement.paddedEdges
   }
@@ -531,6 +529,7 @@ struct SymbolsGrid: View {
   /// to the right.
   struct Cell: ViewModifier {
     let column: SymbolsColumn
+    @Environment(\.symbolsFit) private var fit
 
     func body(content: Content) -> some View {
       let alignment: Alignment = column.isFigure ? .trailing : .leading
@@ -544,7 +543,7 @@ struct SymbolsGrid: View {
         }
         .fixedSize()
         .padding(.horizontal, Tokens.Space.s)
-      } else if let width = SymbolsGrid.width(column) {
+      } else if let width = fit.width(column) {
         content.padding(.horizontal, Tokens.Space.s).frame(width: width, alignment: alignment)
       } else {
         content.padding(.horizontal, Tokens.Space.s).frame(maxWidth: .infinity, alignment: alignment)
@@ -619,13 +618,13 @@ struct SymbolsGrid: View {
       dash
     case .stage:
       if let row {
-        StageTrack(colors: row.trackColors, title: line.stageTitle ?? row.furthest.title)
+        StageTrack(colors: row.trackColors, title: line.stageTitle ?? row.furthest.title, stacked: fit.compact)
       } else {
         dash
       }
     case .outcome:
       if let row {
-        let layout = reasonsBelow ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+        let layout = fit.compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
           : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Space.s))
         layout {
           SymbolsOutcomeBadge.slot(SymbolsOutcome(row))
@@ -654,14 +653,42 @@ struct SymbolsGrid: View {
   }
 }
 
-/// The least widths of the table's two columns sized by their content, in points, measured as drawn:
-/// the clock, and the widest outcome badge of the shown language with room for its reason. Both grow
-/// with the text size, and the badge with the language.
+/// How the table's columns stand: as wide as `room` measured where a word is wider than the design's
+/// column, and `compact` in a table too narrow for them, with the outcome's reason under its badge and the
+/// stage's name under its track.
+struct SymbolsTableFit: Equatable {
+  /// nil until measured: the design's widths.
+  var room: SymbolsColumnRoom?
+  var compact = false
+
+  /// A column's width, in points; nil for the clock's and the outcome's, sized by their content.
+  func width(_ column: SymbolsColumn) -> CGFloat? {
+    guard let design = SymbolsGrid.width(column) else { return nil }
+    guard let room else { return design }
+    let title = room.titles[column] ?? 0
+    guard column == .stage else { return max(design, title) }
+    return compact ? max(room.stageBelow, title) : max(design, room.stage, title)
+  }
+}
+
+extension EnvironmentValues {
+  /// The Symbols table's columns, for its titles, its lines and its skeleton alike.
+  @Entry var symbolsFit = SymbolsTableFit()
+}
+
+/// The least widths of what the table's columns hold, in points, measured as drawn: the clock, the
+/// widest outcome badge of the shown language with room for its reason, the widest stage and the longest
+/// word of each title. All grow with the text size, and all but the clock with the language.
 struct SymbolsColumnRoom: Equatable {
   var time: CGFloat
   var outcome: CGFloat
   /// The outcome's column with the badge alone, its reason under it.
   var badge: CGFloat = 0
+  /// The stage's column with the widest name beside its track, and under it.
+  var stage: CGFloat = 0
+  var stageBelow: CGFloat = 0
+  /// The columns of a set width as their titles' longest words need them, the sort's arrow beside.
+  var titles: [SymbolsColumn: CGFloat] = [:]
 
   /// Draws nothing; keeps `room` at the columns' widths.
   struct Probe: View {
@@ -674,25 +701,47 @@ struct SymbolsColumnRoom: Equatable {
     var body: some View {
       VStack(alignment: .leading, spacing: 0) {
         Color.clear.modifier(SymbolsGrid.Cell(column: .time))
-          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            room = SymbolsColumnRoom(time: width, outcome: room?.outcome ?? 0, badge: room?.badge ?? 0)
-          }
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in keep { $0.time = width } }
+        SymbolsOutcomeBadge.slot(.waiting)
+          .padding(.horizontal, Tokens.Space.s)
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in keep { $0.badge = width } }
         HStack(spacing: Tokens.Space.s) {
           SymbolsOutcomeBadge.slot(.waiting)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-              room = SymbolsColumnRoom(time: room?.time ?? 0, outcome: room?.outcome ?? 0,
-                badge: width + Tokens.Space.s * CardArrangement.paddedEdges)
-            }
           Color.clear.frame(width: reason)
         }
         .padding(.horizontal, Tokens.Space.s)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-          room = SymbolsColumnRoom(time: room?.time ?? 0, outcome: width, badge: room?.badge ?? 0)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in keep { $0.outcome = width } }
+        stages(stacked: false)
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in keep { $0.stage = width } }
+        stages(stacked: true)
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in keep { $0.stageBelow = width } }
+        ForEach(SymbolsColumn.allCases.filter { SymbolsGrid.width($0) != nil }) { column in
+          SymbolsColumnTitle.LongestWord(column: column)
+            .padding(.horizontal, Tokens.Space.s)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+              keep { $0.titles[column] = width }
+            }
         }
       }
       .fixedSize()
       .hidden()
       .accessibilityHidden(true)
+    }
+
+    private func keep(_ change: (inout SymbolsColumnRoom) -> Void) {
+      var next = room ?? SymbolsColumnRoom(time: 0, outcome: 0)
+      change(&next)
+      room = next
+    }
+
+    /// Every stage's cell over one another, so the widest gives the width.
+    private func stages(stacked: Bool) -> some View {
+      ZStack {
+        ForEach(SymbolStage.allCases, id: \.self) { stage in
+          StageTrack(colors: SymbolStage.allCases.map { _ in .clear }, title: stage.title, stacked: stacked)
+        }
+      }
+      .padding(.horizontal, Tokens.Space.s)
     }
   }
 }
@@ -706,25 +755,49 @@ private struct SymbolsColumnTitle: View {
   var body: some View {
     let sorted = order.column == column
     HStack(spacing: Tokens.Space.xxs) {
-      Text(column.title(fastMovers: fastMovers))
-        .textCase(.uppercase)
-        .font(Tokens.Typography.label)
-        .tracking(Tokens.Typography.labelTracking)
+      Self.words(Text(column.title(fastMovers: fastMovers)))
         .foregroundStyle(sorted ? Palette.textPrimary : Palette.textQuaternary)
         .fixedSize(horizontal: false, vertical: true)
-      if sorted {
-        Image(systemName: order.ascending ? Self.ascending : Self.descending)
-          .font(Tokens.Typography.chevron)
-          .foregroundStyle(Palette.infoText)
-      }
+      if sorted { Self.arrow(ascending: order.ascending) }
     }
     .contentShape(Rectangle())
     .accessibilityAddTraits(sorted ? [.isSelected, .isButton] : .isButton)
   }
 
+  private static func words(_ text: Text) -> some View {
+    text
+      .textCase(.uppercase)
+      .font(Tokens.Typography.label)
+      .tracking(Tokens.Typography.labelTracking)
+  }
+
+  private static func arrow(ascending: Bool) -> some View {
+    Image(systemName: ascending ? Self.ascending : Self.descending)
+      .font(Tokens.Typography.chevron)
+      .foregroundStyle(Palette.infoText)
+  }
+
   /// SF Symbols of the sort direction.
   static let ascending = "arrowtriangle.up.fill"
   static let descending = "arrowtriangle.down.fill"
+
+  /// The title's words over one another with the sort's arrow beside them: the narrowest the title is
+  /// with no word broken, sorted or not. For the column's width (`SymbolsColumnRoom.Probe`).
+  struct LongestWord: View {
+    let column: SymbolsColumn
+
+    var body: some View {
+      HStack(spacing: Tokens.Space.xxs) {
+        ZStack {
+          let title = String(localized: column.title(fastMovers: true))
+          ForEach(title.split(separator: " ").map(String.init), id: \.self) { word in
+            SymbolsColumnTitle.words(Text(verbatim: word)).fixedSize()
+          }
+        }
+        SymbolsColumnTitle.arrow(ascending: true)
+      }
+    }
+  }
 }
 
 /// The OPEN badge (teal) beside a symbol with an open position.

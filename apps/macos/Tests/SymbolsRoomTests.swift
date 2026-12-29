@@ -42,14 +42,35 @@ import TickrDesign
     #expect(!SymbolsView.showsDetailBeside(screen: screen, fastMovers: true, room: room))
   }
 
-  @Test("With the reasons under the badges the table fits a screen that cannot hold them beside")
-  func reasonsBelow() async throws {
+  @Test("The compact table fits a screen that cannot hold the reasons and the stages' names beside")
+  func compact() async throws {
     let room = try await measuredRoom()
     #expect(room.badge > 0)
-    let beside = SymbolsGrid.leastWidth(fastMovers: true, room: room)
-    let below = SymbolsGrid.leastWidth(fastMovers: true, room: room, reasonsBelow: true)
-    #expect(beside - below >= SymbolsColumnRoom.Probe.reasonLeast)
-    #expect(below == SymbolsGrid.leastWidth(fastMovers: true, room: SymbolsColumnRoom(time: room.time, outcome: room.badge)))
+    #expect(room.stageBelow > 0)
+    #expect(room.stageBelow < room.stage)
+    let whole = SymbolsGrid.leastWidth(fastMovers: true, room: room)
+    let compact = SymbolsGrid.leastWidth(fastMovers: true, room: room, compact: true)
+    #expect(whole - compact >= SymbolsColumnRoom.Probe.reasonLeast + SymbolsGrid.stageWidth - room.stage)
+    // An upright iPad with its sidebar open, less the page's edges.
+    #expect(compact <= 796 - Tokens.Space.l * CardArrangement.paddedEdges)
+  }
+
+  @Test("A column is as wide as its title's longest word and its widest stage, never narrower than the design's")
+  func longWords() async throws {
+    let measured = try await measuredRoom()
+    for column in SymbolsColumn.allCases where SymbolsGrid.width(column) != nil {
+      #expect(try #require(measured.titles[column]) > 0, "\(column)")
+    }
+    let long = SymbolsGrid.atrWidth + 40
+    let room = SymbolsColumnRoom(time: 70, outcome: 160, badge: 90, stage: 150, stageBelow: 80, titles: [.atr: long, .last: 1])
+    let fit = SymbolsTableFit(room: room)
+    #expect(fit.width(.atr) == long)
+    #expect(fit.width(.last) == SymbolsGrid.lastWidth)
+    #expect(fit.width(.stage) == 150)
+    #expect(SymbolsTableFit(room: room, compact: true).width(.stage) == 80)
+    #expect(SymbolsTableFit().width(.atr) == SymbolsGrid.atrWidth)
+    let design = SymbolsGrid.leastWidth(fastMovers: true, room: SymbolsColumnRoom(time: 70, outcome: 160))
+    #expect(SymbolsGrid.leastWidth(fastMovers: true, room: room) == design + 40 + 150 - SymbolsGrid.stageWidth)
   }
 
   @Test("A wider badge or clock (a longer language, a larger text size) moves the detail under the table")
