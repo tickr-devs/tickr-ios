@@ -229,7 +229,8 @@ extension HomeView {
     return FunnelCard(status: status, flow: dayFlow, flowPending: model.flowPending, stale: model.flowStale,
       current: false, recorded: true,
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
-        watching: nil, status: nil, settings: model.settings, clean: dayModel.shown?.clean),
+        watching: nil, status: nil, settings: model.settings, clean: dayModel.shown?.clean,
+        checkHolds: true),
       symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
       openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
@@ -293,7 +294,8 @@ extension HomeView {
       current: current, recorded: false,
       // The status only while it is current, as the stages' own values.
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
-        status: current ? status : nil, settings: model.settings),
+        status: current ? status : nil, settings: model.settings,
+        checkHolds: model.hearing?.holdsLastCheck != false),
       symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves,
       openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)

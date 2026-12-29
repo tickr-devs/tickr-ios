@@ -303,6 +303,10 @@ final class AppModel {
   var statusAge: StatusAge? {
     StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
   }
+  /// What is known of the bot now (TickrKit `BotHearing`); nil before the first status.
+  var hearing: BotHearing? {
+    response?.hearing(readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
 
   /// What every screen says about the link to the bot: last known data under a banner, or an
   /// empty state when nothing was read (TickrKit `ConnectionState`).

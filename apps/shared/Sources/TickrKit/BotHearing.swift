@@ -14,6 +14,11 @@ public enum BotHearing: Equatable, Sendable {
   /// Whether the age of the bot's last broker read says anything: a bot at rest reads no broker, and
   /// without a connection the app cannot know its reads.
   public var judgesReads: Bool { self == .current || self == .silent }
+
+  /// Whether the last comparison with the broker still says all there is to say: a bot at rest compares
+  /// nothing, so its last one holds, connected or not; a bot that should answer and is not heard may
+  /// have found a difference since.
+  public var holdsLastCheck: Bool { self == .current || self == .resting }
 }
 
 extension StatusResponseV1 {

@@ -21,7 +21,7 @@ struct StageDetailView: View {
   private var detail: StageDetail {
     StageDetail.make(stage, from: StageSources(flow: sources.flow, skipped: sources.skipped,
       watching: watching.watching, status: sources.status, settings: sources.settings,
-      clean: sources.clean))
+      clean: sources.clean, checkHolds: sources.checkHolds))
   }
 
   var body: some View {
