@@ -180,7 +180,21 @@ struct StatTile: View {
 
   var body: some View {
     Group {
-      if let dot {
+      if let dot, typeSize.isAccessibilitySize {
+        // The words and the figure have no room beside each other: the figure goes under them.
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          PulseDot(dot, pulsing: false)
+          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+            labelWords
+              .font(Tokens.Typography.body)
+              .foregroundStyle(Palette.textSecondary)
+            Text(verbatim: value)
+              .font(Tokens.Typography.bodyMono.weight(.bold))
+              .foregroundStyle(Palette.textPrimary)
+              .wholeAtLargestText()
+          }
+        }
+      } else if let dot {
         HStack(spacing: Tokens.Space.s) {
           PulseDot(dot, pulsing: false)
           Text(label)
@@ -212,7 +226,7 @@ struct StatTile: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// The label under a figure: it wraps only between its words, and at the accessibility text sizes a word
+  /// The label on a line of its own, under a figure or over one: it wraps only between its words, and at the accessibility text sizes a word
   /// wider than the tile is written smaller.
   @ViewBuilder private var labelWords: some View {
     let words = WholeWords(labelText)
