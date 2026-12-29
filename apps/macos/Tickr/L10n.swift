@@ -124,7 +124,7 @@ enum L10n {
     }
     /// Argument: how long ago (TickrKit `Elapsed`, "3 s", "2 d").
     static func ago(_ age: String) -> LocalizedStringResource {
-      LocalizedStringResource("format.ago", defaultValue: "\(age) ago", bundle: L10n.bundle)
+      LocalizedStringResource("format.ago", defaultValue: "\(age)\u{00A0}ago", bundle: L10n.bundle)
     }
     static func seconds(_ value: String) -> LocalizedStringResource {
       LocalizedStringResource("format.seconds", defaultValue: "\(value)\u{00A0}s", bundle: L10n.bundle)
