@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import Testing
 import TickrDesign
+import TickrKit
 @testable import TickrScreens
 
 /// The title row of a Settings card in a sheet too narrow for its badges: they take a line under the
@@ -52,5 +53,17 @@ import TickrDesign
       + size(badges(valid: valid), language: language).width
     let height = size(card(valid: valid), width: line + 2 * Tokens.Space.l + Self.rounding, language: language).height
     #expect(abs(height - beside) <= Self.rounding)
+  }
+
+  @Test("The two status times keep each its line: one under the other in a sheet too narrow for both",
+    arguments: languages)
+  func statusTimes(language: String) throws {
+    let settings = try fixture(SettingsV1.self, "settings-v1.json")
+    let times = StatusTimes(settings: settings)
+    let line = size(times, width: Self.roomy, language: language).height
+    let both = size(times, language: language).width
+    #expect(abs(size(times, width: both + Self.rounding, language: language).height - line) <= Self.rounding)
+    let narrow = size(times, width: both - 2 * Self.rounding, language: language).height
+    #expect(abs(narrow - (2 * line + Tokens.Space.s)) <= Self.rounding)
   }
 }
