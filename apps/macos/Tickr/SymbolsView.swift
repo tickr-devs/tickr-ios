@@ -381,7 +381,7 @@ struct SymbolsView: View {
     let shown = lines
     let symbol = selected ?? shown.first?.symbol
     if loading {
-      SymbolsSkeletonDetail(fastMovers: tab == .fastMovers)
+      SymbolsSkeletonDetail()
     } else if let symbol {
       let line = shown.first { $0.symbol == symbol }
         ?? SymbolsLine(symbol: symbol, row: model.symbols?.rows.first { $0.symbol == symbol },
@@ -421,10 +421,9 @@ private enum SymbolsSkeleton {
 }
 
 /// The detail panel while its symbol loads: the panel's own parts with sample words, each a block of its
-/// own size, so the table above keeps its height when the symbol arrives.
+/// own size, so the table above keeps its height when the symbol arrives. The fast mover's figures have
+/// their place on every tab: the first symbols of a stage are mostly fast movers too.
 struct SymbolsSkeletonDetail: View {
-  let fastMovers: Bool
-
   /// Widths of the blocks, in points: the screeners' line, the headline's word and caption, the fast
   /// mover's figures, and the steps' title and count.
   static let foundBy: CGFloat = 220
@@ -452,9 +451,11 @@ struct SymbolsSkeletonDetail: View {
           line(Tokens.Typography.figure, width: Self.headlineWord)
           line(Tokens.Typography.caption, width: Self.caption)
         }
-        if fastMovers {
-          line(Tokens.Typography.annotation, width: Self.figures)
-        }
+        // With its symbol, which makes the line taller than its words.
+        Label { Text(verbatim: SkeletonSample.symbol) } icon: { Image(systemName: SymbolsDetailPanel.fastSymbol) }
+          .font(Tokens.Typography.annotation)
+          .hidden()
+          .overlay(alignment: .leading) { SkeletonBlock(.line, width: Self.figures) }
         FooterDetail(SymbolsText.stepsToday, endsCard: false) {}
           .hidden()
           .overlay {
@@ -465,10 +466,8 @@ struct SymbolsSkeletonDetail: View {
             }
           }
         ChipFlow(spacing: Tokens.Space.s) {
-          HeaderLink(L10n.Symbols.openChart, systemImage: SymbolsDetailPanel.chartSymbol) {}
-            .skeleton(true, .fill)
-          HeaderLink(L10n.Symbols.tradesAndDays) {}
-            .skeleton(true, .fill)
+          link(HeaderLink(L10n.Symbols.openChart, systemImage: SymbolsDetailPanel.chartSymbol) {})
+          link(HeaderLink(L10n.Symbols.tradesAndDays) {})
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, Tokens.Space.s)
@@ -480,6 +479,11 @@ struct SymbolsSkeletonDetail: View {
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .topLeading)
     .tickrCard()
+  }
+
+  /// A block as large as the link's capsule, in the place of the link with its touch target.
+  private func link(_ link: HeaderLink) -> some View {
+    link.hidden().overlay { SkeletonBlock(.block(height: Tokens.Size.headerLink)) }
   }
 
   /// A block as wide as `width` in a line as tall as `font`'s.

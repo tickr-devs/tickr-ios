@@ -110,18 +110,16 @@ import TickrKit
     }
   }
 
-  @Test("The loading detail is as tall as the symbol's own, so the table over it keeps its height",
-    arguments: [false, true])
-  func loadingDetail(fastMovers: Bool) throws {
+  @Test("The loading detail is as tall as the symbol's own, so the table over it keeps its height")
+  func loadingDetail() throws {
     let mover = try #require(try fixture(MoversV1.self, "movers-v1.json").movers.first)
     let row = try #require(try fixture(SymbolsV1.self, "symbols-v1.json").rows.first)
-    let line = SymbolsLine(symbol: row.symbol, row: row, mover: fastMovers ? mover : nil, positions: nil)
+    let line = SymbolsLine(symbol: row.symbol, row: row, mover: mover, positions: nil)
     // As the detail stands under the table of an upright iPad.
     let width: CGFloat = 640
     let panel = SymbolsDetailPanel(line: line).environment(AppModel(baseURL: APIClient.defaultBaseURL))
     let shown = NSHostingView(rootView: panel.frame(width: width)).fittingSize.height
-    let loading = NSHostingView(rootView: SymbolsSkeletonDetail(fastMovers: fastMovers).frame(width: width))
-      .fittingSize.height
+    let loading = NSHostingView(rootView: SymbolsSkeletonDetail().frame(width: width)).fittingSize.height
     // The day's line comes with a read of its own, which nothing answers here.
     #expect(abs(shown + Tokens.Size.dayLine + Tokens.Space.m - loading) <= 1)
   }
