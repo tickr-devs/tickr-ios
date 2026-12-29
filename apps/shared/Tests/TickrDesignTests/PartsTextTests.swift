@@ -2,7 +2,7 @@ import SwiftUI
 import Testing
 @testable import TickrDesign
 
-@Suite struct PartsTextTests {
+@MainActor @Suite struct PartsTextTests {
   @Test("Broken over lines, no dot is left at a line's end")
   func broken() {
     func broken(_ text: String) -> [String] {
@@ -28,7 +28,7 @@ import Testing
   /// What rounding a size to the screen's pixels may add, in points.
   static let rounding: CGFloat = 1
 
-  @MainActor @Test("One line where it fits, a line for each fact where it does not")
+  @Test("One line where it fits, a line for each fact where it does not")
   func lines() {
     func height(_ view: some View, width: CGFloat) -> CGFloat {
       NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
