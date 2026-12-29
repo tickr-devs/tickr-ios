@@ -66,4 +66,18 @@ import TickrKit
     let narrow = size(times, width: both - 2 * Self.rounding, language: language).height
     #expect(abs(narrow - (2 * line + Tokens.Space.s)) <= Self.rounding)
   }
+
+  @Test("A tile of recorded days is never narrower than its label's longest word", arguments: languages)
+  func recordedDaysWords(language: String) {
+    for label in [L10n.Settings.recordedDays, L10n.Settings.firstRecordedDay, L10n.Settings.daysWithBars] {
+      var words = label
+      words.locale = Locale(identifier: language)
+      let longest = String(localized: words).split(separator: " ")
+        .map { size(Text(verbatim: String($0)).font(Tokens.Typography.body), language: language).width }.max() ?? 0
+      let tile = StatTile(value: Format.missing, label: label).environment(\.locale, Locale(identifier: language))
+      let least = NSHostingController(rootView: tile).sizeThatFits(in: CGSize(width: 1, height: Self.roomy)).width
+      #expect(longest > 0)
+      #expect(least >= longest + 2 * Tokens.Space.m - Self.rounding, "\(longest)")
+    }
+  }
 }

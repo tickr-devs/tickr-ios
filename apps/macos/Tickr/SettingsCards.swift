@@ -157,6 +157,26 @@ struct SwitchRow: View {
   }
 }
 
+/// A text that wraps only between its words: it is never narrower than its longest one, so a grid that asks
+/// for its least width (`SlotGrid`) gives it a wider column instead of a broken word.
+struct WholeWords: View {
+  let text: LocalizedStringResource
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    ZStack(alignment: .leading) {
+      ForEach(words, id: \.self) { Text(verbatim: $0).fixedSize().hidden() }
+      Text(text).fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  private var words: [String] {
+    var text = text
+    text.locale = locale
+    return Set(String(localized: text).split(separator: " ").map(String.init)).sorted()
+  }
+}
+
 /// A small tile on the sunken surface: a figure in bold monospace over its label (History), or a
 /// dot, a label and a figure on one line (the bot's status timing).
 struct StatTile: View {
@@ -194,7 +214,8 @@ struct StatTile: View {
           Text(verbatim: value)
             .font(Tokens.Typography.metric)
             .foregroundStyle(Palette.textPrimary)
-          Text(label)
+            .fixedSize()
+          WholeWords(text: label)
             .font(Tokens.Typography.body)
             .foregroundStyle(Palette.textTertiary)
         }

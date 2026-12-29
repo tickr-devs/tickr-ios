@@ -683,19 +683,31 @@ private struct StorageSettings: View {
     // the Trades screen's.
     SettingsCard(L10n.Settings.history, footnote: model.historyError.map { _ in Text(L10n.ReadFailed.history) },
       footnoteColor: Palette.lossText) {
-      HStack(spacing: Tokens.Space.s) {
-        StatTile(value: count(model.days.count), label: L10n.Settings.recordedDays)
-        StatTile(value: model.days.last.map { DayText.day($0.day) } ?? Format.missing,
-          label: L10n.Settings.firstRecordedDay)
-        StatTile(value: count(model.days.filter(\.hasBars).count), label: L10n.Settings.daysWithBars)
-      }
+      RecordedDays(days: model.daysRead ? model.days : nil)
     }
     BackupSection()
   }
+}
 
-  /// A count of recorded days; a dash until the list was read, never a zero for "not known".
-  private func count(_ days: Int) -> String {
-    model.daysRead ? "\(days)" : Format.missing
+/// How many days are recorded, since when, and how many have candles: three across, fewer where a sheet is
+/// too narrow for a word of theirs (an unfolded iPhone).
+struct RecordedDays: View {
+  /// nil until the list was read: dashes, never a zero for "not known".
+  let days: [DaySummary]?
+
+  /// How many stand side by side where they fit.
+  static let across = 3
+
+  var body: some View {
+    SlotGrid(most: Self.across, least: .zero, spacing: Tokens.Space.s) {
+      StatTile(value: count(days), label: L10n.Settings.recordedDays)
+      StatTile(value: days?.last.map { DayText.day($0.day) } ?? Format.missing, label: L10n.Settings.firstRecordedDay)
+      StatTile(value: count(days?.filter(\.hasBars)), label: L10n.Settings.daysWithBars)
+    }
+  }
+
+  private func count(_ days: [DaySummary]?) -> String {
+    days.map { "\($0.count)" } ?? Format.missing
   }
 }
 
