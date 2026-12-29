@@ -233,7 +233,7 @@ struct SymbolsView: View {
       query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
   }
 
-  /// The table across the screen's width, in the widest form that fits it (`SymbolsTableFit.Form`): an
+  /// The table across the screen's width, in the widest form that fits it (`SymbolsTableFit.Arrangement`): an
   /// upright iPad with its sidebar and an unfolded iPhone are narrower than the whole table. Narrower than
   /// even the narrowest form, it scrolls sideways at that width, as the table of Trades does, and no column
   /// is cut or runs to the screen's edge.
@@ -519,7 +519,7 @@ struct SymbolsGrid: View {
   /// The narrowest table of `form` with every column readable, in points: the design's columns, and the
   /// clock, the outcome and the longer words as wide as `room` measured them.
   static func leastWidth(
-    fastMovers: Bool, room: SymbolsColumnRoom, form: SymbolsTableFit.Form = .whole
+    fastMovers: Bool, room: SymbolsColumnRoom, form: SymbolsTableFit.Arrangement = .whole
   ) -> CGFloat {
     let fit = SymbolsTableFit(room: room, form: form)
     let columns = fit.columns(fastMovers: fastMovers).map { column in
@@ -668,7 +668,7 @@ struct SymbolsGrid: View {
 /// How the table's columns stand: in one of three forms, as wide as `room` measured where a word is wider
 /// than the design's column.
 struct SymbolsTableFit: Equatable {
-  enum Form: Equatable {
+  enum Arrangement: Equatable {
     /// Every column on its own, the reason and the stage's name beside their badge and track.
     case whole
     /// The outcome's reason under its badge, the stage's name under its track and the sort's arrow in the
@@ -678,8 +678,8 @@ struct SymbolsTableFit: Equatable {
     case narrow
 
     /// The first form that `width` points hold with every column readable; the narrow one where none does.
-    static func fitting(_ width: CGFloat, fastMovers: Bool, room: SymbolsColumnRoom) -> Form {
-      [.whole, .compact].first {
+    @MainActor static func fitting(_ width: CGFloat, fastMovers: Bool, room: SymbolsColumnRoom) -> Arrangement {
+      [Arrangement.whole, .compact].first {
         width >= SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room, form: $0)
       } ?? .narrow
     }
@@ -687,7 +687,7 @@ struct SymbolsTableFit: Equatable {
 
   /// nil until measured: the design's widths.
   var room: SymbolsColumnRoom?
-  var form = Form.whole
+  var form = Arrangement.whole
 
   /// The table's columns: the narrow form has none for the time and the change (`below`).
   func columns(fastMovers: Bool) -> [SymbolsColumn] {
@@ -701,22 +701,22 @@ struct SymbolsTableFit: Equatable {
   }
 
   /// The room at each side of a column, in points, and what a column saves against the usual room.
-  var inset: CGFloat { form == .narrow ? SymbolsGrid.narrowInset : Tokens.Space.s }
-  var saved: CGFloat { (Tokens.Space.s - inset) * CardArrangement.paddedEdges }
+  @MainActor var inset: CGFloat { form == .narrow ? SymbolsGrid.narrowInset : Tokens.Space.s }
+  @MainActor var saved: CGFloat { (Tokens.Space.s - inset) * CardArrangement.paddedEdges }
 
   /// The least height of a line, in points.
-  var rowHeight: CGFloat { form == .narrow ? SymbolsGrid.narrowRowHeight : SymbolsGrid.rowHeight }
+  @MainActor var rowHeight: CGFloat { form == .narrow ? SymbolsGrid.narrowRowHeight : SymbolsGrid.rowHeight }
 
   /// A column's width, in points; nil for the clock's and the outcome's, sized by their content.
-  func width(_ column: SymbolsColumn) -> CGFloat? {
+  @MainActor func width(_ column: SymbolsColumn) -> CGFloat? {
     guard let own = ownWidth(column) else { return nil }
     guard form == .narrow else { return own }
     let symbol = column == .symbol ? room?.symbol ?? 0 : 0
-    return max(own, symbol, below(column).flatMap(ownWidth) ?? 0) - saved
+    return max(own, symbol, below(column).flatMap { ownWidth($0) } ?? 0) - saved
   }
 
   /// `column`'s width with the usual room at its sides, without what stands under it.
-  private func ownWidth(_ column: SymbolsColumn) -> CGFloat? {
+  @MainActor private func ownWidth(_ column: SymbolsColumn) -> CGFloat? {
     let titles = form == .narrow ? room?.shortTitles : room?.titles
     let title = (titles?[column] ?? 0) + (form == .whole ? room?.arrow ?? 0 : 0)
     // The clock is narrower than any symbol with its badge: only its title counts.

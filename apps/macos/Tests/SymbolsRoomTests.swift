@@ -62,12 +62,12 @@ import TickrKit
     let room = try await measuredRoom()
     #expect(room.symbol > 0)
     let page: CGFloat = 595
-    let form = SymbolsTableFit.Form.fitting(page, fastMovers: true, room: room)
+    let form = SymbolsTableFit.Arrangement.fitting(page, fastMovers: true, room: room)
     #expect(form == .narrow)
     #expect(SymbolsGrid.leastWidth(fastMovers: true, room: room, form: form) <= page)
-    for form in [SymbolsTableFit.Form.whole, .compact] {
+    for form in [SymbolsTableFit.Arrangement.whole, .compact] {
       let least = SymbolsGrid.leastWidth(fastMovers: true, room: room, form: form)
-      #expect(SymbolsTableFit.Form.fitting(least, fastMovers: true, room: room) == form)
+      #expect(SymbolsTableFit.Arrangement.fitting(least, fastMovers: true, room: room) == form)
     }
   }
 
