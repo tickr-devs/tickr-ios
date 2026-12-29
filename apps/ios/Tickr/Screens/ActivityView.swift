@@ -356,10 +356,8 @@ struct DayFigures: Equatable {
 
 /// A day's result with its counts and its curve, at the top of Activity and over a past day.
 struct DayCard: View {
-  /// Size of the day's result curve, in points.
-  static let curveSize = CGSize(width: 120, height: 50)
-  /// Width of the curve beside a result too long for its whole width, in points.
-  static let curveNarrow: CGFloat = 60
+  /// Height of the day's result curve, in points.
+  static let curveHeight: CGFloat = 50
   /// Symbols of the day's chips: closed trades, wins, losses, open positions.
   static let closedSymbol = "checkmark"
   static let winsSymbol = "arrow.up"
@@ -373,18 +371,15 @@ struct DayCard: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    // The result stays on one line: beside it the curve gives way first, then goes under the figures,
-    // as at accessibility text sizes. A day without closed trades has no curve; one point would draw
-    // as a lone ring.
-    Group {
-      if figures.curve.count > 1, !typeSize.isAccessibilitySize {
-        ViewThatFits(in: .horizontal) {
-          beside(curveWidth: Self.curveSize.width)
-          beside(curveWidth: Self.curveNarrow)
-          stacked
-        }
-      } else {
-        stacked
+    // One layout that moves the curve, never a choice of whole arrangements: a view made anew for
+    // another arrangement would count the result up from zero again and lose the dot's pulse.
+    DayCardLayout(stacked: typeSize.isAccessibilitySize) {
+      result
+      // A day without closed trades has no curve; one point would draw as a lone ring.
+      if figures.curve.count > 1 {
+        // The day's result colour, as its figure (IOSActivity: green, red, muted at zero).
+        DrawnSparkline(values: figures.curve, color: figures.result.map(Palette.result) ?? Palette.textQuaternary)
+          .frame(height: Self.curveHeight)
       }
     }
     // Stacked, the figures would leave the card narrower than the page.
@@ -392,27 +387,6 @@ struct DayCard: View {
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .tickrCard()
-  }
-
-  private func beside(curveWidth: CGFloat) -> some View {
-    HStack(spacing: Tokens.Space.m) {
-      result
-      Spacer(minLength: 0)
-      curve(width: curveWidth)
-    }
-  }
-
-  private var stacked: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      result
-      if figures.curve.count > 1 { curve(width: Self.curveSize.width) }
-    }
-  }
-
-  /// The day's result colour, as its figure (IOSActivity: green, red, muted at zero).
-  private func curve(width: CGFloat) -> some View {
-    DrawnSparkline(values: figures.curve, color: figures.result.map(Palette.result) ?? Palette.textQuaternary)
-      .frame(width: width, height: Self.curveSize.height)
   }
 
   /// The day, its result and its counts. The day and the counts wrap, so they ask for no width of their
@@ -464,6 +438,60 @@ struct DayCard: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(figures.counts))
       .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
+
+/// The day card's figures and its curve: the figures' line stays whole, so beside a long result the
+/// curve gives way first, then goes under the figures, as at accessibility text sizes (`stacked`).
+struct DayCardLayout: Layout {
+  /// Width of the curve where the result leaves it room, in points.
+  static let curveWidth: CGFloat = 120
+  /// Width of the curve beside a result too long for its whole width, in points.
+  static let curveNarrow: CGFloat = 60
+  /// Between the figures and the curve, in points.
+  static let gap = Tokens.Space.m
+
+  /// The curve stands under the figures whatever the room.
+  let stacked: Bool
+
+  /// The width of the curve beside figures `figures` points wide in `room` points; nil when it goes
+  /// under them.
+  static func curve(beside figures: CGFloat, room: CGFloat) -> CGFloat? {
+    [curveWidth, curveNarrow].first { figures + gap + $0 <= room }
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let frames = frames(width: proposal.width, subviews: subviews)
+    return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for (subview, frame) in zip(subviews, frames(width: bounds.width, subviews: subviews)) {
+      subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+        proposal: ProposedViewSize(frame.size))
+    }
+  }
+
+  /// The figures' frame, then the curve's when there is one, from the top leading corner.
+  private func frames(width: CGFloat?, subviews: Subviews) -> [CGRect] {
+    guard let figures = subviews.first else { return [] }
+    let least = figures.sizeThatFits(.unspecified).width
+    let whole = subviews.count > 1 && !stacked ? least + Self.gap + Self.curveWidth : least
+    let room = width.map { $0.isFinite ? $0 : whole } ?? whole
+    func size(_ subview: LayoutSubview, _ width: CGFloat) -> CGSize {
+      CGSize(width: width, height: subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+    }
+    guard let line = subviews.dropFirst().first else { return [CGRect(origin: .zero, size: size(figures, room))] }
+    guard !stacked, let curve = Self.curve(beside: least, room: room) else {
+      let top = size(figures, room)
+      return [CGRect(origin: .zero, size: top),
+        CGRect(origin: CGPoint(x: 0, y: top.height + Self.gap), size: size(line, min(Self.curveWidth, room)))]
+    }
+    let sizes = [size(figures, room - Self.gap - curve), size(line, curve)]
+    let height = sizes.map(\.height).max() ?? 0
+    return zip(sizes, [0, room - curve]).map { size, x in
+      CGRect(origin: CGPoint(x: x, y: (height - size.height) / 2), size: size)
     }
   }
 }
