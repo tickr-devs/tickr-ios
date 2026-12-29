@@ -271,14 +271,21 @@ public struct HeadlineBanner: View {
     case .stacked:
       VStack(alignment: .leading, spacing: Tokens.Headline.stackedLineGap) {
         titleText
-        if let detail { detailText(detail).font(Tokens.Headline.detail) }
+        if let detail {
+          PartsText(verbatim: detail)
+            .foregroundStyle(detailColor)
+            .font(Tokens.Headline.detail)
+        }
       }
     }
   }
 
   private func detailText(_ detail: String) -> Text {
-    Text(verbatim: detail)
-      .foregroundStyle(detailTone?.text ?? (alarm ? Palette.textSecondary : Palette.textTertiary))
+    Text(verbatim: detail).foregroundStyle(detailColor)
+  }
+
+  private var detailColor: Color {
+    detailTone?.text ?? (alarm ? Palette.textSecondary : Palette.textTertiary)
   }
 
   private func radius(wrapped: Bool) -> CGFloat {

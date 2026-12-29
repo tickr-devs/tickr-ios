@@ -7,31 +7,48 @@ public struct PartsText: View {
   /// What stands between two facts of a line.
   static let separator = " · "
 
-  let text: String
+  let facts: [AttributedString]
 
-  public init(verbatim text: String) { self.text = text }
+  /// `facts` with their own colours; the text's style colours the rest and the dots.
+  public init(_ facts: [AttributedString]) { self.facts = facts }
+
+  /// The facts of `text`, joined by the dot already.
+  public init(verbatim text: String) {
+    self.init(text.components(separatedBy: Self.separator).map { AttributedString($0) })
+  }
 
   public init(_ text: LocalizedStringResource) { self.init(verbatim: String(localized: text)) }
 
+  /// The facts on one line.
+  static func line(_ facts: some Sequence<AttributedString>, joinedBy separator: String = separator) -> AttributedString {
+    var line = AttributedString()
+    for (index, fact) in facts.enumerated() {
+      if index > 0 { line += AttributedString(separator) }
+      line += fact
+    }
+    return line
+  }
+
   /// The ways to break the line between its facts, the widest first line first: on two lines, then a
   /// line for each fact.
-  static func broken(_ text: String) -> [String] {
-    let facts = text.components(separatedBy: separator)
-    let pairs: [String] = facts.indices.dropFirst().reversed().map { first in
-      [facts[..<first], facts[first...]].map { $0.joined(separator: separator) }.joined(separator: "\n")
+  static func broken(_ facts: [AttributedString]) -> [AttributedString] {
+    let newLine = "\n"
+    let pairs: [AttributedString] = facts.indices.dropFirst().reversed().map { first in
+      line([line(facts[..<first]), line(facts[first...])], joinedBy: newLine)
     }
-    let stacked = facts.joined(separator: "\n")
+    let stacked = line(facts, joinedBy: newLine)
     return pairs.contains(stacked) ? pairs : pairs + [stacked]
   }
 
   public var body: some View {
+    let whole = Self.line(facts)
     ViewThatFits(in: .horizontal) {
-      Text(verbatim: text)
-      ForEach(Self.broken(text), id: \.self) { lines in
-        Text(verbatim: lines)
+      Text(whole)
+      ForEach(Self.broken(facts), id: \.self) { lines in
+        Text(lines)
           .fixedSize(horizontal: false, vertical: true)
           // Read as one line, with the pauses of its dots.
-          .accessibilityLabel(Text(verbatim: text))
+          .accessibilityLabel(Text(whole))
       }
     }
   }
