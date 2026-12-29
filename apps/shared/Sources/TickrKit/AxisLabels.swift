@@ -45,19 +45,21 @@ public enum AxisLabels {
   /// bottom, each at least `spacing` points under the one above (one that would cover another
   /// moves down); a plain tag within `spacing` of a plate is left out, the plate already saying
   /// where the price is. A tall plate's second plate sits `spacing` under it and counts as a
-  /// plate of its own. Plates that ran past the bottom of an axis `height` points tall move back
-  /// up, so none covers the pane below; only more plates than the axis can hold still do.
+  /// plate of its own. No plate reaches past either end of an axis `height` points tall: one at
+  /// its top moves down, off the legend above, and those that ran past the bottom move back up, off
+  /// the pane below; only more plates than the axis can hold still do.
   public static func placed(_ tags: [Tag], spacing: Double, height: Double) -> [Double?] {
     var shown = [Double?](repeating: nil, count: tags.count)
     let order = tags.indices.filter { !tags[$0].plain }.sorted { tags[$0].y < tags[$1].y }
     let rooms = order.map { tags[$0].tall ? spacing + spacing : spacing }
-    var next: Double?
+    let fits = rooms.reduce(0, +) <= height
+    var next: Double? = fits ? spacing / 2 : nil
     for (index, room) in zip(order, rooms) {
       let y = next.map { max(tags[index].y, $0) } ?? tags[index].y
       shown[index] = y
       next = y + room
     }
-    if rooms.reduce(0, +) <= height {
+    if fits {
       var bottom = height + spacing / 2
       for (index, room) in zip(order, rooms).reversed() {
         let y = min(shown[index] ?? tags[index].y, bottom - room)
