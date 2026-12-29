@@ -42,6 +42,16 @@ import TickrDesign
     #expect(!SymbolsView.showsDetailBeside(screen: screen, fastMovers: true, room: room))
   }
 
+  @Test("With the reasons under the badges the table fits a screen that cannot hold them beside")
+  func reasonsBelow() async throws {
+    let room = try await measuredRoom()
+    #expect(room.badge > 0)
+    let beside = SymbolsGrid.leastWidth(fastMovers: true, room: room)
+    let below = SymbolsGrid.leastWidth(fastMovers: true, room: room, reasonsBelow: true)
+    #expect(beside - below >= SymbolsColumnRoom.Probe.reasonLeast)
+    #expect(below == SymbolsGrid.leastWidth(fastMovers: true, room: SymbolsColumnRoom(time: room.time, outcome: room.badge)))
+  }
+
   @Test("A wider badge or clock (a longer language, a larger text size) moves the detail under the table")
   func followsTheContent() {
     let room = SymbolsColumnRoom(time: 70, outcome: 160)
