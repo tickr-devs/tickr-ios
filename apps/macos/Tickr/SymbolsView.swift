@@ -662,7 +662,7 @@ struct SymbolsTableFit: Equatable {
   var compact = false
 
   /// A column's width, in points; nil for the clock's and the outcome's, sized by their content.
-  func width(_ column: SymbolsColumn) -> CGFloat? {
+  @MainActor func width(_ column: SymbolsColumn) -> CGFloat? {
     guard let design = SymbolsGrid.width(column) else { return nil }
     guard let room else { return design }
     let title = (room.titles[column] ?? 0) + (compact ? 0 : room.arrow)
