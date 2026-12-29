@@ -67,17 +67,32 @@ import TickrKit
     #expect(abs(narrow - (2 * line + Tokens.Space.s)) <= Self.rounding)
   }
 
-  @Test("A tile of recorded days is never narrower than its label's longest word", arguments: languages)
-  func recordedDaysWords(language: String) {
-    for label in [L10n.Settings.recordedDays, L10n.Settings.firstRecordedDay, L10n.Settings.daysWithBars] {
-      var words = label
-      words.locale = Locale(identifier: language)
-      let longest = String(localized: words).split(separator: " ")
-        .map { size(Text(verbatim: String($0)).font(Tokens.Typography.body), language: language).width }.max() ?? 0
-      let tile = StatTile(value: Format.missing, label: label).environment(\.locale, Locale(identifier: language))
-      let least = NSHostingController(rootView: tile).sizeThatFits(in: CGSize(width: 1, height: Self.roomy)).width
-      #expect(longest > 0)
-      #expect(least >= longest + 2 * Tokens.Space.m - Self.rounding, "\(longest)")
+  @Test("The recorded days stand three across where every word and the date fit, else in more rows",
+    arguments: languages)
+  func recordedDays(language: String) throws {
+    let days = try fixture(DaysV1.self, "days-v1.json").days
+    let day = try #require(days.last)
+    let date = DayText.day(day.day)
+    let labels = [L10n.Settings.recordedDays, L10n.Settings.firstRecordedDay, L10n.Settings.daysWithBars]
+    let words = labels.flatMap { label in
+      var label = label
+      label.locale = Locale(identifier: language)
+      return String(localized: label).split(separator: " ").map(String.init)
     }
+    let longest = words.map { size(Text(verbatim: $0).font(Tokens.Typography.body), language: language).width }.max()
+    let dateWidth = size(Text(verbatim: date).font(Tokens.Typography.metric), language: language).width
+    // The widest thing a tile may not break, inside the tile's padding.
+    let least = max(try #require(longest), dateWidth) + 2 * Tokens.Space.m
+    let three = 3 * least + 2 * Tokens.Space.s
+
+    let row = size(RecordedDays(days: days), width: Self.roomy, language: language).height
+    let tile = size(StatTile(value: date, label: labels[1]), width: Self.roomy, language: language).height
+    #expect(abs(row - tile) <= Self.rounding)
+    // Wide enough for the three: one row, a label at most on as many lines as it has words.
+    let fits = size(RecordedDays(days: days), width: three + 3 * Self.rounding, language: language).height
+    #expect(fits < 2 * row + Tokens.Space.s)
+    // A little narrower and a tile goes under the others.
+    let narrow = size(RecordedDays(days: days), width: three - 3 * Self.rounding, language: language).height
+    #expect(narrow >= 2 * row + Tokens.Space.s - Self.rounding)
   }
 }

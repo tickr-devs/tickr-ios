@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The position tiles of the Risk screen: equal columns, at most `most` across, fewer when a tile would
-/// be narrower than `least` or than what its content cannot do without, so a stop and its price never come apart in a narrow card.
+/// Tiles in equal columns: at most `most` across, fewer when a tile would be narrower than `least` or than
+/// what its content cannot do without. Holds the Risk screen's position tiles, so a stop and its price never
+/// come apart in a narrow card, and the recorded days of Settings, so no word or date of theirs breaks.
 struct SlotGrid: Layout {
   let most: Int
   /// Least width of a tile, in points, where its content needs no more.
