@@ -16,7 +16,7 @@ struct HomeView: View {
   @Environment(AppModel.self) private var model
   @State private var prices = Container.shared.positionsModel()
   @State private var dayModel = Container.shared.homeDayModel()
-  /// What is open over Home and stays open across a fold: the calendar, the Symbols screen.
+  /// What is open over Home and stays open across a fold: the calendar, the Symbols screen, Risk.
   @State private var places = Container.shared.openPlaces()
   /// The day was stepped since Home appeared: later days land in place instead of rising.
   @State private var dayStepped = false

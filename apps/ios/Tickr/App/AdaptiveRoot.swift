@@ -68,10 +68,10 @@ struct CarriedPlaces: Equatable {
   var sectionSymbol: String
   /// Open in either: Settings, the Symbols screen, a closed trade.
   var settingsShown: Bool
-  /// Risk is pushed on the iPhone's Home: the Mac screens' Risk section.
-  var riskShown = false
   var symbolsTab: SymbolsTab?
   var trade: OpenPlaces.TradeKey?
+  /// Risk is pushed on the iPhone's Home: the Mac screens' Risk section.
+  var riskShown = false
 
   /// The same once `layout` shows: its own side set from the other's, and closed what it has no
   /// place for.
@@ -122,8 +122,8 @@ struct AdaptiveRoot: View {
   @State private var tabBarTops: [AppTab: CGFloat] = [:]
   /// Where the last tab bar shown started, for the tour's bar on a pushed screen.
   @State private var tabBarTopKept: CGFloat?
-  /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
-  /// unfold) returns to it, unless a tab was picked meanwhile.
+  /// The Mac screens' section. Each time they come back it is set from the iPhone's tab, and from
+  /// Risk where that is open on Home (`CarriedPlaces`), so a round trip (fold and unfold) returns to it.
   @State private var section: AppSection = .overview
   /// The Mac screens' Chart fills the whole screen (an iPad's by its button, the unfolded Duo's
   /// also by turning it to landscape on Chart).
@@ -218,7 +218,7 @@ struct AdaptiveRoot: View {
     let next = CarriedPlaces(
       tab: model.selectedTab, tabDay: model.selectedDay, tabSymbol: model.selectedSymbol,
       section: section, sectionDay: day, sectionSymbol: regularSymbol,
-      settingsShown: model.settingsShown, riskShown: places.riskShown, symbolsTab: places.symbolsTab, trade: places.trade
+      settingsShown: model.settingsShown, symbolsTab: places.symbolsTab, trade: places.trade, riskShown: places.riskShown
     ).carried(to: layout)
     section = next.section
     day = next.sectionDay
