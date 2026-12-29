@@ -263,8 +263,9 @@ public struct HeadlineBanner: View {
     switch arrangement {
     case .inline:
       if let detail {
+        let words = Text(verbatim: detail).foregroundStyle(detailColor)
         let separator = Text(verbatim: Self.joint(after: shown)).foregroundStyle(Palette.textQuaternary)
-        Text("\(titleText)\(separator)\(detailText(detail))").font(Tokens.Headline.detail)
+        Text("\(titleText)\(separator)\(words)").font(Tokens.Headline.detail)
       } else {
         titleText
       }
@@ -272,16 +273,10 @@ public struct HeadlineBanner: View {
       VStack(alignment: .leading, spacing: Tokens.Headline.stackedLineGap) {
         titleText
         if let detail {
-          PartsText(verbatim: detail)
-            .foregroundStyle(detailColor)
-            .font(Tokens.Headline.detail)
+          PartsText(verbatim: detail).foregroundStyle(detailColor).font(Tokens.Headline.detail)
         }
       }
     }
-  }
-
-  private func detailText(_ detail: String) -> Text {
-    Text(verbatim: detail).foregroundStyle(detailColor)
   }
 
   private var detailColor: Color {
