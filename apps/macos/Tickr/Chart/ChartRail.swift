@@ -51,10 +51,13 @@ struct ChartRail: View {
     var rows: [SymbolList.Row] = []
     for row in model.positions where seen.insert(row.id).inserted {
       let verified = row.position.stop.state.isProtected
+      let old = verified && model.standingStatus == nil
       let note = row.stop.map {
-        verified ? L10n.Chart.railStop(Format.price($0)) : L10n.Chart.railStopUnverified(Format.price($0))
+        old ? L10n.Risk.slotStop(Format.price($0))
+          : verified ? L10n.Chart.railStop(Format.price($0)) : L10n.Chart.railStopUnverified(Format.price($0))
       }
-      rows.append(SymbolList.Row(symbol: row.id, kind: .position, note: note))
+      rows.append(SymbolList.Row(symbol: row.id, kind: .position, note: note,
+        old: old ? model.stopTitle(row.position) : nil))
     }
     for watched in model.watching?.rows ?? [] where watched.verdict == .watch && seen.insert(watched.symbol).inserted {
       rows.append(SymbolList.Row(
@@ -134,6 +137,9 @@ private struct SymbolList: View {
     let symbol: String
     let kind: Kind
     let note: LocalizedStringResource?
+    /// A silent bot's working stop: the note is amber with a clock, and these are its words, "Checked
+    /// 15:03:09". Nil for any other note.
+    var old: String?
 
     var id: String { symbol }
   }
@@ -146,6 +152,8 @@ private struct SymbolList: View {
 
   /// Width of the symbol column, in points.
   static let symbolWidth: CGFloat = 46
+  /// Symbol after a stop a silent bot last saw working.
+  static let oldSymbol = "clock"
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
@@ -168,8 +176,10 @@ private struct SymbolList: View {
           .offlineOutline(lines: Tokens.Loading.fewLines)
       }
       ForEach(rows) { row in
-        Button { pick(row.symbol) } label: { label(row) }
+        let button = Button { pick(row.symbol) } label: { label(row) }
           .buttonStyle(.plain)
+        // The clock beside an old stop has no room for its time: the hint says it.
+        if let old = row.old { button.tip(Text(verbatim: old)) } else { button }
       }
     }
     .padding(Tokens.Space.m)
@@ -189,11 +199,16 @@ private struct SymbolList: View {
       tag(row.kind)
       Spacer(minLength: Tokens.Space.xs)
       if let note = row.note {
-        Text(note)
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textTertiary)
-          .multilineTextAlignment(.trailing)
-          .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: Tokens.Space.xxs) {
+          Text(note)
+            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+          if let old = row.old {
+            Image(systemName: Self.oldSymbol).accessibilityLabel(Text(verbatim: old))
+          }
+        }
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(row.old == nil ? Palette.textTertiary : Palette.warningText)
       }
     }
     .padding(.horizontal, Tokens.Space.s)

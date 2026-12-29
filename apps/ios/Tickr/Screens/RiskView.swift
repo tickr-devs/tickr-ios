@@ -27,6 +27,7 @@ struct RiskView: View {
       }
       AccountCard(response: model.account, failure: model.accountError).rise(step: Order.account.rawValue)
     }
+    .repeatsAlarm()
     .refreshable {
       await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.account)
       await model.refreshAll()

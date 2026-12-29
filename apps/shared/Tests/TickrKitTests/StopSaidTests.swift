@@ -15,6 +15,20 @@ struct StopSaidTests {
       == StatusV1.StopSaid(state: .pending, title: String(localized: L10n.stateChecked(ClockText.seconds(read)))))
   }
 
+  @Test("What the chart says of the held position's stop follows the same rule")
+  func theChartsHolding() throws {
+    let status = try Wire.decoder().decode(StatusV1.self, from: fixture("status-v1.example.json"))
+    let position = try #require(status.positions.first { $0.stop.state == .verified })
+    for current in [true, false] {
+      let holding = ChartHolding(position, in: status, current: current)
+      let said = status.stopSaid(position, current: current)
+      #expect(holding.coverState == said.state)
+      #expect(holding.coverTitle == said.title)
+      // The line at the stop's price stays a working stop's.
+      #expect(holding.isProtected)
+    }
+  }
+
   @Test("Without a time of the last check a silent bot's stop is still amber, its time a dash")
   func noTimeOfTheLastCheck() throws {
     let sample = try #require(String(data: fixture("status-v1.example.json"), encoding: .utf8))

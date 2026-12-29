@@ -159,7 +159,7 @@ private struct FigureRow: View {
   }
 }
 
-/// When an old status said the room left, "at 15:03:09 ET", in amber when the bot should answer and
+/// When an old status said the room left or the positions held, "at 15:03:09 ET", in amber when the bot should answer and
 /// quiet when its silence is expected; nothing while the status stands.
 struct RoomWrittenAt: View {
   @Environment(AppModel.self) private var model
@@ -466,6 +466,47 @@ enum BrokerVerdict: Equatable {
   }
 }
 
+/// What the app knows of the bot's next broker read.
+enum NextBrokerRead: Equatable {
+  /// Planned for this time, by a bot that answers.
+  case at(Date)
+  /// None is planned: the bot does not run.
+  case none
+  /// The bot is silent when it should answer: a time it once planned says nothing now.
+  case silent
+  /// The app's own read failed.
+  case unread
+  /// The first answers are still on their way.
+  case reading
+
+  /// `planned`: the time in the last GET /jobs; `answered`: both GET /status and GET /jobs answered once;
+  /// `heard`: the bot's status still stands; `silent`: it does not though the bot should answer;
+  /// `readFailed` and `jobsFailed`: the newest GET /status and GET /jobs.
+  init(planned: Date?, answered: Bool, heard: Bool, silent: Bool, readFailed: Bool, jobsFailed: Bool) {
+    if readFailed {
+      self = .unread
+    } else if silent {
+      self = .silent
+    } else if heard, let planned {
+      self = .at(planned)
+    } else {
+      self = jobsFailed ? .unread : answered ? .none : .reading
+    }
+  }
+
+  var time: Date? { if case .at(let time) = self { time } else { nil } }
+
+  var title: LocalizedStringResource {
+    switch self {
+    case .at(let time): L10n.Risk.nextReadAt(Format.marketTime(time))
+    case .none: L10n.Risk.nextReadUnknown
+    case .silent: L10n.Risk.nextReadSilent
+    case .unread: L10n.Risk.jobsUnavailable
+    case .reading: L10n.Risk.jobsReading
+    }
+  }
+}
+
 /// "Broker check": whether the broker's positions and orders match the bot's records, big;
 /// how many stops cover the positions and when the bot reads the broker next (GET /jobs); then the
 /// safety stops (fences) in one line that opens to every kind with its state.
@@ -553,9 +594,15 @@ private struct ReconciliationCard: View {
     model.jobs.map { NSDecimalNumber(decimal: $0.reconcile.intervalSeconds.value).doubleValue }
   }
 
-  /// Seconds to the next read; nil while the bot does not run (no next read) or the jobs are unread.
+  private var nextRead: NextBrokerRead {
+    NextBrokerRead(planned: model.jobs?.reconcile.nextAt?.date,
+      answered: model.response != nil && model.jobs != nil, heard: botHeard, silent: model.botSilent,
+      readFailed: model.fetchError != nil, jobsFailed: model.jobsError != nil)
+  }
+
+  /// Seconds to the next read; nil while none is known (`NextBrokerRead`).
   private func secondsLeft(at now: Date) -> Double? {
-    guard let next = model.jobs?.reconcile.nextAt?.date else { return nil }
+    guard let next = nextRead.time else { return nil }
     return max(0, next.timeIntervalSince(now).rounded())
   }
 
@@ -600,11 +647,7 @@ private struct ReconciliationCard: View {
     }
     HStack(spacing: Tokens.Space.s) {
       glyph(Self.clockSymbol, color: Palette.infoText)
-      if let at = model.jobs?.reconcile.nextAt?.date {
-        Text(L10n.Risk.nextReadAt(Format.marketTime(at)))
-      } else {
-        Text(model.jobsError == nil ? L10n.Risk.nextReadUnknown : L10n.Risk.jobsUnavailable)
-      }
+      Text(nextRead.title)
     }
     .font(Tokens.Typography.callout)
     .foregroundStyle(Palette.textTertiary)
@@ -703,7 +746,10 @@ private struct SlotsCard: View {
 
   var body: some View {
     Card(model.status == nil ? L10n.Position.titleUnknown : L10n.Risk.slots(model.positions.count + entries.count,
-      model.settings.map { String($0.risk.maxOpenPositions) } ?? Format.missing)) {
+      model.settings.map { String($0.risk.maxOpenPositions) } ?? Format.missing), trailing: {
+      // When a silent bot's positions and stops were true, as at the room left.
+      if !model.positions.isEmpty { RoomWrittenAt() }
+    }, content: {
       if model.status == nil {
         // How many slots are taken is unknown then: no slot is drawn free.
         Footnote(L10n.Common.unavailable)
@@ -712,7 +758,7 @@ private struct SlotsCard: View {
       } else {
         Footnote(model.settingsError == nil ? L10n.Common.unavailable : L10n.Risk.settingsUnavailable)
       }
-    }
+    })
   }
 }
 
@@ -752,8 +798,8 @@ private struct LimitsCard: View {
 }
 
 /// One tile per position the config allows, as on the design: an open position's symbol, size,
-/// entry and what it can lose at its stop, then the stop with its state (confirmed green, pending
-/// amber, missing or unknown red), and one word, "Free", for each unused slot. More positions than
+/// entry and what it can lose at its stop, then the stop with its state (confirmed green, pending or
+/// last seen by a silent bot amber, missing or unknown red), and one word, "Free", for each unused slot. More positions than
 /// the limit (a broker mismatch) still show every one.
 private struct PositionSlots: View {
   @Environment(AppModel.self) private var model
@@ -767,6 +813,8 @@ private struct PositionSlots: View {
   static let tileHeight: CGFloat = 74
   /// Symbol after a confirmed stop.
   static let confirmedSymbol = "checkmark"
+  /// Symbol after a stop a silent bot last saw working.
+  static let oldSymbol = "clock"
 
   private var free: Int { max(0, limit - positions.count - entries.count) }
 
@@ -793,7 +841,8 @@ private struct PositionSlots: View {
   }
 
   private func taken(_ row: PositionRow) -> some View {
-    let state = model.status?.coverState(row.position) ?? row.position.stop.state
+    let state = model.stopTone(row.position)
+    let old = row.position.stop.state.isProtected && model.standingStatus == nil
     let title = model.stopTitle(row.position)
     let colors = colors(state)
     return tile(frame: colors.frame) {
@@ -810,6 +859,8 @@ private struct PositionSlots: View {
         if let stop = row.stop { Text(L10n.Risk.slotStop(Format.price(stop))) } else { Text(verbatim: title) }
         if state.isProtected {
           Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
+        } else if old {
+          Image(systemName: Self.oldSymbol).accessibilityHidden(true)
         }
       }
       .font(Tokens.Typography.annotationBold)

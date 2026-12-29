@@ -260,6 +260,9 @@ struct CandleChart: View {
   /// Core Animation scales the small view, where an animated mark redrew the whole chart on every
   /// frame and the growth showed as a jump.
   @State private var growing: Date?
+  /// The chart has taken its opening window. The tab view keeps it behind the other tabs, and coming
+  /// back it appears again: the window it was left with stays.
+  @State private var isPlaced = false
   /// The phone's turn to or from the whole screen.
   @State private var turn = ChartTurn()
   /// The phone is turning and the chart is zoomed: its panes stand still (`Scrolling`). A chart that
@@ -321,7 +324,8 @@ struct CandleChart: View {
     }
     .animation(Tokens.Motion.standard, value: lines)
     .onAppear {
-      place()
+      if isPlaced { held = nil } else { place() }
+      isPlaced = true
       grownThrough = series.candles.last?.start
     }
     .onChange(of: GrowthKey(timeframe: series.timeframe, first: series.candles.first?.start,
