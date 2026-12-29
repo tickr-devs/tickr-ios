@@ -298,16 +298,22 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   @State private var backWidth: CGFloat = 0
   @State private var actionsWidth: CGFloat = 0
   @State private var message: CGFloat = 0
-  /// The page is scrolled past its large title, and the bar's centre is empty (`keepsCentreEmpty`).
-  @State private var scrolled = false
+  /// The bar's centre is empty (`keepsCentreEmpty`). Whether the page is scrolled past its large title is
+  /// no state of its own: the bar's height is measured from it, and a bar drawn anew for each measure
+  /// changes its height again while a page is pushed.
   @State private var centreEmpty = false
   @State private var fold = TitleFold()
   /// Where the message stood when the Connection sheet opened (`LinkMessagePlace`); nil while it is closed.
   @State private var held: Bool?
   @Environment(\.verticalSizeClass) private var verticalSizeClass
 
-  /// The title belongs in the bar's centre: scrolled there, or always so in landscape.
-  private var folded: Bool { scrolled || verticalSizeClass == .compact }
+  /// The title always belongs in the bar's centre in landscape.
+  private var flat: Bool { verticalSizeClass == .compact }
+
+  /// The centre's state after the page moved, the bar changed its height or the message came or went.
+  private func settleCentre(says: Bool) {
+    centreEmpty = ScreenBarMetrics.keepsCentreEmpty(centreEmpty, says: says, folded: fold.folded || flat)
+  }
 
   /// The message stands in the bar, and the page under it does not move.
   private var fits: Bool {
@@ -316,7 +322,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
 
   func body(content: Content) -> some View {
     let says = !brand && fits && LinkMessage.Said.of(model, alarms: alarms) != nil
-    let empty = ScreenBarMetrics.keepsCentreEmpty(centreEmpty, says: says, folded: folded)
+    let empty = ScreenBarMetrics.keepsCentreEmpty(centreEmpty, says: says, folded: flat)
     let opened: @MainActor (Bool) -> Void = { held = $0 ? fits : nil }
     content
       .environment(\.linkMessagePlace, LinkMessagePlace(inBar: fits, sheetOpen: held != nil, opened: opened))
@@ -325,13 +331,13 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
         $0.contentOffset.y + $0.contentInsets.top > ScreenBarMetrics.titleFold
       } action: {
         fold.moved(past: $1)
-        scrolled = fold.folded
+        settleCentre(says: says)
       }
       .onGeometryChange(for: [CGFloat].self) { [$0.safeAreaInsets.top, $0.size.width] } action: {
         fold.measured(bar: $0[0], page: $0[1])
-        scrolled = fold.folded
+        settleCentre(says: says)
       }
-      .onChange(of: empty, initial: true) { centreEmpty = $1 }
+      .onChange(of: says, initial: true) { settleCentre(says: $1) }
       .background {
         if !brand {
           LinkMessage.Room(alarms: alarms)
