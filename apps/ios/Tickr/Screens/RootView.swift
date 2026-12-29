@@ -33,6 +33,7 @@ struct RootView: View {
       }
       .environment(\.screenBottomInset, proxy.safeAreaInsets.bottom)
       .environment(\.windowButtons, Self.windowButtons(proxy))
+      .environment(\.titleInBarRow, ScreenLayout.titleInBarRow(proxy.size, insets: proxy.safeAreaInsets))
     }
     // Settings' reads live here, over the navigation stack: a screen pushed over another ends the
     // tasks of the one it covers.

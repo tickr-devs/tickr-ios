@@ -31,6 +31,21 @@ import TickrScreens
     #expect(ScreenLayout.regular.tabBarTop(kept: 794) == nil)
   }
 
+  @Test("Only the folded Duo has a large title in the bar's row, not an iPhone that lies in landscape")
+  func titleInBarRow() {
+    let beside = EdgeInsets(top: 0, leading: 60, bottom: 20, trailing: 0)
+    func inRow(_ window: CGSize, _ insets: EdgeInsets) -> Bool {
+      let room = CGSize(
+        width: window.width - insets.leading - insets.trailing, height: window.height - insets.top - insets.bottom)
+      return ScreenLayout.titleInBarRow(room, insets: insets)
+    }
+    #expect(inRow(Self.foldedDuo, beside))
+    #expect(inRow(CGSize(width: Self.foldedDuo.height, height: Self.foldedDuo.width), beside), "upright")
+    #expect(!inRow(Self.proMax, beside), "turned back upright, its title must still be a large one")
+    #expect(!inRow(Self.unfoldedDuo, beside))
+    #expect(!inRow(CGSize(width: 440, height: 956), EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0)))
+  }
+
   @Test func iPadInRegularWidthShowsTheMacScreens() {
     #expect(Self.pick(.pad, .regular, Self.iPad) == .regular)
   }

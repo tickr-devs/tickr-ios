@@ -48,6 +48,15 @@ enum ScreenLayout: Equatable {
     }
   }
 
+  /// Whether the system keeps a page's large title in the bar's row: on the folded Duo, told apart by the
+  /// clock beside its screens in a window no longer than it is. Any other iPhone with a safe area at its
+  /// side is longer and lies in landscape. `size` is the room inside the safe area.
+  static func titleInBarRow(_ size: CGSize, insets: EdgeInsets) -> Bool {
+    let sides = insets.leading + insets.trailing
+    let length = max(size.width + sides, size.height + insets.top + insets.bottom).rounded()
+    return sides > 0 && length <= foldedDuoLength
+  }
+
   /// Whether the iPhone screens' model (`AppModel`) reads the bot: while the app is in front and
   /// its screens show. The Mac screens, their Settings included, read their own model.
   func readsAppModel(active: Bool) -> Bool {
