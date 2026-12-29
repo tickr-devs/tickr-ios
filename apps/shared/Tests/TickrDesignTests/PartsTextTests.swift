@@ -5,11 +5,23 @@ import Testing
 @Suite struct PartsTextTests {
   @Test("Broken over lines, no dot is left at a line's end")
   func broken() {
-    #expect(PartsText.broken("400 at 2.41 · max loss $32.00") == ["400 at 2.41\nmax loss $32.00"])
-    #expect(PartsText.broken("400 at 2.41") == ["400 at 2.41"])
-    #expect(PartsText.broken("22.34 · trigger 22.48 · 0.14 to go") == [
+    func broken(_ text: String) -> [String] {
+      PartsText.broken(PartsText(verbatim: text).facts).map { String($0.characters) }
+    }
+    #expect(broken("400 at 2.41 · max loss $32.00") == ["400 at 2.41\nmax loss $32.00"])
+    #expect(broken("400 at 2.41") == ["400 at 2.41"])
+    #expect(broken("22.34 · trigger 22.48 · 0.14 to go") == [
       "22.34 · trigger 22.48\n0.14 to go", "22.34\ntrigger 22.48 · 0.14 to go", "22.34\ntrigger 22.48\n0.14 to go",
     ])
+  }
+
+  @Test("A fact with a dot of its own is never broken at it, and keeps its colour")
+  func ownColours() {
+    var stop = AttributedString("stop 2.33 · verified")
+    stop.swiftUI.foregroundColor = .green
+    let lines = PartsText.broken([AttributedString("400 @ 2.41"), stop])
+    #expect(lines.map { String($0.characters) } == ["400 @ 2.41\nstop 2.33 · verified"])
+    #expect(lines.first?.runs.last?.swiftUI.foregroundColor == .green)
   }
 
   #if os(macOS)
