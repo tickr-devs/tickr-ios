@@ -35,9 +35,12 @@ enum FlowStages {
 
   /// Live fences come first (they come from the status, newer than any reconciliation), then the
   /// latest reconciliation's mismatch or match; without one, unknown with the bot's cause.
-  static func reconcile(liveFences: [Fence]?, calm: Bool = false, latest: FlowReconcileV1?) -> Reconcile {
+  /// A match is amber once the status is old though the bot should answer (`current` false).
+  static func reconcile(
+    liveFences: [Fence]?, calm: Bool = false, latest: FlowReconcileV1?, current: Bool
+  ) -> Reconcile {
     let fences = liveFences?.blocks ?? []
-    let check = BrokerCheck(fencesOn: !fences.isEmpty, calm: calm, agreement: latest?.agreement)
+    let check = BrokerCheck(fencesOn: !fences.isEmpty, calm: calm, agreement: latest?.agreement, current: current)
     if !fences.isEmpty {
       return Reconcile(value: String(localized: L10n.Common.fences(fences.count)), note: nil, check: check)
     }
@@ -492,12 +495,13 @@ private struct MoverRuleButton: View {
 
 extension AppModel {
   /// The shown day's reconcile stage: live fences and the latest reconciliation today; a
-  /// recorded day's clean-day verdict otherwise (its flow carries no reconciliation).
+  /// recorded day's clean-day verdict otherwise (its flow carries no reconciliation). A bot at rest
+  /// compares nothing, so its last match keeps the stage's colour (`StatusAge`).
   var shownReconcile: FlowStages.Reconcile {
     if let clean = shownSummary?.clean {
       return FlowStages.reconcile(recorded: clean)
     }
     return FlowStages.reconcile(liveFences: isLive ? status?.fences : nil, calm: status?.fencesRaiseNoAlarm == true,
-      latest: flow?.reconcile)
+      latest: flow?.reconcile, current: statusAge?.warns != true)
   }
 }

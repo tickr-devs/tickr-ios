@@ -96,14 +96,17 @@ struct CloseCoverTests {
   func brokerCheck() {
     let agreements: [Agreement?] = [.match, .mismatch, nil]
     let checks = { (fencesOn: Bool, calm: Bool) in
-      agreements.map { BrokerCheck(fencesOn: fencesOn, calm: calm, agreement: $0) }
+      agreements.map { BrokerCheck(fencesOn: fencesOn, calm: calm, agreement: $0, current: true) }
     }
     #expect(checks(true, true) == [.calmFences, .calmFences, .calmFences])
     #expect(checks(true, false) == [.fails, .fails, .fails])
     // Calm says nothing without fences: a mismatch stays one.
     #expect(checks(false, true) == [.agrees, .fails, .unknown])
     #expect(checks(false, false) == [.agrees, .fails, .unknown])
-    #expect([BrokerCheck.agrees, .calmFences, .fails, .unknown].map(\.agrees) == [true, false, false, nil])
+    #expect([BrokerCheck.agrees, .agreed, .calmFences, .fails, .unknown].map(\.agrees) == [true, true, false, false, nil])
+    // A status that no longer stands: a match is an old one, a mismatch stays one.
+    #expect(agreements.map { BrokerCheck(fencesOn: false, calm: false, agreement: $0, current: false) }
+      == [.agreed, .fails, .unknown])
   }
 
   @Test("A fence that may hold the close keeps the alarm", arguments: [

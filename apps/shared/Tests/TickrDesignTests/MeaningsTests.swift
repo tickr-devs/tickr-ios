@@ -17,7 +17,8 @@ import TickrKit
 
   @Test("The check is amber under calm fences, red on a failure, quiet while unknown, else its own colour")
   func checkTones() {
-    #expect([BrokerCheck.calmFences, .fails, .unknown, .agrees].map(\.tone) == [.warning, .loss, .neutral, nil])
+    #expect([BrokerCheck.agreed, .calmFences, .fails, .unknown, .agrees].map(\.tone)
+      == [.warning, .warning, .loss, .neutral, nil])
   }
 
   @Test("A quote stream that is off is calm; a quiet or lost one is amber")

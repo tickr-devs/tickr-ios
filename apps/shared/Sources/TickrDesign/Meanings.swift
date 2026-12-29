@@ -24,12 +24,13 @@ extension StreamHealth {
 // MARK: - stop protection
 
 extension BrokerCheck {
-  /// The check stage's colour; nil is the stage's own, only while the broker agrees. An unknown
+  /// The check stage's colour; nil is the stage's own, only while the broker agrees; an old
+  /// match is amber, as a stop of that age. An unknown
   /// state is quiet, never a healthy colour.
   public var tone: Tone? {
     switch self {
     case .agrees: nil
-    case .calmFences: .warning
+    case .agreed, .calmFences: .warning
     case .fails: .loss
     case .unknown: .neutral
     }

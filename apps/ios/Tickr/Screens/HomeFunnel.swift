@@ -225,7 +225,8 @@ extension FunnelCard {
     let fences = liveFences
     // A recorded day's check comes from its own verdict: its flow has no reconciliation.
     let check = recorded ? BrokerCheck(recorded: sources.clean)
-      : BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: flow?.reconcile.agreement)
+      : BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: flow?.reconcile.agreement,
+        current: current)
     let value: LocalizedStringResource? = if !fences.isEmpty {
       L10n.FlowStages.fences(fences.count)
     } else {
