@@ -1233,6 +1233,24 @@ final class LayoutSweepUITests: XCTestCase {
     print(app.debugDescription)
   }
 
+  /// The iPad's Overview after a failed read and without a link; its Risk before the limits are read and when they cannot be.
+  func testOldMatch() {
+    linkStart("match")
+    for (state, wait) in [("nostatus", UInt32(9)), ("up", 14), ("down", 5)] {
+      turn(state)
+      sleep(wait)
+      if state == "up" { continue }
+      pages("\(state)-overview", 2)
+      sleep(30)
+      frame("\(state)-overview-later")
+    }
+    linkStart("late")
+    if section("risk") { frame("late-risk-0"); sleep(28); frame("late-risk-1") }
+    linkStart("nosettings")
+    if section("risk") { sleep(4); pages("nosettings-risk", 2) }
+    if section("overview") { frame("nosettings-overview") }
+  }
+
   /// Taps the alarm about the bot and shows where it leads.
   private func tapAlarm(_ name: String) {
     let pill = app.descendants(matching: .any).matching(identifier: "botDown.pill").firstMatch

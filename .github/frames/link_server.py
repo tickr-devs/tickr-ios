@@ -3,7 +3,7 @@ that obeys each command in the steps and order the real one does (runtime/servic
 demo's commands. Address: http://127.0.0.1:8795/<session>/<start>, start = flat | open (two positions) | refuse (two
 positions, every command refused) | stuck (two positions; the broker never confirms that the stop of a closed
 one is off: step stop_unconfirmed) | gone (two positions, the broker holds none of the first: sold by hand) | buy (one position, a second bought every BUY seconds while
-fewer than two are held: its stop is pending for CONFIRM seconds under one fence unprotected:<trade>). GET /<session>/__silent | __down | __unknown | __nostop | __lost | __nochart | __nojobs | __nostatus | __up switches the session while the app runs: the bot stops writing its status, the server closes every connection unanswered, the bot reports a state no app knows, the first position loses its stop, both of these, the reads of the chart fail after CUT seconds, the reads of the jobs fail, the reads of the status fail, all fine again. A session named late gets no jobs for its first LATE seconds. GET /<session>/__reset starts over; GET /<session>/__log = what happened and when.
+fewer than two are held: its stop is pending for CONFIRM seconds under one fence unprotected:<trade>). GET /<session>/__silent | __down | __unknown | __nostop | __lost | __nochart | __nojobs | __nostatus | __up switches the session while the app runs: the bot stops writing its status, the server closes every connection unanswered, the bot reports a state no app knows, the first position loses its stop, both of these, the reads of the chart fail after CUT seconds, the reads of the jobs fail, the reads of the status fail, all fine again. A session named late gets no jobs for its first LATE seconds, one named nosettings no settings at all. GET /<session>/__reset starts over; GET /<session>/__log = what happened and when.
 Seconds: TAKE a command waits for the loop pass, DRAIN stopping to stopped, HOST start accepted to the bot's first
 status, RECOVER starting to running, SELL close taken to sold (no stop meanwhile, one fence closing:<trade> a position). A stopped bot writes no status: its age grows."""
 import argparse, json, threading, time, urllib.error, urllib.request, uuid
@@ -244,6 +244,7 @@ class H(BaseHTTPRequestHandler):
             say(s, f"cut {bare}"); time.sleep(CUT); self.close_connection = True; self.connection.shutdown(2); return
         if bare == "/jobs" and s.get("mode", ("up",))[0] == "nojobs": return self.error(503, "unavailable", "jobs unavailable")
         if bare == "/status" and s.get("mode", ("up",))[0] == "nostatus": return self.error(503, "unavailable", "status unavailable")
+        if bare == "/settings" and "nosettings" in name: return self.error(503, "unavailable", "settings unavailable")
         if bare == "/jobs" and "late" in name: time.sleep(max(0, s["t0"] + LATE - time.time()))
         if bare == "/account" and "money" in name: return self.send(200, money())
         code, body = upstream(path)

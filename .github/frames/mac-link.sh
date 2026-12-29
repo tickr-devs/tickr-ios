@@ -154,7 +154,9 @@ dots() {
   turn up 14; turn silent 9; pages silent-overview; section chart; pages silent-chart
   osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4; press settings-tab-status; pages silent-settings-status
 }
-pairs=("en light" "es dark"); [ -z "$DOTS" ] || pairs=("en light" "es dark" "en light -late"); [ -z "$ROWS" ] || pairs=("en light" "en dark"); [ -z "$HOURS" ] || pairs=("en light -hours-all" "es dark -hours-all" "en dark -hours-day" "es light -hours-day")
+# Overview after a failed read and without a link.
+match() { turn nostatus 9; pages nostatus-overview; turn up 14; section chart; section overview; turn down 5; pages down-overview; }
+pairs=("en light" "es dark"); [ -z "$MATCH" ] || pairs=("en light" "es dark" "en light -late" "es dark -late" "en light -nosettings" "es dark -nosettings"); [ -z "$DOTS" ] || pairs=("en light" "es dark" "en light -late"); [ -z "$ROWS" ] || pairs=("en light" "en dark"); [ -z "$HOURS" ] || pairs=("en light -hours-all" "es dark -hours-all" "en dark -hours-day" "es light -hours-day")
 for pair in "${pairs[@]}"; do
   set -- $pair; name="mac-link-$1-$2$3"; dir="$out/$name"; mkdir -p "$dir"
   "$app/Contents/MacOS/TickrMac" -AppleLanguages "($1)" -ApplePersistenceIgnoreState YES -showTour NO -askForNotifications NO \
@@ -164,6 +166,8 @@ for pair in "${pairs[@]}"; do
   if [ -n "$ROWS" ]; then sleep 4; rows; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$HOURS" ]; then sleep 4; times; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ "$3" = -late ]; then section risk; shot late-risk-0; sleep 25; shot late-risk-1; kill $pid; wait $pid 2>/dev/null; continue; fi
+  if [ "$3" = -nosettings ]; then section risk; pages nosettings-risk; section overview; shot nosettings-overview; kill $pid; wait $pid 2>/dev/null; continue; fi
+  if [ -n "$MATCH" ]; then sleep 4; match; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$DOTS" ]; then sleep 4; dots; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$STOPS" ]; then sleep 4; stops; [ -z "$CUT" ] || cut; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$CUT" ]; then sleep 4; cut; kill $pid; wait $pid 2>/dev/null; continue; fi

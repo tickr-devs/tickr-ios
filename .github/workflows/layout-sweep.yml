@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios') || contains(inputs.sets, 'matchios')
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -278,6 +278,13 @@ jobs:
           bash .github/frames/shoot.sh "iPad Pro 13" testReadDots en light dots-tab-en-light
           bash .github/frames/shoot.sh "^iPhone \\d+$" testReadDots es dark dots-hand-es-dark
           bash .github/frames/shoot.sh "iPad Pro 13" testReadDots es dark dots-tab-es-dark
+      - name: An old match and unread limits, iPad
+        if: contains(inputs.sets, 'matchios')
+        run: |
+          pkill -f link_server.py || true; pkill -f "tickr demo" || true; sleep 2
+          python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
+          bash .github/frames/shoot.sh "iPad Pro 13" testOldMatch en light match-tab-en-light
+          bash .github/frames/shoot.sh "iPad Pro 13" testOldMatch es dark match-tab-es-dark
       - name: The zoom after another tab, iPhone
         if: contains(inputs.sets, 'staysios')
         run: |
@@ -355,6 +362,7 @@ jobs:
           SETTINGS_ONLY: ${{ contains(inputs.sets, 'pagesonly') && 'yes' || '' }}
           ROWS: ${{ contains(inputs.sets, 'rowtint') && 'yes' || '' }}
           STOPS: ${{ contains(inputs.sets, 'maclink-stops') && 'yes' || '' }}
+          MATCH: ${{ contains(inputs.sets, 'maclink-match') && 'yes' || '' }}
           DOTS: ${{ contains(inputs.sets, 'maclink-dots') && 'yes' || '' }}
           CUT: ${{ contains(inputs.sets, 'maclink-cut') && 'yes' || '' }}
           LAB_ONLY: ${{ contains(inputs.sets, 'labonly') && 'yes' || '' }}
