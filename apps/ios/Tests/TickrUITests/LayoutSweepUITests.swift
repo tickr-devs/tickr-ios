@@ -1331,4 +1331,27 @@ final class LayoutSweepUITests: XCTestCase {
     linkStates("overview-sideways", ["unknown"])
     XCUIDevice.shared.orientation = .portrait
   }
+
+  /// The narrow cards: Home, Positions and Activity on a phone, upright and sideways; Overview, Symbols and Risk on an iPad.
+  func testCards() {
+    launch(at: Self.demo)
+    sleep(10)
+    guard find("tab.home").exists else {
+      pages("overview", 3)
+      if go("Found") || go("Halladas") || go("FOUND") {
+        frame("symbols")
+        if go("Fast movers") || go("Movimientos") { frame("symbols-fast") }
+      } else { print(app.debugDescription) }
+      if section("risk") { pages("risk", 3) }
+      return
+    }
+    pages("home", 3)
+    for tab in ["positions", "activity"] where go("tab.\(tab)") { pages(tab, 2) }
+    go("tab.home")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    pages("home-sideways", 4)
+    for tab in ["positions", "activity"] where go("tab.\(tab)") { pages("\(tab)-sideways", 2) }
+    XCUIDevice.shared.orientation = .portrait
+  }
 }
