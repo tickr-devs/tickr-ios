@@ -134,15 +134,18 @@ import TickrKit
     let room = SymbolsColumnRoom(time: 70, outcome: 160, badge: 90, stage: 150, stageBelow: 80,
       titles: [.atr: long - 10, .last: 1], arrow: 10)
     let fit = SymbolsTableFit(room: room)
-    #expect(fit.width(.atr) == long)
+    #expect(fit.width(.atr) == long - 10)
+    #expect(fit.arrowInGap(.atr), "A word as wide as its column leaves the sort's arrow the gap after it")
+    #expect(!fit.arrowInGap(.last))
     #expect(fit.width(.last) == SymbolsGrid.lastWidth)
     #expect(fit.width(.stage) == 150)
     let compact = SymbolsTableFit(room: room, form: .compact)
     #expect(compact.width(.stage) == 80)
-    #expect(compact.width(.atr) == long - 10, "The sort's arrow stands in the gap after the column")
+    #expect(compact.width(.atr) == long - 10)
+    #expect(compact.arrowInGap(.last))
     #expect(SymbolsTableFit().width(.atr) == SymbolsGrid.atrWidth)
     let design = SymbolsGrid.leastWidth(fastMovers: true, room: SymbolsColumnRoom(time: 70, outcome: 160))
-    #expect(SymbolsGrid.leastWidth(fastMovers: true, room: room) == design + 40 + 150 - SymbolsGrid.stageWidth)
+    #expect(SymbolsGrid.leastWidth(fastMovers: true, room: room) == design + 30 + 150 - SymbolsGrid.stageWidth)
   }
 
   @Test("A wider badge or clock (a longer language, a larger text size) moves the detail under the table")
