@@ -963,13 +963,13 @@ private struct SessionCard: View {
     }
   }
 
-  /// The last entry, the flatten and half days.
+  /// When the bot's last entry of the day is and when it sells everything, and half days.
   private func figures(_ settings: SessionSettings) -> some View {
     VStack(spacing: Tokens.Space.xs) {
-      FigureRow(L10n.Risk.lastEntry,
-        value: String(localized: L10n.Risk.minutesBeforeClose(settings.lastEntryMinutesBeforeClose)), stacks: true)
-      FigureRow(L10n.Risk.flatten,
-        value: String(localized: L10n.Risk.minutesBeforeClose(settings.flattenMinutesBeforeClose)), stacks: true)
+      if let session {
+        FigureRow(L10n.Risk.lastEntry, value: Format.marketMinute(session.lastEntryAt.date), stacks: true)
+        FigureRow(L10n.Risk.flatten, value: Format.marketMinute(session.flattenAt.date), stacks: true)
+      }
       FigureRow(L10n.Risk.halfDays, value: String(localized: settings.halfDaysEnabled ? L10n.Common.on : L10n.Common.off))
     }
   }

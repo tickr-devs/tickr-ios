@@ -677,9 +677,6 @@ enum L10n {
     static var flatten: LocalizedStringResource {
       LocalizedStringResource("risk.flatten", defaultValue: "Bot sells everything", bundle: L10n.bundle)
     }
-    static func beforeClose(_ minutes: Int) -> LocalizedStringResource {
-      LocalizedStringResource("risk.beforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
-    }
   }
 
   enum Activity {
@@ -1565,9 +1562,30 @@ enum L10n {
     static var session: LocalizedStringResource {
       LocalizedStringResource("settings.session", defaultValue: "Session · New York", bundle: L10n.bundle)
     }
+    /// Session card: where its hours come from, then which of the extended ones the bot trades.
     static var sessionFooter: LocalizedStringResource {
       LocalizedStringResource("settings.sessionFooter",
+        defaultValue: "Today's hours from the bot's exchange calendar.",
+        bundle: L10n.bundle)
+    }
+    static var sessionFooterRegular: LocalizedStringResource {
+      LocalizedStringResource("settings.sessionFooterRegular",
         defaultValue: "Today's hours from the bot's exchange calendar. Extended hours are shown, not traded.",
+        bundle: L10n.bundle)
+    }
+    static var sessionFooterAll: LocalizedStringResource {
+      LocalizedStringResource("settings.sessionFooterAll",
+        defaultValue: "Today's hours from the bot's exchange calendar. The bot trades extended hours too.",
+        bundle: L10n.bundle)
+    }
+    static var sessionFooterPreMarket: LocalizedStringResource {
+      LocalizedStringResource("settings.sessionFooterPreMarket",
+        defaultValue: "Today's hours from the bot's exchange calendar. The bot trades the pre-market too, not after hours.",
+        bundle: L10n.bundle)
+    }
+    static var sessionFooterAfterHours: LocalizedStringResource {
+      LocalizedStringResource("settings.sessionFooterAfterHours",
+        defaultValue: "Today's hours from the bot's exchange calendar. The bot trades after hours too, not the pre-market.",
         bundle: L10n.bundle)
     }
     static var regularHours: LocalizedStringResource {

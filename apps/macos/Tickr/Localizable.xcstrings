@@ -9094,23 +9094,6 @@
         }
       }
     },
-    "risk.minutesBeforeClose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min before close"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min antes del cierre"
-          }
-        }
-      }
-    },
     "risk.mismatch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10389,23 +10372,6 @@
         }
       }
     },
-    "settings.beforeClose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min before close"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min antes del cierre"
-          }
-        }
-      }
-    },
     "settings.botStatusInApp" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11555,6 +11521,23 @@
         }
       }
     },
+    "settings.notTradedAfterHours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After-hours are not traded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El posmercado no se opera"
+          }
+        }
+      }
+    },
     "settings.notTradedHint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11568,6 +11551,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La preapertura y el horario extendido aún no se operan"
+          }
+        }
+      }
+    },
+    "settings.notTradedPreMarket" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pre-market is not traded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El premercado no se opera"
           }
         }
       }
