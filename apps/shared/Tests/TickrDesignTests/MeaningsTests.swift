@@ -60,7 +60,7 @@ import TickrKit
   }
 
   @Test("The broker-stop stage of a status that no longer stands is amber, never green")
-  func stopStageOfAnOldStatus() throws {
+  @MainActor func stopStageOfAnOldStatus() throws {
     let data = try Data(contentsOf: CloseOutcomeTests.fixtures.appendingPathComponent("status-response-v1.json"))
     let status = try #require(try Wire.decoder().decode(StatusResponseV1.self, from: data).status)
     #expect(status.stopStageTone(day: [.verified], current: true) == .profit)
