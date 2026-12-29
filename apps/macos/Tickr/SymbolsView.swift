@@ -240,7 +240,7 @@ struct SymbolsView: View {
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: held,
-      query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
+      query: SymbolsQuery(filter: filter, search: search, order: shownOrder, live: { model.shownPrice($0) }))
   }
 
   /// The table across the screen's width, in the widest form that fits it (`SymbolsTableFit.Arrangement`): an
@@ -350,7 +350,10 @@ struct SymbolsView: View {
   /// A column's title, which sorts the table by it.
   private func sortButton(_ column: SymbolsColumn) -> some View {
     Button {
-      order = shownOrder.clicked(column)
+      let next = shownOrder.clicked(column)
+      // Where live prices move the lines the detail stays on its symbol, not on whichever is first.
+      if next.followsLivePrices { selected = selected ?? lines.first?.symbol }
+      order = next
     } label: {
       SymbolsColumnTitle(column: column, fastMovers: tab == .fastMovers, order: shownOrder)
     }

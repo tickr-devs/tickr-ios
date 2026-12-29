@@ -57,15 +57,19 @@ public enum SymbolsColumn: String, CaseIterable, Identifiable, Hashable, Sendabl
 }
 
 /// What the person asked the table for: the filter, the search and the order.
-public struct SymbolsQuery: Hashable, Sendable {
+public struct SymbolsQuery {
   public var filter: SymbolsFilter
   public var search: String
   public var order: SymbolsOrder
+  /// The live price the list shows for a symbol: the price and the change sort by what their cells say
+  /// (`SymbolsBoard.shown`). Asked only for those two, so in another order a new quote draws only its own line.
+  public var live: (String) -> LivePrice?
 
-  public init(filter: SymbolsFilter, search: String, order: SymbolsOrder) {
+  public init(filter: SymbolsFilter, search: String, order: SymbolsOrder, live: @escaping (String) -> LivePrice?) {
     self.filter = filter
     self.search = search
     self.order = order
+    self.live = live
   }
 }
 
@@ -78,6 +82,9 @@ public struct SymbolsOrder: Hashable, Sendable {
     self.column = column
     self.ascending = ascending
   }
+
+  /// Whether live prices move the lines: the price and the change sort by what their cells show.
+  public var followsLivePrices: Bool { column == .last || column == .change }
 
   /// A tab's order before any click: the stage reached, or on the Fast movers tab the ATR move.
   public static func standard(_ tab: SymbolsTab) -> SymbolsOrder {
@@ -168,7 +175,7 @@ extension SymbolsBoard {
     _ tab: SymbolsTab, symbols: SymbolsV1?, movers: MoversV1?, positions: Set<String>?,
     query: SymbolsQuery
   ) -> [SymbolsLine] {
-    let (filter, search, order) = (query.filter, query.search, query.order)
+    let (filter, search, order, live) = (query.filter, query.search, query.order, query.live)
     let rows = symbols?.rows ?? []
     let rowOf = Dictionary(rows.map { ($0.symbol, $0) }, uniquingKeysWith: { first, _ in first })
     let moverOf = Dictionary((movers?.movers ?? []).map { ($0.symbol, $0) }, uniquingKeysWith: { first, _ in first })
@@ -187,41 +194,41 @@ extension SymbolsBoard {
         moverOf[row.symbol] == nil && (positions?.contains(row.symbol) == true || row.verdict == .watch)
           && (query.isEmpty || row.symbol.uppercased().contains(query))
       }.map { SymbolsLine(symbol: $0.symbol, row: $0, mover: nil, positions: positions) }
-      return sorted(pinned, order, fastMovers: true) + sorted(flagged, order, fastMovers: true)
+      return sorted(pinned, order, fastMovers: true, live: live) + sorted(flagged, order, fastMovers: true, live: live)
     }
-    return sorted(lines, order, fastMovers: false)
+    return sorted(lines, order, fastMovers: false, live: live)
   }
 
-  static func sorted(_ lines: [SymbolsLine], _ order: SymbolsOrder, fastMovers: Bool) -> [SymbolsLine] {
-    lines.sorted { a, b in
-      let key = compare(a, b, order.column, fastMovers: fastMovers)
+  static func sorted(
+    _ lines: [SymbolsLine], _ order: SymbolsOrder, fastMovers: Bool, live: (String) -> LivePrice?
+  ) -> [SymbolsLine] {
+    let keyed = lines.map { (line: $0, value: value($0, order.column, fastMovers, live: live)) }
+    return keyed.sorted { a, b in
+      let key = order.column == .symbol ? a.line.symbol.compare(b.line.symbol) : compare(a.value, b.value)
       if let key, key != .orderedSame {
         return order.ascending ? key == .orderedAscending : key == .orderedDescending
       }
-      if key == nil { return value(a, order.column, fastMovers) != nil }  // missing values last
-      let reachA = a.row?.furthestOrder ?? 0
-      let reachB = b.row?.furthestOrder ?? 0
-      return reachA != reachB ? reachA > reachB : a.symbol < b.symbol
-    }
+      if key == nil { return a.value != nil }  // missing values last
+      let reachA = a.line.row?.furthestOrder ?? 0
+      let reachB = b.line.row?.furthestOrder ?? 0
+      return reachA != reachB ? reachA > reachB : a.line.symbol < b.line.symbol
+    }.map(\.line)
   }
 
-  /// How two lines compare on `column`; nil when one of them has no value there.
-  private static func compare(
-    _ a: SymbolsLine, _ b: SymbolsLine, _ column: SymbolsColumn, fastMovers: Bool
-  ) -> ComparisonResult? {
-    if column == .symbol { return a.symbol.compare(b.symbol) }
-    guard let x = value(a, column, fastMovers), let y = value(b, column, fastMovers) else {
-      return value(a, column, fastMovers) == nil && value(b, column, fastMovers) == nil ? .orderedSame : nil
-    }
+  /// How two lines' values compare; nil when one of them has none.
+  private static func compare(_ x: Decimal?, _ y: Decimal?) -> ComparisonResult? {
+    guard let x, let y else { return x == nil && y == nil ? .orderedSame : nil }
     return x < y ? .orderedAscending : x > y ? .orderedDescending : .orderedSame
   }
 
   /// The number a column sorts by; nil when the line has none.
-  private static func value(_ line: SymbolsLine, _ column: SymbolsColumn, _ fastMovers: Bool) -> Decimal? {
+  private static func value(
+    _ line: SymbolsLine, _ column: SymbolsColumn, _ fastMovers: Bool, live: (String) -> LivePrice?
+  ) -> Decimal? {
     switch column {
     case .symbol: return nil
-    case .last: return price(line)?.value
-    case .change: return line.row?.changePct?.value
+    case .last: return shown(line, live: live(line.symbol)).price
+    case .change: return shown(line, live: live(line.symbol)).changePct
     case .volume: return line.mover?.volumeRatio.value
     case .atr: return line.mover.map { abs($0.moveAtr.value) }
     case .dollars: return line.mover?.dollarVolumeRatio.value
