@@ -331,8 +331,8 @@ private struct LossRoomCard: View {
 }
 
 /// The design's half gauge: a 180° track, the room left drawn from the left end, and a needle at
-/// the room's position. It moves only when the room changes.
-private struct LossGauge: View {
+/// the room's position (none while the room or the limit is unknown). It moves only when the room changes.
+struct LossGauge: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var drawn = false
   /// The room as a share of the limit; nil while either is unknown.
@@ -348,6 +348,10 @@ private struct LossGauge: View {
   static let needleWidth: CGFloat = 3
   static let hub: CGFloat = 12
 
+  /// Opacity of the needle and its hub: gone while the share is unknown, since a needle at the left end
+  /// says that no room is left.
+  nonisolated static func pointer(_ fraction: Double?) -> Double { fraction == nil ? 0 : 1 }
+
   private var shown: Double { drawn ? min(max(fraction ?? 0, 0), 1) : 0 }
 
   var body: some View {
@@ -361,12 +365,14 @@ private struct LossGauge: View {
       .overlay {
         NeedleShape(share: shown, arcWidth: Self.arcWidth)
           .stroke(Palette.textPrimary, style: StrokeStyle(lineWidth: Self.needleWidth, lineCap: .round))
+          .opacity(Self.pointer(fraction))
       }
       .overlay(alignment: .bottom) {
         Circle()
           .fill(Palette.textPrimary)
           .frame(width: Self.hub, height: Self.hub)
           .offset(y: Self.hub / 2 - Self.arcWidth / 2)
+          .opacity(Self.pointer(fraction))
       }
       .animation(reduceMotion ? nil : Tokens.Motion.live, value: shown)
       .onAppear {
