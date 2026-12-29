@@ -841,7 +841,8 @@ private struct PositionSlots: View {
 
   /// Tiles in a row, as the design draws three slots across the card; fewer in a narrow one.
   static let columns = 3
-  /// Least width of a tile, in points: "stop 123.45" and its mark on one line. It grows with the text.
+  /// Least width of a tile, in points; it grows with the text. A longer stop line ("stop 1,234.50" and its
+  /// mark) widens it further (`SlotGrid`).
   static let leastWidth: CGFloat = 104
   @ScaledMetric(relativeTo: .caption) private var least = Self.leastWidth
   /// Height of a tile, so free and taken tiles line up, in points.
@@ -890,7 +891,11 @@ private struct PositionSlots: View {
         .fixedSize(horizontal: false, vertical: true)
       // Without a stop price the line says the state ("No stop"), never a bare dash.
       HStack(spacing: Tokens.Space.xxs) {
-        if let stop = row.stop { Text(L10n.Risk.slotStop(Format.price(stop))) } else { Text(verbatim: title) }
+        if let stop = row.stop {
+          Text(L10n.Risk.slotStop(Format.price(stop))).fixedSize()
+        } else {
+          Text(verbatim: title)
+        }
         if state.isProtected {
           Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
         } else if old {

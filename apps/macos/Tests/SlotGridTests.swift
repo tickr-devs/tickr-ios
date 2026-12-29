@@ -1,4 +1,5 @@
-import CoreGraphics
+import AppKit
+import SwiftUI
 import Testing
 @testable import TickrScreens
 
@@ -25,5 +26,21 @@ struct SlotGridTests {
     #expect(columns(208) == 2)
     #expect(columns(207) == 1)
     #expect(columns(0) == 1)
+  }
+
+  @Test("A tile whose stop line needs more than the least width takes it, in one column less")
+  @MainActor func longStop() {
+    /// Height of a tile, in points.
+    let tile: CGFloat = 40
+    func height(line: CGFloat) -> CGFloat {
+      let grid = SlotGrid(most: 3, least: Self.least, spacing: Self.gap) {
+        ForEach(0..<3, id: \.self) { _ in
+          Color.clear.frame(width: line, height: tile).frame(maxWidth: .infinity)
+        }
+      }
+      return NSHostingView(rootView: grid.frame(width: 316)).fittingSize.height
+    }
+    #expect(height(line: Self.least) == tile)
+    #expect(height(line: Self.least + 1) == 2 * tile + Self.gap)
   }
 }

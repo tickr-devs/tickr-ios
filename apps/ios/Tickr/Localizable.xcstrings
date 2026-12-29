@@ -1480,13 +1480,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "updated %@ ago · stale"
+            "value" : "updated %@ ago · stale"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %@ · desactualizado"
+            "value" : "hace %@ · desactualizado"
           }
         }
       }
@@ -1497,13 +1497,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "updated %@ ago"
+            "value" : "updated %@ ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "actualizado hace %@"
+            "value" : "actualizado hace %@"
           }
         }
       }
