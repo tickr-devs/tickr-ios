@@ -1457,9 +1457,11 @@ struct CandleChart: View {
     }
     // Only what the chart draws is in the plates' way: a line's closes, never the candles behind them.
     let all = drawnCandles
-    let shown = visibleIndices.map { all[$0] }
-    let line = lines.kind.drawsLine ? ChartMarkPlates.pieces(of: shown.map { (middle($0), $0.close) }) : []
-    let columns = lines.kind.drawsLine ? [] : shown.map { candle in
+    let visible = visibleIndices
+    // The line runs on from the last close on screen to the next one past each edge.
+    let joined = (visible.lowerBound - 1..<visible.upperBound + 1).clamped(to: all.indices)
+    let line = lines.kind.drawsLine ? ChartMarkPlates.pieces(of: all[joined].map { (middle($0), $0.close) }) : []
+    let columns = lines.kind.drawsLine ? [] : visible.map { all[$0] }.map { candle in
       ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
     }
     return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, line: line, glyphs: glyphs,

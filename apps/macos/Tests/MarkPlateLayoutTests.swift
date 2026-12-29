@@ -29,14 +29,21 @@ struct MarkPlateLayoutTests {
     #expect(try #require(centres[1]) == CGPoint(x: 300, y: 150 + offset + size.height / 2))
   }
 
-  @Test("Beside a line of closes a plate stays at its own mark: the line is never crossed for free")
+  @Test("A plate stays near its mark on a line that leaves no clear place beside it, never far along the line")
   func alongALine() throws {
-    // A flat line the whole width of the plot, its mark on it.
-    let line = stride(from: 0, to: 400, by: 10).map { CGRect(x: $0, y: 150, width: 10, height: 1) }
+    // A steep stretch covers everything within reach of the mark; past x 200 the line is flat and clear.
+    let line = stride(from: 0, to: 400, by: 10).map { x in
+      x < 200 ? CGRect(x: x, y: 60, width: 10, height: 180) : CGRect(x: x, y: 150, width: 10, height: 1)
+    }
     let mark = CGPoint(x: 100, y: 150)
-    let centres = MarkPlateLayout.place([.init(id: 0, anchor: mark, size: size, side: .above)],
-      avoiding: .init(line: line), in: frame, offset: offset, gap: gap)
-    #expect(try #require(centres[0]) == CGPoint(x: 100, y: 150 - offset - size.height / 2))
+    func distance(_ obstacles: MarkPlateLayout.Obstacles) throws -> CGFloat {
+      let centres = MarkPlateLayout.place([.init(id: 0, anchor: mark, size: size, side: .above)],
+        avoiding: obstacles, in: frame, offset: offset, gap: gap)
+      return reach(try #require(centres[0]), from: mark)
+    }
+    #expect(try distance(.init(line: line)) <= MarkPlateLayout.reach)
+    // The same pieces taken for candles let it go: what lies behind a candle counts as near.
+    #expect(try distance(.init(candles: line)) > MarkPlateLayout.reach)
   }
 
   @Test("A line of closes is kept clear of between its closes too, from the lower to the higher")
