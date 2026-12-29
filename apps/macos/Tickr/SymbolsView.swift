@@ -291,7 +291,7 @@ struct SymbolsView: View {
               Skeleton(L10n.Common.loading) {
                 VStack(alignment: .leading, spacing: 0) {
                   ForEach(0..<SymbolsSkeleton.rows, id: \.self) { index in
-                    SymbolsSkeleton.row(index, fastMovers: fastMovers, fit: fit)
+                    SymbolsSkeletonRow(index: index, fastMovers: fastMovers)
                   }
                 }
               }
@@ -436,44 +436,6 @@ private enum SymbolsSkeleton {
   static let detailOutcome: CGFloat = 170
   static let stepsTitle: CGFloat = 120
 
-  /// One skeleton row: a block in every column of the grid, as tall as a line, one under the other where
-  /// the line's own parts are (`fit`).
-  static func row(_ index: Int, fastMovers: Bool, fit: SymbolsTableFit) -> some View {
-    HStack(spacing: 0) {
-      ForEach(fit.columns(fastMovers: fastMovers)) { column in
-        VStack(alignment: column.isFigure ? .trailing : .leading, spacing: Tokens.Space.xs) {
-          cell(column, index, stacked: fit.form != .whole)
-          if fit.below(column) != nil { SkeletonBlock(.line, width: below) }
-        }
-        .modifier(SymbolsGrid.Cell(column: column))
-      }
-    }
-    .padding(.horizontal, Tokens.Space.xs)
-    .padding(.vertical, Tokens.Space.xs)
-    .frame(maxWidth: .infinity, minHeight: fit.rowHeight, alignment: .leading)
-    .overlay(alignment: .bottom) { SkeletonGridLine() }
-  }
-
-  @ViewBuilder private static func cell(_ column: SymbolsColumn, _ index: Int, stacked: Bool) -> some View {
-    let parts = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xs))
-      : AnyLayout(HStackLayout(spacing: Tokens.Space.xs))
-    let pick = { (widths: [CGFloat]) in widths[index % widths.count] }
-    switch column {
-    case .symbol: SkeletonBlock(.line, width: pick(symbols))
-    case .stage:
-      parts {
-        SkeletonBlock(.block(height: trackHeight), width: track)
-        SkeletonBlock(.line, width: stage)
-      }
-    case .outcome:
-      parts {
-        SkeletonBlock(.pill, width: outcomePill)
-        SkeletonBlock(.line, width: stacked ? stage : pick(outcomes))
-      }
-    case .last, .change, .volume, .atr, .dollars, .screener, .time: SkeletonBlock(.line, width: figure)
-    }
-  }
-
   /// The detail panel's skeleton, in the panel's own frame.
   static var detail: some View {
     Skeleton(nil) {
@@ -495,6 +457,54 @@ private enum SymbolsSkeleton {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .tickrCard()
   }
+}
+
+/// One skeleton row of the table: a block in every column of the grid, as tall as a line, one under the
+/// other where the line's own parts are (`SymbolsTableFit`), so nothing moves when the lines arrive.
+struct SymbolsSkeletonRow: View {
+  private typealias Look = SymbolsSkeleton
+  let index: Int
+  let fastMovers: Bool
+  @Environment(\.symbolsFit) private var fit
+
+  var body: some View {
+    HStack(spacing: 0) {
+      ForEach(fit.columns(fastMovers: fastMovers)) { column in
+        VStack(alignment: column.isFigure ? .trailing : .leading, spacing: Tokens.Space.xs) {
+          cell(column)
+          if fit.below(column) != nil { SkeletonBlock(.line, width: Look.below) }
+        }
+        .modifier(SymbolsGrid.Cell(column: column))
+      }
+    }
+    .padding(.horizontal, Tokens.Space.xs)
+    .padding(.vertical, Tokens.Space.xs)
+    .frame(maxWidth: .infinity, minHeight: fit.rowHeight, alignment: .leading)
+    .overlay(alignment: .bottom) { SkeletonGridLine() }
+  }
+
+  @ViewBuilder private func cell(_ column: SymbolsColumn) -> some View {
+    let stacked = fit.form != .whole
+    let parts = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+      : AnyLayout(HStackLayout(spacing: Tokens.Space.xs))
+    switch column {
+    case .symbol: SkeletonBlock(.line, width: pick(Look.symbols))
+    case .stage:
+      parts {
+        SkeletonBlock(.block(height: Look.trackHeight), width: stacked ? Look.stage : Look.track)
+        SkeletonBlock(.line, width: Look.stage)
+      }
+    case .outcome:
+      parts {
+        SkeletonBlock(.pill, width: Look.outcomePill)
+        SkeletonBlock(.line, width: stacked ? Look.stage : pick(Look.outcomes))
+      }
+    case .last, .change, .volume, .atr, .dollars, .screener, .time: SkeletonBlock(.line, width: Look.figure)
+    }
+  }
+
+  /// This row's width of `widths`, which repeat row after row.
+  private func pick(_ widths: [CGFloat]) -> CGFloat { widths[index % widths.count] }
 }
 
 // MARK: - table row
