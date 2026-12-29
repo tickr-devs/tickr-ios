@@ -95,4 +95,19 @@ import TickrKit
     let narrow = size(RecordedDays(days: days), width: three - 3 * Self.rounding, language: language).height
     #expect(narrow >= 2 * row + Tokens.Space.s - Self.rounding)
   }
+
+  @Test("At the accessibility sizes a status time is its words, its figure under them, and nothing over them",
+    arguments: languages)
+  func statusTimesLargest(language: String) throws {
+    func height(_ view: some View) -> CGFloat {
+      size(view.environment(\.dynamicTypeSize, .accessibility5), width: Self.roomy, language: language).height
+    }
+    let settings = try fixture(SettingsV1.self, "settings-v1.json")
+    let figure = Format.seconds(settings.statusStaleSeconds.value)
+    let tile = height(StatTile(dot: Palette.warning, label: L10n.Settings.staleAfter, value: figure))
+    let words = height(Text(L10n.Settings.staleAfter).font(Tokens.Typography.body))
+    let under = height(Text(verbatim: figure).font(Tokens.Typography.bodyMono.weight(.bold)))
+    #expect(abs(tile - (words + Tokens.Space.xs + under + 2 * Tokens.Space.s)) <= Self.rounding)
+    #expect(abs(height(StatusTimes(settings: settings)) - (2 * tile + Tokens.Space.s)) <= Self.rounding)
+  }
 }
