@@ -155,8 +155,8 @@ import TickrKit
     #expect(CGFloat(try #require(arrow.last)) < Tokens.Space.l)
   }
 
-  @Test("The narrow table's price and change have their arrow before them, clear of the next title",
-    arguments: [SymbolsColumn.last, .change])
+  @Test("The narrow table's figures have their arrow before them, clear of the next title",
+    arguments: [SymbolsColumn.last, .change, .atr, .dollars])
   func narrowArrow(_ column: SymbolsColumn) throws {
     let arrow = try blueColumns(in: compactTitle(column, sortedBy: column, form: .narrow)
       .padding(.leading, Tokens.Space.l))

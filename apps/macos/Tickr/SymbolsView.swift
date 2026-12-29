@@ -170,7 +170,13 @@ struct SymbolsView: View {
     ViewThatFits(in: .horizontal) {
       tabLine
       ScrollViewReader { proxy in
-        ScrollView(.horizontal) { tabLine }
+        ScrollView(.horizontal) {
+          tabLine
+            // The counts arrive and widen the tabs before the shown one.
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+              proxy.scrollTo(TabButton(tab: tab), anchor: .center)
+            }
+        }
           .withoutScrollIndicators()
           .onAppear { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
           .onChange(of: tab) { _, tab in
@@ -857,12 +863,13 @@ struct SymbolsColumnTitle: View {
   static let narrowHeight: CGFloat = 22
 
   /// Where the arrow stands before its title: the compact table's time, which the card's edge follows, and
-  /// the narrow table's price and change, which the next title follows closely.
+  /// the narrow table's figures, which the next title follows closely. Its volume has room after it alone:
+  /// the longest of these titles, with the shortest one next.
   private var arrowFirst: Bool {
     switch fit.form {
     case .whole: false
     case .compact: column == .time
-    case .narrow: column == .last || column == .change
+    case .narrow: column.isFigure && column != .volume && column != .time
     }
   }
 
