@@ -107,6 +107,8 @@ public struct ChartMarkPlates: View {
   let plates: [Plate]
   /// What the plates keep clear of where they can: the candles drawn, and every mark's glyph.
   let columns: [Column]
+  /// The pieces of the line the chart draws in place of candles (`pieces(of:)`); empty with candles.
+  let line: [Column]
   let glyphs: [Glyph]
   /// The price lines' labels, placed before the plates, in priority order: a plot too short for
   /// all of them leaves out the last ones (`PriceTagPlacement`).
@@ -128,12 +130,13 @@ public struct ChartMarkPlates: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(
-    plates: [Plate], columns: [Column], glyphs: [Glyph], levels: [Level] = [], spots: [Spot] = [],
+    plates: [Plate], columns: [Column], line: [Column] = [], glyphs: [Glyph], levels: [Level] = [], spots: [Spot] = [],
     proxy: ChartProxy, glyphSide: CGFloat? = nil, cover: CGRect? = nil,
     window: TimeInterval? = nil
   ) {
     self.plates = plates
     self.columns = columns
+    self.line = line
     self.glyphs = glyphs
     self.levels = levels
     self.spots = spots
@@ -161,7 +164,8 @@ public struct ChartMarkPlates: View {
           }
           let centres = MarkPlateLayout.place(
             items(origin: plot.origin),
-            avoiding: .init(candles: candleRects(origin: plot.origin), glyphs: glyphRects(origin: plot.origin)),
+            avoiding: .init(candles: rects(columns, origin: plot.origin), line: rects(line, origin: plot.origin),
+              glyphs: glyphRects(origin: plot.origin)),
             in: frame, offset: markOffset(glyphSide), gap: Tokens.Space.xxs,
             reserved: (lines + [button]).compactMap { $0 } + spotRects(origin: plot.origin, in: frame))
           ForEach(plates.indices, id: \.self) { index in
@@ -206,7 +210,14 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  private func candleRects(origin: CGPoint) -> [CGRect] {
+  /// The line through `closes` as its pieces, each from one close to the next.
+  public static func pieces(of closes: [(time: Date, price: Double)]) -> [Column] {
+    zip(closes, closes.dropFirst()).map { from, to in
+      Column(start: from.time, end: to.time, low: min(from.price, to.price), high: max(from.price, to.price))
+    }
+  }
+
+  private func rects(_ columns: [Column], origin: CGPoint) -> [CGRect] {
     columns.compactMap { column -> CGRect? in
       guard let left = proxy.position(forX: column.start), let right = proxy.position(forX: column.end),
         let top = proxy.position(forY: column.high), let bottom = proxy.position(forY: column.low)

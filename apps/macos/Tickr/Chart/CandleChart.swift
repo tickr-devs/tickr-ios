@@ -654,19 +654,21 @@ struct CandleChart: View {
       ChartMarkPlates.Plate(time: mark.time, price: mark.price, label: mark.label, color: mark.color,
         textColor: mark.color, side: .above)
     }
-    let columns = candles[drawn].map { candle in
+    // Only what the chart draws is in the plates' way: a line's closes, never the candles behind them.
+    let line = lines.kind.drawsLine ? ChartMarkPlates.pieces(of: candles[drawn].map { ($0.middle, $0.close) }) : []
+    let columns = lines.kind.drawsLine ? [] : drawnCandles[drawn].map { candle in
       ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
     }
     let glyphs = marks.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
       + decisions.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
     // Where the line begins on screen (the entry, or the left edge), on a plate so candles under
     // it never hide it; at the right end it ran into the price tags on the scale.
-    let lines = levels.map { level in
+    let positions = levels.map { level in
       ChartMarkPlates.Level(price: level.price, label: level.label, color: level.color,
         textColor: level.textColor, since: max(level.since, windowStart))
     }
-    return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, levels: lines, proxy: proxy,
-      cover: opensWhole ? expandFrame : nil, window: visibleLength)
+    return ChartMarkPlates(plates: trades + verdicts, columns: columns, line: line, glyphs: glyphs, levels: positions,
+      proxy: proxy, cover: opensWhole ? expandFrame : nil, window: visibleLength)
   }
 
   /// The drawings over the part of the plot on screen; nil without candles or room.
