@@ -757,19 +757,22 @@ struct SymbolsColumnTitle: View {
   let order: SymbolsOrder
   @Environment(\.symbolsFit) private var fit
 
+  /// The compact table's arrow stands before the time's title: after it the card's edge cut it off.
+  private var arrowFirst: Bool { column == .time }
+
   var body: some View {
     let sorted = order.column == column
     HStack(spacing: Tokens.Space.xxs) {
       Self.words(Text(column.title(fastMovers: fastMovers)))
         .foregroundStyle(sorted ? Palette.textPrimary : Palette.textQuaternary)
         .fixedSize(horizontal: false, vertical: true)
-        .overlay(alignment: .trailing) {
+        .overlay(alignment: arrowFirst ? .leading : .trailing) {
           if sorted && fit.compact {
             Self.arrow(ascending: order.ascending)
               .fixedSize()
-              .padding(.leading, Tokens.Space.xxs)
-              // No width of its own, so it starts at the title's end instead of ending there.
-              .frame(width: 0, alignment: .leading)
+              .padding(arrowFirst ? .trailing : .leading, Tokens.Space.xxs)
+              // No width of its own, so it stands outside the title instead of over its letters.
+              .frame(width: 0, alignment: arrowFirst ? .trailing : .leading)
           }
         }
       if sorted && !fit.compact { Self.arrow(ascending: order.ascending) }

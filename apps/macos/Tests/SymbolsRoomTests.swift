@@ -91,22 +91,27 @@ import TickrKit
 
   @Test("The compact table's sort arrow stands after its title, over none of its letters")
   func compactArrow() throws {
-    func title(sortedBy column: SymbolsColumn) -> some View {
-      SymbolsColumnTitle(column: .atr, fastMovers: true, order: SymbolsOrder(column: column, ascending: false))
-        .environment(\.symbolsFit, SymbolsTableFit(compact: true))
-        .fixedSize()
-    }
-    let word = NSHostingView(rootView: title(sortedBy: .last)).fittingSize.width
-    let renderer = ImageRenderer(content: title(sortedBy: .atr).padding(.trailing, Tokens.Space.l)
-      .environment(\.colorScheme, .light))
-    let picture = try #require(renderer.cgImage)
-    // The arrow alone is blue; the sorted title is nearly black.
-    let first = try #require(firstBlue(in: picture))
-    #expect(CGFloat(first) >= word.rounded(.down))
+    let word = NSHostingView(rootView: compactTitle(.atr, sortedBy: .last)).fittingSize.width
+    let arrow = try blueColumns(in: compactTitle(.atr, sortedBy: .atr).padding(.trailing, Tokens.Space.l))
+    #expect(CGFloat(try #require(arrow.first)) >= word.rounded(.down))
   }
 
-  /// The first column of `picture`'s pixels with a clearly blue one.
-  private func firstBlue(in picture: CGImage) -> Int? {
+  @Test("The time's title is the last, so its arrow stands before it, clear of the card's edge and of its letters")
+  func compactArrowAtTheEdge() throws {
+    let arrow = try blueColumns(in: compactTitle(.time, sortedBy: .time).padding(.leading, Tokens.Space.l))
+    #expect(CGFloat(try #require(arrow.last)) < Tokens.Space.l)
+  }
+
+  private func compactTitle(_ column: SymbolsColumn, sortedBy sorted: SymbolsColumn) -> some View {
+    SymbolsColumnTitle(column: column, fastMovers: true, order: SymbolsOrder(column: sorted, ascending: false))
+      .environment(\.symbolsFit, SymbolsTableFit(compact: true))
+      .fixedSize()
+  }
+
+  /// The columns of pixels of `view`, drawn in light, with a clearly blue one: the arrow alone is blue, the
+  /// sorted title is nearly black.
+  private func blueColumns(in view: some View) throws -> [Int] {
+    let picture = try #require(ImageRenderer(content: view.environment(\.colorScheme, .light)).cgImage)
     let channels = 4, clearly = 100
     var pixels = [UInt8](repeating: 0, count: picture.width * picture.height * channels)
     pixels.withUnsafeMutableBytes { bytes in
@@ -115,7 +120,7 @@ import TickrKit
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
         .draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
     }
-    return (0..<picture.width).first { x in
+    return (0..<picture.width).filter { x in
       (0..<picture.height).contains { y in
         let pixel = (y * picture.width + x) * channels
         return Int(pixels[pixel + 2]) - Int(pixels[pixel]) > clearly
