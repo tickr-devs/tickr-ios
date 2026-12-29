@@ -138,8 +138,17 @@ import TickrKit
     let panel = SymbolsDetailPanel(line: line).environment(AppModel(baseURL: APIClient.defaultBaseURL))
     let shown = NSHostingView(rootView: panel.frame(width: width)).fittingSize.height
     let loading = NSHostingView(rootView: SymbolsSkeletonDetail().frame(width: width)).fittingSize.height
-    // The day's line comes with a read of its own, which nothing answers here.
-    #expect(abs(shown + Tokens.Size.dayLine + Tokens.Space.m - loading) <= 1)
+    #expect(abs(shown - loading) <= 1)
+  }
+
+  @Test("The day's line has the same place while it loads, once it is read and where there is none")
+  func dayLinePlace() {
+    let places = [DayLinePlace(closes: nil, previousClose: nil, loading: true),
+      DayLinePlace(closes: [1, 2], previousClose: 1, loading: false),
+      DayLinePlace(closes: nil, previousClose: nil, loading: false)]
+    for place in places {
+      #expect(NSHostingView(rootView: place.frame(width: 300)).fittingSize.height == Tokens.Size.dayLine)
+    }
   }
 
   @Test("A column is as wide as its title's longest word and its widest stage, never narrower than the design's")

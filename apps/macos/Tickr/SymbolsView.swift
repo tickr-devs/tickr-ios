@@ -459,7 +459,7 @@ struct SymbolsSkeletonDetail: View {
           }
           line(Tokens.Typography.annotation, width: Self.foundBy)
         }
-        SkeletonBlock(.block(height: Tokens.Size.dayLine))
+        DayLinePlace(closes: nil, previousClose: nil, loading: true)
         VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
           line(Tokens.Typography.figure, width: Self.headlineWord)
           line(Tokens.Typography.caption, width: Self.caption)
@@ -1095,6 +1095,7 @@ struct SymbolsDetailPanel: View {
   @AppStorage(ChartView.Keys.symbol) private var chartSymbol = ""
   /// Today's price line, kept while the same symbol's line is read again.
   @State private var dayLine: SymbolDayLine?
+  /// The symbol whose line was read last, with a line or without; another one's is still loading.
   @State private var shownLineSymbol: String?
   let line: SymbolsLine
 
@@ -1138,10 +1139,8 @@ struct SymbolsDetailPanel: View {
         }
       }
       .task(id: line) { await readDayLine() }
-      if let dayLine {
-        let plotted = dayLine.plotted
-        DayLine(closes: plotted.closes, previousClose: plotted.previousClose)
-      }
+      let plotted = dayLine?.plotted
+      DayLinePlace(closes: plotted?.closes, previousClose: plotted?.previousClose, loading: shownLineSymbol != line.symbol)
       if let row {
         let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [], sold: line.sold)
         SymbolHeadline(headline.title, caption: headline.caption, color: SymbolsOutcome(row).headlineColor)
