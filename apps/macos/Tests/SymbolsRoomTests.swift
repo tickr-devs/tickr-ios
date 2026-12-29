@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import Testing
 import TickrDesign
+import TickrKit
 @testable import TickrScreens
 
 @Suite @MainActor struct SymbolsRoomTests {
