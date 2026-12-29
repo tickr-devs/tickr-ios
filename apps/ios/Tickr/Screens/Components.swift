@@ -125,6 +125,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// The content dims while the link is down (`linkDownDimmed`); false where the screen dims its
   /// own parts, so a control that is not a figure (a pane picker) keeps its look.
   private var dimsContent = true
+  /// A pushed screen repeats Home's alarm about the bot too (`repeatsAlarm`).
+  private var alarmsPushed = false
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
   /// The page's width, once it is laid out.
@@ -159,8 +161,16 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     return screen
   }
 
-  /// Every tab but Home repeats Home's alarm about the bot; a pushed screen does not.
-  private var alarms: Bool { tab != nil && tab != .home }
+  /// The same pushed screen repeating Home's alarm about the bot, as the tabs do: its figures come
+  /// from the bot's status.
+  func repeatsAlarm() -> Self {
+    var screen = self
+    screen.alarmsPushed = true
+    return screen
+  }
+
+  /// Every tab but Home repeats Home's alarm about the bot; a pushed screen only when it asks to.
+  var alarms: Bool { tab.map { $0 != .home } ?? alarmsPushed }
 
   var body: some View {
     let scroll = ScrollView {
