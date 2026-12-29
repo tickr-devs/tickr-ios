@@ -47,6 +47,7 @@ import TickrDesign
     let room = try await measuredRoom()
     #expect(room.badge > 0)
     #expect(room.stageBelow > 0)
+    #expect(room.arrow > 0)
     #expect(room.stageBelow < room.stage)
     let whole = SymbolsGrid.leastWidth(fastMovers: true, room: room)
     let compact = SymbolsGrid.leastWidth(fastMovers: true, room: room, compact: true)
@@ -62,12 +63,15 @@ import TickrDesign
       #expect(try #require(measured.titles[column]) > 0, "\(column)")
     }
     let long = SymbolsGrid.atrWidth + 40
-    let room = SymbolsColumnRoom(time: 70, outcome: 160, badge: 90, stage: 150, stageBelow: 80, titles: [.atr: long, .last: 1])
+    let room = SymbolsColumnRoom(time: 70, outcome: 160, badge: 90, stage: 150, stageBelow: 80, titles: [.atr: long - 10, .last: 1],
+      arrow: 10)
     let fit = SymbolsTableFit(room: room)
     #expect(fit.width(.atr) == long)
     #expect(fit.width(.last) == SymbolsGrid.lastWidth)
     #expect(fit.width(.stage) == 150)
-    #expect(SymbolsTableFit(room: room, compact: true).width(.stage) == 80)
+    let compact = SymbolsTableFit(room: room, compact: true)
+    #expect(compact.width(.stage) == 80)
+    #expect(compact.width(.atr) == long - 10, "The sort's arrow stands in the gap after the column")
     #expect(SymbolsTableFit().width(.atr) == SymbolsGrid.atrWidth)
     let design = SymbolsGrid.leastWidth(fastMovers: true, room: SymbolsColumnRoom(time: 70, outcome: 160))
     #expect(SymbolsGrid.leastWidth(fastMovers: true, room: room) == design + 40 + 150 - SymbolsGrid.stageWidth)

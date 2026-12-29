@@ -654,8 +654,8 @@ struct SymbolsGrid: View {
 }
 
 /// How the table's columns stand: as wide as `room` measured where a word is wider than the design's
-/// column, and `compact` in a table too narrow for them, with the outcome's reason under its badge and the
-/// stage's name under its track.
+/// column, and `compact` in a table too narrow for them, with the outcome's reason under its badge, the
+/// stage's name under its track and the sort's arrow in the gap after its column.
 struct SymbolsTableFit: Equatable {
   /// nil until measured: the design's widths.
   var room: SymbolsColumnRoom?
@@ -665,7 +665,7 @@ struct SymbolsTableFit: Equatable {
   func width(_ column: SymbolsColumn) -> CGFloat? {
     guard let design = SymbolsGrid.width(column) else { return nil }
     guard let room else { return design }
-    let title = room.titles[column] ?? 0
+    let title = (room.titles[column] ?? 0) + (compact ? 0 : room.arrow)
     guard column == .stage else { return max(design, title) }
     return compact ? max(room.stageBelow, title) : max(design, room.stage, title)
   }
@@ -687,8 +687,9 @@ struct SymbolsColumnRoom: Equatable {
   /// The stage's column with the widest name beside its track, and under it.
   var stage: CGFloat = 0
   var stageBelow: CGFloat = 0
-  /// The columns of a set width as their titles' longest words need them, the sort's arrow beside.
+  /// The columns of a set width as their titles' longest words need them, and the sort's arrow with its gap.
   var titles: [SymbolsColumn: CGFloat] = [:]
+  var arrow: CGFloat = 0
 
   /// Draws nothing; keeps `room` at the columns' widths.
   struct Probe: View {
@@ -722,6 +723,9 @@ struct SymbolsColumnRoom: Equatable {
               keep { $0.titles[column] = width }
             }
         }
+        SymbolsColumnTitle.arrow(ascending: true)
+          .padding(.leading, Tokens.Space.xxs)
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in keep { $0.arrow = width } }
       }
       .fixedSize()
       .hidden()
@@ -751,6 +755,7 @@ private struct SymbolsColumnTitle: View {
   let column: SymbolsColumn
   let fastMovers: Bool
   let order: SymbolsOrder
+  @Environment(\.symbolsFit) private var fit
 
   var body: some View {
     let sorted = order.column == column
@@ -758,7 +763,15 @@ private struct SymbolsColumnTitle: View {
       Self.words(Text(column.title(fastMovers: fastMovers)))
         .foregroundStyle(sorted ? Palette.textPrimary : Palette.textQuaternary)
         .fixedSize(horizontal: false, vertical: true)
-      if sorted { Self.arrow(ascending: order.ascending) }
+        .overlay(alignment: .trailing) {
+          if sorted && fit.compact {
+            Self.arrow(ascending: order.ascending)
+              .fixedSize()
+              .padding(.leading, Tokens.Space.xxs)
+              .alignmentGuide(.trailing) { $0[.leading] }
+          }
+        }
+      if sorted && !fit.compact { Self.arrow(ascending: order.ascending) }
     }
     .contentShape(Rectangle())
     .accessibilityAddTraits(sorted ? [.isSelected, .isButton] : .isButton)
@@ -771,7 +784,7 @@ private struct SymbolsColumnTitle: View {
       .tracking(Tokens.Typography.labelTracking)
   }
 
-  private static func arrow(ascending: Bool) -> some View {
+  static func arrow(ascending: Bool) -> some View {
     Image(systemName: ascending ? Self.ascending : Self.descending)
       .font(Tokens.Typography.chevron)
       .foregroundStyle(Palette.infoText)
@@ -781,20 +794,16 @@ private struct SymbolsColumnTitle: View {
   static let ascending = "arrowtriangle.up.fill"
   static let descending = "arrowtriangle.down.fill"
 
-  /// The title's words over one another with the sort's arrow beside them: the narrowest the title is
-  /// with no word broken, sorted or not. For the column's width (`SymbolsColumnRoom.Probe`).
+  /// The title's words over one another: the narrowest the title is with no word broken. For the column's width (`SymbolsColumnRoom.Probe`).
   struct LongestWord: View {
     let column: SymbolsColumn
 
     var body: some View {
-      HStack(spacing: Tokens.Space.xxs) {
-        ZStack {
-          let title = String(localized: column.title(fastMovers: true))
-          ForEach(title.split(separator: " ").map(String.init), id: \.self) { word in
-            SymbolsColumnTitle.words(Text(verbatim: word)).fixedSize()
-          }
+      ZStack {
+        let title = String(localized: column.title(fastMovers: true))
+        ForEach(title.split(separator: " ").map(String.init), id: \.self) { word in
+          SymbolsColumnTitle.words(Text(verbatim: word)).fixedSize()
         }
-        SymbolsColumnTitle.arrow(ascending: true)
       }
     }
   }
