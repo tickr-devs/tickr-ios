@@ -85,6 +85,24 @@ import TickrKit
     }
   }
 
+  @Test("A title answers a tap over its column's whole width, at least as tall as the least control",
+    arguments: [SymbolsTableFit.Arrangement.whole, .compact, .narrow])
+  func titleTargets(_ form: SymbolsTableFit.Arrangement) {
+    let column: CGFloat = 160
+    let least: CGFloat = 28
+    let fit = SymbolsTableFit(form: form)
+    for title in SymbolsColumn.table(fastMovers: true) {
+      let view = SymbolsColumnTitle(column: title, fastMovers: true, order: SymbolsOrder(column: title, ascending: false))
+        .environment(\.symbolsFit, fit)
+      let size = NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: column, height: 0))
+      #expect(size.width == column)
+      #expect(size.height >= least)
+    }
+    // Beside two stacked titles a single one is as tall as both.
+    #expect(SymbolsTableFit(form: .narrow).titleHeight(.volume)
+      == SymbolsTableFit(form: .narrow).titleHeight(.last) + SymbolsTableFit(form: .narrow).titleHeight(.change))
+  }
+
   @Test("A narrow column holds what stands under it, a long symbol with its badge, and its short title")
   func narrowWidths() {
     let room = SymbolsColumnRoom(time: 70, outcome: 160, symbol: 140, badge: 110, stageBelow: 80,
