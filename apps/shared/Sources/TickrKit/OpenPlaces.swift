@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// What is open over a screen: the day calendar, the Symbols screen with its search, a closed
+/// What is open over a screen: the day calendar, the Symbols screen with its search, Risk, a closed
 /// trade. The iPhone screens and the Mac screens are two sets of views, and folding or unfolding a
 /// Duo (or resizing an iPad window) puts one in the other's place; both read this one, so what was
 /// open stays open. It also keeps the period of the chart shown last, so the other layout's chart
@@ -40,6 +40,8 @@ public final class OpenPlaces {
   }
   /// What was typed in the Symbols screen's search field.
   public var symbolsSearch = ""
+  /// The Risk screen is pushed on the iPhone's Home; on the Mac screens it is a section of its own.
+  public var riskShown = false
   /// The closed trade the person opened; nil: none.
   public var trade: TradeKey?
   /// The period of the chart shown last; nil before the first one.

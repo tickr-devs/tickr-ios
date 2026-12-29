@@ -237,10 +237,9 @@ import TickrScreens
 
   private static let trade = OpenPlaces.TradeKey(symbol: "WXYZ", openedAt: Date(timeIntervalSince1970: 0))
 
-  @Test("The section follows the tab, but one the tab stands for as well is kept, both ways")
+  @Test("The section follows the tab, and Positions, which the Overview shows, keeps its own")
   func sectionAndTab() {
     #expect(Self.places { $0.tab = .lab }.carried(to: .regular).section == .lab)
-    #expect(Self.places { $0.section = .risk }.carried(to: .regular).section == .risk)
     #expect(Self.places { $0.section = .chart }.carried(to: .compact).tab == .chart)
     #expect(Self.places { $0.tab = .positions }.carried(to: .compact).tab == .positions)
   }
@@ -265,6 +264,21 @@ import TickrScreens
       ($0.settingsShown, $0.tab, $0.section, $0.symbolsTab) = (true, .chart, .chart, .fastMovers)
     }.carried(to: .compact)
     #expect(folded.settingsShown && folded.tab == .home && folded.symbolsTab == nil)
+  }
+
+  @Test("Risk goes along both ways, and one closed on the iPhone's screens stays closed")
+  func risk() throws {
+    let wide = Self.places { $0.riskShown = true }.carried(to: .regular)
+    #expect(wide.section == .risk && wide.riskShown)
+    let phone = wide.carried(to: .compact)
+    #expect(phone.tab == .home && phone.riskShown)
+    #expect(Self.places { $0.section = .risk }.carried(to: .regular).section == .overview, "left on Home")
+    #expect(!Self.places { $0.riskShown = true }.carried(to: .compact).riskShown, "left on the Mac screens")
+    #expect(Self.places { ($0.riskShown, $0.tab) = (true, .chart) }.carried(to: .regular).section == .chart)
+    let day = try WireDate("2026-12-17")
+    #expect(Self.places { ($0.riskShown, $0.tabDay) = (true, day) }.carried(to: .regular).section == .overview)
+    let settings = Self.places { ($0.settingsShown, $0.section) = (true, .risk) }.carried(to: .compact)
+    #expect(settings.settingsShown && !settings.riskShown, "Settings is pushed on Home alone")
   }
 
   @Test("The Symbols screen goes along, and a trade while its own section shows")

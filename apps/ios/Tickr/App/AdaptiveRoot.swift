@@ -68,6 +68,8 @@ struct CarriedPlaces: Equatable {
   var sectionSymbol: String
   /// Open in either: Settings, the Symbols screen, a closed trade.
   var settingsShown: Bool
+  /// Risk is pushed on the iPhone's Home: the Mac screens' Risk section.
+  var riskShown = false
   var symbolsTab: SymbolsTab?
   var trade: OpenPlaces.TradeKey?
 
@@ -77,8 +79,8 @@ struct CarriedPlaces: Equatable {
     var next = self
     switch layout {
     case .regular:
-      // A section the tab stands for as well (Risk for Home) is kept.
-      if AppTab(section) != tab { next.section = AppSection(tab) }
+      // Risk is pushed on Home, and only today has it. Left on Home, it gives way to the Overview.
+      next.section = tab == .home && riskShown && tabDay == nil ? .risk : AppSection(tab)
       if let tabSymbol { next.sectionSymbol = tabSymbol }
       next.sectionDay = tabDay
       // Pushed on Home behind another tab, Settings closes rather than cover the section shown.
@@ -95,6 +97,7 @@ struct CarriedPlaces: Equatable {
       next.tabDay = sectionDay
       if !sectionSymbol.isEmpty { next.tabSymbol = sectionSymbol }
     }
+    next.riskShown = next.section == .risk
     return next
   }
 }
@@ -186,7 +189,7 @@ struct AdaptiveRoot: View {
     .onChange(of: tour.screen == .settings) { _, inSettings in model.settingsShown = inSettings }
     // One screen across the two layouts: folding or unfolding a Duo, or resizing an iPad window,
     // keeps the section, the shown day, the chart's symbol and an open Settings.
-    // So do the open calendar, Symbols screen and trade (`OpenPlaces`).
+    // So do the open calendar, Symbols screen, Risk and trade (`OpenPlaces`).
     .onChange(of: layout, initial: true) { _, new in
       places.layout = new == .regular ? .wide : .phone
       carry(to: new)
@@ -215,13 +218,14 @@ struct AdaptiveRoot: View {
     let next = CarriedPlaces(
       tab: model.selectedTab, tabDay: model.selectedDay, tabSymbol: model.selectedSymbol,
       section: section, sectionDay: day, sectionSymbol: regularSymbol,
-      settingsShown: model.settingsShown, symbolsTab: places.symbolsTab, trade: places.trade
+      settingsShown: model.settingsShown, riskShown: places.riskShown, symbolsTab: places.symbolsTab, trade: places.trade
     ).carried(to: layout)
     section = next.section
     day = next.sectionDay
     regularSymbol = next.sectionSymbol
     model.settingsShown = next.settingsShown
     places.symbolsTab = next.symbolsTab
+    places.riskShown = next.riskShown
     places.trade = next.trade
     // Setting the tab marks a ticker's line as seen, so only a change of it is set.
     if model.selectedTab != next.tab { model.selectedTab = next.tab }

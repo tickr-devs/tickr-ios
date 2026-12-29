@@ -18,8 +18,6 @@ struct HomeView: View {
   @State private var dayModel = Container.shared.homeDayModel()
   /// What is open over Home and stays open across a fold: the calendar, the Symbols screen.
   @State private var places = Container.shared.openPlaces()
-  /// The Risk screen is pushed (from the funnel sheet's Risk row).
-  @State private var riskShown = false
   /// The day was stepped since Home appeared: later days land in place instead of rising.
   @State private var dayStepped = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -78,7 +76,7 @@ struct HomeView: View {
     }
     .brandTitle()
     .navigationDestination(isPresented: symbolsShown) { SymbolsView().pushedScreen() }
-    .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
+    .navigationDestination(isPresented: riskShown) { RiskView().pushedScreen() }
     // Pushed from the gear, or by the tour for its Settings tips.
     .navigationDestination(isPresented: $model.settingsShown) { SettingsView().pushedScreen() }
     // Another day lands at once: no crossfade of one day's figures over the other's.
@@ -181,6 +179,12 @@ extension HomeView {
     Binding(get: { places.symbolsTab != nil }, set: { if !$0, places.isShown(.phone) { places.symbolsTab = nil } })
   }
 
+  /// The Risk screen pushed on Home (from the funnel sheet's Risk row), kept the same way: the Mac
+  /// screens show it as their Risk section.
+  private var riskShown: Binding<Bool> {
+    Binding(get: { places.riskShown }, set: { if $0 || places.isShown(.phone) { places.riskShown = $0 } })
+  }
+
   /// An iPhone in landscape: Home lays out in two columns.
   fileprivate var compactHeight: Bool { verticalSizeClass == .compact }
 
@@ -232,7 +236,7 @@ extension HomeView {
         watching: nil, status: nil, settings: model.settings, clean: dayModel.shown?.clean,
         checkHolds: true),
       symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
-      openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
+      openRisk: { places.riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -297,7 +301,7 @@ extension HomeView {
         status: current ? status : nil, settings: model.settings,
         checkHolds: model.hearing?.holdsLastCheck != false),
       symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves,
-      openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
+      openRisk: { places.riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
