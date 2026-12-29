@@ -47,10 +47,12 @@ public enum AxisLabels {
   /// where the price is. A tall plate's second plate sits `spacing` under it and counts as a
   /// plate of its own. No plate reaches past either end of an axis `height` points tall: one at
   /// its top moves down, off the legend above, and those that ran past the bottom move back up, off
-  /// the pane below; only more plates than the axis can hold still do.
+  /// the pane below; only more plates than the axis can hold still do. A tag whose own place is off the
+  /// axis is left out and moves no other: the axis's labels and the drawn tags leave out the same ones.
   public static func placed(_ tags: [Tag], spacing: Double, height: Double) -> [Double?] {
     var shown = [Double?](repeating: nil, count: tags.count)
-    let order = tags.indices.filter { !tags[$0].plain }.sorted { tags[$0].y < tags[$1].y }
+    let onAxis = tags.indices.filter { tags[$0].y >= 0 && tags[$0].y <= height }
+    let order = onAxis.filter { !tags[$0].plain }.sorted { tags[$0].y < tags[$1].y }
     let rooms = order.map { tags[$0].tall ? spacing + spacing : spacing }
     let fits = rooms.reduce(0, +) <= height
     var next: Double? = fits ? spacing / 2 : nil
@@ -70,7 +72,7 @@ public enum AxisLabels {
     let plates = order.flatMap { index in
       shown[index].map { tags[index].tall ? [$0, $0 + spacing] : [$0] } ?? []
     }
-    for index in tags.indices where tags[index].plain && !plates.contains(where: { abs($0 - tags[index].y) < spacing }) {
+    for index in onAxis where tags[index].plain && !plates.contains(where: { abs($0 - tags[index].y) < spacing }) {
       shown[index] = tags[index].y
     }
     return shown

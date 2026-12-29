@@ -270,7 +270,7 @@ struct CandleChart: View {
   }
 
   /// Where the price tags are drawn on the axis, in prices: placed apart as `AxisTags` draws
-  /// them (`AxisLabels.placed`), a high or low beside a plate left out.
+  /// them (`AxisLabels.placed`), a high or low beside a plate and a tag off the scale left out.
   private func shownTagValues(span: ClosedRange<Double>) -> [Double] {
     let tags = priceTags
     let range = span.upperBound - span.lowerBound
@@ -1567,14 +1567,14 @@ private struct AxisTags: View {
   /// The tags inside the plot with where each sits (`AxisLabels.placed`): the coloured plates
   /// (last price, entry, stop) moved apart top to bottom so no two are closer than
   /// `CandleChart.tagSpacing`, and kept inside the plot's `height`; a plain high or low that close
-  /// to a plate is left out.
+  /// to a plate is left out, and so is a tag off the scale.
   /// With each, where the forming candle's countdown under it sits (one `tagSpacing` lower), for
   /// a tag with `closesAt` whose countdown fits inside the plot (`AxisLabels.countdownFits`); the
   /// room under it is kept only then.
   static func placed(_ tags: [AxisTag], proxy: ChartProxy, height: CGFloat) -> [(tag: AxisTag, y: CGFloat, countdown: CGFloat?)] {
     let spacing = Double(CandleChart.tagSpacing)
     let inside: [(tag: AxisTag, axis: AxisLabels.Tag)] = tags.compactMap { tag in
-      guard let y = proxy.position(forY: tag.value), y >= 0, y <= height else { return nil }
+      guard let y = proxy.position(forY: tag.value) else { return nil }
       let tall = tag.closesAt != nil && AxisLabels.countdownFits(under: Double(y), spacing: spacing, height: Double(height))
       return (tag: tag, axis: AxisLabels.Tag(y: Double(y), plain: tag.plain, tall: tall))
     }
