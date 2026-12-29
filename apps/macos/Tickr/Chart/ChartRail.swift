@@ -176,8 +176,10 @@ private struct SymbolList: View {
           .offlineOutline(lines: Tokens.Loading.fewLines)
       }
       ForEach(rows) { row in
-        Button { pick(row.symbol) } label: { label(row) }
+        let button = Button { pick(row.symbol) } label: { label(row) }
           .buttonStyle(.plain)
+        // The clock beside an old stop has no room for its time: the hint says it.
+        if let old = row.old { button.tip(Text(verbatim: old)) } else { button }
       }
     }
     .padding(Tokens.Space.m)

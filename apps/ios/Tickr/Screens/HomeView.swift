@@ -733,9 +733,12 @@ private struct PositionRow: View {
   private var closing: Bool { status.isClosing(position.symbol) }
   /// The broker still has to confirm the stop, as after every entry, or that a close took it off: amber too.
   private var waiting: Bool { status.awaitsTheBroker(position) }
-  /// The colour of the stop's price: quiet while it needs no look.
+  /// How the stop is said now: amber with the time of its last check once the app's read fails.
+  private var said: StatusV1.StopSaid { status.stopSaid(position, current: model.isFresh) }
+  /// The colour of the stop's price: quiet while it needs no look, amber while its state is an old one.
   private var stopText: Color {
-    if position.stop.state.isProtected || closing { return Palette.textQuaternary }
+    if closing { return Palette.textQuaternary }
+    if position.stop.state.isProtected { return said.state.isProtected ? Palette.textQuaternary : said.state.tone.text }
     return waiting ? Palette.warningText : Palette.lossText
   }
   /// The card's edge: amber while a close or a new stop is on its way, red without a working stop.
@@ -753,7 +756,8 @@ private struct PositionRow: View {
       RowStack(spacing: Tokens.Space.m) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
           HStack(spacing: Tokens.Space.s) {
-            StopGlyph(state: status.coverState(position), symbol: position.symbol, price: position.stop.price)
+            StopGlyph(state: status.coverState(position), symbol: position.symbol, price: position.stop.price,
+              said: said)
             SymbolText(position.symbol)
               .font(Tokens.Typography.headlineMono)
               .foregroundStyle(Palette.textPrimary)
@@ -861,14 +865,26 @@ private struct PositionRow: View {
   }
 
   private var stopLine: LocalizedStringResource {
+    HomeView.stopLine(position, in: status, current: model.isFresh)
+  }
+}
+
+extension HomeView {
+  /// An open position's stop in words, for its row's hint and VoiceOver: "stop ✓ 2.33", and "Stop 2.33 ·
+  /// checked 15:08:52" once `status` no longer stands (`current` false).
+  static func stopLine(_ position: Position, in status: StatusV1, current: Bool) -> LocalizedStringResource {
     // While the bot sells the position its stop is off on purpose: the line says the close.
-    if closing { return CloseStepText.closing }
+    if status.isClosing(position.symbol) { return CloseStepText.closing }
+    let price = position.stop.price.map { Money.price($0.value) } ?? Format.missing
+    if !current, position.stop.state.isProtected {
+      return L10n.Positions.stopState(price, status.stopSaid(position, current: current).title)
+    }
     switch position.stop.state {
-    case .verified: return L10n.Home.stopVerified(position.stop.price.map { Money.price($0.value) } ?? Format.missing)
+    case .verified: return L10n.Home.stopVerified(price)
     case .pending: return L10n.Home.stopPending
     case .missing: return L10n.Home.noStop
     case .unknown: return L10n.Home.stopUnknown
-    case .watched: return L10n.Home.stopWatched(position.stop.price.map { Money.price($0.value) } ?? Format.missing)
+    case .watched: return L10n.Home.stopWatched(price)
     }
   }
 }

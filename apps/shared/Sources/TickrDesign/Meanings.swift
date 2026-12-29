@@ -137,7 +137,7 @@ public struct StopGlyph: View {
 
   public init(
     state: StopState, symbol: String, price: DecimalString? = nil, style: StateGlyph.Style = .compact,
-    said: StatusV1.StopSaid? = nil
+    said: StatusV1.StopSaid?
   ) {
     self.said = said
     self.state = state
