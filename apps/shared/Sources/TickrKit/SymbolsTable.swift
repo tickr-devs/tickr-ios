@@ -57,19 +57,19 @@ public enum SymbolsColumn: String, CaseIterable, Identifiable, Hashable, Sendabl
 }
 
 /// What the person asked the table for: the filter, the search and the order.
-public struct SymbolsQuery: Hashable, Sendable {
+public struct SymbolsQuery {
   public var filter: SymbolsFilter
   public var search: String
   public var order: SymbolsOrder
-  /// The live prices the table shows, by symbol: the price and the change sort by what their cells say
-  /// (`SymbolsBoard.shown`). Empty where the cells show the screener's.
-  public var prices: [String: LivePrice]
+  /// The live price the list shows for a symbol: the price and the change sort by what their cells say
+  /// (`SymbolsBoard.shown`). Asked only for those two, so in another order a new quote draws only its own line.
+  public var live: (String) -> LivePrice?
 
-  public init(filter: SymbolsFilter, search: String, order: SymbolsOrder, prices: [String: LivePrice] = [:]) {
+  public init(filter: SymbolsFilter, search: String, order: SymbolsOrder, live: @escaping (String) -> LivePrice?) {
     self.filter = filter
     self.search = search
     self.order = order
-    self.prices = prices
+    self.live = live
   }
 }
 
@@ -82,6 +82,9 @@ public struct SymbolsOrder: Hashable, Sendable {
     self.column = column
     self.ascending = ascending
   }
+
+  /// Whether live prices move the lines: the price and the change sort by what their cells show.
+  public var followsLivePrices: Bool { column == .last || column == .change }
 
   /// A tab's order before any click: the stage reached, or on the Fast movers tab the ATR move.
   public static func standard(_ tab: SymbolsTab) -> SymbolsOrder {
@@ -172,7 +175,7 @@ extension SymbolsBoard {
     _ tab: SymbolsTab, symbols: SymbolsV1?, movers: MoversV1?, positions: Set<String>?,
     query: SymbolsQuery
   ) -> [SymbolsLine] {
-    let (filter, search, order, prices) = (query.filter, query.search, query.order, query.prices)
+    let (filter, search, order, live) = (query.filter, query.search, query.order, query.live)
     let rows = symbols?.rows ?? []
     let rowOf = Dictionary(rows.map { ($0.symbol, $0) }, uniquingKeysWith: { first, _ in first })
     let moverOf = Dictionary((movers?.movers ?? []).map { ($0.symbol, $0) }, uniquingKeysWith: { first, _ in first })
@@ -191,18 +194,15 @@ extension SymbolsBoard {
         moverOf[row.symbol] == nil && (positions?.contains(row.symbol) == true || row.verdict == .watch)
           && (query.isEmpty || row.symbol.uppercased().contains(query))
       }.map { SymbolsLine(symbol: $0.symbol, row: $0, mover: nil, positions: positions) }
-      return sorted(pinned, order, fastMovers: true, prices: prices)
-        + sorted(flagged, order, fastMovers: true, prices: prices)
+      return sorted(pinned, order, fastMovers: true, live: live) + sorted(flagged, order, fastMovers: true, live: live)
     }
-    return sorted(lines, order, fastMovers: false, prices: prices)
+    return sorted(lines, order, fastMovers: false, live: live)
   }
 
   static func sorted(
-    _ lines: [SymbolsLine], _ order: SymbolsOrder, fastMovers: Bool, prices: [String: LivePrice] = [:]
+    _ lines: [SymbolsLine], _ order: SymbolsOrder, fastMovers: Bool, live: (String) -> LivePrice?
   ) -> [SymbolsLine] {
-    let keyed = lines.map { line in
-      (line: line, value: value(line, order.column, fastMovers, live: prices[line.symbol]))
-    }
+    let keyed = lines.map { (line: $0, value: value($0, order.column, fastMovers, live: live)) }
     return keyed.sorted { a, b in
       let key = order.column == .symbol ? a.line.symbol.compare(b.line.symbol) : compare(a.value, b.value)
       if let key, key != .orderedSame {
@@ -223,12 +223,12 @@ extension SymbolsBoard {
 
   /// The number a column sorts by; nil when the line has none.
   private static func value(
-    _ line: SymbolsLine, _ column: SymbolsColumn, _ fastMovers: Bool, live: LivePrice?
+    _ line: SymbolsLine, _ column: SymbolsColumn, _ fastMovers: Bool, live: (String) -> LivePrice?
   ) -> Decimal? {
     switch column {
     case .symbol: return nil
-    case .last: return shown(line, live: live).price
-    case .change: return shown(line, live: live).changePct
+    case .last: return shown(line, live: live(line.symbol)).price
+    case .change: return shown(line, live: live(line.symbol)).changePct
     case .volume: return line.mover?.volumeRatio.value
     case .atr: return line.mover.map { abs($0.moveAtr.value) }
     case .dollars: return line.mover?.dollarVolumeRatio.value

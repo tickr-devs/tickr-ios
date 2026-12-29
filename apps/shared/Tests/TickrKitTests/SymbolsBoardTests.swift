@@ -173,16 +173,16 @@ struct SymbolsBoardTests {
     let standard = SymbolsOrder.standard(.stage(.screeners))
     #expect(standard == SymbolsOrder(column: .stage, ascending: false))
     let byStage = SymbolsBoard.lines(.stage(.screeners), symbols: symbols, movers: movers, positions: [],
-      query: SymbolsQuery(filter: .all, search: "", order: standard))
+      query: SymbolsQuery(filter: .all, search: "", order: standard, live: { _ in nil }))
     #expect(byStage.first?.symbol == "ABCD")  // through the stop
     let byChange = standard.clicked(.change)
     #expect(byChange == SymbolsOrder(column: .change, ascending: false))
     let changes = SymbolsBoard.lines(.stage(.screeners), symbols: symbols, movers: movers, positions: [],
-      query: SymbolsQuery(filter: .all, search: "", order: byChange))
+      query: SymbolsQuery(filter: .all, search: "", order: byChange, live: { _ in nil }))
     #expect(changes.first?.symbol == "ABCD")
     #expect(changes.last?.row?.changePct == nil)  // WXYZ has no change: last either way
     let turned = SymbolsBoard.lines(.stage(.screeners), symbols: symbols, movers: movers, positions: [],
-      query: SymbolsQuery(filter: .all, search: "", order: byChange.clicked(.change)))
+      query: SymbolsQuery(filter: .all, search: "", order: byChange.clicked(.change), live: { _ in nil }))
     #expect(turned.last?.row?.changePct == nil)
     #expect(byChange.clicked(.symbol) == SymbolsOrder(column: .symbol, ascending: true))
   }
@@ -200,17 +200,18 @@ struct SymbolsBoardTests {
     func order(_ prices: [String: LivePrice], ascending: Bool = false) -> [String] {
       SymbolsBoard.lines(.stage(.screeners), symbols: symbols, movers: movers, positions: [],
         query: SymbolsQuery(filter: .all, search: "", order: SymbolsOrder(column: column, ascending: ascending),
-          prices: prices)).map(\.symbol).filter { [quoted, other].contains($0) }
+          live: { prices[$0] })).map(\.symbol).filter { [quoted, other].contains($0) }
     }
     #expect(order([:]) == [other, quoted])
     #expect(order([quoted: live]) == [quoted, other])
     #expect(order([quoted: live], ascending: true) == [other, quoted])
+    #expect(SymbolsColumn.allCases.filter { SymbolsOrder(column: $0, ascending: false).followsLivePrices } == [.last, .change])
   }
 
   @Test("Fast movers: positions and watches without a bar are pinned on top; the rest by |ATR|")
   func fastMoverLines() {
     let lines = SymbolsBoard.lines(.fastMovers, symbols: symbols, movers: movers, positions: ["QRST"],
-      query: SymbolsQuery(filter: .all, search: "", order: .standard(.fastMovers)))
+      query: SymbolsQuery(filter: .all, search: "", order: .standard(.fastMovers), live: { _ in nil }))
     #expect(lines.map(\.symbol) == ["QRST", "KLMN", "EFGH"])
     #expect(lines.first?.mover == nil && lines.first?.position == true)
   }
@@ -264,7 +265,7 @@ struct SymbolsBoardTests {
     let recorded = SymbolsBoard.held(status, live: false)
     #expect(recorded == nil)
     let lines = SymbolsBoard.lines(.stage(.screeners), symbols: symbols, movers: movers, positions: recorded,
-      query: SymbolsQuery(filter: .all, search: "", order: .standard(.stage(.screeners))))
+      query: SymbolsQuery(filter: .all, search: "", order: .standard(.stage(.screeners)), live: { _ in nil }))
     #expect(lines.contains { $0.row.map(SymbolsOutcome.init) == .passed })
     #expect(!lines.contains { $0.sold })
   }
