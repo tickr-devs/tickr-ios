@@ -233,5 +233,9 @@ schemes:
         TickrUITests: [test]
     test:
       config: Debug
+      # No screen recording by Xcode (its default): the tests take their own pictures. Twenty minutes of
+      # a Pro Max came to 1.2 GB and starved the runner's disk until a query of the screen timed out.
+      captureScreenshotsAutomatically: false
+      preferredScreenCaptureFormat: screenshots
       targets:
         - TickrUITests

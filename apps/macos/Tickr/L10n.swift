@@ -840,9 +840,6 @@ enum L10n {
         defaultValue: "Reading the bot's settings…",
         bundle: L10n.bundle)
     }
-    static func beforeClose(_ minutes: Int) -> LocalizedStringResource {
-      LocalizedStringResource("settings.beforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
-    }
     static var jobs: LocalizedStringResource {
       LocalizedStringResource("settings.jobs", defaultValue: "Scheduled jobs", bundle: L10n.bundle)
     }
@@ -1019,6 +1016,12 @@ enum L10n {
       LocalizedStringResource("settings.notTradedHint",
         defaultValue: "Pre-market and after-hours are not traded yet",
         bundle: L10n.bundle)
+    }
+    static var notTradedAfterHours: LocalizedStringResource {
+      LocalizedStringResource("settings.notTradedAfterHours", defaultValue: "After-hours are not traded", bundle: L10n.bundle)
+    }
+    static var notTradedPreMarket: LocalizedStringResource {
+      LocalizedStringResource("settings.notTradedPreMarket", defaultValue: "The pre-market is not traded", bundle: L10n.bundle)
     }
     /// Morning check: every check passed.
     static func morningAllPassed(_ count: Int) -> LocalizedStringResource {
@@ -2252,10 +2255,6 @@ enum L10n {
     /// Half-day handling.
     static var halfDays: LocalizedStringResource {
       LocalizedStringResource("risk.halfDays", defaultValue: "Half days", bundle: L10n.bundle)
-    }
-    /// Minutes before the close.
-    static func minutesBeforeClose(_ minutes: Int) -> LocalizedStringResource {
-      LocalizedStringResource("risk.minutesBeforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
     }
     /// Card title: broker account.
     static var account: LocalizedStringResource {
