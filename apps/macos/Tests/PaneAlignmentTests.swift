@@ -66,6 +66,7 @@ struct PaneAlignmentTests {
     let pane = Tokens.Chart.studyPaneHeight
     let bar = pane * CGFloat(1_000 / CandleChart.volumeTop(largest: 1_000, name: name))
     #expect(bar <= pane - min(name, pane / 2) + 0.001)
+    #expect(bar <= pane / CGFloat(1 + CandleChart.volumeHeadroom) + 0.001)
     #expect(bar >= pane / 2 - 0.001)
   }
 }
