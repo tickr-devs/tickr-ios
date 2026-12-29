@@ -308,7 +308,8 @@ struct WatchingRow: View {
           ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
               name.frame(maxWidth: .infinity, alignment: .leading)
-              figures
+              // Whole beside the name: offered half the row, it wrapped with room left over.
+              figures.fixedSize()
             }
             VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
               name

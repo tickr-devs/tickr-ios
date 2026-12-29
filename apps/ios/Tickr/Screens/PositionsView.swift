@@ -350,7 +350,7 @@ private struct PositionDetail: View {
           SymbolText(position.symbol)
             .font(Tokens.Typography.hero)
             .fixedSize()
-          Text(L10n.Positions.shares(position.quantity.grouped, Money.price(position.entryPrice.value),
+          PartsText(L10n.Positions.shares(position.quantity.grouped, Money.price(position.entryPrice.value),
             Format.clock(position.openedAt.date)))
             .font(Tokens.Typography.annotation)
             .foregroundStyle(Palette.textTertiary)
