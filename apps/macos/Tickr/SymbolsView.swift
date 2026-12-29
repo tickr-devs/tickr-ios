@@ -176,6 +176,10 @@ struct SymbolsView: View {
           .onChange(of: tab) { _, tab in
             withAnimation(Tokens.Motion.quick) { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
           }
+          // The sidebar opens beside it: the shown tab stays in sight as the line narrows.
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+            proxy.scrollTo(TabButton(tab: tab), anchor: .center)
+          }
       }
     }
     .frame(height: UnderlineTab.macHeight)
@@ -279,7 +283,7 @@ struct SymbolsView: View {
               Skeleton(L10n.Common.loading) {
                 VStack(alignment: .leading, spacing: 0) {
                   ForEach(0..<SymbolsSkeleton.rows, id: \.self) { index in
-                    SymbolsSkeleton.row(index, columns: fit.columns(fastMovers: fastMovers), height: fit.rowHeight)
+                    SymbolsSkeleton.row(index, fastMovers: fastMovers, fit: fit)
                   }
                 }
               }
@@ -405,6 +409,8 @@ private enum SymbolsSkeleton {
   static let track: CGFloat = 57
   static let trackHeight: CGFloat = 10
   static let stage: CGFloat = 52
+  /// What stands under a symbol and a price in the narrow table: a time, a change.
+  static let below: CGFloat = 48
   static let outcomePill: CGFloat = 64
   /// The detail panel's blocks, in points: the symbol and its badge, the price, the screeners'
   /// line, the sparkline, the headline's word and caption, and the steps' title.
@@ -420,32 +426,39 @@ private enum SymbolsSkeleton {
   static let detailOutcome: CGFloat = 170
   static let stepsTitle: CGFloat = 120
 
-  /// One skeleton row: a block in every column of the grid, as tall as a line.
-  static func row(_ index: Int, columns: [SymbolsColumn], height: CGFloat) -> some View {
+  /// One skeleton row: a block in every column of the grid, as tall as a line, one under the other where
+  /// the line's own parts are (`fit`).
+  static func row(_ index: Int, fastMovers: Bool, fit: SymbolsTableFit) -> some View {
     HStack(spacing: 0) {
-      ForEach(columns) { column in
-        cell(column, index).modifier(SymbolsGrid.Cell(column: column))
+      ForEach(fit.columns(fastMovers: fastMovers)) { column in
+        VStack(alignment: column.isFigure ? .trailing : .leading, spacing: Tokens.Space.xs) {
+          cell(column, index, stacked: fit.form != .whole)
+          if fit.below(column) != nil { SkeletonBlock(.line, width: below) }
+        }
+        .modifier(SymbolsGrid.Cell(column: column))
       }
     }
     .padding(.horizontal, Tokens.Space.xs)
     .padding(.vertical, Tokens.Space.xs)
-    .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
+    .frame(maxWidth: .infinity, minHeight: fit.rowHeight, alignment: .leading)
     .overlay(alignment: .bottom) { SkeletonGridLine() }
   }
 
-  @ViewBuilder private static func cell(_ column: SymbolsColumn, _ index: Int) -> some View {
+  @ViewBuilder private static func cell(_ column: SymbolsColumn, _ index: Int, stacked: Bool) -> some View {
+    let parts = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xs))
+      : AnyLayout(HStackLayout(spacing: Tokens.Space.xs))
     let pick = { (widths: [CGFloat]) in widths[index % widths.count] }
     switch column {
     case .symbol: SkeletonBlock(.line, width: pick(symbols))
     case .stage:
-      HStack(spacing: Tokens.Space.xs) {
+      parts {
         SkeletonBlock(.block(height: trackHeight), width: track)
         SkeletonBlock(.line, width: stage)
       }
     case .outcome:
-      HStack(spacing: Tokens.Space.xs) {
+      parts {
         SkeletonBlock(.pill, width: outcomePill)
-        SkeletonBlock(.line, width: pick(outcomes))
+        SkeletonBlock(.line, width: stacked ? stage : pick(outcomes))
       }
     case .last, .change, .volume, .atr, .dollars, .screener, .time: SkeletonBlock(.line, width: figure)
     }
@@ -833,8 +846,15 @@ struct SymbolsColumnTitle: View {
   /// each large enough for a finger.
   static let narrowHeight: CGFloat = 22
 
-  /// The compact table's arrow stands before the time's title: after it the card's edge cut it off.
-  private var arrowFirst: Bool { column == .time && fit.form == .compact }
+  /// Where the arrow stands before its title: the compact table's time, which the card's edge follows, and
+  /// the narrow table's price and change, which the next title follows closely.
+  private var arrowFirst: Bool {
+    switch fit.form {
+    case .whole: false
+    case .compact: column == .time
+    case .narrow: column == .last || column == .change
+    }
+  }
 
   var body: some View {
     let sorted = order.column == column
