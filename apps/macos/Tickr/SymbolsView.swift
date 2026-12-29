@@ -792,6 +792,10 @@ struct SymbolsTableFit: Equatable {
   /// The least height of a line, in points.
   @MainActor var rowHeight: CGFloat { form == .narrow ? SymbolsGrid.narrowRowHeight : SymbolsGrid.rowHeight }
 
+  /// Whether `column`'s title stands at the right of its room, as its figures do: the narrow table has the
+  /// time under the symbol, at the left.
+  func standsRight(_ column: SymbolsColumn) -> Bool { column.isFigure && !(form == .narrow && column == .time) }
+
   /// The least height of a column's title, in points: the title row's, which two share where one stands
   /// under the other.
   @MainActor func titleHeight(_ column: SymbolsColumn) -> CGFloat {
@@ -968,7 +972,8 @@ struct SymbolsColumnTitle: View {
       if sorted && !inGap { Self.arrow(ascending: order.ascending) }
     }
     // The whole of the column's title cell answers a tap, not the word alone.
-    .frame(maxWidth: .infinity, minHeight: fit.titleHeight(column), alignment: column.isFigure ? .trailing : .leading)
+    .multilineTextAlignment(fit.standsRight(column) ? .trailing : .leading)
+    .frame(maxWidth: .infinity, minHeight: fit.titleHeight(column), alignment: fit.standsRight(column) ? .trailing : .leading)
     .contentShape(Rectangle())
     .accessibilityLabel(Text(title))
     .accessibilityAddTraits(sorted ? [.isSelected, .isButton] : .isButton)

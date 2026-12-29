@@ -207,6 +207,38 @@ import TickrKit
     #expect(CGFloat(try #require(arrow.last)) < Tokens.Space.l)
   }
 
+  @Test("In the narrow table the time's title starts where the symbol's does; a figure's stands at the right",
+    arguments: [(SymbolsColumn.time, true), (.symbol, true), (.change, false)])
+  func narrowTitleSides(_ column: SymbolsColumn, _ left: Bool) throws {
+    let width: CGFloat = 240
+    let title = SymbolsColumnTitle(
+      column: column, fastMovers: true, order: SymbolsOrder(column: column, ascending: false))
+      .environment(\.symbolsFit, SymbolsTableFit(form: .narrow))
+      .frame(width: width)
+    // The arrow stands beside its title, so it tells the side.
+    let arrow = try #require(try blueColumns(in: title).last)
+    #expect((CGFloat(arrow) < width / 2) == left)
+  }
+
+  @Test("A figure's title of two lines ends at the right in both")
+  func twoLineTitle() throws {
+    let word = NSHostingView(rootView: SymbolsColumnTitle.LongestWord(column: .dollars, short: true)).fittingSize.width
+    let title = SymbolsColumnTitle(
+      column: .dollars, fastMovers: true, order: SymbolsOrder(column: .symbol, ascending: true))
+      .environment(\.symbolsFit, SymbolsTableFit(form: .narrow))
+      .frame(width: word.rounded(.up) + 1)
+    let ink = try pixels(of: title) { $0.alpha > 100 }
+    let rows = ink.map { $0.y }
+    let top = try #require(rows.min())
+    let bottom = try #require(rows.max())
+    let middle = (top + bottom) / 2
+    let firstLine = ink.filter { $0.y < middle }.map { $0.x }
+    let secondLine = ink.filter { $0.y > middle }.map { $0.x }
+    let first = try #require(firstLine.max())
+    let second = try #require(secondLine.max())
+    #expect(abs(first - second) <= 2)
+  }
+
   private func compactTitle(
     _ column: SymbolsColumn, sortedBy sorted: SymbolsColumn, form: SymbolsTableFit.Arrangement = .compact
   ) -> some View {
@@ -218,20 +250,32 @@ import TickrKit
   /// The columns of pixels of `view`, drawn in light, with a clearly blue one: the arrow alone is blue, the
   /// sorted title is nearly black.
   private func blueColumns(in view: some View) throws -> [Int] {
+    let blue = try pixels(of: view) { $0.blue - $0.red > 100 }
+    return Set(blue.map { $0.x }).sorted()
+  }
+
+  /// Where the pixels of `view`, drawn in light, are as `matches` says, from the top left.
+  private func pixels(
+    of view: some View, where matches: ((red: Int, blue: Int, alpha: Int)) -> Bool
+  ) throws -> [(x: Int, y: Int)] {
     let picture = try #require(ImageRenderer(content: view.environment(\.colorScheme, .light)).cgImage)
-    let channels = 4, clearly = 100
-    var pixels = [UInt8](repeating: 0, count: picture.width * picture.height * channels)
-    pixels.withUnsafeMutableBytes { bytes in
-      CGContext(data: bytes.baseAddress, width: picture.width, height: picture.height, bitsPerComponent: 8,
+    let channels = 4
+    var bytes = [UInt8](repeating: 0, count: picture.width * picture.height * channels)
+    bytes.withUnsafeMutableBytes { buffer in
+      CGContext(data: buffer.baseAddress, width: picture.width, height: picture.height, bitsPerComponent: 8,
         bytesPerRow: picture.width * channels, space: CGColorSpaceCreateDeviceRGB(),
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
         .draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
     }
-    return (0..<picture.width).filter { x in
-      (0..<picture.height).contains { y in
+    var found: [(x: Int, y: Int)] = []
+    for y in 0..<picture.height {
+      for x in 0..<picture.width {
         let pixel = (y * picture.width + x) * channels
-        return Int(pixels[pixel + 2]) - Int(pixels[pixel]) > clearly
+        if matches((red: Int(bytes[pixel]), blue: Int(bytes[pixel + 2]), alpha: Int(bytes[pixel + 3]))) {
+          found.append((x: x, y: y))
+        }
       }
     }
+    return found
   }
 }
