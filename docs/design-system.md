@@ -492,7 +492,10 @@ The price scale holds the candles on screen, the levels drawn across the chart (
 position's entry and stop) and every line that is switched on over them (VWAP, the EMAs, the
 moving averages, the Bollinger bands), so a VWAP far above the price is drawn, not cut
 (`ChartPriceSpan`). Every series and marker is clipped to the plot: a value off the scale ends at
-the plot's edge and never draws over the controls around the chart.
+the plot's edge and never draws over the controls around the chart. On iPad and the unfolded Duo the
+clip of a zoomed price pane that carries the time labels reaches `Tokens.Chart.timeAxisHeight` lower
+(`PlotClip`), or it would cut them; the price pane therefore leaves out the last price's line, a
+decision and a trade that are off its scale.
 
 Day and 5D are one continuous chart of every session (mockup v113): the candles sit back to back
 on every range (`ChartSeries.gapless`), so no night, weekend or minute without trades leaves a
