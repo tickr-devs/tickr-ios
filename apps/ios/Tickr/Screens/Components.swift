@@ -235,11 +235,12 @@ enum ScreenBarMetrics {
   static func keepsCentreEmpty(_ was: Bool, says: Bool, folded: Bool) -> Bool { says || (was && !folded) }
 
   /// How the system shows a page's title. A page with no title of the system's (`own`) has it inline, and
-  /// so has one whose bar keeps its centre `empty` with the clock beside the screens: no title shows
-  /// there either way, and on the folded Duo a large one over an empty centre never came to rest when the
-  /// page was pushed from a scrolled Home, whose bar has slid away: UIKit laid the bar out for ever.
-  static func titleMode(own: Bool, empty: Bool, clockBeside: Bool) -> NavigationBarItem.TitleDisplayMode {
-    own || (empty && clockBeside) ? .inline : .large
+  /// so has one whose bar keeps its centre `empty` where a large title stands in the bar's row (`inRow`,
+  /// the folded Duo): no title shows there either way, and a large one over an empty centre never came to
+  /// rest when the page was pushed from a scrolled Home, whose bar has slid away: UIKit laid the bar out
+  /// for ever.
+  static func titleMode(own: Bool, empty: Bool, inRow: Bool) -> NavigationBarItem.TitleDisplayMode {
+    own || (empty && inRow) ? .inline : .large
   }
 
   /// The bar's height may stand this far from whole points when the title has folded.
@@ -301,7 +302,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   @Environment(\.openURL) private var openURL
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.windowButtons) private var windowButtons
-  @Environment(\.clockBeside) private var clockBeside
+  @Environment(\.titleInBarRow) private var titleInBarRow
   /// The widths of the page, of what the bar holds at its two ends and of the message, laid out.
   @State private var page: CGFloat?
   @State private var backWidth: CGFloat = 0
@@ -315,8 +316,8 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   @State private var held: Bool?
   @Environment(\.verticalSizeClass) private var verticalSizeClass
 
-  /// The title belongs in the bar's centre: scrolled there, or always so in landscape.
-  private var folded: Bool { scrolled || verticalSizeClass == .compact }
+  /// The title belongs in the bar: scrolled there, or always so in landscape and on the folded Duo.
+  private var folded: Bool { scrolled || verticalSizeClass == .compact || titleInBarRow }
 
   /// The message stands in the bar, and the page under it does not move.
   private var fits: Bool {
@@ -349,7 +350,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
         }
       }
       .navigationBarTitleDisplayMode(
-        ScreenBarMetrics.titleMode(own: brand || titleInContent, empty: empty, clockBeside: clockBeside))
+        ScreenBarMetrics.titleMode(own: brand || titleInContent, empty: empty, inRow: titleInBarRow))
       .navigationBarBackButtonHidden(back != nil)
       .toolbar {
         if !brand {
@@ -743,9 +744,9 @@ extension EnvironmentValues {
   /// The room the system's window buttons take in the top leading corner of an iPad window, under
   /// its safe area, in points; zero without them (`RootView`).
   @Entry var windowButtons: CGSize = .zero
-  /// The clock or the camera stands beside the screens, not over them: the folded Duo, or an iPhone in
-  /// landscape. The system then keeps a page's large title in the bar's own row (`RootView`).
-  @Entry var clockBeside = false
+  /// The system keeps a page's large title in the bar's own row: the folded Duo, whose clock stands
+  /// beside the screens (`ScreenLayout.titleInBarRow`).
+  @Entry var titleInBarRow = false
   /// Where each tab's bar's top edge is while it is on screen, kept by the app's root so that the
   /// command notice (`NoticeOverlay`) floats above the bar.
   @Entry var tabBarTops: Binding<[AppTab: CGFloat]> = .constant([:])

@@ -45,12 +45,12 @@ import UIKit
     #expect(!empty(false, false, false) && !empty(false, false, true), "without a message the system's")
   }
 
-  @Test("A large title never stands over an empty centre where the clock is beside the screens")
-  func titleBesideTheClock() {
-    #expect(ScreenBarMetrics.titleMode(own: false, empty: true, clockBeside: true) == .inline)
-    #expect(ScreenBarMetrics.titleMode(own: false, empty: false, clockBeside: true) == .large, "no message")
-    #expect(ScreenBarMetrics.titleMode(own: false, empty: true, clockBeside: false) == .large, "the page keeps still")
-    #expect(ScreenBarMetrics.titleMode(own: true, empty: false, clockBeside: false) == .inline)
+  @Test("A large title never stands over an empty centre where it is in the bar's row")
+  func titleInTheRow() {
+    #expect(ScreenBarMetrics.titleMode(own: false, empty: true, inRow: true) == .inline)
+    #expect(ScreenBarMetrics.titleMode(own: false, empty: false, inRow: true) == .large, "no message")
+    #expect(ScreenBarMetrics.titleMode(own: false, empty: true, inRow: false) == .large, "the page keeps still")
+    #expect(ScreenBarMetrics.titleMode(own: true, empty: false, inRow: false) == .inline)
   }
 
   @Test("The title has folded once the bar is shorter by its row, at once and also at rest there")
