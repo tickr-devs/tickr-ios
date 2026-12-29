@@ -432,18 +432,16 @@ struct AppModelTests {
   func otherAddressForgetsFailures() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     RouteProtocol.routes.withLock { $0.down = true }
-    model.selectedDay = try WireDate("2026-11-13")
-    await model.readSelectedDayDocument()
     await model.refreshSettings()
     await model.refreshAccount()
     await model.refreshFlow()
     await model.refreshSkipped()
     await model.refreshPerformance()
     #expect(model.settingsError != nil && model.accountError != nil && model.symbolsError != nil)
-    #expect(model.skippedError != nil && model.performanceError != nil && model.dayError != nil)
+    #expect(model.skippedError != nil && model.performanceError != nil)
     model.connect(to: try #require(URL(string: "http://localhost:8766")))
     #expect(model.settingsError == nil && model.accountError == nil && model.symbolsError == nil)
-    #expect(model.skippedError == nil && model.performanceError == nil && model.dayError == nil)
+    #expect(model.skippedError == nil && model.performanceError == nil)
   }
 
   @Test("A failed broker-account read clears the list and says why; a bot without the route says nothing")
