@@ -36,8 +36,8 @@ public enum MarkPlateLayout {
   /// its anchor, is not in its way).
   struct Obstacles {
     var candles: [CGRect] = []
-    /// Kept clear as a candle is, but it never counts as crossed on the way to a plate (`room`): it
-    /// runs the whole width, and a plate far along it would read as near.
+    /// Kept clear as a candle is, but it is no candle to look past: none of its pieces brings a plate
+    /// beyond it nearer (`room`).
     var line: [CGRect] = []
     var glyphs: [CGRect] = []
   }
@@ -86,7 +86,7 @@ public enum MarkPlateLayout {
   /// farther, it no longer reads as the mark's (r4: "BUY" 230 px above its arrow; r5: three
   /// heights still read as far). The widest candle between the mark and the plate does not count as room
   /// (see `room`); even so the third plate of KXTR's cluster, stacked past the tall candle, needs
-  /// 2.14 heights (iPad retest 2026-11-27), so the reach sits between that and 3.
+  /// 2.40 heights (iPad retest 2026-11-27), so the reach sits between that and 3.
   static let reach: CGFloat = 2.5
 
   /// Sideways steps in one plate width: a place slides a quarter plate at a time, up to a whole

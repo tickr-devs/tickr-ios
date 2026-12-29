@@ -42,7 +42,7 @@ struct MarkPlateLayoutTests {
       return reach(try #require(centres[0]), from: mark)
     }
     #expect(try distance(.init(line: line)) <= MarkPlateLayout.reach)
-    // The same pieces taken for candles let it go: what lies behind a candle counts as near.
+    // The same pieces taken for candles let it go one piece's width further.
     #expect(try distance(.init(candles: line)) > MarkPlateLayout.reach)
   }
 
