@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Synchronization
 import Testing
 @testable import Tickr
@@ -103,13 +104,24 @@ struct StatusStub: APITransport {
   func barMessage() async throws {
     let model = try await model(state: "running")
     #expect(LinkMessage.Said.of(model, alarms: true) == .alarm)
-    #expect(LinkMessage.Said.of(model, alarms: false) == nil, "a pushed screen does not repeat it")
+    #expect(LinkMessage.Said.of(model, alarms: false) == nil, "a pushed form does not repeat it")
     await loseLink(model)
     let link = try #require(model.connectionMessage)
     #expect(LinkMessage.Said.of(model, alarms: true) == .link(link))
     #expect(LinkMessage.Said.of(model, alarms: false) == .link(link))
     #expect(LinkMessage.Said.of(alarm: true, link: link) == .alarm)
     #expect(LinkMessage.Said.of(alarm: false, link: nil) == nil)
+  }
+
+  @Test("Every tab but Home repeats the alarm, and of the pushed screens the one that asks to")
+  func screensThatRepeatIt() {
+    func screen(_ tab: AppTab?) -> Screen<EmptyView, EmptyView, EmptyView> {
+      Screen(L10n.Risk.title, tab: tab, actions: { EmptyView() }, content: { EmptyView() })
+    }
+    #expect(!screen(.home).alarms)
+    #expect(screen(.positions).alarms)
+    #expect(!screen(nil).alarms)
+    #expect(screen(nil).repeatsAlarm().alarms)
   }
 
   @Test("A recorded day says nothing of the bot's state now")

@@ -2,7 +2,7 @@
 /// tests can walk every screen in any language. Keep in step with
 /// `Tests/TickrUITests/ScreenTourUITests.swift`.
 enum AccessibilityID {
-  /// The pill of a bot that is down with positions open, on every tab but Home.
+  /// The pill of a bot that is down with positions open, on every tab but Home, and on Risk.
   static let botDown = "botDown.pill"
   /// Settings' Stop bot, which opens the bot-control sheet.
   static let botControl = "settings.botControl"

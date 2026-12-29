@@ -276,7 +276,7 @@ final class AppModel {
   /// The bot's last answer while it speaks for now: on the live day, over a live link.
   private var standingAnswer: StatusResponseV1? { isLive && readFailure == nil ? response : nil }
 
-  /// Every tab but Home repeats Home's alarm: positions nobody watches, or one without a stop.
+  /// Every tab but Home, and Risk, repeats Home's alarm: positions nobody watches, or one without a stop.
   var alarmsEverywhere: Bool { unattended != nil || standingAnswer?.stopAlarmEverywhere == true }
 
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".

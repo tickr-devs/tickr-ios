@@ -466,6 +466,47 @@ enum BrokerVerdict: Equatable {
   }
 }
 
+/// What the app knows of the bot's next broker read.
+enum NextBrokerRead: Equatable {
+  /// Planned for this time, by a bot that answers.
+  case at(Date)
+  /// None is planned: the bot does not run.
+  case none
+  /// The bot is silent when it should answer: a time it once planned says nothing now.
+  case silent
+  /// The app's own read failed.
+  case unread
+  /// The first answers are still on their way.
+  case reading
+
+  /// `planned`: the time in the last GET /jobs; `answered`: both GET /status and GET /jobs answered once;
+  /// `heard`: the bot's status still stands; `silent`: it does not though the bot should answer;
+  /// `readFailed` and `jobsFailed`: the newest GET /status and GET /jobs.
+  init(planned: Date?, answered: Bool, heard: Bool, silent: Bool, readFailed: Bool, jobsFailed: Bool) {
+    if readFailed {
+      self = .unread
+    } else if silent {
+      self = .silent
+    } else if heard, let planned {
+      self = .at(planned)
+    } else {
+      self = jobsFailed ? .unread : answered ? .none : .reading
+    }
+  }
+
+  var time: Date? { if case .at(let time) = self { time } else { nil } }
+
+  var title: LocalizedStringResource {
+    switch self {
+    case .at(let time): L10n.Risk.nextReadAt(Format.marketTime(time))
+    case .none: L10n.Risk.nextReadUnknown
+    case .silent: L10n.Risk.nextReadSilent
+    case .unread: L10n.Risk.jobsUnavailable
+    case .reading: L10n.Risk.jobsReading
+    }
+  }
+}
+
 /// "Broker check": whether the broker's positions and orders match the bot's records, big;
 /// how many stops cover the positions and when the bot reads the broker next (GET /jobs); then the
 /// safety stops (fences) in one line that opens to every kind with its state.
@@ -553,9 +594,15 @@ private struct ReconciliationCard: View {
     model.jobs.map { NSDecimalNumber(decimal: $0.reconcile.intervalSeconds.value).doubleValue }
   }
 
-  /// Seconds to the next read; nil while the bot does not run (no next read) or the jobs are unread.
+  private var nextRead: NextBrokerRead {
+    NextBrokerRead(planned: model.jobs?.reconcile.nextAt?.date,
+      answered: model.response != nil && model.jobs != nil, heard: botHeard, silent: model.botSilent,
+      readFailed: model.fetchError != nil, jobsFailed: model.jobsError != nil)
+  }
+
+  /// Seconds to the next read; nil while none is known (`NextBrokerRead`).
   private func secondsLeft(at now: Date) -> Double? {
-    guard let next = model.jobs?.reconcile.nextAt?.date else { return nil }
+    guard let next = nextRead.time else { return nil }
     return max(0, next.timeIntervalSince(now).rounded())
   }
 
@@ -600,11 +647,7 @@ private struct ReconciliationCard: View {
     }
     HStack(spacing: Tokens.Space.s) {
       glyph(Self.clockSymbol, color: Palette.infoText)
-      if let at = model.jobs?.reconcile.nextAt?.date {
-        Text(L10n.Risk.nextReadAt(Format.marketTime(at)))
-      } else {
-        Text(model.jobsError == nil ? L10n.Risk.nextReadUnknown : L10n.Risk.jobsUnavailable)
-      }
+      Text(nextRead.title)
     }
     .font(Tokens.Typography.callout)
     .foregroundStyle(Palette.textTertiary)

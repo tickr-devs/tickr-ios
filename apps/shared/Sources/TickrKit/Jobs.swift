@@ -29,6 +29,13 @@ public struct ReconcileJobV1: Codable, Hashable, Sendable {
     try c.encodeNullable(lastAt, forKey: .lastAt)
     try c.encodeNullable(nextAt, forKey: .nextAt)
   }
+
+  /// The next run to count down to; nil once it passed, and while the bot is not `heard`: a time it once
+  /// planned says nothing of a silent bot.
+  public func upcoming(now: Date, heard: Bool) -> Date? {
+    guard heard, let next = nextAt?.date, next > now else { return nil }
+    return next
+  }
 }
 
 /// The nightly fetch of market data for the Lab's replay: when it last finished, the last day it

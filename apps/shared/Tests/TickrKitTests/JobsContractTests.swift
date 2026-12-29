@@ -4,6 +4,15 @@ import Testing
 
 /// The launchd jobs screen's contract (jobs-v1), beyond the round-trip in `ContractTests`.
 @Suite struct JobsContractTests {
+  @Test("The next broker check is counted down to only while the bot answers and until it has passed")
+  func upcomingReconcile() throws {
+    let job = try Wire.decoder().decode(JobsV1.self, from: fixture("jobs-v1.json")).reconcile
+    let next = try #require(job.nextAt?.date)
+    #expect(job.upcoming(now: next.addingTimeInterval(-1), heard: true) == next)
+    #expect(job.upcoming(now: next.addingTimeInterval(-1), heard: false) == nil)
+    #expect(job.upcoming(now: next, heard: true) == nil)
+  }
+
   @Test func nightlyFetchJob() throws {
     let jobs = try Wire.decoder().decode(JobsV1.self, from: fixture("jobs-v1.json"))
     #expect(jobs.nightlyFetch.finishedAt != nil)
