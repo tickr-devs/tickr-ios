@@ -184,6 +184,58 @@ struct StatusAgeText: View {
   }
 }
 
+/// How the room left reads against the daily loss limit, and with it the loss card's colours.
+enum RoomLevel: Equatable {
+  /// The bot said no room.
+  case unknown
+  /// The room of a status that no longer stands: it does not tell how near the limit is now.
+  case old
+  /// The limit is not read yet or its read failed: the room has nothing to be near to, so no alarm.
+  case unmeasured
+  case alarm, low, calm
+
+  init(room: Decimal?, limit: Decimal?, current: Bool) {
+    self = if room == nil {
+      .unknown
+    } else if !current {
+      .old
+    } else if let share = Self.share(room: room, limit: limit) {
+      share < Tokens.Room.alarm ? .alarm : share < Tokens.Room.calm ? .low : .calm
+    } else {
+      .unmeasured
+    }
+  }
+
+  /// The room as a share of the limit; nil while either is unknown.
+  static func share(room: Decimal?, limit: Decimal?) -> Double? {
+    guard let limit, let room else { return nil }
+    return limit > 0 ? NSDecimalNumber(decimal: room / limit).doubleValue : 0
+  }
+
+  /// The gauge's arc: the accent while the room is calm, amber, then red near the limit.
+  var color: Color {
+    switch self {
+    case .unknown: Palette.textQuaternary
+    case .old, .unmeasured: Palette.textTertiary
+    case .alarm: Palette.loss
+    case .low: Palette.warning
+    case .calm: Palette.accent
+    }
+  }
+
+  /// The figure under the arc; without a limit it is a plain amount, as on the iPhone.
+  var textColor: Color {
+    switch self {
+    case .unknown: Palette.textQuaternary
+    case .old: Palette.textTertiary
+    case .unmeasured: Palette.textPrimary
+    case .alarm: Palette.lossText
+    case .low: Palette.warningText
+    case .calm: Palette.accentText
+    }
+  }
+}
+
 /// "Room left today", the design's half gauge with a needle: the room the bot reports after the
 /// closed trades' net result (profits offset losses) and open reservations, against the limit; then
 /// the day result, which also counts the open positions at their current price, so it is not the
@@ -201,31 +253,10 @@ private struct LossRoomCard: View {
   /// Whether the status that says the room still stands.
   private var current: Bool { model.standingStatus != nil }
 
-  private var fraction: Double {
-    guard let limit, let room, limit > 0 else { return 0 }
-    return NSDecimalNumber(decimal: room / limit).doubleValue
-  }
+  private var level: RoomLevel { RoomLevel(room: room, limit: limit, current: current) }
 
   /// Symbol beside the title whose tooltip says how the room works.
   static let infoSymbol = "info.circle"
-
-  /// Fill colour of the gauge: the accent while the room is calm, amber, then red near the limit.
-  /// Grey in a status that no longer stands, which no longer tells how near the limit is.
-  private var color: Color {
-    if room == nil { return Palette.textQuaternary }
-    if !current { return Palette.textTertiary }
-    if fraction < Tokens.Room.alarm { return Palette.loss }
-    if fraction < Tokens.Room.calm { return Palette.warning }
-    return Palette.accent
-  }
-
-  private var textColor: Color {
-    if room == nil { return Palette.textQuaternary }
-    if !current { return Palette.textTertiary }
-    if fraction < Tokens.Room.alarm { return Palette.lossText }
-    if fraction < Tokens.Room.calm { return Palette.warningText }
-    return Palette.accentText
-  }
 
   var body: some View {
     Card(L10n.Risk.lossRoom, trailing: {
@@ -246,11 +277,11 @@ private struct LossRoomCard: View {
       RoomWrittenAt()
       VStack(spacing: Tokens.Space.m) {
         VStack(spacing: Tokens.Space.xxs) {
-          LossGauge(fraction: fraction, color: color)
+          LossGauge(fraction: RoomLevel.share(room: room, limit: limit), color: level.color)
             .frame(width: LossGauge.width, height: LossGauge.height)
           Text(verbatim: room.map(Money.usd) ?? Format.missing)
             .font(Tokens.Typography.metric)
-            .foregroundStyle(textColor)
+            .foregroundStyle(level.textColor)
             .monospacedDigit()
             .contentTransition(.numericText(value: room.map { NSDecimalNumber(decimal: $0).doubleValue } ?? 0))
             .animation(Tokens.Motion.quick, value: room)
@@ -260,7 +291,7 @@ private struct LossRoomCard: View {
             .foregroundStyle(Palette.textQuaternary)
         }
         .frame(maxWidth: .infinity)
-        .modifier(AlarmPulse(active: current && room != nil && fraction < Tokens.Room.alarm))
+        .modifier(AlarmPulse(active: level == .alarm))
         VStack(spacing: Tokens.Space.xs) {
           FigureRow(L10n.Risk.resultToday, value: result.map(Money.signedUSD) ?? Format.missing,
             color: result.map(Palette.result) ?? Palette.textQuaternary)
@@ -304,7 +335,8 @@ private struct LossRoomCard: View {
 private struct LossGauge: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var drawn = false
-  let fraction: Double
+  /// The room as a share of the limit; nil while either is unknown.
+  let fraction: Double?
   let color: Color
 
   /// Size of the gauge, in points: the arc's diameter plus its stroke, and half that high.
@@ -316,7 +348,7 @@ private struct LossGauge: View {
   static let needleWidth: CGFloat = 3
   static let hub: CGFloat = 12
 
-  private var shown: Double { drawn ? min(max(fraction, 0), 1) : 0 }
+  private var shown: Double { drawn ? min(max(fraction ?? 0, 0), 1) : 0 }
 
   var body: some View {
     GaugeShape(share: 1, arcWidth: Self.arcWidth)
@@ -342,7 +374,7 @@ private struct LossGauge: View {
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(L10n.Risk.roomLeft))
-      .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
+      .accessibilityValue(Text(verbatim: fraction?.formatted(.percent.precision(.fractionLength(0))) ?? Format.missing))
   }
 }
 
@@ -756,7 +788,7 @@ private struct SlotsCard: View {
       } else if let risk = model.settings?.risk {
         PositionSlots(limit: risk.maxOpenPositions, positions: model.positions, entries: entries)
       } else {
-        Footnote(model.settingsError == nil ? L10n.Common.unavailable : L10n.Risk.settingsUnavailable)
+        Footnote(model.settingsError == nil ? L10n.RiskRoom.reading : L10n.Risk.settingsUnavailable)
       }
     })
   }
@@ -791,7 +823,7 @@ private struct LimitsCard: View {
             dailyRoomUsd: model.dailyRoom), text: .money))
         }
       } else {
-        Footnote(model.settingsError == nil ? L10n.Common.unavailable : L10n.Risk.settingsUnavailable)
+        Footnote(model.settingsError == nil ? L10n.RiskRoom.reading : L10n.Risk.settingsUnavailable)
       }
     })
   }
