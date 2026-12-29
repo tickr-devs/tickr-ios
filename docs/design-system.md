@@ -342,7 +342,7 @@ size unchanged.
 | `stageGlyph` | 22 | The line glyph in a live-flow stage (`DesignGlyph`, the board's own paths, 2 grid units = 1.8 pt stroke) |
 | `choiceSymbol` | 24 | Height of a symbol over a choice cell's name (`ChoiceSymbol`) |
 | `menuGlyph` | 13 | The settings gear (`DesignGlyph.settings`) in the macOS menu-bar panel, at `Stroke.glyphHeavy` (2.2 grid units); elsewhere the gear is stroked at `Stroke.gear` (1.9). Both apps draw this one gear for Settings (iOS Home header, Mac menu bar, the Mac sidebar's foot), never an SF Symbol |
-| `dayResultWidth` | 300 | Overview's day result beside the header |
+| `dayResultWidth` | 324 | Overview's day result beside the header |
 | `gridColumnMin` | 300 | Narrowest column of a card grid before it stacks |
 | `logo` / `logoSmall` | 52 / 26 | Brand mark's tile (`BrandMark`) in a header, a panel |
 | `sparkline` | 34 | Sparkline height |
@@ -733,6 +733,7 @@ still reads it. Every control takes a `Tone`.
 | `StateGlyph` | A state without a word (paused, stream fresh, gate closed; a stop's protection through `StopGlyph`) | SF Symbol on a `Size.glyph` tile in the tone, `Opacity.glow` fill; `live` pulses the outline (`Motion.glyphPulseScale`) |
 | `StatusPill` | A state that needs its word (bot running, a stop's state in a row) | Capsule, `PulseDot` (one pulse per `event` while live) or a `systemImage` in its place, `Typography.badge` uppercase |
 | `IconMetric` | A figure named by a symbol (entry, stop, quantity, time) | Symbol in the tone, `Typography.chipValue` figure, sunken `Radius.medium` chip; the name is its hint. `compact`: a `Radius.small` chip that fits its figure (`captionMono`), in rows under a list item |
+| `PartsText` | A short line of facts, one to four, joined by " · " (a position's size and most it can lose, an open trade's line) | One line where it fits, else two, else a line for each fact; a dot stands only between two facts of one line, so none hangs at a line's end |
 | `ChipFlow` | A row of chips under a list item | Layout that wraps chips onto new lines (`Space.xs` apart) instead of clipping on a narrow phone or at large Dynamic Type |
 | `SteadyFigure` / `FigureShapes` / `ReadoutShapes` | A figure that changes while the pointer or finger moves (the Chart's readout and legends, both apps) | The value drawn over room as wide as the widest shape of its column on the whole chart (digits written as one digit, `FigureShapes.of` takes each sign and power of ten's smallest and largest), so the row never reflows or jumps while scrubbing |
 | `OneLineFit` | A row that should stay on one line (the Chart's readout, both apps) | One line, at least as tall as one line of its font whatever is drawn: its gaps tighten, then its text steps down to the compact font, where it does not fit across; given a `wrapped` layout, at the largest text sizes it splits over lines as its last step (the iPhone and iPad readouts) or where it does not fit across (the Mac's narrowest window). Never cut |

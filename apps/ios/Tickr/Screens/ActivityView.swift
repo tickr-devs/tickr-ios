@@ -587,7 +587,7 @@ private struct TradesList: View {
   }
 
   /// An open position: symbol, fill time, the OPEN tag and R while current; under it the shares at
-  /// the entry price, the price now, and the stop with its state (`openLine`), plus how many
+  /// the entry price, the price now, and the stop with its state (`openFacts`), plus how many
   /// times the entry was sent when it was not once.
   private func openRow(_ position: Position) -> some View {
     let mark = marks[position.symbol]
@@ -606,7 +606,8 @@ private struct TradesList: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           if !typeSize.stacksRows { result?.fixedSize() }
         }
-        Text(Self.openLine(position, in: model.status, current: model.isFresh, mark: mark))
+        PartsText(Self.openFacts(position, in: model.status, current: model.isFresh, mark: mark))
+          .foregroundStyle(Palette.textSecondary)
           .font(Tokens.Typography.captionMono)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -625,32 +626,29 @@ private struct TradesList: View {
 
   /// "10 @ 12.34 · now 12.53 · stop 11.90 · verified": the stop in its state's colour, amber with
   /// the time of its last check while the bot is silent (`current` false), a repeated entry send in pink.
-  static func openLine(
+  static func openFacts(
     _ position: Position, in status: StatusV1?, current: Bool, mark: PositionMarks?
-  ) -> AttributedString {
+  ) -> [AttributedString] {
     let said = status?.stopSaid(position, current: current)
     let state = said?.state ?? position.stop.state
-    var text = AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.grouped,
-      Money.price(position.entryPrice.value))))
-    text.swiftUI.foregroundColor = Palette.textSecondary
+    var facts = [AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.grouped,
+      Money.price(position.entryPrice.value))))]
     if let mark {
       let price = Money.price(mark.last)
-      var now = AttributedString(Format.separator
-        + String(localized: mark.isLive ? L10n.Activity.nowPrice(price) : L10n.Activity.lastPrice(price)))
-      now.swiftUI.foregroundColor = Palette.textSecondary
-      text += now
+      facts.append(AttributedString(
+        String(localized: mark.isLive ? L10n.Activity.nowPrice(price) : L10n.Activity.lastPrice(price))))
     }
-    var stop = AttributedString(Format.separator + String(localized: L10n.Activity.stopDetail(
+    var stop = AttributedString(String(localized: L10n.Activity.stopDetail(
       position.stop.price.map { Money.price($0.value) } ?? Format.missing,
       said?.title ?? Board.stopStateTitle(state))))
     stop.swiftUI.foregroundColor = state.tone.text
-    text += stop
+    facts.append(stop)
     if let sends = position.entry.sends, sends != 1 {
-      var sent = AttributedString(Format.separator + String(localized: L10n.Activity.sentTimes(sends)))
+      var sent = AttributedString(String(localized: L10n.Activity.sentTimes(sends)))
       sent.swiftUI.foregroundColor = Tone.loss.text
-      text += sent
+      facts.append(sent)
     }
-    return text
+    return facts
   }
 
   /// A closed trade: symbol, open–close time and the exit reason's tag, then the result before the
