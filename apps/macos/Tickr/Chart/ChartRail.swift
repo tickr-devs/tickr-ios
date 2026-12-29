@@ -214,6 +214,26 @@ private struct SymbolList: View {
   }
 }
 
+/// The open position's title and its result now. The result keeps its line: a long one takes the room
+/// from the title, whose words go under each other.
+struct PositionCardHead: View {
+  let r: Decimal?
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      CardLabel(L10n.Chart.positionOnChart)
+      Spacer(minLength: 0)
+      Text(verbatim: r.map(Risk.text) ?? Format.missing)
+        .font(Tokens.Typography.figure)
+        .foregroundStyle(r.map(Palette.result) ?? Palette.textQuaternary)
+        .layoutPriority(1)
+      Text(L10n.Chart.positionRNow)
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textQuaternary)
+    }
+  }
+}
+
 /// "Open position" (mockup MacChart): the R it stands at now, big, then its entry and its stop as
 /// the chart draws them.
 private struct PositionCard: View {
@@ -227,17 +247,7 @@ private struct PositionCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        CardLabel(L10n.Chart.positionOnChart)
-        Spacer(minLength: Tokens.Space.s)
-        let r = row.resultR ?? row.latestResultR
-        Text(verbatim: r.map(Risk.text) ?? Format.missing)
-          .font(Tokens.Typography.figure)
-          .foregroundStyle(r.map(Palette.result) ?? Palette.textQuaternary)
-        Text(L10n.Chart.positionRNow)
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-      }
+      PositionCardHead(r: row.resultR ?? row.latestResultR)
       VStack(spacing: Tokens.Space.xs) {
         line(L10n.Chart.positionEntry) {
           Text(L10n.Chart.positionEntryValue(
