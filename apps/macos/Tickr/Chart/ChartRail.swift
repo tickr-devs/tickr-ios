@@ -229,6 +229,29 @@ private struct SymbolList: View {
   }
 }
 
+/// The open position's title and its result now. The result and "now" keep their line, and the title's two
+/// words go under each other for a long one. The rail shows at the Mac's type sizes only: at the
+/// accessibility sizes an iPad has the iPhone screens (`ScreenLayout.pick`).
+struct PositionCardHead: View {
+  let r: Decimal?
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      CardLabel(L10n.Chart.positionOnChart)
+      Spacer(minLength: 0)
+      Group {
+        Text(verbatim: r.map(Risk.text) ?? Format.missing)
+          .font(Tokens.Typography.figure)
+          .foregroundStyle(r.map(Palette.result) ?? Palette.textQuaternary)
+        Text(L10n.Chart.positionRNow)
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
+      }
+      .fixedSize()
+    }
+  }
+}
+
 /// "Open position" (mockup MacChart): the R it stands at now, big, then its entry and its stop as
 /// the chart draws them.
 private struct PositionCard: View {
@@ -242,17 +265,7 @@ private struct PositionCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        CardLabel(L10n.Chart.positionOnChart)
-        Spacer(minLength: Tokens.Space.s)
-        let r = row.resultR ?? row.latestResultR
-        Text(verbatim: r.map(Risk.text) ?? Format.missing)
-          .font(Tokens.Typography.figure)
-          .foregroundStyle(r.map(Palette.result) ?? Palette.textQuaternary)
-        Text(L10n.Chart.positionRNow)
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-      }
+      PositionCardHead(r: row.resultR ?? row.latestResultR)
       VStack(spacing: Tokens.Space.xs) {
         line(L10n.Chart.positionEntry) {
           Text(L10n.Chart.positionEntryValue(
