@@ -21,6 +21,8 @@ struct SymbolsView: View {
   @State private var detailHeight: CGFloat?
   /// The widths of the columns sized by their content, nil until they are laid out.
   @State private var room: SymbolsColumnRoom?
+  /// Whether the person has moved the line of tabs since the shown one was chosen.
+  @State private var tabsMoved = false
 
   /// Width of the detail beside the table, in points (the design's).
   static let detailWidth: CGFloat = 300
@@ -172,14 +174,19 @@ struct SymbolsView: View {
       ScrollViewReader { proxy in
         ScrollView(.horizontal) {
           tabLine
-            // The counts arrive and widen the tabs before the shown one.
+            // The counts arrive and widen the tabs before the shown one. A line the person has moved stays
+            // where they left it: a count gains a digit during the day too.
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
-              proxy.scrollTo(TabButton(tab: tab), anchor: .center)
+              if !tabsMoved { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
             }
         }
           .withoutScrollIndicators()
           .onAppear { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
+          .onScrollPhaseChange { _, phase in
+            if phase == .interacting { tabsMoved = true }
+          }
           .onChange(of: tab) { _, tab in
+            tabsMoved = false
             withAnimation(Tokens.Motion.quick) { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
           }
           // The sidebar opens beside it: the shown tab stays in sight as the line narrows.
@@ -782,6 +789,14 @@ struct SymbolsTableFit: Equatable {
   /// The least height of a line, in points.
   @MainActor var rowHeight: CGFloat { form == .narrow ? SymbolsGrid.narrowRowHeight : SymbolsGrid.rowHeight }
 
+  /// The least height of a column's title, in points: the title row's, which two share where one stands
+  /// under the other.
+  @MainActor func titleHeight(_ column: SymbolsColumn) -> CGFloat {
+    guard form == .narrow else { return SymbolsGrid.headerHeight }
+    let stacked = SymbolsColumn.allCases.contains { below($0) == column } || below(column) != nil
+    return SymbolsColumnTitle.stackedHeight * (stacked ? 1 : SymbolsColumnTitle.stackedTitles)
+  }
+
   /// A column's width, in points; nil for the clock's and the outcome's, sized by their content.
   @MainActor func width(_ column: SymbolsColumn) -> CGFloat? {
     guard let own = ownWidth(column) else { return nil }
@@ -913,9 +928,11 @@ struct SymbolsColumnTitle: View {
   let order: SymbolsOrder
   @Environment(\.symbolsFit) private var fit
 
-  /// The least height of a title in the narrow table, in points: two of them, one under the other, are
-  /// each large enough for a finger.
-  static let narrowHeight: CGFloat = 22
+  /// The least height of a title that has another one under or over it, in points: the least size of a
+  /// control on iOS and iPadOS (Apple HIG, Accessibility).
+  static let stackedHeight: CGFloat = 28
+  /// Titles over one another in a stacked column.
+  static let stackedTitles: CGFloat = 2
 
   /// Where the arrow stands before its title: the compact table's time, which the card's edge follows, and
   /// the narrow table's figures, which the next title follows closely. Its volume has room after it alone:
@@ -947,7 +964,8 @@ struct SymbolsColumnTitle: View {
         }
       if sorted && !inGap { Self.arrow(ascending: order.ascending) }
     }
-    .frame(minHeight: fit.form == .narrow ? Self.narrowHeight : nil)
+    // The whole of the column's title cell answers a tap, not the word alone.
+    .frame(maxWidth: .infinity, minHeight: fit.titleHeight(column), alignment: column.isFigure ? .trailing : .leading)
     .contentShape(Rectangle())
     .accessibilityLabel(Text(title))
     .accessibilityAddTraits(sorted ? [.isSelected, .isButton] : .isButton)
