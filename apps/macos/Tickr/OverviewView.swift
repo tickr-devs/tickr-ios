@@ -1418,7 +1418,7 @@ private struct PositionDetail: View {
     return HStack(alignment: .top, spacing: Tokens.Space.s) {
       tile(Text(L10n.Position.sharesTile),
         value: String(localized: L10n.Position.quantityAt(Format.quantity(row.quantity), Format.price(row.entry))))
-      tile(nowCaption, value: [price, result].joined(separator: Format.itemSeparator), muted: stale)
+      tile(nowCaption, value: price, then: result, muted: stale)
         .plainTip(stale ? row.lastBarAt.map { L10n.Position.staleHelp(Format.marketMinute($0)) }
           ?? L10n.Position.lastBarClose : L10n.Position.now)
       tile(Text(L10n.Position.maxLossTile), value: maxLoss ?? Format.missing)
@@ -1426,16 +1426,29 @@ private struct PositionDetail: View {
     }
   }
 
-  /// A caption over its figure in a sunken tile; a long figure wraps rather than being cut.
-  private func tile(_ caption: Text, value: String, muted: Bool = false) -> some View {
+  /// A caption over its figure in a sunken tile; a long figure wraps rather than being cut. A second
+  /// figure (`then`) stands after a dot, or under the first without the dot when the line is too short.
+  private func tile(_ caption: Text, value: String, then: String? = nil, muted: Bool = false) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       caption
         .font(Tokens.PositionChart.tileCaption)
         .foregroundStyle(Palette.textTertiary)
-      Text(verbatim: value)
-        .font(Tokens.PositionChart.tileValue)
-        .foregroundStyle(muted ? Palette.textQuaternary : Palette.textPrimary)
-        .contentTransition(.numericText())
+      Group {
+        if let then {
+          ViewThatFits(in: .horizontal) {
+            Text(verbatim: [value, then].joined(separator: Format.itemSeparator))
+            VStack(alignment: .leading, spacing: 0) {
+              Text(verbatim: value)
+              Text(verbatim: then)
+            }
+          }
+        } else {
+          Text(verbatim: value)
+        }
+      }
+      .font(Tokens.PositionChart.tileValue)
+      .foregroundStyle(muted ? Palette.textQuaternary : Palette.textPrimary)
+      .contentTransition(.numericText())
     }
     .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

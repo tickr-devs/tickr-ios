@@ -181,7 +181,7 @@ in rows uses the platform text styles so Dynamic Type applies.
 | Token | Font | Use |
 |---|---|---|
 | `title` | 28 pt bold | Screen header title (the product name, in `infoText`) |
-| `largeTitle` | `.largeTitle` bold | A pushed iPhone screen's title over its content, where the bar would cut it (`ContentTitle`) |
+| `largeTitle` | `.largeTitle` bold | A pushed iPhone screen's title over its content, where the bar would cut it, and always on the folded Duo (`ContentTitle`) |
 | `display` | 44 pt bold mono | A headline figure set apart from cards (Overview's day result on the Mac) |
 | `hero` | 34 pt bold mono | The one key figure of a screen inside a card |
 | `panelFigure` | 32 pt bold mono, tracking −1 | The day result in the Mac menu-bar panel |
@@ -492,7 +492,10 @@ The price scale holds the candles on screen, the levels drawn across the chart (
 position's entry and stop) and every line that is switched on over them (VWAP, the EMAs, the
 moving averages, the Bollinger bands), so a VWAP far above the price is drawn, not cut
 (`ChartPriceSpan`). Every series and marker is clipped to the plot: a value off the scale ends at
-the plot's edge and never draws over the controls around the chart.
+the plot's edge and never draws over the controls around the chart. On iPad and the unfolded Duo the
+clip of a zoomed price pane that carries the time labels reaches `Tokens.Chart.timeAxisHeight` lower
+(`PlotClip`), or it would cut them; the price pane therefore leaves out the last price's line, a
+decision and a trade that are off its scale.
 
 Day and 5D are one continuous chart of every session (mockup v113): the candles sit back to back
 on every range (`ChartSeries.gapless`), so no night, weekend or minute without trades leaves a
