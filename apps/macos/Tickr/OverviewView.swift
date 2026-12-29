@@ -672,10 +672,11 @@ private struct LiveFlowCard: View {
     // An open position whose stop is not verified outranks the day's count of verified stops.
     // A position the bot is selling is no alarm: its stop is off on purpose.
     let unprotected = status?.leastCovered
-    // The one stage rule of both apps (`StopState.stageTone`): green with no position, else the
-    // worst of the open and the day's stops.
-    let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },
-      day: (model.flow?.stops ?? []).map(\.state))
+    // The one stage rule of both apps (`StatusV1.stopStageTone`): green with no position, else the
+    // worst of the open and the day's stops; amber at best once the status no longer stands.
+    let dayStops = (model.flow?.stops ?? []).map(\.state)
+    let stopTone = status?.stopStageTone(day: dayStops, current: model.standingStatus != nil)
+      ?? StopState.stageTone(open: [], day: dayStops)
     // The one rule of both apps too: amber in a close or a pause, red while the bot is stopped. A
     // recorded day keeps the stage's own colour.
     let riskTone = model.isLive

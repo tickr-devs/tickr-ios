@@ -179,7 +179,8 @@ extension FunnelCard {
     let stops: String? = openFirst
       ? (positions.isEmpty ? nil : Self.stops(verified, of: positions.count))
       : Self.stops(dayVerified, of: dayStops.count)
-    let stopTone = StopState.stageTone(open: positions.map(status.coverState), day: dayStops.map(\.state))
+    let stopTone = recorded ? StopState.stageTone(open: [], day: dayStops.map(\.state))
+      : status.stopStageTone(day: dayStops.map(\.state), current: current)
     // With a flow every count comes from it; the status's stand in only when /flow failed, and
     // never for a recorded day.
     let fromStatus = flow == nil && !recorded

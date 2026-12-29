@@ -119,6 +119,14 @@ extension StopState {
   }
 }
 
+extension StatusV1 {
+  /// `StopState.stageTone` of this status's positions, said as in every other place (`stopSaid`): the
+  /// working stops of a status that no longer stands (`current` false) are amber, never green.
+  public func stopStageTone(day: [FlowStopState], current: Bool) -> Tone {
+    StopState.stageTone(open: positions.map { stopSaid($0, current: current).state }, day: day)
+  }
+}
+
 /// A position's protection as a glyph tile: the state's symbol in its tone, pulsing once each time
 /// the state or the stop's price changes while the position is unprotected. Its hint and
 /// VoiceOver label name the symbol and the state ("ABCD · pending"). The same in both apps;
