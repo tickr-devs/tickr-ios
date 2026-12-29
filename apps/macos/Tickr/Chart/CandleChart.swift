@@ -1411,7 +1411,27 @@ private struct SharedAxis: ViewModifier {
   }
 }
 
+/// A plot's own area and the `below` points under it.
+struct PlotClip: Shape {
+  let below: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + below))
+  }
+}
+
 extension SharedAxis {
+  /// How far under the price pane's plot its clip reaches. On iPad and the iPhone Duo a chart that
+  /// scrolls draws its time labels inside the plot's clip, which cut them away once the chart was
+  /// zoomed. The scale holds every candle and line on screen, so none runs into the labels there.
+  private var labelRoom: CGFloat {
+    #if os(iOS)
+    showsTime && chart.zoomed ? Tokens.Chart.timeAxisHeight : 0
+    #else
+    0
+    #endif
+  }
+
   /// Only the price pane scrolls; the panes below draw the window it shows. A scrolling chart
   /// is an AppKit scroll view, and three or four of them bound to one scroll position set each
   /// other's position inside a layout pass until AppKit threw ("needs another Update
@@ -1427,7 +1447,7 @@ extension SharedAxis {
         .chartXVisibleDomain(length: chart.visibleLength)
         .chartScrollPosition(x: chart.scrollPosition)
         .chartPlotStyle { plotArea in
-          plotArea.clipped()
+          plotArea.clipShape(PlotClip(below: labelRoom))
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { plotHeight?($0) })
         }
         // What it really draws becomes the lower panes' time scale.
