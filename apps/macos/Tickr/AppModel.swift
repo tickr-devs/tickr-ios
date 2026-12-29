@@ -452,6 +452,10 @@ public final class AppModel {
   var statusAge: StatusAge? {
     StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
   }
+  /// What is known of the bot now (TickrKit `BotHearing`); nil before the first status.
+  var hearing: BotHearing? {
+    response?.hearing(readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {

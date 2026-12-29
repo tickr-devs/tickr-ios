@@ -35,7 +35,7 @@ enum FlowStages {
 
   /// Live fences come first (they come from the status, newer than any reconciliation), then the
   /// latest reconciliation's mismatch or match; without one, unknown with the bot's cause.
-  /// A match is amber once the status is old though the bot should answer (`current` false).
+  /// A match is amber once the last comparison no longer holds (`current` false).
   static func reconcile(
     liveFences: [Fence]?, calm: Bool = false, latest: FlowReconcileV1?, current: Bool
   ) -> Reconcile {
@@ -496,12 +496,12 @@ private struct MoverRuleButton: View {
 extension AppModel {
   /// The shown day's reconcile stage: live fences and the latest reconciliation today; a
   /// recorded day's clean-day verdict otherwise (its flow carries no reconciliation). A bot at rest
-  /// compares nothing, so its last match keeps the stage's colour (`StatusAge`).
+  /// compares nothing, so its last match keeps the stage's colour (`BotHearing.holdsLastCheck`).
   var shownReconcile: FlowStages.Reconcile {
     if let clean = shownSummary?.clean {
       return FlowStages.reconcile(recorded: clean)
     }
     return FlowStages.reconcile(liveFences: isLive ? status?.fences : nil, calm: status?.fencesRaiseNoAlarm == true,
-      latest: flow?.reconcile, current: statusAge?.warns != true)
+      latest: flow?.reconcile, current: hearing?.holdsLastCheck != false)
   }
 }

@@ -627,7 +627,8 @@ private struct LiveFlowCard: View {
           counts: silent ? FunnelCounts(flow: nil, symbols: nil) : counts,
           moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
-            status: model.isLive && !silent ? model.status : nil, settings: model.settings))
+            status: model.isLive && !silent ? model.status : nil, settings: model.settings,
+            checkHolds: !model.isLive || model.hearing?.holdsLastCheck != false))
       }
       .staleDimmed(stale)
       // A failed /flow read: the strip dates what the stages still show, or says there is none.

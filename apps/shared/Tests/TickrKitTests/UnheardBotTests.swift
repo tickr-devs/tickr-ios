@@ -80,6 +80,17 @@ struct UnheardBotTests {
     #expect(try stopped(stale: false, byOperator: false).hearing(readFailed: true, offBySchedule: false) == .linkLost)
   }
 
+  @Test("The last comparison holds for a heard bot and one at rest, with a failed read too; never for a silent one")
+  func lastCheckHolds() throws {
+    let holds = { (stale: Bool, failed: Bool, off: Bool) in
+      try response(stale: stale, state: "running").hearing(readFailed: failed, offBySchedule: off).holdsLastCheck
+    }
+    #expect(try holds(false, false, false))
+    #expect(try holds(true, false, true) && holds(true, true, true))
+    #expect(try !holds(false, true, false) && !holds(true, false, false) && !holds(true, true, false))
+    #expect(try stopped(stale: true, byOperator: true).hearing(readFailed: true, offBySchedule: false).holdsLastCheck)
+  }
+
   @Test("The age of the last broker read is judged only while the bot should be reading and is heard of")
   func readsJudged() {
     #expect(BotHearing.current.judgesReads && BotHearing.silent.judgesReads)

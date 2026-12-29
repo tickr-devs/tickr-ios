@@ -12,8 +12,9 @@ public enum BrokerCheck: Hashable, Sendable {
   /// Nothing has been compared yet.
   case unknown
 
-  /// Live fences come first: the status is newer than any reconciliation. `current`: false
-  /// once the status is old though the bot should answer; a match is then an old one, a mismatch stays one.
+  /// Live fences come first: the status is newer than any reconciliation. `current`: the
+  /// last comparison still holds (`BotHearing.holdsLastCheck`); else a match is an old one, a mismatch
+  /// stays one.
   public init(fencesOn: Bool, calm: Bool, agreement: Agreement?, current: Bool) {
     if fencesOn {
       self = calm ? .calmFences : .fails

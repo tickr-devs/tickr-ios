@@ -137,11 +137,6 @@ struct BotStatusLine: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// What is known of the bot now (TickrKit `BotHearing`); nil before the first status.
-  private var hearing: BotHearing? {
-    model.response?.hearing(readFailed: model.fetchError != nil, offBySchedule: model.restsBySchedule)
-  }
-
   /// Without a connection a check that failed in the last status is still said, but never that all pass.
   /// At rest with nothing failing the line is grey and says when the broker was last read, never
   /// that all checks pass now or that the bot does not answer.

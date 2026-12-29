@@ -30,7 +30,7 @@ struct RecordedDayTests {
 
   /// The check stage's facts of a recorded day, as its details list them.
   func facts(_ clean: CleanDay) -> [StageDetail.Fact] {
-    let sources = StageSources(flow: nil, skipped: nil, watching: nil, status: nil, settings: nil, clean: clean)
+    let sources = StageSources(flow: nil, skipped: nil, watching: nil, status: nil, settings: nil, clean: clean, checkHolds: true)
     return StageDetail.make(.reconcile, from: sources).facts
   }
 

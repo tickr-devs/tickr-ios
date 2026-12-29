@@ -318,7 +318,7 @@ extension CloseCoverTests {
 
   /// The colour of the risk stage's "Entries" line.
   private func entriesTone(_ status: StatusV1) -> StageDetail.Tone? {
-    let sources = StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil)
+    let sources = StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil, checkHolds: true)
     return StageDetail.make(.risk, from: sources).facts.first { $0.label == String(localized: L10n.stageEntries) }?.tone
   }
 }

@@ -23,11 +23,15 @@ public struct StageSources: Sendable {
   public let settings: SettingsV1?
   /// A recorded day's verdict, for its broker check: the day's flow has no reconciliation.
   public let clean: CleanDay?
+  /// The last comparison with the broker still holds (`BotHearing.holdsLastCheck`); true on a
+  /// recorded day, whose checks are complete.
+  public let checkHolds: Bool
 
   public init(
     flow: FlowV1?, skipped: SkippedV1?, watching: WatchingV1?, status: StatusV1?, settings: SettingsV1?,
-    clean: CleanDay? = nil
+    clean: CleanDay? = nil, checkHolds: Bool
   ) {
+    self.checkHolds = checkHolds
     self.clean = clean
     self.flow = flow
     // Another day's signals or watching rows never describe the shown day.
