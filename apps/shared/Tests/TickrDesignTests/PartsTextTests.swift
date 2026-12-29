@@ -4,9 +4,12 @@ import Testing
 
 @Suite struct PartsTextTests {
   @Test("Broken over lines, no dot is left at a line's end")
-  func stacked() {
-    #expect(PartsText.stacked("400 at 2.41 · max loss $32.00") == "400 at 2.41\nmax loss $32.00")
-    #expect(PartsText.stacked("400 at 2.41") == "400 at 2.41")
+  func broken() {
+    #expect(PartsText.broken("400 at 2.41 · max loss $32.00") == ["400 at 2.41\nmax loss $32.00"])
+    #expect(PartsText.broken("400 at 2.41") == ["400 at 2.41"])
+    #expect(PartsText.broken("22.34 · trigger 22.48 · 0.14 to go") == [
+      "22.34 · trigger 22.48\n0.14 to go", "22.34\ntrigger 22.48 · 0.14 to go", "22.34\ntrigger 22.48\n0.14 to go",
+    ])
   }
 
   #if os(macOS)
