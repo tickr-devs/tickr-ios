@@ -230,7 +230,7 @@ struct SymbolsView: View {
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: held,
-      query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
+      query: SymbolsQuery(filter: filter, search: search, order: shownOrder, live: { model.shownPrice($0) }))
   }
 
   /// The table across the screen's width; narrower than its columns need, it scrolls sideways at
@@ -253,7 +253,10 @@ struct SymbolsView: View {
       HStack(spacing: 0) {
         ForEach(SymbolsColumn.table(fastMovers: fastMovers)) { column in
           Button {
-            order = shownOrder.clicked(column)
+            let next = shownOrder.clicked(column)
+            // Where live prices move the lines the detail stays on its symbol, not on whichever is first.
+            if next.followsLivePrices { selected = current }
+            order = next
           } label: {
             SymbolsColumnTitle(column: column, fastMovers: fastMovers, order: shownOrder)
           }
