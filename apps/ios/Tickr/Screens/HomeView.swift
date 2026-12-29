@@ -822,32 +822,13 @@ struct HomePositionRow: View {
       // in, a skeleton line and price of the same size, so the card has its final height from
       // the first frame and the data fades in place (p-todayring).
       if form == .sparkline {
-        VStack(spacing: Tokens.Space.xxs) {
-          if let marks, marks.closes.count > 1 {
-            // Drawn in once; each new price glides the line's end and its dot, which rings
-            // while the price is current (mockup v116).
-            LiveSparkline(values: marks.closes.map { NSDecimalNumber(decimal: $0).doubleValue }, live: current,
-              scale: .small)
-              .frame(width: Self.sparkWidth, height: Self.sparkHeight)
-              .transition(.opacity)
-            if current {
-              Text(marks.priceText)
-                .font(Tokens.Typography.annotation)
-                .foregroundStyle(Palette.textQuaternary)
-            }
-          } else {
-            SkeletonBlock(.block(height: Self.sparkHeight), width: Self.sparkWidth)
-            // The live bid shows while the line still waits for its bars.
-            if let marks, current {
-              Text(marks.priceText)
-                .font(Tokens.Typography.annotation)
-                .foregroundStyle(Palette.textQuaternary)
-            } else {
-              Text(verbatim: Money.price(Self.samplePrice))
-                .font(Tokens.Typography.annotation)
-                .skeleton(true)
-            }
-          }
+        priceLine(current: current)
+      } else if typeSize.stacksRows {
+        // Under the symbol at large text sizes, where the card is as wide as it was; left out where
+        // even it does not fit.
+        ViewThatFits(in: .horizontal) {
+          priceLine(current: current)
+          Color.clear.frame(width: 0, height: 0)
         }
       }
       // Without the sparkline the figures take the room left themselves: a spacer has a gap on each side.
@@ -887,6 +868,37 @@ struct HomePositionRow: View {
       .frame(maxWidth: form == .figures ? .infinity : nil, alignment: .trailing)
       .layoutPriority(1)
       if form != .stacked { chevron }
+    }
+  }
+
+  /// The day's closes as a sparkline over the last price, or their skeleton.
+  private func priceLine(current: Bool) -> some View {
+    VStack(spacing: Tokens.Space.xxs) {
+      if let marks, marks.closes.count > 1 {
+        // Drawn in once; each new price glides the line's end and its dot, which rings
+        // while the price is current (mockup v116).
+        LiveSparkline(values: marks.closes.map { NSDecimalNumber(decimal: $0).doubleValue }, live: current,
+          scale: .small)
+          .frame(width: Self.sparkWidth, height: Self.sparkHeight)
+          .transition(.opacity)
+        if current {
+          Text(marks.priceText)
+            .font(Tokens.Typography.annotation)
+            .foregroundStyle(Palette.textQuaternary)
+        }
+      } else {
+        SkeletonBlock(.block(height: Self.sparkHeight), width: Self.sparkWidth)
+        // The live bid shows while the line still waits for its bars.
+        if let marks, current {
+          Text(marks.priceText)
+            .font(Tokens.Typography.annotation)
+            .foregroundStyle(Palette.textQuaternary)
+        } else {
+          Text(verbatim: Money.price(Self.samplePrice))
+            .font(Tokens.Typography.annotation)
+            .skeleton(true)
+        }
+      }
     }
   }
 
