@@ -428,6 +428,19 @@ struct AppModelTests {
     #expect(model.events == nil && model.symbols == nil && model.flow == nil)
   }
 
+  @Test("A read that failed at the address before is no failure at the new one, which is still being read")
+  func otherAddressForgetsFailures() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    RouteProtocol.routes.withLock { $0.down = true }
+    await model.refreshSettings()
+    await model.refreshAccount()
+    await model.refreshFlow()
+    #expect(model.settingsError != nil && model.accountError != nil && model.symbolsError != nil)
+    model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    #expect(model.settingsError == nil && model.accountError == nil && model.symbolsError == nil)
+    #expect(model.skippedError == nil && model.performanceError == nil && model.dayError == nil)
+  }
+
   @Test("A failed broker-account read clears the list and says why; a bot without the route says nothing")
   func brokerAccountsFailure() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)

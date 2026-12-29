@@ -986,15 +986,18 @@ public final class AppModel {
     reads = ReadFailures()
     lastReadAt = nil
     settings = nil
+    settingsError = nil
     quotes.clear()
     days = []
     daysRead = false
     historyError = nil
     dayDocument = nil
+    dayError = nil
     todayDocument = nil
     barsBySymbol = [:]
     barsReadFor = []
     account = nil
+    accountError = nil
     brokerAccounts = nil
     brokerAccountsError = nil
     readiness = nil
@@ -1014,13 +1017,16 @@ public final class AppModel {
     labReplayRefusal = nil
     labReplayRefusedAt = nil
     skipped = nil
+    skippedError = nil
     events = nil
     performance = nil
+    performanceError = nil
     flow = nil
     flowRead = CardRead()
     watching = nil
     watchingRead = CardRead()
     symbols = nil
+    symbolsError = nil
     movers = nil
     moversRead = CardRead()
     Task {
