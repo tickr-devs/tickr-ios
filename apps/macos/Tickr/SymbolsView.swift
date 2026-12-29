@@ -394,7 +394,7 @@ struct SymbolsView: View {
     let shown = lines
     let symbol = selected ?? shown.first?.symbol
     if loading {
-      SymbolsSkeleton.detail
+      SymbolsSkeletonDetail()
     } else if let symbol {
       let line = shown.first { $0.symbol == symbol }
         ?? SymbolsLine(symbol: symbol, row: model.symbols?.rows.first { $0.symbol == symbol },
@@ -413,7 +413,7 @@ struct SymbolsView: View {
 // MARK: - loading
 
 /// The Symbols screen while its rows load (mockup v102): skeleton rows in the table's own column
-/// grid (`SymbolsGrid`), and a skeleton of the detail panel.
+/// grid (`SymbolsGrid`), beside the detail panel's own (`SymbolsSkeletonDetail`).
 @MainActor
 private enum SymbolsSkeleton {
   /// Skeleton rows in the table, as the board's.
@@ -431,40 +431,80 @@ private enum SymbolsSkeleton {
   /// What stands under a symbol and a price in the narrow table: a time, a change.
   static let below: CGFloat = 48
   static let outcomePill: CGFloat = 64
-  /// The detail panel's blocks, in points: the symbol and its badge, the price, the screeners'
-  /// line, the sparkline, the headline's word and caption, and the steps' title.
-  static let detailSymbol: CGFloat = 72
-  static let detailSymbolHeight: CGFloat = 20
-  static let detailBadge: CGFloat = 62
-  static let detailPrice: CGFloat = 120
-  static let detailPriceHeight: CGFloat = 22
-  static let sparklineHeight: CGFloat = 40
+}
+
+/// The detail panel while its symbol loads: the panel's own parts with sample words, each a block of its
+/// own size, so the table above keeps its height when the symbol arrives. The fast mover's figures have
+/// their place on every tab: the first symbols of a stage are mostly fast movers too.
+struct SymbolsSkeletonDetail: View {
+  /// Widths of the blocks, in points: the screeners' line, the headline's word and caption, the fast
+  /// mover's figures, and the steps' title and count.
   static let foundBy: CGFloat = 220
   static let headlineWord: CGFloat = 90
-  static let headlineWordHeight: CGFloat = 18
-  static let detailOutcome: CGFloat = 170
-  static let stepsTitle: CGFloat = 120
+  static let caption: CGFloat = 170
+  static let figures: CGFloat = 260
+  static let steps: CGFloat = 80
+  static let passed: CGFloat = 90
 
-  /// The detail panel's skeleton, in the panel's own frame.
-  static var detail: some View {
+  var body: some View {
     Skeleton(nil) {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        HStack(spacing: Tokens.Space.s) {
-          SkeletonBlock(.block(height: detailSymbolHeight), width: detailSymbol)
-          SkeletonBlock(.pill, width: detailBadge)
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            SymbolText(SkeletonSample.symbol).font(Tokens.Typography.quote).fontWeight(.bold)
+              .skeleton(true, .value)
+            Spacer(minLength: Tokens.Space.s)
+            Text(verbatim: Money.price(SkeletonSample.price)).font(Tokens.Typography.figure)
+              .skeleton(true, .value)
+          }
+          line(Tokens.Typography.annotation, width: Self.foundBy)
         }
-        SkeletonBlock(.block(height: detailPriceHeight), width: detailPrice)
-        SkeletonBlock(.line, width: foundBy)
-        SkeletonBlock(.block(height: sparklineHeight))
-        SkeletonBlock(.block(height: headlineWordHeight), width: headlineWord)
-        SkeletonBlock(.line, width: detailOutcome)
-        SkeletonBlock(.line, width: stepsTitle)
-        Spacer(minLength: 0)
+        DayLinePlace(closes: nil, previousClose: nil, loading: true)
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          line(Tokens.Typography.figure, width: Self.headlineWord)
+          line(Tokens.Typography.caption, width: Self.caption)
+        }
+        // With its symbol, which makes the line taller than its words.
+        Label { Text(verbatim: SkeletonSample.symbol) } icon: { Image(systemName: SymbolsDetailPanel.fastSymbol) }
+          .font(Tokens.Typography.annotation)
+          .hidden()
+          .overlay(alignment: .leading) { SkeletonBlock(.line, width: Self.figures) }
+        FooterDetail(SymbolsText.stepsToday, endsCard: false) {}
+          .hidden()
+          .overlay {
+            HStack {
+              SkeletonBlock(.line, width: Self.steps)
+              Spacer(minLength: Tokens.Space.s)
+              SkeletonBlock(.line, width: Self.passed)
+            }
+          }
+        ChipFlow(spacing: Tokens.Space.s) {
+          link(HeaderLink(L10n.Symbols.openChart, systemImage: SymbolsDetailPanel.chartSymbol) {})
+          link(HeaderLink(L10n.Symbols.tradesAndDays) {})
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, Tokens.Space.s)
+        .overlay(alignment: .top) { SkeletonGridLine() }
       }
     }
+    // The sample links lead nowhere, by a click or by the keyboard.
+    .disabled(true)
     .padding(Tokens.Space.l)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .frame(maxWidth: .infinity, alignment: .topLeading)
     .tickrCard()
+  }
+
+  /// A block as large as the link's capsule, in the place of the link with its touch target.
+  private func link(_ link: HeaderLink) -> some View {
+    link.hidden().overlay { SkeletonBlock(.block(height: Tokens.Size.headerLink)) }
+  }
+
+  /// A block as wide as `width` in a line as tall as `font`'s.
+  private func line(_ font: Font, width: CGFloat) -> some View {
+    Text(verbatim: SkeletonSample.symbol).font(font)
+      .hidden()
+      .frame(width: width, alignment: .leading)
+      .overlay { SkeletonBlock(.line) }
   }
 }
 
@@ -1050,11 +1090,12 @@ private struct SymbolsOutcomeBadge: View {
 /// and change, the screeners that found it and when, today's line, what happened in one word and
 /// one caption, its fast bar's signals, every stage of its steps today with the time and the
 /// measured value behind its footer link, and links to its chart and days.
-private struct SymbolsDetailPanel: View {
+struct SymbolsDetailPanel: View {
   @Environment(AppModel.self) private var model
   @AppStorage(ChartView.Keys.symbol) private var chartSymbol = ""
   /// Today's price line, kept while the same symbol's line is read again.
   @State private var dayLine: SymbolDayLine?
+  /// The symbol whose line was read last, with a line or without; nil while another's is read.
   @State private var shownLineSymbol: String?
   let line: SymbolsLine
 
@@ -1098,10 +1139,8 @@ private struct SymbolsDetailPanel: View {
         }
       }
       .task(id: line) { await readDayLine() }
-      if let dayLine {
-        let plotted = dayLine.plotted
-        DayLine(closes: plotted.closes, previousClose: plotted.previousClose)
-      }
+      let plotted = dayLine?.plotted
+      DayLinePlace(closes: plotted?.closes, previousClose: plotted?.previousClose, loading: shownLineSymbol != line.symbol)
       if let row {
         let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [], sold: line.sold)
         SymbolHeadline(headline.title, caption: headline.caption, color: SymbolsOutcome(row).headlineColor)
@@ -1156,7 +1195,10 @@ private struct SymbolsDetailPanel: View {
   private func readDayLine() async {
     let symbol = line.symbol
     let previous = SymbolDayLine.previousClose(price: SymbolsBoard.price(line), changePct: line.row?.changePct)
-    if shownLineSymbol != symbol { dayLine = nil }
+    if shownLineSymbol != symbol {
+      dayLine = nil
+      shownLineSymbol = nil
+    }
     let read = await model.symbolDayLine(symbol, previousClose: previous)
     guard !Task.isCancelled, line.symbol == symbol else { return }
     dayLine = read

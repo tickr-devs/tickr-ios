@@ -128,6 +128,29 @@ import TickrKit
     }
   }
 
+  @Test("The loading detail is as tall as the symbol's own, so the table over it keeps its height")
+  func loadingDetail() throws {
+    let mover = try #require(try fixture(MoversV1.self, "movers-v1.json").movers.first)
+    let row = try #require(try fixture(SymbolsV1.self, "symbols-v1.json").rows.first)
+    let line = SymbolsLine(symbol: row.symbol, row: row, mover: mover, positions: nil)
+    // As the detail stands under the table of an upright iPad.
+    let width: CGFloat = 640
+    let panel = SymbolsDetailPanel(line: line).environment(AppModel(baseURL: APIClient.defaultBaseURL))
+    let shown = NSHostingView(rootView: panel.frame(width: width)).fittingSize.height
+    let loading = NSHostingView(rootView: SymbolsSkeletonDetail().frame(width: width)).fittingSize.height
+    #expect(abs(shown - loading) <= 1)
+  }
+
+  @Test("The day's line has the same place while it loads, once it is read and where there is none")
+  func dayLinePlace() {
+    let places = [DayLinePlace(closes: nil, previousClose: nil, loading: true),
+      DayLinePlace(closes: [1, 2], previousClose: 1, loading: false),
+      DayLinePlace(closes: nil, previousClose: nil, loading: false)]
+    for place in places {
+      #expect(NSHostingView(rootView: place.frame(width: 300)).fittingSize.height == Tokens.Size.dayLine)
+    }
+  }
+
   @Test("A column is as wide as its title's longest word and its widest stage, never narrower than the design's")
   func longWords() async throws {
     let measured = try await measuredRoom()
