@@ -233,7 +233,9 @@ struct CandleChart: View {
           .foregroundStyle(level.color)
           .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
       }
-      ForEach(decisions) { mark in
+      // One whose price is off the scale is left out, as the last price's line is: drawn under the plot
+      // it would run through the time labels (`labelRoom`).
+      ForEach(decisions.filter { scale.contains($0.price) }) { mark in
         PointMark(x: .value(Plot.time, mark.time), y: .value(Plot.price, mark.price))
           .symbol {
             Image(systemName: mark.hollow ? Self.skippedSymbol : Self.decisionSymbol)
@@ -243,7 +245,7 @@ struct CandleChart: View {
       }
       // The trades after the decisions: drawn later, over a decision's diamond on the same bar.
       // The plates of both are drawn over the chart, placed apart (`ChartMarkPlates`).
-      ForEach(marks) { mark in
+      ForEach(marks.filter { scale.contains($0.price) }) { mark in
         PointMark(x: .value(Plot.time, mark.time), y: .value(Plot.price, mark.price))
           .symbol {
             Image(systemName: mark.kind == .entry ? Self.entrySymbol : Self.exitSymbol)
@@ -251,7 +253,7 @@ struct CandleChart: View {
               .foregroundStyle(mark.color)
           }
       }
-      if let last = candles.last {
+      if let last = candles.last, scale.contains(last.close) {
         RuleMark(y: .value(Plot.price, last.close))
           .foregroundStyle(color(last).opacity(live ? Tokens.Opacity.border : Tokens.Opacity.faint))
           .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.hairline, dash: Tokens.Stroke.dashFine))
@@ -1411,14 +1413,36 @@ private struct SharedAxis: ViewModifier {
   }
 }
 
+/// A plot's own area and the `below` points under it.
+struct PlotClip: Shape {
+  let below: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + below))
+  }
+}
+
 extension SharedAxis {
+  /// How far under the price pane's plot its clip reaches. On iPad and the iPhone Duo a chart that
+  /// scrolls draws its time labels inside the plot's clip, which cut them away once the chart was
+  /// zoomed. Nothing else is drawn there: the scale holds every candle, line and level on screen, and
+  /// `priceChart` leaves out a decision, a trade and the last price's line off it.
+  private var labelRoom: CGFloat {
+    #if os(iOS)
+    showsTime && chart.zoomed ? Tokens.Chart.timeAxisHeight : 0
+    #else
+    0
+    #endif
+  }
+
   /// Only the price pane scrolls; the panes below draw the window it shows. A scrolling chart
   /// is an AppKit scroll view, and three or four of them bound to one scroll position set each
   /// other's position inside a layout pass until AppKit threw ("needs another Update
   /// Constraints in Window pass"), on opening the chart with several panes.
   @ViewBuilder func scrolling(_ content: Content) -> some View {
     // Every pane's marks are clipped to its plot: a line or marker off the value scale ends at
-    // the plot's edge instead of running over the controls above the chart. The
+    // the plot's edge instead of running over the controls above the chart. Only under a zoomed price
+    // pane on iPad and iPhone does the clip reach lower, for the time labels (`labelRoom`). The
     // marks' and lines' labels, the crosshair and the axis tags are an overlay, not clipped.
     if pane == .price {
       content
@@ -1427,7 +1451,7 @@ extension SharedAxis {
         .chartXVisibleDomain(length: chart.visibleLength)
         .chartScrollPosition(x: chart.scrollPosition)
         .chartPlotStyle { plotArea in
-          plotArea.clipped()
+          plotArea.clipShape(PlotClip(below: labelRoom))
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { plotHeight?($0) })
         }
         // What it really draws becomes the lower panes' time scale.
