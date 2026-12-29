@@ -839,8 +839,11 @@ private struct PositionSlots: View {
   let positions: [PositionRow]
   let entries: [EntryRow]
 
-  /// Tiles in a row, as the design draws three slots across the card.
+  /// Tiles in a row, as the design draws three slots across the card; fewer in a narrow one.
   static let columns = 3
+  /// Least width of a tile, in points: "stop 123.45" and its mark on one line. It grows with the text.
+  static let leastWidth: CGFloat = 104
+  @ScaledMetric(relativeTo: .caption) private var least = Self.leastWidth
   /// Height of a tile, so free and taken tiles line up, in points.
   static let tileHeight: CGFloat = 74
   /// Symbol after a confirmed stop.
@@ -851,8 +854,7 @@ private struct PositionSlots: View {
   private var free: Int { max(0, limit - positions.count - entries.count) }
 
   var body: some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .top),
-      count: Self.columns), spacing: Tokens.Space.s) {
+    SlotGrid(most: Self.columns, least: least, spacing: Tokens.Space.s) {
       ForEach(positions) { row in
         taken(row)
       }

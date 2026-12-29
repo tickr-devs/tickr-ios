@@ -5397,13 +5397,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ago"
+            "value" : "%@ ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %@"
+            "value" : "hace %@"
           }
         }
       }
@@ -9225,7 +9225,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ninguno"
+            "value" : "Ninguna"
           }
         }
       }
