@@ -211,7 +211,7 @@ public struct ChartMarkPlates: View {
   }
 
   /// The line through `closes` as its pieces, each from one close to the next.
-  public static func pieces(of closes: [(time: Date, price: Double)]) -> [Column] {
+  public nonisolated static func pieces(of closes: [(time: Date, price: Double)]) -> [Column] {
     zip(closes, closes.dropFirst()).map { from, to in
       Column(start: from.time, end: to.time, low: min(from.price, to.price), high: max(from.price, to.price))
     }
