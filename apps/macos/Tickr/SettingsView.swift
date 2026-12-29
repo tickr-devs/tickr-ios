@@ -730,14 +730,16 @@ private struct AdvancedSettings: View {
 
 /// How often this app reads the bot's status and when it calls one old: side by side, or one under the other
 /// where a sheet is too narrow for each to keep its line (an unfolded iPhone in Spanish), so no word breaks.
+/// At the accessibility text sizes always one under the other.
 struct StatusTimes: View {
   let settings: SettingsV1?
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// How many stand side by side where they fit.
   static let across = 2
 
   var body: some View {
-    CommandColumns(columns: Self.across) {
+    CommandColumns(columns: typeSize.isAccessibilitySize ? 1 : Self.across) {
       StatTile(dot: Palette.accent, label: L10n.Settings.statusRefresh,
         value: settings.map { String(localized: L10n.Settings.every(Format.seconds($0.pollSeconds.value))) }
           ?? Format.missing)
