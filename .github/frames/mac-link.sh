@@ -146,7 +146,15 @@ stops() {
   screencapture -x "$dir/silent-menu.png"
   osascript -e 'tell application "System Events" to key code 53'; turn up 9; turn down 45; section risk; pages down-risk; turn up 1
 }
-pairs=("en light" "es dark"); [ -z "$ROWS" ] || pairs=("en light" "en dark"); [ -z "$HOURS" ] || pairs=("en light -hours-all" "es dark -hours-all" "en dark -hours-day" "es light -hours-day")
+# Overview after a failed read, without a link and with a silent bot; the chart's column and Settings with the silent one.
+dots() {
+  pages up-overview; section chart; pages up-chart; section overview
+  turn nostatus 9; pages nostatus-overview; sleep 25; section chart; section overview; shot nostatus-overview-later; section chart; pages nostatus-chart
+  turn up 12; section overview; turn down 5; pages down-overview; sleep 30; section chart; section overview; shot down-overview-later
+  turn up 14; turn silent 9; pages silent-overview; section chart; pages silent-chart
+  osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4; press settings-tab-status; pages silent-settings-status
+}
+pairs=("en light" "es dark"); [ -z "$DOTS" ] || pairs=("en light" "es dark" "en light -late"); [ -z "$ROWS" ] || pairs=("en light" "en dark"); [ -z "$HOURS" ] || pairs=("en light -hours-all" "es dark -hours-all" "en dark -hours-day" "es light -hours-day")
 for pair in "${pairs[@]}"; do
   set -- $pair; name="mac-link-$1-$2$3"; dir="$out/$name"; mkdir -p "$dir"
   "$app/Contents/MacOS/TickrMac" -AppleLanguages "($1)" -ApplePersistenceIgnoreState YES -showTour NO -askForNotifications NO \
@@ -155,6 +163,8 @@ for pair in "${pairs[@]}"; do
   sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
   if [ -n "$ROWS" ]; then sleep 4; rows; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$HOURS" ]; then sleep 4; times; kill $pid; wait $pid 2>/dev/null; continue; fi
+  if [ "$3" = -late ]; then section risk; shot late-risk-0; sleep 25; shot late-risk-1; kill $pid; wait $pid 2>/dev/null; continue; fi
+  if [ -n "$DOTS" ]; then sleep 4; dots; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$STOPS" ]; then sleep 4; stops; [ -z "$CUT" ] || cut; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$CUT" ]; then sleep 4; cut; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$WALK" ]; then sleep 4; walk; kill $pid; wait $pid 2>/dev/null; continue; fi

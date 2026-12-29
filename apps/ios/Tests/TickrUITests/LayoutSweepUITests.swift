@@ -1185,6 +1185,54 @@ final class LayoutSweepUITests: XCTestCase {
     print(app.debugDescription)
   }
 
+  /// The dots of the stop and of the broker's last read: with the bot answering, after a failed read, without a link and
+  /// silent; the iPad also shows the chart's column at the larger text sizes and the broker check before the jobs answer.
+  func testReadDots() {
+    linkStart("dots")
+    let states: [(String, UInt32)] = [("up", 9), ("nostatus", 9), ("up", 9), ("down", 5), ("up", 14), ("silent", 9)]
+    for (step, (state, wait)) in states.enumerated() {
+      if step > 0 { turn(state); sleep(wait) }
+      if step == 2 || step == 4 { continue }
+      if pad {
+        guard section("overview") else { return }
+        pages("\(state)-overview", 2)
+        if state != "up", state != "silent" { sleep(30); frame("\(state)-overview-later") }
+        if state == "nostatus" || state == "silent", section("chart") { frame("\(state)-chart") }
+        continue
+      }
+      go("tab.home")
+      pages("\(state)-home", 2)
+      if state != "up", state != "silent" { sleep(30); frame("\(state)-home-later") }
+      if go("tab.positions") {
+        pages("\(state)-positions", 2)
+        if go(word("How it was protected", "Cómo se protegió")) {
+          pages("\(state)-how", 2)
+          let close = app.buttons["card-sheet.close"].firstMatch
+          if close.exists { close.tap(); sleep(2) }
+        }
+      }
+    }
+    if pad {
+      for (name, size) in [("xxxl", "UICTContentSizeCategoryXXXL"), ("access", "UICTContentSizeCategoryAccessibilityM")] {
+        linkStart(name, size)
+        frame("\(name)-start")
+        guard section("chart") || go("tab.chart") else { continue }
+        pages("\(name)-chart", 2)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(4)
+        frame("\(name)-chart-sideways")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+      }
+      linkStart("late")
+      if section("risk") { frame("late-risk-0"); sleep(25); frame("late-risk-1") }
+    } else {
+      go("tab.home")
+      if go("home.settings"), go("settings.status") { pages("silent-status", 3) }
+    }
+    print(app.debugDescription)
+  }
+
   /// Taps the alarm about the bot and shows where it leads.
   private func tapAlarm(_ name: String) {
     let pill = app.descendants(matching: .any).matching(identifier: "botDown.pill").firstMatch
