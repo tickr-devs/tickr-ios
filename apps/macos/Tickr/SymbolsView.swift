@@ -181,7 +181,10 @@ struct SymbolsView: View {
             }
         }
           .withoutScrollIndicators()
-          .onAppear { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
+          .onAppear {
+            tabsMoved = false
+            proxy.scrollTo(TabButton(tab: tab), anchor: .center)
+          }
           .onScrollPhaseChange { _, phase in
             if phase == .interacting { tabsMoved = true }
           }
@@ -189,9 +192,9 @@ struct SymbolsView: View {
             tabsMoved = false
             withAnimation(Tokens.Motion.quick) { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
           }
-          // The sidebar opens beside it: the shown tab stays in sight as the line narrows.
+          // The sidebar opens beside it: the shown tab stays in sight as the line narrows, unless moved.
           .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
-            proxy.scrollTo(TabButton(tab: tab), anchor: .center)
+            if !tabsMoved { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
           }
       }
     }
