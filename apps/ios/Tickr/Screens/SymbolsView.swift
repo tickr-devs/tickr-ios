@@ -704,6 +704,7 @@ private struct SymbolDetailScreen: View {
   @Environment(AppModel.self) private var model
   /// Today's price line, kept while the same symbol's line is read again.
   @State private var dayLine: SymbolDayLine?
+  /// The symbol whose line was read last, with a line or without; another one's is still loading.
   @State private var shownLineSymbol: String?
   let line: SymbolsLine
 
@@ -746,10 +747,8 @@ private struct SymbolDetailScreen: View {
           }
         }
         .task(id: line) { await readDayLine() }
-        if let dayLine {
-          let plotted = dayLine.plotted
-          DayLine(closes: plotted.closes, previousClose: plotted.previousClose)
-        }
+        let plotted = dayLine?.plotted
+        DayLinePlace(closes: plotted?.closes, previousClose: plotted?.previousClose, loading: shownLineSymbol != line.symbol)
       }
       if row != nil || line.mover != nil {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {

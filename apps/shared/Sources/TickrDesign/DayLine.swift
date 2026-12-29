@@ -47,3 +47,28 @@ public struct DayLine: View {
     .accessibilityHidden(true)
   }
 }
+
+/// The place of a symbol's `DayLine`, which comes with a read of its own: a loading block until the read
+/// ends, then the line, or nothing where the symbol has none or the read failed. Equally tall in every
+/// case, so what stands around it never moves.
+public struct DayLinePlace: View {
+  let closes: [Double]?
+  let previousClose: Double?
+  let loading: Bool
+
+  public init(closes: [Double]?, previousClose: Double?, loading: Bool) {
+    self.closes = closes
+    self.previousClose = previousClose
+    self.loading = loading
+  }
+
+  public var body: some View {
+    if loading {
+      SkeletonBlock(.block(height: Tokens.Size.dayLine)).accessibilityHidden(true)
+    } else if let closes {
+      DayLine(closes: closes, previousClose: previousClose)
+    } else {
+      Color.clear.frame(height: Tokens.Size.dayLine).accessibilityHidden(true)
+    }
+  }
+}
