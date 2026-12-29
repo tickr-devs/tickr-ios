@@ -230,15 +230,7 @@ struct SymbolsView: View {
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: held,
-      query: SymbolsQuery(filter: filter, search: search, order: shownOrder, prices: sortedPrices))
-  }
-
-  /// The live prices of the shown lines while they are what the table sorts by; else none, so a new quote
-  /// draws only its own line.
-  private var sortedPrices: [String: LivePrice] {
-    guard [.last, .change].contains(shownOrder.column) else { return [:] }
-    let symbols = Set((model.symbols?.rows ?? []).map(\.symbol)).union((model.movers?.movers ?? []).map(\.symbol))
-    return symbols.reduce(into: [:]) { $0[$1] = model.shownPrice($1) }
+      query: SymbolsQuery(filter: filter, search: search, order: shownOrder, live: { model.shownPrice($0) }))
   }
 
   /// The table across the screen's width; narrower than its columns need, it scrolls sideways at
@@ -261,9 +253,10 @@ struct SymbolsView: View {
       HStack(spacing: 0) {
         ForEach(SymbolsColumn.table(fastMovers: fastMovers)) { column in
           Button {
-            order = shownOrder.clicked(column)
-            // Live prices move the lines: the detail stays on one symbol, not on whichever is first.
-            selected = selected ?? lines.first?.symbol
+            let next = shownOrder.clicked(column)
+            // Where live prices move the lines the detail stays on its symbol, not on whichever is first.
+            if next.followsLivePrices { selected = current }
+            order = next
           } label: {
             SymbolsColumnTitle(column: column, fastMovers: fastMovers, order: shownOrder)
           }
