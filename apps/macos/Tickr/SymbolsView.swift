@@ -668,7 +668,7 @@ struct SymbolsGrid: View {
 
 /// How the table's columns stand: as wide as `room` measured where a word is wider than the design's
 /// column, and `compact` in a table too narrow for them, with the outcome's reason under its badge, the
-/// stage's name under its track and the sort's arrow in the gap after its column.
+/// stage's name under its track and the sort's arrow in the gap after its column (`arrowInGap`).
 struct SymbolsTableFit: Equatable {
   /// nil until measured: the design's widths.
   var room: SymbolsColumnRoom?
@@ -678,9 +678,18 @@ struct SymbolsTableFit: Equatable {
   @MainActor func width(_ column: SymbolsColumn) -> CGFloat? {
     guard let design = SymbolsGrid.width(column) else { return nil }
     guard let room else { return design }
-    let title = (room.titles[column] ?? 0) + (compact ? 0 : room.arrow)
+    let title = room.titles[column] ?? 0
     guard column == .stage else { return max(design, title) }
     return compact ? max(room.stageBelow, title) : max(design, room.stage, title)
+  }
+
+  /// Whether the sort's arrow stands in the gap after `column` instead of beside its title: in the compact
+  /// table always, else where the title's longest word leaves it no room. A column made wider for it would
+  /// push the detail under the table in the window's first width.
+  @MainActor func arrowInGap(_ column: SymbolsColumn) -> Bool {
+    guard !compact else { return true }
+    guard let room, let word = room.titles[column], let width = width(column) else { return false }
+    return word + room.arrow > width
   }
 }
 
@@ -775,12 +784,13 @@ struct SymbolsColumnTitle: View {
 
   var body: some View {
     let sorted = order.column == column
+    let inGap = fit.arrowInGap(column)
     HStack(spacing: Tokens.Space.xxs) {
       Self.words(Text(column.title(fastMovers: fastMovers)))
         .foregroundStyle(sorted ? Palette.textPrimary : Palette.textQuaternary)
         .fixedSize(horizontal: false, vertical: true)
         .overlay(alignment: arrowFirst ? .leading : .trailing) {
-          if sorted && fit.compact {
+          if sorted && inGap {
             Self.arrow(ascending: order.ascending)
               .fixedSize()
               .padding(arrowFirst ? .trailing : .leading, Tokens.Space.xxs)
@@ -788,7 +798,7 @@ struct SymbolsColumnTitle: View {
               .frame(width: 0, alignment: arrowFirst ? .trailing : .leading)
           }
         }
-      if sorted && !fit.compact { Self.arrow(ascending: order.ascending) }
+      if sorted && !inGap { Self.arrow(ascending: order.ascending) }
     }
     .contentShape(Rectangle())
     .accessibilityAddTraits(sorted ? [.isSelected, .isButton] : .isButton)
