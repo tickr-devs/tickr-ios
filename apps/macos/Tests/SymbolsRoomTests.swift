@@ -57,6 +57,17 @@ import TickrKit
     #expect(compact <= 796 - Tokens.Space.l * CardArrangement.paddedEdges)
   }
 
+  @Test("The loading rows of the compact table are no wider than its columns")
+  func loadingRows() async throws {
+    let room = try await measuredRoom()
+    let least = SymbolsGrid.leastWidth(fastMovers: true, room: room, compact: true)
+    for index in 0..<6 {
+      let row = SymbolsSkeletonRow(index: index, fastMovers: true)
+        .environment(\.symbolsFit, SymbolsTableFit(room: room, compact: true))
+      #expect(NSHostingView(rootView: row.fixedSize()).fittingSize.width <= least + 0.5)
+    }
+  }
+
   @Test("A column is as wide as its title's longest word and its widest stage, never narrower than the design's")
   func longWords() async throws {
     let measured = try await measuredRoom()
