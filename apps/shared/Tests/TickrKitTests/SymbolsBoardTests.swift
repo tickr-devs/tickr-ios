@@ -187,6 +187,26 @@ struct SymbolsBoardTests {
     #expect(byChange.clicked(.symbol) == SymbolsOrder(column: .symbol, ascending: true))
   }
 
+  /// The last pass has ABCD at 4.12, up 18.20 %, and QRST at 5.12, up 6.10 %. A bid of 9.00 puts the other one first.
+  @Test("The price and the change sort by the live figures their cells show",
+    arguments: [(SymbolsColumn.last, "ABCD", "QRST"), (.change, "QRST", "ABCD")])
+  func liveOrder(_ column: SymbolsColumn, _ quoted: String, _ other: String) throws {
+    let json = Data("""
+      {"symbol": "\(quoted)", "bid": "9.00", "ask": "9.02", "quoted_at": "2026-11-16T15:35:06.120Z",
+        "received_at": "2026-11-16T15:35:06.200Z"}
+      """.utf8)
+    let quote = try Wire.decoder().decode(LiveQuoteV1.self, from: json)
+    let live = try #require(LivePrice(quote: quote, now: quote.quotedAt.date, maxAgeSeconds: 60))
+    func order(_ prices: [String: LivePrice], ascending: Bool = false) -> [String] {
+      SymbolsBoard.lines(.stage(.screeners), symbols: symbols, movers: movers, positions: [],
+        query: SymbolsQuery(filter: .all, search: "", order: SymbolsOrder(column: column, ascending: ascending),
+          prices: prices)).map(\.symbol).filter { [quoted, other].contains($0) }
+    }
+    #expect(order([:]) == [other, quoted])
+    #expect(order([quoted: live]) == [quoted, other])
+    #expect(order([quoted: live], ascending: true) == [other, quoted])
+  }
+
   @Test("Fast movers: positions and watches without a bar are pinned on top; the rest by |ATR|")
   func fastMoverLines() {
     let lines = SymbolsBoard.lines(.fastMovers, symbols: symbols, movers: movers, positions: ["QRST"],

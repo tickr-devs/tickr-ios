@@ -234,7 +234,15 @@ struct SymbolsView: View {
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: held,
-      query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
+      query: SymbolsQuery(filter: filter, search: search, order: shownOrder, prices: sortedPrices))
+  }
+
+  /// The live prices of the shown lines while they are what the table sorts by; else none, so a new quote
+  /// draws only its own line.
+  private var sortedPrices: [String: LivePrice] {
+    guard [.last, .change].contains(shownOrder.column) else { return [:] }
+    let symbols = Set((model.symbols?.rows ?? []).map(\.symbol)).union((model.movers?.movers ?? []).map(\.symbol))
+    return symbols.reduce(into: [:]) { $0[$1] = model.shownPrice($1) }
   }
 
   /// The table across the screen's width, in the widest form that fits it (`SymbolsTableFit.Arrangement`): an
@@ -345,6 +353,8 @@ struct SymbolsView: View {
   private func sortButton(_ column: SymbolsColumn) -> some View {
     Button {
       order = shownOrder.clicked(column)
+      // Live prices move the lines: the detail stays on one symbol, not on whichever is first.
+      selected = selected ?? lines.first?.symbol
     } label: {
       SymbolsColumnTitle(column: column, fastMovers: tab == .fastMovers, order: shownOrder)
     }
