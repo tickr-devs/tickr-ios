@@ -833,26 +833,30 @@ struct SymbolsColumnTitle: View {
   /// each large enough for a finger.
   static let narrowHeight: CGFloat = 22
 
+  /// The compact table's arrow stands before the time's title: after it the card's edge cut it off.
+  private var arrowFirst: Bool { column == .time && fit.form == .compact }
+
   var body: some View {
     let sorted = order.column == column
+    let title = column.title(fastMovers: fastMovers)
     HStack(spacing: Tokens.Space.xxs) {
-      Self.words(Text(fit.form == .narrow ? column.shortTitle(fastMovers: fastMovers) : column.title(fastMovers: fastMovers)))
+      Self.words(Text(fit.form == .narrow ? column.shortTitle(fastMovers: fastMovers) : title))
         .foregroundStyle(sorted ? Palette.textPrimary : Palette.textQuaternary)
         .fixedSize(horizontal: false, vertical: true)
-        .overlay(alignment: .trailing) {
+        .overlay(alignment: arrowFirst ? .leading : .trailing) {
           if sorted && fit.form != .whole {
             Self.arrow(ascending: order.ascending)
               .fixedSize()
-              .padding(.leading, Tokens.Space.xxs)
-              // No width of its own, so it starts at the title's end instead of ending there.
-              .frame(width: 0, alignment: .leading)
+              .padding(arrowFirst ? .trailing : .leading, Tokens.Space.xxs)
+              // No width of its own, so it stands outside the title instead of over its letters.
+              .frame(width: 0, alignment: arrowFirst ? .trailing : .leading)
           }
         }
       if sorted && fit.form == .whole { Self.arrow(ascending: order.ascending) }
     }
     .frame(minHeight: fit.form == .narrow ? Self.narrowHeight : nil)
     .contentShape(Rectangle())
-    .accessibilityLabel(Text(column.title(fastMovers: fastMovers)))
+    .accessibilityLabel(Text(title))
     .accessibilityAddTraits(sorted ? [.isSelected, .isButton] : .isButton)
   }
 
