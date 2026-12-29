@@ -1014,7 +1014,8 @@ private struct Pipeline: View {
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
     let here = SymbolStage(rawValue: stage.id.pipeline.rawValue)
-    let line = Text(verbatim: stage.drop ?? stage.keptDrop ?? FunnelCounts.sampleNote)
+    let line = PartsText(verbatim: stage.drop ?? stage.keptDrop ?? FunnelCounts.sampleNote)
+      .multilineTextAlignment(.center)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())

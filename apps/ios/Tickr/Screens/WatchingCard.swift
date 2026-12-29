@@ -84,7 +84,7 @@ struct WatchingRow: View {
       // The check's name, then where the measured value stands against what it needs
       // (`WatchingCheck`: never a comparison the record contradicts); without a failed check,
       // what the record holds and lacks. Wraps rather than cutting the figures.
-      Text(verbatim: [WatchingCheck.title(row), WatchingCheck.state(row, prices: .money)].compactMap { $0 }
+      PartsText(verbatim: [WatchingCheck.title(row), WatchingCheck.state(row, prices: .money)].compactMap { $0 }
         .joined(separator: Format.separator))
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textTertiary)
