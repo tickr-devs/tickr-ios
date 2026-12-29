@@ -48,19 +48,26 @@ public struct StageTrack: View {
   let colors: [Color]
   let title: Text
   let titleColor: Color
+  /// The name stands under the track, for a narrow column.
+  let stacked: Bool
 
   /// A segment's size and the gap between segments, in points (the design's 5×10, 1.5).
   static let segment = CGSize(width: 5, height: 10)
   static let gap: CGFloat = 1.5
 
-  public init(colors: [Color], title: LocalizedStringResource, titleColor: Color = Palette.textSecondary) {
+  public init(
+    colors: [Color], title: LocalizedStringResource, titleColor: Color = Palette.textSecondary, stacked: Bool = false
+  ) {
     self.colors = colors
     self.title = Text(title)
     self.titleColor = titleColor
+    self.stacked = stacked
   }
 
   public var body: some View {
-    HStack(alignment: .center, spacing: Tokens.Space.s) {
+    let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+      : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Space.s))
+    layout {
       HStack(spacing: Self.gap) {
         ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
           RoundedRectangle(cornerRadius: Self.gap)
