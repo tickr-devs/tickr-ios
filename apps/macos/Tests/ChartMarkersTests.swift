@@ -40,7 +40,7 @@ struct ChartMarkersTests {
   @Test("An open position shows its entry and its stop; an unverified stop is marked so")
   func levels() throws {
     let position = try #require(try fixture(StatusResponseV1.self, "status-response-v1.json").status?.position)
-    let levels = ChartMarkers.levels(holding: ChartHolding(position, in: nil), place: { $0 })
+    let levels = ChartMarkers.levels(holding: ChartHolding(position, in: nil, current: true), place: { $0 })
     #expect(levels.map(\.kind) == [.entry, position.stop.state == .verified ? .stop : .stopUnverified])
     #expect(levels[0].price == ChartMarkers.double(position.entryPrice.value))
     #expect(levels[0].since == position.openedAt.date)
@@ -60,12 +60,12 @@ struct ChartMarkersTests {
     let pending = try position(quantity: "10", stopState: "pending")
     let fewer = try position(quantity: "4", stopState: "verified")
     let stop = try #require(pending.stop.price).value
-    let levels = ChartMarkers.levels(holding: ChartHolding(pending, in: nil), place: { $0 })
+    let levels = ChartMarkers.levels(holding: ChartHolding(pending, in: nil, current: true), place: { $0 })
     #expect(levels.map(\.kind) == [.entry, .stopUnverified])
     #expect(String(localized: levels[1].label)
       == String(localized: L10n.Chart.stopLineUnverified(Format.quantity(10), Format.price(stop))))
-    let before = ChartMarkers.levels(holding: ChartHolding(verified, in: nil), place: { $0 }).map(\.key)
-    let after = ChartMarkers.levels(holding: ChartHolding(fewer, in: nil), place: { $0 }).map(\.key)
+    let before = ChartMarkers.levels(holding: ChartHolding(verified, in: nil, current: true), place: { $0 }).map(\.key)
+    let after = ChartMarkers.levels(holding: ChartHolding(fewer, in: nil, current: true), place: { $0 }).map(\.key)
     #expect(before.count == after.count)
     for (old, new) in zip(before, after) { #expect(old != new) }
   }

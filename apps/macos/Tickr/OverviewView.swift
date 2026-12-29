@@ -1151,7 +1151,8 @@ private struct PositionsCard: View {
   ) -> some View {
     HStack(spacing: Tokens.Space.s) {
       ForEach(rows) { row in
-        PositionTab(row: row, status: model.status, selected: row.id == shown?.id, showsResult: results) {
+        PositionTab(row: row, status: model.status, current: model.standingStatus != nil,
+          selected: row.id == shown?.id, showsResult: results) {
           selected = row.id
           selectedEntry = nil
         }
@@ -1180,15 +1181,18 @@ private struct PositionTab: View {
   /// with its old position, whose stop is off, and the next status no longer has its close, so the
   /// two together would flash a missing stop.
   let status: StatusV1?
+  /// Whether that status still stands; a silent bot's last one proves no stop.
+  let current: Bool
   let selected: Bool
   /// Whether the open result is written beside the symbol; without it the symbol takes its colour.
   let showsResult: Bool
   let action: () -> Void
 
   var body: some View {
+    let said = status?.stopSaid(row.position, current: current)
     Button(action: action) {
       HStack(spacing: Tokens.Space.xs) {
-        StopDot(status?.coverState(row.position) ?? row.position.stop.state)
+        StopDot(said?.state ?? row.position.stop.state)
         if showsResult || row.unrealized == nil {
           SymbolText(row.position.symbol).foregroundStyle(Palette.textPrimary)
         } else if let value = row.unrealized {
@@ -1203,7 +1207,7 @@ private struct PositionTab: View {
     .buttonStyle(.chip(selected: selected))
     // The dot's state in words, as the iPhone's position tab says it; the result too, which the
     // narrow tab may not write.
-    .accessibilityValue(Text(verbatim: [status?.coverTitle(row.position) ?? Board.stopStateTitle(row.position.stop.state),
+    .accessibilityValue(Text(verbatim: [said?.title ?? Board.stopStateTitle(row.position.stop.state),
       row.unrealized.map(Money.signedUSD)].compactMap { $0 }.joined(separator: Format.itemSeparator)))
     .tip(Text(verbatim: row.unrealized.map(Money.signedUSD) ?? row.position.symbol))
   }
@@ -1438,16 +1442,23 @@ private struct PositionDetail: View {
   }
 
   /// The stop's glyph, "Protected" once the broker confirmed it (else the stop's state) and its price.
+  /// A silent bot's working stop is amber, with the time of its last check.
   private var stop: some View {
     let state = row.position.stop.state
+    let old = state.isProtected && model.standingStatus == nil
+    let said = old ? status?.stopSaid(row.position, current: false) : nil
     return HStack(spacing: Tokens.Space.s) {
-      StopGlyph(state: state, symbol: row.position.symbol, price: row.position.stop.price, style: .compact)
+      StopGlyph(state: state, symbol: row.position.symbol, price: row.position.stop.price, style: .compact, said: said)
       VStack(alignment: .leading, spacing: 0) {
         Group {
-          if state == .verified { Text(L10n.Position.protected) } else { Text(verbatim: state.title) }
+          if state == .verified && !old {
+            Text(L10n.Position.protected)
+          } else {
+            Text(verbatim: old ? model.stopTitle(row.position) : state.title)
+          }
         }
         .font(Tokens.Typography.caption.weight(.semibold))
-        .foregroundStyle(state.tone.text)
+        .foregroundStyle((said?.state ?? state).tone.text)
         Text(L10n.Position.stopLevel(Format.price(row.stop)))
           .font(Tokens.Typography.captionMono)
           .foregroundStyle(Palette.textTertiary)
@@ -1459,11 +1470,22 @@ private struct PositionDetail: View {
 }
 
 extension AppModel {
-  /// `StopState.title` of a position's stop, or "Closing" while the bot sells the position.
-  func stopTitle(_ position: Position) -> String { Self.stopTitle(position, in: status) }
+  /// `StopState.title` of a position's stop, or "Closing" while the bot sells the position, or when the
+  /// broker's stop was last checked once the bot is silent.
+  func stopTitle(_ position: Position) -> String {
+    Self.stopTitle(position, in: status, current: standingStatus != nil)
+  }
 
-  static func stopTitle(_ position: Position, in status: StatusV1?) -> String {
-    status?.isClosing(position.symbol) == true ? String(localized: CloseStepText.closing) : position.stop.state.title
+  static func stopTitle(_ position: Position, in status: StatusV1?, current: Bool) -> String {
+    if let status, status.isClosing(position.symbol) { return String(localized: CloseStepText.closing) }
+    guard let status, !current, position.stop.state == .verified else { return position.stop.state.title }
+    return String(localized: L10n.Stop.checked(status.freshness.lastBrokerReadAt.map { ClockText.seconds($0.date) }
+      ?? Format.missing))
+  }
+
+  /// The state a position's stop is coloured by (`StatusV1.stopSaid`): amber once the bot is silent.
+  func stopTone(_ position: Position) -> StopState {
+    status?.stopSaid(position, current: standingStatus != nil).state ?? position.stop.state
   }
 }
 

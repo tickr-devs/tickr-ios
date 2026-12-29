@@ -189,7 +189,7 @@ final class ChartModel {
   /// What the chart draws as held: the open position, or in a replay what the bot held then.
   var holding: ChartHolding? {
     if replay.isOpen { return replay.frame?.position.map { ChartHolding($0) } }
-    return openPosition.map { ChartHolding($0, in: Container.shared.appModel().status) }
+    return openPosition.map { ChartHolding($0, in: Container.shared.appModel().status, current: true) }
   }
   /// Where the trading strategy began watching and said enter on the chosen symbol's candles,
   /// found in their real candles and drawn on the same candles back to back.

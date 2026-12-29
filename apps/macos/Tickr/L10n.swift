@@ -168,6 +168,10 @@ enum L10n {
     static var pending: LocalizedStringResource {
       LocalizedStringResource("stop.pending", defaultValue: "Stop pending", bundle: L10n.bundle)
     }
+    /// In place of a working stop's state once the bot is silent: when it last read the broker.
+    static func checked(_ time: String) -> LocalizedStringResource {
+      LocalizedStringResource("stop.checked", defaultValue: "Checked \(time)", bundle: L10n.bundle)
+    }
     static var missing: LocalizedStringResource {
       LocalizedStringResource("stop.missing", defaultValue: "No stop", bundle: L10n.bundle)
     }

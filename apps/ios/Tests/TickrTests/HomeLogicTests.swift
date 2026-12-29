@@ -36,6 +36,19 @@ import TickrKit
     #expect(NoStatusContent.of(answered: true, failed: true) == .outline)
   }
 
+  @Test("After a failed read Home's row gives its stop with the last check's time, never as verified")
+  func stopAfterAFailedRead() throws {
+    let status = try fixture(StatusV1.self, "status-v1.example.json")
+    let position = try #require(status.positions.first { $0.stop.state == .verified })
+    let price = Money.price(try #require(position.stop.price?.value))
+    #expect(String(localized: HomeView.stopLine(position, in: status, current: true))
+      == String(localized: L10n.Home.stopVerified(price)))
+    let said = status.stopSaid(position, current: false)
+    #expect(said.state.tone == .warning)
+    #expect(String(localized: HomeView.stopLine(position, in: status, current: false))
+      == String(localized: L10n.Positions.stopState(price, said.title)))
+  }
+
   @Test func noBlockMeansAllowed() throws {
     let glyph = EntriesGlyph.make(try status(block: nil))
     #expect(glyph.symbol == EntriesGlyph.entriesAllowedSymbol)
