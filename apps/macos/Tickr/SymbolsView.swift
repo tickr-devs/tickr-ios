@@ -233,19 +233,26 @@ struct SymbolsView: View {
       query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
   }
 
-  /// The table across the screen's width; narrower than its columns need, it scrolls sideways at
+  /// The table across the screen's width. Narrower than its columns need, the reasons go under their
+  /// badges (an unfolded iPhone, an upright iPad with its sidebar); narrower still, it scrolls sideways at
   /// that width, as the table of Trades does, and no column is cut or runs to the screen's edge.
   @ViewBuilder private var fittedTable: some View {
-    let least = room.map { SymbolsGrid.leastWidth(fastMovers: tab == .fastMovers, room: $0) }
-    if !beside, let least, let screenWidth, screenWidth - Tokens.Space.l * CardArrangement.paddedEdges < least {
-      ScrollView(.horizontal) { table.frame(width: least) }
-        .withoutScrollIndicators()
+    let fastMovers = tab == .fastMovers
+    let width = screenWidth.map { $0 - Tokens.Space.l * CardArrangement.paddedEdges }
+    if !beside, let room, let width, width < SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room) {
+      let least = SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room, reasonsBelow: true)
+      if width < least {
+        ScrollView(.horizontal) { table(reasonsBelow: true).frame(width: least) }
+          .withoutScrollIndicators()
+      } else {
+        table(reasonsBelow: true)
+      }
     } else {
-      table
+      table(reasonsBelow: false)
     }
   }
 
-  private var table: some View {
+  private func table(reasonsBelow: Bool) -> some View {
     let shown = lines
     let fastMovers = tab == .fastMovers
     let current = selected ?? shown.first?.symbol
@@ -282,7 +289,7 @@ struct SymbolsView: View {
                 selected = line.symbol
               } label: {
                 SymbolsGrid(line: line, fastMovers: fastMovers, zebra: !index.isMultiple(of: SymbolsGrid.stripeEvery),
-                  selected: line.symbol == current)
+                  selected: line.symbol == current, reasonsBelow: reasonsBelow)
               }
               .buttonStyle(.plain)
               .id(line.symbol)
@@ -467,16 +474,24 @@ struct SymbolsGrid: View {
   let fastMovers: Bool
   let zebra: Bool
   let selected: Bool
+  /// The outcome's reason stands under its badge, in a table too narrow for the two side by side.
+  var reasonsBelow = false
 
   /// The design's column widths, in points; the outcome takes the rest.
   static let symbolWidth: CGFloat = 130
   static let lastWidth: CGFloat = 66
   static let changeWidth: CGFloat = 80
   /// Wide enough for the widest figure on its bold capsule ("40.1×", "-21.2", "51.8×").
-  static let volumeWidth: CGFloat = 60
   static let atrWidth: CGFloat = 60
   static let dollarsWidth: CGFloat = 64
   static let stageWidth: CGFloat = 142
+  #if os(macOS)
+  /// As the move's column.
+  static let volumeWidth: CGFloat = 60
+  #else
+  /// Holds the title "VOLUME" in one piece: it is larger on an iPad and an unfolded iPhone.
+  static let volumeWidth: CGFloat = 68
+  #endif
   /// The time column is as wide as its clock ("09:32:01") in the lines' font, never a set width:
   /// a time on two lines read "09:32" over ":01".
   static let timeShapes = FigureShapes.shapes([ClockText.seconds(.distantPast)])
@@ -497,10 +512,11 @@ struct SymbolsGrid: View {
   }
 
   /// The narrowest table with every column readable, in points: the design's columns, and the clock
-  /// and the outcome as wide as `room` measured them.
-  static func leastWidth(fastMovers: Bool, room: SymbolsColumnRoom) -> CGFloat {
+  /// and the outcome as wide as `room` measured them, with the reasons beside the badges or below.
+  static func leastWidth(fastMovers: Bool, room: SymbolsColumnRoom, reasonsBelow: Bool = false) -> CGFloat {
+    let outcome = reasonsBelow ? room.badge : room.outcome
     let columns = SymbolsColumn.table(fastMovers: fastMovers).map { column in
-      width(column) ?? (column == .time ? room.time : room.outcome)
+      width(column) ?? (column == .time ? room.time : outcome)
     }
     return columns.reduce(0, +) + Tokens.Space.xs * CardArrangement.paddedEdges
   }
@@ -609,7 +625,9 @@ struct SymbolsGrid: View {
       }
     case .outcome:
       if let row {
-        HStack(alignment: .center, spacing: Tokens.Space.s) {
+        let layout = reasonsBelow ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+          : AnyLayout(HStackLayout(alignment: .center, spacing: Tokens.Space.s))
+        layout {
           SymbolsOutcomeBadge.slot(SymbolsOutcome(row))
           if let why = SymbolsBoard.shortWhy(row) {
             Text(verbatim: why)
@@ -642,6 +660,8 @@ struct SymbolsGrid: View {
 struct SymbolsColumnRoom: Equatable {
   var time: CGFloat
   var outcome: CGFloat
+  /// The outcome's column with the badge alone, its reason under it.
+  var badge: CGFloat = 0
 
   /// Draws nothing; keeps `room` at the columns' widths.
   struct Probe: View {
@@ -655,15 +675,19 @@ struct SymbolsColumnRoom: Equatable {
       VStack(alignment: .leading, spacing: 0) {
         Color.clear.modifier(SymbolsGrid.Cell(column: .time))
           .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            room = SymbolsColumnRoom(time: width, outcome: room?.outcome ?? 0)
+            room = SymbolsColumnRoom(time: width, outcome: room?.outcome ?? 0, badge: room?.badge ?? 0)
           }
         HStack(spacing: Tokens.Space.s) {
           SymbolsOutcomeBadge.slot(.waiting)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+              room = SymbolsColumnRoom(time: room?.time ?? 0, outcome: room?.outcome ?? 0,
+                badge: width + Tokens.Space.s * CardArrangement.paddedEdges)
+            }
           Color.clear.frame(width: reason)
         }
         .padding(.horizontal, Tokens.Space.s)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-          room = SymbolsColumnRoom(time: room?.time ?? 0, outcome: width)
+          room = SymbolsColumnRoom(time: room?.time ?? 0, outcome: width, badge: room?.badge ?? 0)
         }
       }
       .fixedSize()
