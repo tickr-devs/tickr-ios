@@ -31,13 +31,14 @@ public struct WholeWords: View {
 
   public var body: some View {
     ZStack(alignment: .topLeading) {
-      // Never drawn: gives the text the width of its longest word.
+      // Never drawn: gives the text the width of its longest word. From the top down, so the first word's
+      // baseline is the text's own, for a row that aligns to it.
       VStack(spacing: 0) {
         ForEach(Array(text.split(separator: " ").enumerated()), id: \.offset) { _, word in
           Text(verbatim: String(word)).fixedSize()
         }
       }
-      .frame(height: 0)
+      .frame(height: 0, alignment: .top)
       .hidden()
       Text(verbatim: text)
         .fixedSize(horizontal: false, vertical: true)
