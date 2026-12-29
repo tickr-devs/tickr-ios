@@ -529,7 +529,9 @@ struct SymbolsSkeletonRow: View {
     case .outcome:
       parts {
         SkeletonBlock(.pill, width: Look.outcomePill)
-        SkeletonBlock(.line, width: stacked ? Look.stage : pick(Look.outcomes))
+        // The reason has the room left beside the badge, as its words do: with the detail beside the table a
+        // longer block pushed the time over the card's edge.
+        SkeletonBlock(.line).frame(maxWidth: stacked ? Look.stage : pick(Look.outcomes))
       }
     case .last, .change, .volume, .atr, .dollars, .screener, .time: SkeletonBlock(.line, width: Look.figure)
     }
