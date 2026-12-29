@@ -207,6 +207,19 @@ import TickrKit
     #expect(CGFloat(try #require(arrow.last)) < Tokens.Space.l)
   }
 
+  @Test("In the narrow table the time's title starts where the symbol's does; a figure's stands at the right",
+    arguments: [(SymbolsColumn.time, true), (.symbol, true), (.change, false)])
+  func narrowTitleSides(_ column: SymbolsColumn, _ left: Bool) throws {
+    let width: CGFloat = 240
+    let title = SymbolsColumnTitle(
+      column: column, fastMovers: true, order: SymbolsOrder(column: column, ascending: false))
+      .environment(\.symbolsFit, SymbolsTableFit(form: .narrow))
+      .frame(width: width)
+    // The arrow stands beside its title, so it tells the side.
+    let arrow = try #require(try blueColumns(in: title).last)
+    #expect((CGFloat(arrow) < width / 2) == left)
+  }
+
   private func compactTitle(
     _ column: SymbolsColumn, sortedBy sorted: SymbolsColumn, form: SymbolsTableFit.Arrangement = .compact
   ) -> some View {
