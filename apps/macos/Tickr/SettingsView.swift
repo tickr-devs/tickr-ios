@@ -706,17 +706,30 @@ private struct AdvancedSettings: View {
 
   var body: some View {
     SettingsCard(L10n.Settings.botStatusInApp) {
-      HStack(spacing: Tokens.Space.s) {
-        StatTile(dot: Palette.accent, label: L10n.Settings.statusRefresh,
-          value: model.settings.map { String(localized: L10n.Settings.every(Format.seconds($0.pollSeconds.value))) }
-            ?? Format.missing)
-        StatTile(dot: Palette.warning, label: L10n.Settings.staleAfter,
-          value: model.settings.map { Format.seconds($0.statusStaleSeconds.value) } ?? Format.missing)
-      }
+      StatusTimes(settings: model.settings)
     }
     JobsSection()
     ConfigCard()
       .task(id: model.endpoint) { await model.refreshConfig() }
+  }
+}
+
+/// How often this app reads the bot's status and when it calls one old: side by side, or one under the other
+/// where a sheet is too narrow for each to keep its line (an unfolded iPhone in Spanish), so no word breaks.
+struct StatusTimes: View {
+  let settings: SettingsV1?
+
+  /// How many stand side by side where they fit.
+  static let across = 2
+
+  var body: some View {
+    CommandColumns(columns: Self.across) {
+      StatTile(dot: Palette.accent, label: L10n.Settings.statusRefresh,
+        value: settings.map { String(localized: L10n.Settings.every(Format.seconds($0.pollSeconds.value))) }
+          ?? Format.missing)
+      StatTile(dot: Palette.warning, label: L10n.Settings.staleAfter,
+        value: settings.map { Format.seconds($0.statusStaleSeconds.value) } ?? Format.missing)
+    }
   }
 }
 
