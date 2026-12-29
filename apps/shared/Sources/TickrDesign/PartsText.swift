@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A short line of facts joined by a middle dot ("400 at 2.41 · max loss $32.00"): on one line where it
+/// A short line of one or more facts joined by a middle dot ("400 at 2.41 · max loss $32.00"): on one line where it
 /// fits, else on two, the first as full as it goes, else a line for each fact. A dot stands only between
 /// two facts of one line, so none is left hanging at a line's end and no fact is broken while it fits.
 public struct PartsText: View {
@@ -44,7 +44,9 @@ public struct PartsText: View {
     let whole = Self.line(facts)
     ViewThatFits(in: .horizontal) {
       Text(whole)
-      ForEach(Self.broken(facts), id: \.self) { lines in
+      // Known by their place, not their words: a changed figure changes its text in place, so a
+      // numeric transition set on the line runs on a broken one too.
+      ForEach(Array(Self.broken(facts).enumerated()), id: \.offset) { _, lines in
         Text(lines)
           .fixedSize(horizontal: false, vertical: true)
           // Read as one line, with the pauses of its dots.
