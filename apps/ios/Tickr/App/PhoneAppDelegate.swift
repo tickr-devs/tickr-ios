@@ -47,7 +47,7 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
 enum LiveActivityTokens {
   /// Reports every such token to `registrar` while the app runs.
   static func watch(_ registrar: PushRegistrar) {
-    current(registrar)
+    current(registrar, front: false)
     Task {
       for await token in Activity<TickrActivityAttributes>.pushToStartTokenUpdates {
         registrar.received(token, kind: .activityStart)
@@ -82,13 +82,15 @@ enum LiveActivityTokens {
 
   /// Reports the push-to-start token the system holds now. `pushToStartTokenUpdates` may yield a
   /// token only once after install, so a run that ended before reaching the bot would lose it;
-  /// the registrar sends a token it already sent to the same address only once, unless no
-  /// activity shows on the phone: then it goes again, so the bot sees it registered after its
-  /// last start and starts the day's activity again.
-  static func current(_ registrar: PushRegistrar) {
+  /// the registrar sends a token it already sent to the same address only once, in this run or
+  /// an earlier one, unless the app comes to the `front` with no activity on the phone: then it
+  /// goes again, so the bot sees it registered after its last start and starts the day's
+  /// activity again. A launch in the background (the bot's start wakes the app) never sends it
+  /// again: the activity may not be listed yet, and the bot would start a second one.
+  static func current(_ registrar: PushRegistrar, front: Bool) {
     keepOne()
     guard let token = Activity<TickrActivityAttributes>.pushToStartToken else { return }
-    if !showing { registrar.forget(.activityStart) }
+    if front, !showing { registrar.forget(.activityStart) }
     registrar.received(token, kind: .activityStart)
   }
 
