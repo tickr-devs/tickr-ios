@@ -16,9 +16,23 @@ extension APIClientTests {
      "platform": null, "registered_at": null, "api_version": 1}
     """.utf8)
 
-  /// A registrar with its own empty defaults, so no test sees what another one sent.
+  /// The defaults suite the registrars here keep their sent push-to-start token in.
+  static let suite = "PushTokenTests"
+
+  /// The suite, emptied, so no test sees what another one sent. A test that sends a push-to-start
+  /// token removes it again when it ends (`clearDefaults`).
+  static func defaults() -> UserDefaults {
+    clearDefaults()
+    return UserDefaults(suiteName: suite)!
+  }
+
+  static func clearDefaults() {
+    UserDefaults().removePersistentDomain(forName: suite)
+  }
+
+  /// A registrar on `defaults`, else on the emptied suite.
   @MainActor static func registrar(_ identity: PushIdentity?, defaults: UserDefaults? = nil) -> PushRegistrar {
-    PushRegistrar(identity: identity, defaults: defaults ?? UserDefaults(suiteName: "PushTokenTests.\(UUID().uuidString)")!)
+    PushRegistrar(identity: identity, defaults: defaults ?? Self.defaults())
   }
 
   @Test func tokenIsLowercaseHexWithTwoDigitsPerByte() {
@@ -98,6 +112,7 @@ extension APIClientTests {
     Container.shared.urlSession.register { StubProtocol.session() }
     StubProtocol.answer = (200, Self.registered)
     let registrar = Self.registrar(Self.identity)
+    defer { Self.clearDefaults() }
     let mac = APIClient.Endpoint(baseURL: try #require(URL(string: "https://mac.ts.net")), token: "t")
     // A token before the bot answered waits for it.
     #expect(registrar.received(Data([0xAB]), kind: .alert) == nil)
@@ -123,6 +138,7 @@ extension APIClientTests {
     Container.shared.urlSession.register { StubProtocol.session() }
     StubProtocol.answer = (200, Self.registered)
     let registrar = Self.registrar(Self.identity)
+    defer { Self.clearDefaults() }
     let bot = APIClient.Endpoint(baseURL: try #require(URL(string: "https://mac.ts.net")), token: "t")
     registrar.received(Data([0x01]), kind: .activityStart)
     registrar.received(Data([0xAB]), kind: .alert)
@@ -142,30 +158,42 @@ extension APIClientTests {
     // token to the same address again only after `forget`. The alert token goes once per run.
     Container.shared.urlSession.register { StubProtocol.session() }
     StubProtocol.answer = (200, Self.registered)
-    let defaults = try #require(UserDefaults(suiteName: "PushTokenTests.\(UUID().uuidString)"))
+    let defaults = Self.defaults()
+    defer { Self.clearDefaults() }
     let bot = APIClient.Endpoint(baseURL: try #require(URL(string: "https://mac.ts.net")), token: "t")
     let first = Self.registrar(Self.identity, defaults: defaults)
     first.received(Data([0x01]), kind: .activityStart)
     await first.reached(bot)?.value
+    // A later run with the same tokens sends only the alert token.
     let later = Self.registrar(Self.identity, defaults: defaults)
-    later.received(Data([0x01]), kind: .activityStart)
-    await later.received(Data([0xAB]), kind: .alert)?.value
+    #expect(later.received(Data([0x01]), kind: .activityStart) == nil)
+    #expect(later.received(Data([0xAB]), kind: .alert) == nil)
+    await later.reached(bot)?.value
+    #expect(StubProtocol.seenBodies.count == 2)
     #expect(later.reached(bot) == nil)
     // A new token goes.
     let third = Self.registrar(Self.identity, defaults: defaults)
     third.received(Data([0x02]), kind: .activityStart)
     await third.reached(bot)?.value
+    #expect(StubProtocol.seenBodies.count == 3)
     // After `forget`, the same token goes again.
     let swiped = Self.registrar(Self.identity, defaults: defaults)
     swiped.received(Data([0x02]), kind: .activityStart)
     #expect(swiped.reached(bot) == nil)
     swiped.forget(.activityStart)
     await swiped.received(Data([0x02]), kind: .activityStart)?.value
+    #expect(StubProtocol.seenBodies.count == 4)
+    // A new sign-in sends it again too: the bot dropped the device's tokens with the old one.
+    let again = Self.registrar(Self.identity, defaults: defaults)
+    again.received(Data([0x02]), kind: .activityStart)
+    #expect(again.reached(bot) == nil)
+    again.signedIn()
+    await again.reached(bot)?.value
     let bodies = try StubProtocol.seenBodies.map {
       try #require(JSONSerialization.jsonObject(with: $0) as? [String: String])
     }
-    #expect(bodies.map { $0["token"] } == ["01", "ab", "02", "02"])
-    #expect(bodies.map { $0["kind"] } == ["activity_start", "alert", "activity_start", "activity_start"])
+    #expect(bodies.map { $0["token"] } == ["01", "ab", "02", "02", "02"])
+    #expect(bodies.map { $0["kind"] } == ["activity_start", "alert", "activity_start", "activity_start", "activity_start"])
   }
 
   @MainActor @Test func aNewSignInRegistersEveryTokenAgain() async throws {
