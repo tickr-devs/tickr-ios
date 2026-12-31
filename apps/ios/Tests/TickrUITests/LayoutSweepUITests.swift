@@ -1357,6 +1357,35 @@ final class LayoutSweepUITests: XCTestCase {
 
   /// The places still open: an iPhone sideways (the page's end, a swipe from the lowest strip, the
   /// whole-screen chart with each of its sheets, Symbols), or the iPad's Chart and Lab both ways.
+  /// Where a finger must land for a sideways page to scroll, on Home and on Symbols.
+  func testSideScroll() {
+    launch(at: Self.demo)
+    sleep(12)
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    let from: [CGFloat] = [0.6, 0.75, 0.85, 0.92, 0.96, 0.985]
+    func drags(_ name: String, _ mark: XCUIElement) {
+      for across in [0.12, 0.5] as [CGFloat] {
+        for low in from {
+          let before = mark.frame.minY
+          app.coordinate(withNormalizedOffset: CGVector(dx: across, dy: low))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: across, dy: low - 0.45)))
+          sleep(1)
+          say("\(name) x\(across) y\(low): moved \(mark.frame.minY - before)")
+          if low == 0.6 || low == 0.985 { frame("\(name)-\(across)-\(low)") }
+          for _ in 0..<2 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: across, dy: 0.45))
+              .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: across, dy: 0.7)))
+          }
+          sleep(2)
+        }
+      }
+    }
+    drags("home", find("home.funnel"))
+    if go("home.funnel"), go("funnel.stage") { drags("symbols", app.staticTexts["FYRE"].firstMatch) }
+    XCUIDevice.shared.orientation = .portrait
+  }
+
   func testOpenPlaces() {
     launch(at: Self.demo)
     sleep(10)

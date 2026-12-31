@@ -288,8 +288,7 @@ jobs:
       - name: Places still open, iPhone sideways and iPad
         if: contains(inputs.sets, 'openios')
         run: |
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testOpenPlaces en light open-hand-en
-          bash .github/frames/shoot.sh "iPad Pro 1[13]" testOpenPlaces en light open-tab-en
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSideScroll en light scroll-hand-en
       - name: Narrow cards, iPhone, iPad and a Duo
         if: contains(inputs.sets, 'cardsios')
         run: |
