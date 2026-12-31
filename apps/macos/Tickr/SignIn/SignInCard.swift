@@ -32,6 +32,7 @@ struct SignInCard: View {
         }
       }
     }
+    .task { await model.readMethods() }
     .onChange(of: typing) { _, field in
       model.focusedField = field
       // The eye's swap passes through nil on its way back to the password: only another field
@@ -68,12 +69,15 @@ struct SignInCard: View {
     command(L10n.SignIn.passkey, symbol: Self.passkeySymbol, tier: .primary, action: .passkey) {
       await model.signInWithPasskey()
     }
+    .disabled(!model.canUsePasskey)
+    notYet(model.methods.passkey)
     OrDivider()
     SignInField(symbol: Self.emailSymbol, tone: .info, field: .email, typing: $typing) {
       TextField(text: $model.email) { Text(L10n.SignIn.email) }
         .signInEmail()
         .focused($typing, equals: .email)
     }
+    .disabled(!model.methods.password)
     SignInField(symbol: Self.passwordSymbol, tone: .highlight, field: .password, typing: $typing) {
       Group {
         if model.showsPassword {
@@ -94,15 +98,20 @@ struct SignInCard: View {
       .buttonStyle(.plain)
       .accessibilityLabel(Text(model.showsPassword ? L10n.SignIn.hidePassword : L10n.SignIn.showPassword))
     }
+    .disabled(!model.methods.password)
     command(L10n.SignIn.signIn, symbol: Self.signInSymbol, tier: .secondary(.accent), action: .password) {
       await model.signInWithPassword()
     }
     .disabled(!model.canSignIn)
+    notYet(model.methods.password)
     footer {
-      CardFooterLink(L10n.SignIn.codeLink) { Task { await model.requestCode() } }
-        .disabled(!model.canRequestCode)
+      CardFooterLink(L10n.SignIn.codeLink, hint: later(model.methods.emailCode)) {
+        Task { await model.requestCode() }
+      }
+        .disabled(!model.canEmailCode)
         .footerLinkInline()
-      CardFooterLink(L10n.SignIn.forgot) { model.show(.forgot) }
+      CardFooterLink(L10n.SignIn.forgot, hint: later(model.methods.passwordReset)) { model.show(.forgot) }
+        .disabled(!model.methods.passwordReset)
     }
   }
 
@@ -116,7 +125,7 @@ struct SignInCard: View {
     .disabled(!model.canConfirmCode)
     footer {
       CardFooterLink(L10n.SignIn.resend) { Task { await model.requestCode() } }
-        .disabled(!model.canRequestCode)
+        .disabled(!model.canEmailCode)
     }
   }
 
@@ -128,13 +137,16 @@ struct SignInCard: View {
     }
     .disabled(!model.canVerify)
     footer {
-      if model.factors.contains(.passkey) {
-        CardFooterLink(L10n.SignIn.usePasskey) { Task { await model.verifyWithPasskey() } }
-          .footerLinkInline(model.factors.contains(.recoveryCode))
+      // Both stay on the card; one the service or the account does not offer is disabled.
+      CardFooterLink(L10n.SignIn.usePasskey, hint: later(model.offersPasskeyStep)) {
+        Task { await model.verifyWithPasskey() }
       }
-      if model.factors.contains(.recoveryCode) {
-        CardFooterLink(L10n.SignIn.useRecovery) { model.show(.recovery) }
+        .disabled(!model.offersPasskeyStep)
+        .footerLinkInline()
+      CardFooterLink(L10n.SignIn.useRecovery, hint: later(model.offersRecoveryStep)) {
+        model.show(.recovery)
       }
+        .disabled(!model.offersRecoveryStep)
     }
   }
 
@@ -169,7 +181,7 @@ struct SignInCard: View {
     command(L10n.SignIn.sendReset, symbol: Self.emailSymbol, tier: .primary, action: .reset) {
       await model.sendReset()
     }
-    .disabled(!model.canRequestCode)
+    .disabled(!model.canReset)
   }
 
   @ViewBuilder private var sent: some View {
@@ -200,6 +212,21 @@ struct SignInCard: View {
     .buttonStyle(.command(tier))
     .inFlight(model.busy == action ? Text(L10n.SignIn.signing) : nil)
     .disabled(model.busy != nil && model.busy != action)
+  }
+
+  /// The hint of an option that is not available yet, nil for one that is.
+  private func later(_ offered: Bool) -> LocalizedStringResource? {
+    offered ? nil : L10n.SignIn.notYet
+  }
+
+  /// "Not available yet" under a way in the service does not take now, in the footer hints' style.
+  @ViewBuilder private func notYet(_ offered: Bool) -> some View {
+    if !offered {
+      Text(L10n.SignIn.notYet)
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textQuaternary)
+        .frame(maxWidth: .infinity)
+    }
   }
 
   /// Shows or hides the password. The two fields are different views, so the one that comes in

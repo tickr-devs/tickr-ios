@@ -5,16 +5,17 @@ public struct PasskeyChallenge: Equatable, Sendable {
   public let challenge: Data
   public let relyingParty: String
 
-  init(_ payload: HeadlessPayload?) throws(AccountError) {
-    guard let key = payload?.requestOptions?.publicKey, let challenge = Base64URL.decode(key.challenge) else {
+  /// The sign-in service's challenge (base64url) and relying party.
+  init(challenge text: String, relyingParty: String) throws(AccountError) {
+    guard let challenge = Base64URL.decode(text), !challenge.isEmpty, !relyingParty.isEmpty else {
       throw .unreadable
     }
     self.challenge = challenge
-    self.relyingParty = key.rpId
+    self.relyingParty = relyingParty
   }
 }
 
-/// What the system's passkey sheet returned (an assertion), sent to tickr.bot as a WebAuthn
+/// What the system's passkey sheet returned (an assertion), sent to the sign-in service as a WebAuthn
 /// `PublicKeyCredential` in its JSON form.
 public struct PasskeyAssertion: Equatable, Sendable {
   public let credentialID: Data
