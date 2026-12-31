@@ -156,13 +156,33 @@ dots() {
 }
 # Overview after a failed read and without a link.
 match() { turn nostatus 9; pages nostatus-overview; turn up 14; section chart; section overview; turn down 5; pages down-overview; }
-pairs=("en light" "es dark"); [ -z "$MATCH" ] || pairs=("en light" "es dark" "en light -late" "es dark -late" "en light -nosettings" "es dark -nosettings"); [ -z "$DOTS" ] || pairs=("en light" "es dark" "en light -late"); [ -z "$ROWS" ] || pairs=("en light" "en dark"); [ -z "$HOURS" ] || pairs=("en light -hours-all" "es dark -hours-all" "en dark -hours-day" "es light -hours-day")
+# One state of link_server.py a start: the screens that tell it, the narrow chart of a position, the Settings pages.
+rest() {
+  case "$1" in
+    -slow) for n in 0 1 2 3; do shot "slow-$n"; sleep 2; done ;;
+    -five) section chart; shot five-chart
+      osascript -e 'tell application "System Events" to tell process "TickrMac" to set size of window 1 to {841, 760}'; sleep 4; shot five-chart-841
+      turn silent 9; shot five-chart-841-silent; turn up 9
+      curl -s -X POST -d '{"symbol":"MVLD"}' "$base/$name/open/commands/flatten" > /dev/null
+      for n in 0 1 2 3 4 5 6 7 8; do shot "closing-chart-$n"; sleep 1; done; sleep 8; shot closed-chart ;;
+    -one) pages one-overview; curl -s -X POST -d '{"symbol":"MVLD"}' "$base/$name/open/commands/flatten" > /dev/null
+      for n in 0 1 2 3 4 5 6 7 8 9 10 11; do shot "closing-overview-$n"; sleep 1; done; sleep 6; shot closed-overview ;;
+    -flat) curl -s -X POST -d '{"mode":"leave_open"}' "$base/$name/open/commands/stop-bot" > /dev/null; sleep 18; pages stopped-overview
+      osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
+      for tab in status trading; do press "settings-tab-$tab"; pages "settings-$tab"; done ;;
+    -nostoptrade-flat) section trades; pages nostoptrade-trades ;;
+    *) pages "${1#-}-overview" ;;
+  esac
+}
+pairs=("en light" "es dark"); [ -z "$REST" ] || pairs=("en light -slow" "es dark -five" "en light -five" "en light -one" "en light -flat" "es dark -flat" "en light -past-flat" "en light -watched" "en light -entry-flat" "en light -nostoptrade-flat"); [ -z "$MATCH" ] || pairs=("en light" "es dark" "en light -late" "es dark -late" "en light -nosettings" "es dark -nosettings"); [ -z "$DOTS" ] || pairs=("en light" "es dark" "en light -late"); [ -z "$ROWS" ] || pairs=("en light" "en dark"); [ -z "$HOURS" ] || pairs=("en light -hours-all" "es dark -hours-all" "en dark -hours-day" "es light -hours-day")
 for pair in "${pairs[@]}"; do
   set -- $pair; name="mac-link-$1-$2$3"; dir="$out/$name"; mkdir -p "$dir"
   "$app/Contents/MacOS/TickrMac" -AppleLanguages "($1)" -ApplePersistenceIgnoreState YES -showTour NO -askForNotifications NO \
     -apiBaseURL "$base/$name/open" -appearance "$2" > "$dir/app.log" 2>&1 &
   pid=$!
+  if [ "$3" = -slow ]; then sleep 3; rest "$3"; kill $pid; wait $pid 2>/dev/null; continue; fi
   sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
+  if [ -n "$REST" ]; then sleep 4; rest "$3"; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$ROWS" ]; then sleep 4; rows; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$HOURS" ]; then sleep 4; times; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ "$3" = -late ]; then section risk; shot late-risk-0; sleep 25; shot late-risk-1; kill $pid; wait $pid 2>/dev/null; continue; fi

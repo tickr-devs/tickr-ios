@@ -34,6 +34,19 @@ LATE = 32  # until the jobs answer a session named late
 CUT = 12  # a read of the chart on a link that loses it
 LIFT, GAP = 4, 3  # LIFT: the stop comes off before a sale (step cancelling_stop); GAP: between the sales of Close all
 TRADE = json.loads('{"symbol": "WXYZ", "quantity": "20", "entry_price": "5.10", "exit_price": "5.02", "opened_at": "2026-11-16T15:00:00.123Z", "closed_at": "2026-11-16T15:00:00.123Z", "exit_reason": "stop", "result_gross_usd": "-1.60", "planned_loss_usd": "50", "stop_confirmed_after_seconds": "1.250", "entry": {"client_order_id": "ap-0002-e", "intent_at": "2026-11-16T15:00:00.123Z", "sent_at": "2026-11-16T15:00:00.125Z", "send_outcome": "unknown", "latest_outcome": "acknowledged", "sends": 1, "filled_at": "2026-11-16T15:00:04.123Z"}, "entry_cause": null, "strategy": {"name": "price-action-v1", "version": "1", "settings_version": null}, "code_version": "6c4eec8b0f3a91d2e5b7c6a8d9e0f1a2b3c4d5e6-dirty", "result_exact_usd": "-1.67", "decider": {"kind": "strategy", "name": "price-action-v1", "version": "1"}, "entry_cause_codes": []}')
+# Words of a session's name: what the bot is in from its first answer. one: a single position whose prices have five
+# characters; flat: none; five: two positions, the first with such prices; watched: the bot itself watches the stops;
+# past: after the last entry; entry: an entry order is working; nostoptrade: a trade of the day never had its stop
+# confirmed; slow: the first SLOW seconds nothing answers; accounts: two broker accounts to choose from.
+FIVE = ("MVLD", "20", "29.10", "29.57", "28.17", "verified")
+SLOW = 14
+ENTRY = json.loads('{"symbol": "KLMN", "quantity": "15", "limit_price": "9.02", "stop_price": "8.78", "planned_loss_usd": "3.60", "entry": {"client_order_id": "ap-0002-e", "intent_at": null, "sent_at": null, "send_outcome": "acknowledged", "latest_outcome": "acknowledged", "sends": 1, "filled_at": null}, "entry_cause": null, "cancel_requested": false, "entry_cause_codes": []}')
+def first(name, start):
+    """The positions a session holds first."""
+    if start == "flat" or "-flat" in name: return []
+    if start == "buy": return list(TWO[:1])
+    if "-one" in name: return [FIVE]
+    return [FIVE, TWO[1]] if "-five" in name else list(TWO)
 S = {}
 LOCK = threading.RLock()
 
@@ -41,7 +54,7 @@ def sess(name, start):
     with LOCK:
         if name not in S and start == "buy": threading.Thread(target=buyer, args=(name,), daemon=True).start()
         return S.setdefault(name, {"name": name, "start": start, "bot": "running", "pause": False, "since": {}, "progress": None, "last": None,
-            "held": [] if start == "flat" else list(TWO[:1] if start == "buy" else TWO), "bought": {}, "closing": [], "steps": {}, "sold": [], "cmds": [], "commands": [], "log": [], "t0": time.time()})
+            "held": first(name, start), "bought": {}, "closing": [], "steps": {}, "sold": [], "cmds": [], "commands": [], "log": [], "t0": time.time()})
 
 def buyer(name):
     """Buys the symbol of TWO that is not held, while the bot runs unpaused; ends when the session is reset."""
@@ -109,6 +122,8 @@ def obey(s, c):
         step(s, c, "stopped"); s["bot"] = "stopped"; s["last"] = server_now(); say(s, "bot stopped")
         return
     if k == "sold-by-hand" and s["start"] == "gone": gone(s, body["symbol"], "sold-by-hand"); return record(s, c, "done")
+    if k == "cancel-own-orders": s["entry_gone"] = True; return record(s, c, "done")
+    if k == "choose-account": s["account"] = body.get("account"); return record(s, c, "done")
     record(s, c, "refused", "not in this check")
 
 def start(s):
@@ -137,6 +152,7 @@ def status(doc, state, name):
                 p = p[:5] + ("pending",)
                 fences.append(fence("unprotected", sym, f"verified stop covers 0 of {qty}", "stop_covers_part",
                                     {"verified": "0", "expected": qty}, now))
+            elif "-watched" in s["name"]: p = p[:5] + ("watched",)
             ps.append(pos_doc(p, opened))
         for k in ("working_entries", "mismatches", "fences"): st[k] = []
         if s["start"] == "gone" and s["held"] and s["held"][0][0] == TWO[0][0]:
@@ -144,6 +160,11 @@ def status(doc, state, name):
             st["mismatches"] = [{"symbol": sym, "quantity": qty, "broker_quantity": "0"}]
             fences.append(fence("quantity_mismatch", sym, f"broker holds 0, Detail says {qty}", "quantity_mismatch",
                                 {"held": "0", "expected": qty}, now))
+        if "-entry" in s["name"] and not s.get("entry_gone"):
+            at = ts(now - timedelta(seconds=20)); st["working_entries"] = [dict(ENTRY, entry=dict(ENTRY["entry"], intent_at=at, sent_at=at))]
+        if "-nostoptrade" in s["name"] and not s["sold"]:
+            s["sold"].append(dict(TRADE, symbol="VLNQ", stop_confirmed_after_seconds=None, exit_reason="operator-flatten",
+                opened_at=ts(now - timedelta(minutes=20)), closed_at=ts(now - timedelta(minutes=12))))
         st["trades_today"] = st["trades_today"] + s["sold"]
         if s["pause"]:
             fences.insert(0, {"kind": "entry-stop", "since": ts(now), "text": "Entries stopped by the operator", "code": "", "params": {}})
@@ -158,6 +179,8 @@ def status(doc, state, name):
                              else block("entry_stop", "Entries stopped by the operator.", False) if s["pause"]
                              else dict(block(fences[0]["kind"].split(":")[0], fences[0]["kind"] + ": " + fences[0]["text"], True),
                                        params={"fence": fences[0]["code"], **fences[0]["params"]}) if fences else None)
+        if "-past" in s["name"] and st["entry_block"] is None:
+            st["entry_block"] = dict(block("after_last_entry", "Past the last entry time (15:35 New York).", False), params={"time": "15:35"})
         st["closes"] = [{"symbol": x, "step": s["steps"][x][0], "sold_quantity": "0", "since": s["steps"][x][1]} for x in s["closing"]]
         st["stop_progress"] = dict(s["progress"], open_trades=len(ps)) if s["progress"] else None
         st["recent_commands"] = [c["result"] for c in s["cmds"] if c["result"]][::-1]
@@ -199,6 +222,14 @@ def money():
         "fills": [fill(1, "WXYZ", "BUY", "1250", "0.8125", "0.07", 40), fill(2, "WXYZ", "SELL", "1250", "128.46", "1.27", 25),
                   fill(3, "MVLD", "BUY", "400", "2.41", "0", 9)],
         "limits_in_force": {"planned_loss_usd": "50", "position_notional_cap_usd": "1000", "max_daily_loss_usd": "5000"}}}
+
+def accounts(s):
+    """The broker key's two accounts, both tradable; the chosen one is used at once."""
+    now = server_now(); a, b = "a" * 64, "b" * 64; used = s.get("account") or a
+    row = lambda handle, label, last4: {"handle": handle, "label": label, "number_last4": last4, "tradable": True,
+        "in_use": used == handle, "chosen": used == handle}
+    return {"written_at": ts(now), "read_at": ts(now), "accounts": [row(a, "Individual Margin", "4821"), row(b, "Joint Margin", "9034")],
+        "chosen_missing": False, "switch_blocked": None, "switch_blocked_cause": None, "schema_version": 1}
 
 def hours(doc, every):
     """The trading day of a session named hours-all (04:00 to 20:00, all sold at 19:49) or hours-day (the regular one, 15:45)."""
@@ -246,6 +277,8 @@ class H(BaseHTTPRequestHandler):
         if bare == "/status" and s.get("mode", ("up",))[0] == "nostatus": return self.error(503, "unavailable", "status unavailable")
         if bare == "/settings" and "nosettings" in name: return self.error(503, "unavailable", "settings unavailable")
         if bare == "/jobs" and "late" in name: time.sleep(max(0, s["t0"] + LATE - time.time()))
+        if "-slow" in name: time.sleep(max(0, s["t0"] + SLOW - time.time()))
+        if bare == "/broker-accounts" and "-accounts" in name: return self.send(200, accounts(s))
         if bare == "/account" and "money" in name: return self.send(200, money())
         code, body = upstream(path)
         if code == 200 and bare == "/status": body = json.dumps(status(json.loads(body), state, name)).encode()
@@ -261,12 +294,12 @@ class H(BaseHTTPRequestHandler):
             say(s, "START accepted"); threading.Thread(target=start, args=(s,), daemon=True).start()
             return self.send(202, {"requested_at": served, "stop_marker_cleared": True, "api_version": 1})
         kind = {"/commands/flatten": "flatten", "/commands/stop-bot": "stop-bot", "/commands/emergency": "emergency",
-                "/commands/cancel-own-orders": "cancel-own-orders", "/commands/sold-by-hand": "sold-by-hand"}.get(path)
+                "/commands/cancel-own-orders": "cancel-own-orders", "/commands/sold-by-hand": "sold-by-hand", "/commands/choose-account": "choose-account"}.get(path)
         if path == "/commands/entry-stop": kind = "entry-stop-on" if body.get("state") == "on" else "entry-stop-off"
         if not kind: return self.error(404, "not_found", path)
         cid = str(uuid.uuid4())
         doc = {"command_id": cid, "kind": kind, "requested_at": served, "source": "api", "symbol": body.get("symbol"),
-               "mode": body.get("mode"), "environment": None, "generation": None, "account": None, "schema_version": 1}
+               "mode": body.get("mode"), "environment": None, "generation": None, "account": body.get("account"), "schema_version": 1}
         c = {"id": cid, "kind": kind, "body": body, "doc": doc, "result": None, "key": self.headers.get("Idempotency-Key")}
         s["cmds"].append(c); say(s, f"{kind} accepted")
         threading.Thread(target=obey, args=(s, c), daemon=True).start()

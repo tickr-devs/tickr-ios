@@ -1354,4 +1354,137 @@ final class LayoutSweepUITests: XCTestCase {
     for tab in ["positions", "activity"] where go("tab.\(tab)") { pages("\(tab)-sideways", 2) }
     XCUIDevice.shared.orientation = .portrait
   }
+
+  /// `count` pictures of what follows a command, one a second, and where the parts of the page stand.
+  private func watch(_ name: String, _ count: Int) {
+    for second in 0..<count {
+      linkFrame("\(name)-\(second)")
+      sleep(1)
+    }
+  }
+
+  /// The phone in the states named in link_server.py: a slow start, the bot's own stop, after the last entry, a working
+  /// entry, one position and its close seen on Positions, Chart and Activity, a trade's chart, the choice of an account.
+  func testRestHand() {
+    linkSession = "\(session)-slow"
+    app.terminate()
+    launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/open")
+    for second in 0..<6 { frame("slow-\(second)") }
+    linkStart("watched")
+    pages("watched-home", 2)
+    if go("tab.positions") { pages("watched-positions", 3) }
+    linkStart("past-flat")
+    pages("past-home", 3)
+    if go("tab.positions") { frame("past-positions") }
+    linkStart("entry-flat")
+    pages("entry-home", 3)
+    if go("tab.positions") { pages("entry-positions", 2) }
+    linkStart("one")
+    if go("tab.positions") { pages("one-positions", 3) }
+    if go("tab.chart") { frame("one-chart") }
+    turn("flatten", "commands/flatten", "{\"symbol\":\"MVLD\"}")
+    watch("closing-chart", 7)
+    sleep(12)
+    frame("closed-chart")
+    linkStart("one-again")
+    if go("tab.positions") { frame("closing-positions-before") }
+    turn("flatten", "commands/flatten", "{\"symbol\":\"MVLD\"}")
+    watch("closing-positions", 6)
+    if go("tab.activity") {
+      pages("closed-activity", 3)
+      if go("MVLD") {
+        pages("trade", 3)
+        if go("Chart") || go("Gráfico") || go("See") { frame("trade-chart") }
+        print(app.debugDescription)
+      }
+    }
+    linkStart("nostoptrade-flat")
+    if go("tab.activity") {
+      pages("nostoptrade-activity", 3)
+      if go("VLNQ") { pages("nostoptrade", 3) }
+    }
+    linkStart("movers")
+    if go("home.funnel") {
+      pages("funnel", 2)
+      if go("Fast movers") || go("Movimientos") { pages("fast", 2) }
+    }
+    linkStart("accounts-flat")
+    if go("home.settings") {
+      go("settings.broker")
+      pages("accounts", 3)
+      if go("Joint Margin") {
+        frame("accounts-picked")
+        hold(["settings-broker-account-hold"])
+        watch("accounts-sent", 12)
+      } else { print(app.debugDescription) }
+    }
+    linkStart("flat")
+    turn("stop", "commands/stop-bot", "{\"mode\":\"leave_open\"}")
+    sleep(18)
+    pages("stopped-home", 2)
+    if go("tab.positions") { frame("stopped-positions") }
+  }
+
+  /// The same on an iPad: Overview, Chart, Trades and Risk of each state, and the pages with the sidebar open.
+  func testRestPad() {
+    linkSession = "\(session)-slow"
+    app.terminate()
+    launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/open")
+    for second in 0..<6 { frame("slow-\(second)") }
+    linkStart("five")
+    if section("chart") {
+      frame("five-chart")
+      let show = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Sidebar", "Mostrar barra lateral"])).firstMatch
+      if show.exists { show.tap(); sleep(3) }
+      frame("five-chart-sidebar")
+      turn("silent")
+      sleep(9)
+      frame("five-chart-sidebar-silent")
+      turn("up")
+      sleep(9)
+      turn("flatten", "commands/flatten", "{\"symbol\":\"MVLD\"}")
+      watch("closing-chart", 7)
+      sleep(12)
+      frame("closed-chart")
+    }
+    linkStart("one")
+    pages("one-overview", 2)
+    turn("flatten", "commands/flatten", "{\"symbol\":\"MVLD\"}")
+    watch("closing-overview", 12)
+    sleep(6)
+    linkFrame("closed-overview")
+    linkStart("one-risk")
+    if section("risk") {
+      turn("flatten", "commands/flatten", "{\"symbol\":\"MVLD\"}")
+      watch("closing-risk", 6)
+    }
+    linkStart("flat")
+    frame("flat-overview")
+    turn("stop", "commands/stop-bot", "{\"mode\":\"leave_open\"}")
+    sleep(18)
+    pages("stopped-overview", 2)
+    linkStart("watched")
+    pages("watched-overview", 2)
+    linkStart("past-flat")
+    pages("past-overview", 2)
+    linkStart("entry-flat")
+    pages("entry-overview", 2)
+    linkStart("nostoptrade-flat")
+    if section("trades") {
+      frame("nostoptrade-trades")
+      if go("VLNQ") { frame("nostoptrade-open") }
+      pages("nostoptrade-trades-pages", 3)
+    }
+    if section("overview"), go("Show all") || go("Ver todo") || go("Mostrar todo") { pages("symbols", 2) }
+    if section("overview"), go("Found") || go("Halladas") || go("FOUND") { frame("found") }
+    launch(at: Self.demo)
+    sleep(8)
+    if section("trades") { pages("demo-trades", 2) }
+    for name in ["risk", "lab"] where section(name) {
+      let show = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Sidebar", "Mostrar barra lateral"])).firstMatch
+      if show.exists { show.tap(); sleep(3) }
+      pages("sidebar-\(name)", 4)
+    }
+    print(app.debugDescription)
+  }
 }

@@ -294,6 +294,26 @@ jobs:
           bash .github/frames/shoot.sh "iPad Pro 1[13]" testCards en dark cards-tab-en
           bash .github/frames/shoot.sh "Duo" testCards en light cards-duo-en
           bash .github/frames/shoot.sh "Duo" testCards es dark cards-duo-es
+      - name: The remaining states, iPhone, a Duo and iPad
+        if: contains(inputs.sets, 'restios')
+        env:
+          TAB_ONLY: ${{ contains(inputs.sets, 'tabonly') && 'yes' || '' }}
+          HAND_ONLY: ${{ contains(inputs.sets, 'handonly') && 'yes' || '' }}
+          SETS: ${{ inputs.sets }}
+        run: |
+          pkill -f link_server.py || true; pkill -f "tickr demo" || true; sleep 2
+          python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
+          if [ -z "$TAB_ONLY" ]; then
+            bash .github/frames/shoot.sh "^iPhone \\d+$" testRestHand en light rest-hand-en
+            bash .github/frames/shoot.sh "^iPhone \\d+$" testRestHand es dark rest-hand-es
+          fi
+          case "$SETS" in *foldonly*)
+            bash .github/frames/shoot.sh "Duo" testRestHand en light rest-duo-en ;;
+          esac
+          if [ -z "$HAND_ONLY" ]; then
+            bash .github/frames/shoot.sh "iPad Pro 1[13]" testRestPad en light rest-tab-en
+            bash .github/frames/shoot.sh "iPad Pro 1[13]" testRestPad es dark rest-tab-es
+          fi
       - name: The zoom after another tab, iPhone
         if: contains(inputs.sets, 'staysios')
         run: |
@@ -373,6 +393,7 @@ jobs:
           STOPS: ${{ contains(inputs.sets, 'maclink-stops') && 'yes' || '' }}
           MATCH: ${{ contains(inputs.sets, 'maclink-match') && 'yes' || '' }}
           DOTS: ${{ contains(inputs.sets, 'maclink-dots') && 'yes' || '' }}
+          REST: ${{ contains(inputs.sets, 'maclink-rest') && 'yes' || '' }}
           CUT: ${{ contains(inputs.sets, 'maclink-cut') && 'yes' || '' }}
           LAB_ONLY: ${{ contains(inputs.sets, 'labonly') && 'yes' || '' }}
           HOURS: ${{ contains(inputs.sets, 'daytimes') && 'yes' || '' }}
