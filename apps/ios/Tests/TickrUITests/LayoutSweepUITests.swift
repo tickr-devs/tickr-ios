@@ -15,8 +15,8 @@ final class LayoutSweepUITests: XCTestCase {
     language = ProcessInfo.processInfo.environment["FRAMES_LANGUAGE"] ?? "en"
   }
 
-  private func launch(demo: String) {
-    app.launchArguments = ["-askForNotifications", "NO", "-showTour", "NO", "-demoDay", demo, "-AppleLanguages", "(\(language))"]
+  private func launch(demo: String, tour: String = "NO") {
+    app.launchArguments = ["-askForNotifications", "NO", "-showTour", tour, "-demoDay", demo, "-AppleLanguages", "(\(language))"]
     app.launch()
     sleep(10)
   }
@@ -47,14 +47,31 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   func testSignedOut() {
-    if UIDevice.current.userInterfaceIdiom == .pad || session.contains("pad") { XCUIDevice.shared.orientation = .landscapeLeft }
+    let wide = UIDevice.current.userInterfaceIdiom == .pad || session.contains("duo")
+    if wide { XCUIDevice.shared.orientation = .landscapeLeft }
     launch(demo: "NO")
-    frame("1-signed-out")
+    frame("01-sign-in")
+    if tap("guest-app-settings") {
+      frame("02-app-settings")
+      if tap("settings-tab-account") { frame("03-account") }
+      app.terminate()
+      launch(demo: "NO")
+    }
+    if tap("guest-demo-day") { frame("04-demo") }
+    if tap("home.settings") || tap("sidebar.settings") || tap("sidebar-settings") {
+      frame("05-demo-settings")
+      if tap("settings.account") { frame("06-after-sign-in") }
+      if tap("settings-tab-app") { frame("07-demo-appearance") }
+      if tap("settings-close") { frame("08-demo-again") }
+    }
     app.terminate()
     launch(demo: "YES")
-    frame("2-demo-home")
-    guard tap("home.settings") || tap("sidebar.settings") else { return frame("3-no-settings") }
-    frame("3-demo-settings")
-    if tap("settings.account") { frame("4-demo-account") }
+    if tap("guest-banner-sign-in") { frame("09-after-banner-sign-in") }
+    app.terminate()
+    launch(demo: "NO", tour: "YES")
+    if tap("guest-demo-day") {
+      sleep(4)
+      frame("10-tour-starts")
+    }
   }
 }

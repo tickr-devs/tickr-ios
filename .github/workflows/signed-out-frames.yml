@@ -27,7 +27,7 @@ jobs:
           path: ${{ runner.temp }}/out
   ios:
     runs-on: xcode-27
-    timeout-minutes: 80
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - run: apps/scripts/select-xcode.sh
@@ -46,6 +46,8 @@ jobs:
           bash .github/frames/shoot.sh "iPad Pro 13" testSignedOut en light pad-light
           bash .github/frames/shoot.sh "iPad Pro 13" testSignedOut en dark pad-dark
           bash .github/frames/shoot.sh "Duo" testSignedOut en light duo-light
+          bash .github/frames/shoot.sh "Duo" testSignedOut en dark duo-dark
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignedOut es light hand-es
       - if: always()
         uses: actions/upload-artifact@v7
         with:

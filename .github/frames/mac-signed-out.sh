@@ -69,28 +69,51 @@ for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
 }
 S
 swiftc -o "$RUNNER_TEMP/click" "$RUNNER_TEMP/click.swift" || exit 1
-# Chooses a page in the list of the Settings window: the rows stand at fixed heights.
-press() {
-  case "$1" in
-    *account) at=61 ;; *status) at=136 ;; *trading) at=174 ;; *environment) at=212 ;; *notifications) at=250 ;;
-    *storage) at=288 ;; *advanced) at=327 ;; *app) at=396 ;;
-  esac
-  "$RUNNER_TEMP/click" "$pid" 110 "$at"; sleep 3
+# Presses a control by its accessibility identifier.
+cat > "$RUNNER_TEMP/ax.swift" <<'S'
+import AppKit
+let app = AXUIElementCreateApplication(Int32(CommandLine.arguments[1])!), id = CommandLine.arguments[2]
+func value(_ e: AXUIElement, _ k: String) -> AnyObject? { var v: AnyObject?; AXUIElementCopyAttributeValue(e, k as CFString, &v); return v }
+func find(_ e: AXUIElement, _ depth: Int) -> AXUIElement? {
+  if value(e, "AXIdentifier") as? String == id { return e }
+  guard depth < 60 else { return nil }
+  var next = value(e, "AXChildren") as? [AXUIElement] ?? []
+  if depth == 0, let bar = value(e, "AXExtrasMenuBar") { next.append(bar as! AXUIElement) }
+  for child in next { if let hit = find(child, depth + 1) { return hit } }
+  return nil
 }
-
-for pair in "en light NO" "en dark NO" "es dark NO" "en light YES"; do
-  set -- $pair; name="mac-$1-$2-demo-$3"; dir="$out/$name"; mkdir -p "$dir"
-  "$app/Contents/MacOS/TickrMac" -AppleLanguages "($1)" -ApplePersistenceIgnoreState YES -showTour NO -askForNotifications NO \
-    -demoDay "$3" -appearance "$2" > "$dir/app.log" 2>&1 &
+guard AXIsProcessTrusted() else { print("SAY not trusted"); exit(2) }
+guard let hit = find(app, 0) else { print("SAY no \(id)"); exit(1) }
+print("SAY press \(id): \(AXUIElementPerformAction(hit, "AXPress" as CFString).rawValue)")
+S
+swiftc -o "$RUNNER_TEMP/ax" "$RUNNER_TEMP/ax.swift" || exit 1
+press() { "$RUNNER_TEMP/ax" "$pid" "$1"; sleep 3; }
+front() { osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true; sleep 1; }
+start() {
+  "$app/Contents/MacOS/TickrMac" -AppleLanguages "($1)" -ApplePersistenceIgnoreState YES -showTour "$3" -askForNotifications NO \
+    -demoDay NO -appearance "$2" > "$dir/app.log" 2>&1 &
   pid=$!
-  sleep 14; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
-  sleep 3; shot window
-  osascript -e 'tell application "System Events" to tell process "TickrMac" to click menu bar item 1 of menu bar 2'; sleep 4
-  screencapture -x "$dir/menu.png"
-  osascript -e 'tell application "System Events" to key code 53'; sleep 1
-  osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
-  screencapture -x "$dir/settings-screen.png"
-  for tab in account status trading environment notifications storage advanced app; do press "settings-tab-$tab"; pages "settings-$tab"; done
+  sleep 14; front; sleep 2
+}
+menu() { osascript -e 'tell application "System Events" to tell process "TickrMac" to click menu bar item 1 of menu bar 2'; sleep 3; }
+
+for pair in "en light" "en dark" "es light"; do
+  set -- $pair; name="mac-$1-$2"; dir="$out/$name"; mkdir -p "$dir"
+  start "$1" "$2" NO
+  shot 01-sign-in
+  press guest-app-settings; shot 02-look; press settings-tab-account; shot 03-account
+  press guest-account-sign-in; sleep 1; screencapture -x "$dir/04-after-sign-in-screen.png"
+  menu; screencapture -x "$dir/05-menu.png"
+  press guest-panel-sign-in; screencapture -x "$dir/06-after-panel-screen.png"
+  press guest-demo-day; sleep 4; shot 07-demo
+  menu; screencapture -x "$dir/08-demo-menu.png"; osascript -e 'tell application "System Events" to key code 53'; sleep 1
+  front; osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 3; shot 09-demo-settings
+  screencapture -x "$dir/09-demo-settings-screen.png"
+  press guest-account-sign-in; sleep 2; screencapture -x "$dir/10-after-demo-sign-in-screen.png"
+  press guest-demo-day; sleep 3; press guest-banner-sign-in; sleep 2; shot 11-after-banner
   kill $pid; wait $pid 2>/dev/null
 done
+dir="$out/mac-tour"; mkdir -p "$dir"; start en light YES
+press guest-demo-day; sleep 5; screencapture -x "$dir/1-tour-starts.png"
+kill $pid; wait $pid 2>/dev/null
 exit 0
