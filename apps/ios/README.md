@@ -41,8 +41,7 @@ open apps/ios/Tickr.xcodeproj
 (or open the root `Tickr.xcworkspace` to have the iOS and macOS apps side by side).
 
 Pick the `Tickr iOS` scheme and an iPhone Simulator, Run. The app reads the bot at
-`https://api.tickr.bot`, built in, once you sign in with your tickr.bot account (Settings ›
-Sign in with tickr.bot). To read a bot running on this Mac instead, run
+`https://api.tickr.bot`, built in, once you sign in with your passkey. To read a bot running on this Mac instead, run
 `python -m tickr.api pair-simulator` and put the file path it prints in `Config/Local.xcconfig`
 (`TICKR_SIMULATOR_TOKEN_FILE`). To try Face ID in the Simulator: Features ›
 Face ID › Enrolled, then Matching Face when asked.
@@ -53,8 +52,8 @@ Developer Program team id in the first, connect the phone, Run. Do not pick the 
 project. Bundle ids are `bot.tickr.ios` (and `.widgets`, `.tests`, `.uitests`), from the one prefix in
 `apps/Config/Identity.xcconfig`, shared with the Mac app (`bot.tickr.mac`). Likewise never accept Xcode's "Update to recommended
 settings": the project is generated, so such changes go into `project.yml`.
-The phone signs in once with the owner's tickr.bot account (passkey) in the system's sign-in
-sheet; tickr.bot gives the app a 60-second grant for the bot, which the bot trades for this
+The phone signs in once with the owner's passkey in the system's sign-in sheet, at the bot's
+sign-in service (tickr-auth, `/auth/v1`), which gives the app a 60-second grant for the bot, which the bot trades for this
 phone's own token (`POST /session` in `docs/api.md`). The token is kept in the phone's Keychain
 (this device only) and sent only over HTTPS to the bot's address; Sign out revokes it on the bot.
 
