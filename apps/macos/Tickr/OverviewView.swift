@@ -564,7 +564,8 @@ private struct LiveFlowCard: View {
         Pipeline(stages: stages, marks: marks, counts: counts,
           moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
-            status: model.isLive && !silent ? model.status : nil, settings: model.settings))
+            status: model.isLive && !silent ? model.status : nil, settings: model.settings,
+            checkHolds: !model.isLive || model.hearing?.holdsLastCheck != false))
       }
       .staleDimmed(stale)
       // A failed /flow read: the strip dates what the stages still show, or says there is none.
@@ -611,10 +612,22 @@ private struct LiveFlowCard: View {
     // An open position whose stop is not verified outranks the day's count of verified stops.
     // A position the bot is selling is no alarm: its stop is off on purpose.
     let unprotected = status?.leastCovered
+<<<<<<< HEAD
     // The one stage rule of both apps (`StopState.stageTone`): green with no position, else the
     // worst of the open and the day's stops.
     let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },
       day: (model.flow?.stops ?? []).map(\.state))
+=======
+    // The one stage rule of both apps (`StatusV1.stopStageTone`): green with no position, else the
+    // worst of the open and the day's stops; amber at best once the status no longer stands.
+    let dayStops = (model.flow?.stops ?? []).map(\.state)
+    let stopTone = status?.stopStageTone(day: dayStops, current: model.standingStatus != nil)
+      ?? StopState.stageTone(open: [], day: dayStops)
+    // The one rule of both apps too: amber in a close or a pause, red while the bot is stopped. A
+    // recorded day keeps the stage's own colour.
+    let riskTone = model.isLive
+      ? Tone.risk(model.response, readFailed: model.fetchError != nil, run: model.botRun) : nil
+>>>>>>> origin/main
     let reconcileText = reconcile.agrees == nil ? Palette.textQuaternary : reconcile.tone?.text
     return [
       .init(id: .screeners, name: PipelineStage.screeners.title, value: counts.number(.screeners),
@@ -937,7 +950,12 @@ private struct Pipeline: View {
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
     let here = SymbolStage(rawValue: stage.id.pipeline.rawValue)
+<<<<<<< HEAD
     let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
+=======
+    let line = PartsText(verbatim: stage.drop ?? stage.keptDrop ?? FunnelCounts.sampleNote)
+      .multilineTextAlignment(.center)
+>>>>>>> origin/main
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
@@ -1333,7 +1351,7 @@ private struct PositionDetail: View {
     return HStack(alignment: .top, spacing: Tokens.Space.s) {
       tile(Text(L10n.Position.sharesTile),
         value: String(localized: L10n.Position.quantityAt(Format.quantity(row.quantity), Format.price(row.entry))))
-      tile(nowCaption, value: [price, result].joined(separator: Format.itemSeparator), muted: stale)
+      tile(nowCaption, value: price, then: result, muted: stale)
         .plainTip(stale ? row.lastBarAt.map { L10n.Position.staleHelp(Format.marketMinute($0)) }
           ?? L10n.Position.lastBarClose : L10n.Position.now)
       tile(Text(L10n.Position.maxLossTile), value: maxLoss ?? Format.missing)
@@ -1341,16 +1359,29 @@ private struct PositionDetail: View {
     }
   }
 
-  /// A caption over its figure in a sunken tile; a long figure wraps rather than being cut.
-  private func tile(_ caption: Text, value: String, muted: Bool = false) -> some View {
+  /// A caption over its figure in a sunken tile; a long figure wraps rather than being cut. A second
+  /// figure (`then`) stands after a dot, or under the first without the dot when the line is too short.
+  private func tile(_ caption: Text, value: String, then: String? = nil, muted: Bool = false) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       caption
         .font(Tokens.PositionChart.tileCaption)
         .foregroundStyle(Palette.textTertiary)
-      Text(verbatim: value)
-        .font(Tokens.PositionChart.tileValue)
-        .foregroundStyle(muted ? Palette.textQuaternary : Palette.textPrimary)
-        .contentTransition(.numericText())
+      Group {
+        if let then {
+          ViewThatFits(in: .horizontal) {
+            Text(verbatim: [value, then].joined(separator: Format.itemSeparator))
+            VStack(alignment: .leading, spacing: 0) {
+              Text(verbatim: value)
+              Text(verbatim: then)
+            }
+          }
+        } else {
+          Text(verbatim: value)
+        }
+      }
+      .font(Tokens.PositionChart.tileValue)
+      .foregroundStyle(muted ? Palette.textQuaternary : Palette.textPrimary)
+      .contentTransition(.numericText())
     }
     .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

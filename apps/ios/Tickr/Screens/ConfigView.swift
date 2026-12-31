@@ -15,9 +15,18 @@ struct ConfigView: View {
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
+<<<<<<< HEAD
 
   var body: some View {
     let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
+=======
+  @Environment(\.titleInBarRow) private var titleInBarRow
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
+
+  var body: some View {
+    let titleWraps = ScreenBarMetrics.titleWraps(L10n.Settings.configuration, page: width, at: typeSize, inRow: titleInBarRow)
+>>>>>>> origin/main
     Form {
       if titleWraps { FormTitle(L10n.Settings.configuration) }
       if let config = model.config {

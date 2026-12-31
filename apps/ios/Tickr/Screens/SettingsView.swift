@@ -274,7 +274,13 @@ struct SettingsForm<Content: View>: View {
   @Environment(AppModel.self) private var model
   @Environment(\.prewarming) private var prewarming
   @Environment(\.dynamicTypeSize) private var typeSize
+<<<<<<< HEAD
   @State private var counted = false
+=======
+  @Environment(\.titleInBarRow) private var titleInBarRow
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
+>>>>>>> origin/main
   let title: LocalizedStringResource
   let back: LocalizedStringResource
   let content: Content
@@ -286,7 +292,11 @@ struct SettingsForm<Content: View>: View {
   }
 
   var body: some View {
+<<<<<<< HEAD
     let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
+=======
+    let titleWraps = ScreenBarMetrics.titleWraps(title, page: width, at: typeSize, inRow: titleInBarRow)
+>>>>>>> origin/main
     Form {
       if titleWraps { FormTitle(title) }
       content

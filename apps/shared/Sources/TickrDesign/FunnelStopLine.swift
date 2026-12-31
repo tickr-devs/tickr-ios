@@ -86,7 +86,7 @@ struct FunnelStopHeadline: View {
     let problem = stops.problem
     let tone = problem?.kind.tone ?? .profit
     Label {
-      Text(stops.headline)
+      PartsText(stops.headline)
         .foregroundStyle(problem == nil ? Palette.textPrimary : tone.text)
     } icon: {
       Image(systemName: problem?.kind.symbol ?? (stops.chips.isEmpty ? FunnelStops.Kind.noneSymbol : StopState.verifiedSymbol))

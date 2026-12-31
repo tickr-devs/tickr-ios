@@ -269,7 +269,7 @@ extension ActivityView {
 }
 
 /// What a day card shows: the net result, the counts and the running total of closed trades.
-private struct DayFigures: Equatable {
+struct DayFigures: Equatable {
   /// The day's trades counted for the chips under the result; `open` only for today.
   struct Tally: Hashable {
     let closed: Int
@@ -335,9 +335,10 @@ private struct DayFigures: Equatable {
   }
 }
 
-private struct DayCard: View {
-  /// Size of the day's result curve, in points.
-  static let curveSize = CGSize(width: 120, height: 50)
+/// A day's result with its counts and its curve, at the top of Activity and over a past day.
+struct DayCard: View {
+  /// Height of the day's result curve, in points.
+  static let curveHeight: CGFloat = 50
   /// Symbols of the day's chips: closed trades, wins, losses, open positions.
   static let closedSymbol = "checkmark"
   static let winsSymbol = "arrow.up"
@@ -351,65 +352,15 @@ private struct DayCard: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    // At accessibility text sizes the curve goes under the figures, so the result keeps the width.
-    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.m))
-      : AnyLayout(HStackLayout(spacing: Tokens.Space.m))
-    layout {
-      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        HStack(spacing: Tokens.Space.s) {
-          // One pulse per real change of the day's tally (a trade closed, a position opened).
-          if live { PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: figures.tally) }
-          Text(verbatim: label)
-        }
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textTertiary)
-        // Counts up from zero as the card appears, redrawn in place at each step: a rolling
-        // digit transition over the count's long spring left the digits between this line and
-        // the chips for most of a second.
-        Group {
-          if let result = figures.result {
-            CountingFigure(NSDecimalNumber(decimal: result).doubleValue, period: label, format: {
-              Money.signedUSD(Decimal($0))
-            }, content: { counted in
-              // At accessibility text sizes the figure has the card's width and stays on one line.
-              if typeSize.isAccessibilitySize {
-                WholeFigure(Money.signedUSD(result), font: Tokens.Typography.titleMonoBold) { counted }
-              } else {
-                counted
-              }
-            })
-            .foregroundStyle(Palette.result(result))
-          } else {
-            Text(verbatim: Format.missing)
-              .foregroundStyle(Palette.textQuaternary)
-          }
-        }
-        .font(Tokens.Typography.titleMonoBold)
-        // As on the design: the day's counts as chips; VoiceOver reads the sentence.
-        ChipFlow {
-          IconMetric(Self.closedSymbol, label: L10n.Activity.hintClosed, value: String(figures.tally.closed),
-            compact: true)
-          IconMetric(Self.winsSymbol, label: L10n.Activity.hintWins,
-            value: String(localized: L10n.Activity.chipWins(figures.tally.wins)), tone: .profit,
-            color: Tone.profit.text, compact: true)
-          IconMetric(Self.lossesSymbol, label: L10n.Activity.hintLosses,
-            value: String(localized: L10n.Activity.chipLosses(figures.tally.losses)), tone: .series,
-            color: Tone.series.text, compact: true)
-          if let open = figures.tally.open, open > 0 {
-            IconMetric(Self.openSymbol, label: L10n.Activity.hintOpen,
-              value: String(localized: L10n.Activity.chipOpen(open)), tone: .accent, color: Tone.accent.text,
-              compact: true)
-          }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(figures.counts))
-      }
-      Spacer(minLength: 0)
+    // One layout that moves the curve, never a choice of whole arrangements: a view made anew for
+    // another arrangement would count the result up from zero again and lose the dot's pulse.
+    DayCardLayout(stacked: typeSize.isAccessibilitySize) {
+      result
       // A day without closed trades has no curve; one point would draw as a lone ring.
       if figures.curve.count > 1 {
         // The day's result colour, as its figure (IOSActivity: green, red, muted at zero).
         DrawnSparkline(values: figures.curve, color: figures.result.map(Palette.result) ?? Palette.textQuaternary)
-          .frame(width: Self.curveSize.width, height: Self.curveSize.height)
+          .frame(height: Self.curveHeight)
       }
     }
     // Stacked, the figures would leave the card narrower than the page.
@@ -417,6 +368,112 @@ private struct DayCard: View {
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .tickrCard()
+  }
+
+  /// The day, its result and its counts. The day and the counts wrap, so they ask for no width of their
+  /// own: the result alone decides whether the curve fits beside it.
+  private var result: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      HStack(spacing: Tokens.Space.s) {
+        // One pulse per real change of the day's tally (a trade closed, a position opened).
+        if live { PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: figures.tally) }
+        Text(verbatim: label)
+      }
+      .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle(Palette.textTertiary)
+      // Counts up from zero as the card appears, redrawn in place at each step: a rolling
+      // digit transition over the count's long spring left the digits between this line and
+      // the chips for most of a second.
+      Group {
+        if let result = figures.result {
+          CountingFigure(NSDecimalNumber(decimal: result).doubleValue, period: label, format: {
+            Money.signedUSD(Decimal($0))
+          }, content: { counted in
+            // On one line at every text size, never "+" alone over the amount.
+            WholeFigure(Money.signedUSD(result), font: Tokens.Typography.titleMonoBold) { counted }
+          })
+          .foregroundStyle(Palette.result(result))
+        } else {
+          Text(verbatim: Format.missing)
+            .foregroundStyle(Palette.textQuaternary)
+        }
+      }
+      .font(Tokens.Typography.titleMonoBold)
+      // As on the design: the day's counts as chips; VoiceOver reads the sentence.
+      ChipFlow {
+        IconMetric(Self.closedSymbol, label: L10n.Activity.hintClosed, value: String(figures.tally.closed),
+          compact: true)
+        IconMetric(Self.winsSymbol, label: L10n.Activity.hintWins,
+          value: String(localized: L10n.Activity.chipWins(figures.tally.wins)), tone: .profit,
+          color: Tone.profit.text, compact: true)
+        IconMetric(Self.lossesSymbol, label: L10n.Activity.hintLosses,
+          value: String(localized: L10n.Activity.chipLosses(figures.tally.losses)), tone: .series,
+          color: Tone.series.text, compact: true)
+        if let open = figures.tally.open, open > 0 {
+          IconMetric(Self.openSymbol, label: L10n.Activity.hintOpen,
+            value: String(localized: L10n.Activity.chipOpen(open)), tone: .accent, color: Tone.accent.text,
+            compact: true)
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(figures.counts))
+      .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
+
+/// The day card's figures and its curve: the figures' line stays whole, so beside a long result the
+/// curve gives way first, then goes under the figures, as at accessibility text sizes (`stacked`).
+struct DayCardLayout: Layout {
+  /// Width of the curve where the result leaves it room, in points.
+  static let curveWidth: CGFloat = 120
+  /// Width of the curve beside a result too long for its whole width, in points.
+  static let curveNarrow: CGFloat = 60
+  /// Between the figures and the curve, in points.
+  static let gap = Tokens.Space.m
+
+  /// The curve stands under the figures whatever the room.
+  let stacked: Bool
+
+  /// The width of the curve beside figures `figures` points wide in `room` points; nil when it goes
+  /// under them.
+  static func curve(beside figures: CGFloat, room: CGFloat) -> CGFloat? {
+    [curveWidth, curveNarrow].first { figures + gap + $0 <= room }
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let frames = frames(width: proposal.width, subviews: subviews)
+    return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for (subview, frame) in zip(subviews, frames(width: bounds.width, subviews: subviews)) {
+      subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+        proposal: ProposedViewSize(frame.size))
+    }
+  }
+
+  /// The figures' frame, then the curve's when there is one, from the top leading corner.
+  private func frames(width: CGFloat?, subviews: Subviews) -> [CGRect] {
+    guard let figures = subviews.first else { return [] }
+    let least = figures.sizeThatFits(.unspecified).width
+    let whole = subviews.count > 1 && !stacked ? least + Self.gap + Self.curveWidth : least
+    let room = width.map { $0.isFinite ? $0 : whole } ?? whole
+    func size(_ subview: LayoutSubview, _ width: CGFloat) -> CGSize {
+      CGSize(width: width, height: subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+    }
+    guard let line = subviews.dropFirst().first else { return [CGRect(origin: .zero, size: size(figures, room))] }
+    guard !stacked, let curve = Self.curve(beside: least, room: room) else {
+      let top = size(figures, room)
+      return [CGRect(origin: .zero, size: top),
+        CGRect(origin: CGPoint(x: 0, y: top.height + Self.gap), size: size(line, min(Self.curveWidth, room)))]
+    }
+    let sizes = [size(figures, room - Self.gap - curve), size(line, curve)]
+    let height = sizes.map(\.height).max() ?? 0
+    return zip(sizes, [0, room - curve]).map { size, x in
+      CGRect(origin: CGPoint(x: x, y: (height - size.height) / 2), size: size)
+    }
   }
 }
 
@@ -568,8 +625,13 @@ private struct TradesList: View {
   }
 
   /// An open position: symbol, fill time, the OPEN tag and R while current; under it the shares at
+<<<<<<< HEAD
   /// the entry price, the price now, and the stop with its state ("10 @ 12.34 · now 12.53 · stop
   /// 11.90 · Verified"), plus how many times the entry was sent when it was not once.
+=======
+  /// the entry price, the price now, and the stop with its state (`openFacts`), plus how many
+  /// times the entry was sent when it was not once.
+>>>>>>> origin/main
   private func openRow(_ position: Position) -> some View {
     let mark = marks[position.symbol]
     let result = mark.flatMap { mark in
@@ -587,7 +649,12 @@ private struct TradesList: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           if !typeSize.stacksRows { result?.fixedSize() }
         }
+<<<<<<< HEAD
         Text(Self.openLine(position, in: model.status, mark: mark))
+=======
+        PartsText(Self.openFacts(position, in: model.status, current: model.isFresh, mark: mark))
+          .foregroundStyle(Palette.textSecondary)
+>>>>>>> origin/main
           .font(Tokens.Typography.captionMono)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -604,6 +671,7 @@ private struct TradesList: View {
     .accessibilityElement(children: .combine)
   }
 
+<<<<<<< HEAD
   /// "10 @ 12.34 · now 12.53 · stop 11.90 · Verified": the stop in its state's colour, a repeated
   /// entry send in pink.
   static func openLine(_ position: Position, in status: StatusV1?, mark: PositionMarks?) -> AttributedString {
@@ -611,24 +679,33 @@ private struct TradesList: View {
     var text = AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.grouped,
       Money.price(position.entryPrice.value))))
     text.swiftUI.foregroundColor = Palette.textSecondary
+=======
+  /// "10 @ 12.34 · now 12.53 · stop 11.90 · verified": the stop in its state's colour, amber with
+  /// the time of its last check while the bot is silent (`current` false), a repeated entry send in pink.
+  static func openFacts(
+    _ position: Position, in status: StatusV1?, current: Bool, mark: PositionMarks?
+  ) -> [AttributedString] {
+    let said = status?.stopSaid(position, current: current)
+    let state = said?.state ?? position.stop.state
+    var facts = [AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.grouped,
+      Money.price(position.entryPrice.value))))]
+>>>>>>> origin/main
     if let mark {
       let price = Money.price(mark.last)
-      var now = AttributedString(Format.separator
-        + String(localized: mark.isLive ? L10n.Activity.nowPrice(price) : L10n.Activity.lastPrice(price)))
-      now.swiftUI.foregroundColor = Palette.textSecondary
-      text += now
+      facts.append(AttributedString(
+        String(localized: mark.isLive ? L10n.Activity.nowPrice(price) : L10n.Activity.lastPrice(price))))
     }
-    var stop = AttributedString(Format.separator + String(localized: L10n.Activity.stopDetail(
+    var stop = AttributedString(String(localized: L10n.Activity.stopDetail(
       position.stop.price.map { Money.price($0.value) } ?? Format.missing,
       status?.coverTitle(position) ?? Board.stopStateTitle(state))))
     stop.swiftUI.foregroundColor = state.tone.text
-    text += stop
+    facts.append(stop)
     if let sends = position.entry.sends, sends != 1 {
-      var sent = AttributedString(Format.separator + String(localized: L10n.Activity.sentTimes(sends)))
+      var sent = AttributedString(String(localized: L10n.Activity.sentTimes(sends)))
       sent.swiftUI.foregroundColor = Tone.loss.text
-      text += sent
+      facts.append(sent)
     }
-    return text
+    return facts
   }
 
   /// A closed trade: symbol, open–close time and the exit reason's tag, then the result before the

@@ -102,6 +102,16 @@ public struct Headline: Equatable, Sendable {
   /// What a trusted status says before anything else: a position without a verified stop, one the
   /// bot is selling, a missing broker account, a broker key that is going or gone.
   private static func alarm(_ status: StatusV1, _ response: StatusResponseV1) -> Headline? {
+<<<<<<< HEAD
+=======
+    // Its stop is unknown because of the close itself: the close is said, with what to do about it.
+    let waiting = status.waitingCloses.map(\.symbol)
+    if !waiting.isEmpty {
+      let partSold = waiting.contains { status.close(of: $0)?.partSold == true }
+      return Headline(text: String(localized: L10n.headlineCloseWaits(waiting)), severity: .attention,
+        detail: String(localized: L10n.headlineCloseWaitsLine(partSold: partSold)))
+    }
+>>>>>>> origin/main
     if let position = status.leastCovered {
       // The bot's block is usually this same fence ("A position has no verified stop"): said once.
       // Without a block nothing follows: "Entries allowed" in an alarm would read as an all-clear.
@@ -112,11 +122,11 @@ public struct Headline: Equatable, Sendable {
         severity: status.awaitsItsStop(position) ? .attention : .alarm,
         detail: detail(status), saysEntryBlock: status.entryBlock != nil)
     }
-    // A position the bot is selling: its stop is off on purpose, so the close is said, amber;
-    // a stopped bot sells nothing.
-    if let position = status.positions.first(where: { status.isClosing($0.symbol) }),
-      status.botState != .stopped {
-      return Headline(text: String(localized: L10n.headlineClosing(position.symbol)), severity: .attention,
+    // The positions the bot is selling: their stops are off on purpose, so the closes are said,
+    // amber; a stopped bot sells nothing.
+    let closing = status.positions.map(\.symbol).filter(status.isClosing)
+    if !closing.isEmpty, status.botState != .stopped {
+      return Headline(text: String(localized: L10n.headlineClosing(closing)), severity: .attention,
         detail: detail(status))
     }
     // The chosen broker account is gone: no entry until the operator chooses one (board PBrokerAccount).

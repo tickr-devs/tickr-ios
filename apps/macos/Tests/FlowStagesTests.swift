@@ -50,7 +50,7 @@ struct FlowStagesTests {
   @Test("Live fences outrank a matching reconciliation")
   func fencesBeforeMatch() throws {
     let fences = try #require(try latest("flow-v1.json").fences)
-    let stage = FlowStages.reconcile(liveFences: fences, latest: try latest("flow-v1.json"))
+    let stage = FlowStages.reconcile(liveFences: fences, latest: try latest("flow-v1.json"), current: true)
     #expect(stage.value == String(localized: L10n.Common.fences(fences.count)))
     #expect(stage.value != String(localized: L10n.Flow.match))
     #expect(stage.agrees == false)
@@ -60,13 +60,22 @@ struct FlowStagesTests {
   func calmFences() throws {
     let latest = try latest("flow-v1.json")
     let fences = try #require(latest.fences)
-    #expect(FlowStages.reconcile(liveFences: fences, calm: true, latest: latest).tone == .warning)
-    #expect(FlowStages.reconcile(liveFences: fences, latest: latest).tone == .loss)
+    #expect(FlowStages.reconcile(liveFences: fences, calm: true, latest: latest, current: true).tone == .warning)
+    #expect(FlowStages.reconcile(liveFences: fences, latest: latest, current: true).tone == .loss)
+  }
+
+  @Test("A match is amber once the status no longer stands")
+  func oldMatch() throws {
+    let match = try latest("flow-v1.json")
+    let old = FlowStages.reconcile(liveFences: [], latest: match, current: false)
+    #expect(old.value == String(localized: L10n.Flow.match))
+    #expect(old.tone == .warning)
+    #expect(FlowStages.reconcile(liveFences: [], latest: match, current: true).tone == nil)
   }
 
   @Test("Without live fences a match reads as a match")
   func match() throws {
-    let stage = FlowStages.reconcile(liveFences: [], latest: try latest("flow-v1.json"))
+    let stage = FlowStages.reconcile(liveFences: [], latest: try latest("flow-v1.json"), current: true)
     #expect(stage == .init(value: String(localized: L10n.Flow.match), note: nil, check: .agrees))
     #expect(stage.tone == nil)
   }
@@ -74,12 +83,12 @@ struct FlowStagesTests {
   @Test("An unknown agreement is not shown as fine; its cause becomes the tooltip")
   func unknown() throws {
     let empty = try latest("flow-v1.empty.json")
-    let stage = FlowStages.reconcile(liveFences: [], latest: empty)
+    let stage = FlowStages.reconcile(liveFences: [], latest: empty, current: true)
     #expect(stage.value == nil)
     #expect(stage.note == empty.agreementCauseText)
     #expect(stage.note != empty.agreementCause)
     #expect(stage.agrees == nil)
-    #expect(FlowStages.reconcile(liveFences: nil, latest: nil) == .init(value: nil, note: nil, check: .unknown))
+    #expect(FlowStages.reconcile(liveFences: nil, latest: nil, current: true) == .init(value: nil, note: nil, check: .unknown))
   }
 
   /// A recorded day's clean-day verdict, with `causes` as JSON.

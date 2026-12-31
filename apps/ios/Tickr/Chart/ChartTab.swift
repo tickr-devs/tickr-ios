@@ -866,6 +866,10 @@ private struct ChartToolsPanel: View {
   let backToLive: (@MainActor () -> Void)?
   let close: @MainActor () -> Void
   @State private var showsIndicators = false
+<<<<<<< HEAD
+=======
+  @State private var showsComparison = false
+>>>>>>> origin/main
 
   var body: some View {
     if showsIndicators {
@@ -892,10 +896,35 @@ private struct ChartToolsPanel: View {
     } else {
       ChoicePanel(title: ChartText.tools, popover: popover, close: close) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+<<<<<<< HEAD
           if let replay {
             ChoiceCell(ReplayWords.title, action: replay) {
               Image(systemName: ReplaySymbols.open)
                 .font(Tokens.Typography.headerSymbol)
+=======
+          ChoiceGrid {
+            if let draw {
+              ChoiceCell(DrawingWords.title, action: draw) {
+                ChoiceSymbol(Image(systemName: DrawingSymbols.open))
+              }
+              .accessibilityIdentifier(DrawingBar.openID)
+            }
+            ChoiceCell(ComparisonWords.title, chosen: chart.comparison.isOpen, action: compare) {
+              ChoiceSymbol(Image(systemName: ComparisonLook.symbol))
+            }
+            .accessibilityIdentifier(ComparisonPanel.openID)
+            if let two {
+              ChoiceCell(TwoChartsWords.title, chosen: chart.second != nil, action: two) {
+                ChoiceSymbol(TwoChartsSymbols.open)
+              }
+              .accessibilityIdentifier(TwoChartsID.open)
+            }
+            if let replay {
+              ChoiceCell(ReplayWords.title, action: replay) {
+                ChoiceSymbol(Image(systemName: ReplaySymbols.open))
+              }
+              .accessibilityIdentifier(ReplayID.open)
+>>>>>>> origin/main
             }
             .accessibilityIdentifier(ReplayID.open)
           }
@@ -914,6 +943,13 @@ private struct ChartToolsPanel: View {
     }
   }
 
+<<<<<<< HEAD
+=======
+  private func compare() {
+    withAnimation(Tokens.Motion.quick) { showsComparison = true }
+  }
+
+>>>>>>> origin/main
   /// Indicators drawn now, on the price and in panes.
   private var indicatorsOn: Int {
     [lines.macd, lines.stochastic, lines.rsi, lines.atr, lines.obv, lines.vwap, lines.fastEMA, lines.slowEMA,

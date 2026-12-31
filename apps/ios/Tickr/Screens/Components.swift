@@ -148,7 +148,16 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   private var dimsContent = true
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
+<<<<<<< HEAD
   private var titleWraps: Bool { titleShown && ScreenBarMetrics.titleWraps(pushed: tab == nil, at: typeSize) }
+=======
+  @Environment(\.titleInBarRow) private var titleInBarRow
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
+  private var titleWraps: Bool {
+    titleShown && tab == nil && ScreenBarMetrics.titleWraps(title, page: width, at: typeSize, inRow: titleInBarRow)
+  }
+>>>>>>> origin/main
 
   init(
     _ title: LocalizedStringResource, tab: AppTab? = nil, back: LocalizedStringResource? = nil,
@@ -230,10 +239,71 @@ enum ScreenBarMetrics {
   /// The gap the old title row left above the first card, in points (measured as above).
   static let oldGap: CGFloat = 13
 
+<<<<<<< HEAD
   /// Whether a screen shows its title over the content, where it wraps. The bar keeps a large title
   /// on one line and cuts a pushed screen's longer name at an accessibility text size; a tab's name
   /// is one short word.
   static func titleWraps(pushed: Bool, at size: DynamicTypeSize) -> Bool { pushed && size.isAccessibilitySize }
+=======
+  /// How far a page scrolls until its large title has gone into the bar, in points: the height the
+  /// system gives a large title's row.
+  static let titleFold: CGFloat = 52
+
+  /// Whether the bar's centre stays empty, as it `was` before: while a message `says` something in the
+  /// bar, and after it until the page's large title has `folded` into the bar. Given its centre back
+  /// over an unscrolled page, the system shows the small title there with the large one under it.
+  static func keepsCentreEmpty(_ was: Bool, says: Bool, folded: Bool) -> Bool { says || (was && !folded) }
+
+  /// How the system shows a page's title. A page with no title of the system's (`own`) has it inline: Home,
+  /// and every page that shows its name over its content, as all pushed pages do where a large title
+  /// stands in the bar's row (`inRow`, the folded Duo). A large title over an empty centre never came to
+  /// rest there on a page pushed from a scrolled Home, whose bar has slid away: UIKit laid the bar out for
+  /// ever. A tab whose bar keeps its centre `empty` in that row is inline too: no title shows there either
+  /// way, and the bar is never left in the state that did not come to rest.
+  static func titleMode(own: Bool, empty: Bool, inRow: Bool) -> NavigationBarItem.TitleDisplayMode {
+    own || (empty && inRow) ? .inline : .large
+  }
+
+  /// The bar's height may stand this far from whole points when the title has folded.
+  static let foldRounding: CGFloat = 1
+
+  /// Whether a pushed screen shows its title over the content: where it wraps, and always on the folded Duo. The bar keeps a large
+  /// title on one line and cuts one wider than the `page` (nil before it is laid out); at an
+  /// accessibility text size every pushed screen's title wraps. A tab's name is one short word.
+  /// Where the title would stand in the bar's own row (`inRow`, the folded Duo) it is over the content
+  /// too: beside a message about the link or the bot the row has no room for it, and nothing else on
+  /// the page may say its name.
+  static func titleWraps(
+    _ title: LocalizedStringResource, page: CGFloat?, at size: DynamicTypeSize, inRow: Bool = false
+  ) -> Bool {
+    if inRow || size.isAccessibilitySize { return true }
+    guard let page else { return false }
+    let font = UIFont.systemFont(ofSize: TextMeasure.pointSize(.largeTitle, at: size), weight: .bold)
+    return TextMeasure.width(String(localized: title), font: font) > page - Tokens.Space.l - Tokens.Space.l
+  }
+}
+
+/// Whether a page's large title has folded into the bar. The bar gets shorter by the title's row while
+/// the page moves up under it, so how far the page has moved says it only a title's height later, and
+/// not at all where it comes to rest just folded. Held in `@State` only to keep one per screen.
+@MainActor final class TitleFold {
+  private var page: CGFloat?
+  private var tallest: CGFloat = 0
+  private var bar: CGFloat = 0
+  private var past = false
+
+  var folded: Bool { past || tallest - bar >= ScreenBarMetrics.titleFold - ScreenBarMetrics.foldRounding }
+
+  /// The bar ends `bar` points below the top of a page `page` points wide; a turned page starts anew.
+  func measured(bar: CGFloat, page: CGFloat) {
+    tallest = page == self.page ? max(tallest, bar) : bar
+    self.page = page
+    self.bar = bar
+  }
+
+  /// The page has moved up by more than the title's height beside what the bar gave way.
+  func moved(past: Bool) { self.past = past }
+>>>>>>> origin/main
 }
 
 /// A screen's top in the system navigation bar (mockup p-refresh, option A). With
@@ -255,10 +325,61 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   let actions: Actions
   @Environment(AppModel.self) private var model
   @Environment(\.openURL) private var openURL
+<<<<<<< HEAD
+=======
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.windowButtons) private var windowButtons
+  @Environment(\.titleInBarRow) private var titleInBarRow
+  /// The widths of the page, of what the bar holds at its two ends and of the message, laid out.
+  @State private var page: CGFloat?
+  @State private var backWidth: CGFloat = 0
+  @State private var actionsWidth: CGFloat = 0
+  @State private var message: CGFloat = 0
+  /// The page is scrolled past its large title, and the bar's centre is empty (`keepsCentreEmpty`).
+  @State private var scrolled = false
+  @State private var centreEmpty = false
+  @State private var fold = TitleFold()
+  /// Where the message stood when the Connection sheet opened (`LinkMessagePlace`); nil while it is closed.
+  @State private var held: Bool?
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+  /// The title belongs in the bar: scrolled there, or always so in landscape and on the folded Duo.
+  private var folded: Bool { scrolled || verticalSizeClass == .compact || titleInBarRow }
+
+  /// The message stands in the bar, and the page under it does not move.
+  private var fits: Bool {
+    held ?? LinkMessage.fits(message, beside: [backWidth, actionsWidth], in: page, besides: windowButtons.width, at: typeSize)
+  }
+>>>>>>> origin/main
 
   func body(content: Content) -> some View {
     content
+<<<<<<< HEAD
       .navigationBarTitleDisplayMode(brand || titleInContent ? .inline : .large)
+=======
+      .environment(\.linkMessagePlace, LinkMessagePlace(inBar: fits, sheetOpen: held != nil, opened: opened))
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { page = $0 }
+      .onScrollGeometryChange(for: Bool.self) {
+        $0.contentOffset.y + $0.contentInsets.top > ScreenBarMetrics.titleFold
+      } action: {
+        fold.moved(past: $1)
+        scrolled = fold.folded
+      }
+      .onGeometryChange(for: [CGFloat].self) { [$0.safeAreaInsets.top, $0.size.width] } action: {
+        fold.measured(bar: $0[0], page: $0[1])
+        scrolled = fold.folded
+      }
+      .onChange(of: empty, initial: true) { centreEmpty = $1 }
+      .background {
+        if !brand {
+          LinkMessage.Room(alarms: alarms)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { message = $0 }
+            .frame(width: 0, height: 0)
+        }
+      }
+      .navigationBarTitleDisplayMode(
+        ScreenBarMetrics.titleMode(own: brand || titleInContent, empty: empty, inRow: titleInBarRow))
+>>>>>>> origin/main
       .navigationBarBackButtonHidden(back != nil)
       .toolbar {
         if let back {
@@ -459,7 +580,28 @@ extension View {
   }
 }
 
+<<<<<<< HEAD
 /// A screen's title over its content, where it wraps (`ScreenBarMetrics.titleWraps`).
+=======
+/// A form's side margins (`formMargins()`): the safe area's inset and `Space.l`. A margin set on a form
+/// takes the place of the one the system adds for the safe area, so the inset (the clock's column on the
+/// folded Duo) is part of it. Only the sides are kept: the top changes on every frame while a large
+/// title folds under a scroll, and would run this again each time.
+private struct FormMargins: ViewModifier {
+  @State private var sides = EdgeInsets()
+
+  func body(content: Content) -> some View {
+    content
+      .contentMargins(.leading, sides.leading + Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.trailing, sides.trailing + Tokens.Space.l, for: .scrollContent)
+      .onGeometryChange(for: EdgeInsets.self) { page in
+        EdgeInsets(top: 0, leading: page.safeAreaInsets.leading, bottom: 0, trailing: page.safeAreaInsets.trailing)
+      } action: { sides = $0 }
+  }
+}
+
+/// A screen's title over its content, where it wraps and always on the folded Duo (`ScreenBarMetrics.titleWraps`).
+>>>>>>> origin/main
 struct ContentTitle: View {
   let title: LocalizedStringResource
 
@@ -611,6 +753,9 @@ extension EnvironmentValues {
   /// The room the system's window buttons take in the top leading corner of an iPad window, under
   /// its safe area, in points; zero without them (`RootView`).
   @Entry var windowButtons: CGSize = .zero
+  /// The system keeps a page's large title in the bar's own row: the folded Duo, whose clock stands
+  /// beside the screens (`ScreenLayout.titleInBarRow`).
+  @Entry var titleInBarRow = false
   /// Where each tab's bar's top edge is while it is on screen, kept by the app's root so that the
   /// command notice (`NoticeOverlay`) floats above the bar.
   @Entry var tabBarTops: Binding<[AppTab: CGFloat]> = .constant([:])

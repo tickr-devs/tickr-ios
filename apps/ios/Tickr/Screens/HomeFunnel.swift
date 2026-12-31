@@ -179,7 +179,8 @@ extension FunnelCard {
     let stops: String? = openFirst
       ? (positions.isEmpty ? nil : Self.stops(verified, of: positions.count))
       : Self.stops(dayVerified, of: dayStops.count)
-    let stopTone = StopState.stageTone(open: positions.map(status.coverState), day: dayStops.map(\.state))
+    let stopTone = recorded ? StopState.stageTone(open: [], day: dayStops.map(\.state))
+      : status.stopStageTone(day: dayStops.map(\.state), current: current)
     // With a flow every count comes from it; the status's stand in only when /flow failed, and
     // never for a recorded day.
     let fromStatus = flow == nil && !recorded
@@ -211,7 +212,14 @@ extension FunnelCard {
   /// check has no count of its own.
   private var checkStage: FunnelStage {
     let fences = liveFences
+<<<<<<< HEAD
     let agreement = flow?.reconcile.agreement
+=======
+    // A recorded day's check comes from its own verdict: its flow has no reconciliation.
+    let check = recorded ? BrokerCheck(recorded: sources.clean)
+      : BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: flow?.reconcile.agreement,
+        current: current)
+>>>>>>> origin/main
     let value: LocalizedStringResource? = if !fences.isEmpty {
       L10n.FlowStages.fences(fences.count)
     } else {

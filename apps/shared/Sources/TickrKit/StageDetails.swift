@@ -21,8 +21,23 @@ public struct StageSources: Sendable {
   /// stages' own values follow.
   public let status: StatusV1?
   public let settings: SettingsV1?
+<<<<<<< HEAD
 
   public init(flow: FlowV1?, skipped: SkippedV1?, watching: WatchingV1?, status: StatusV1?, settings: SettingsV1?) {
+=======
+  /// A recorded day's verdict, for its broker check: the day's flow has no reconciliation.
+  public let clean: CleanDay?
+  /// The last comparison with the broker still holds (`BotHearing.holdsLastCheck`); true on a
+  /// recorded day, whose checks are complete.
+  public let checkHolds: Bool
+
+  public init(
+    flow: FlowV1?, skipped: SkippedV1?, watching: WatchingV1?, status: StatusV1?, settings: SettingsV1?,
+    clean: CleanDay? = nil, checkHolds: Bool
+  ) {
+    self.checkHolds = checkHolds
+    self.clean = clean
+>>>>>>> origin/main
     self.flow = flow
     // Another day's signals or watching rows never describe the shown day.
     self.skipped = skipped.flatMap { skipped in (flow.map { $0.day == skipped.day } ?? true) ? skipped : nil }

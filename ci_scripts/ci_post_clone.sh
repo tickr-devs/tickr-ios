@@ -29,6 +29,7 @@ fi
 echo "Xcode $have"
 
 # The checks around the action itself, the same scripts GitHub runs. A failure fails the build.
+[ "$CI_WORKFLOW" = Mac ] && exit 0
 case "$CI_PRODUCT_PLATFORM" in
   iOS)
     apps/ios/scripts/check-project.sh

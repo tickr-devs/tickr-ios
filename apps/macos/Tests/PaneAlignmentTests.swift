@@ -40,4 +40,14 @@ struct PaneAlignmentTests {
     #expect(ShownWindow.domain(plot: plot, bounds: CGSize(width: 800, height: 300),
       value: Self.scale(.now)) == nil)
   }
+
+  @Test("The tallest volume bar ends under the pane's name; a name of several lines leaves the bars half the pane",
+    arguments: [0, 17, 21, 60] as [CGFloat])
+  @MainActor func volumeUnderItsName(name: CGFloat) {
+    let pane = Tokens.Chart.studyPaneHeight
+    let bar = pane * CGFloat(1_000 / CandleChart.volumeTop(largest: 1_000, name: name))
+    #expect(bar <= pane - min(name, pane / 2) + 0.001)
+    #expect(bar <= pane / CGFloat(1 + CandleChart.volumeHeadroom) + 0.001)
+    #expect(bar >= pane / 2 - 0.001)
+  }
 }

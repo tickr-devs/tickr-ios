@@ -75,7 +75,7 @@ struct TickrApp: App {
           if phase == .background { Container.shared.appForeground().wentToBackground() }
           guard phase == .active else { return }
           Container.shared.appForeground().cameToFront()
-          LiveActivityTokens.current(Container.shared.pushRegistrar())
+          LiveActivityTokens.current(Container.shared.pushRegistrar(), front: true)
           Container.shared.pushRegistrar().activated()
           Task { await Container.shared.appUpdates().refresh() }
         }
@@ -132,6 +132,9 @@ private struct PhoneSignInGate: View {
         AdaptiveRoot()
       }
     }
+    // A recovery of the account someone started by email shows its cancel sheet (the
+    // "Account recovery started" notification brings the app to the front).
+    .accountRecovery(botEndpoint, active: scenePhase == .active)
     // Where the commands go now: a hold card lets go when the tour or the switch moves them.
     .environment(\.commandsOnDemo, model.connection.showsDemo)
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }

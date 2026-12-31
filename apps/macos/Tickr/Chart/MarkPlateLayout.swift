@@ -31,10 +31,14 @@ public enum MarkPlateLayout {
     var offset: CGFloat?
   }
 
-  /// What a plate should not cover where it can help it, on screen: the candles, and the marks'
-  /// glyphs (its own mark's glyph, the one centred on its anchor, is not in its way).
+  /// What a plate should not cover where it can help it, on screen: the candles or, where the chart
+  /// draws closes, the line's pieces, and the marks' glyphs (its own mark's glyph, the one centred on
+  /// its anchor, is not in its way).
   struct Obstacles {
     var candles: [CGRect] = []
+    /// Kept clear as a candle is, but it is no candle to look past: none of its pieces brings a plate
+    /// beyond it nearer (`room`).
+    var line: [CGRect] = []
     var glyphs: [CGRect] = []
   }
 
@@ -80,9 +84,9 @@ public enum MarkPlateLayout {
 
   /// Farthest a plate's nearest edge is from its mark's centre, in the plate's own heights:
   /// farther, it no longer reads as the mark's (r4: "BUY" 230 px above its arrow; r5: three
-  /// heights still read as far). Candles between the mark and the plate do not count as room
+  /// heights still read as far). The widest candle between the mark and the plate does not count as room
   /// (see `room`); even so the third plate of KXTR's cluster, stacked past the tall candle, needs
-  /// 2.14 heights (iPad retest 2026-11-27), so the reach sits between that and 3.
+  /// 2.40 heights (iPad retest 2026-11-27), so the reach sits between that and 3.
   static let reach: CGFloat = 2.5
 
   /// Sideways steps in one plate width: a place slides a quarter plate at a time, up to a whole
@@ -102,14 +106,15 @@ public enum MarkPlateLayout {
   ) -> [Int: CGPoint] {
     let inside = frame.insetBy(dx: gap, dy: gap)
     let candles = obstacles.candles.filter { $0.intersects(frame) }
+    let line = obstacles.line.filter { $0.intersects(frame) }
     let glyphs = obstacles.glyphs.filter { $0.intersects(frame) }
     let options: [Options] = items.filter { frame.contains($0.anchor) }.map { item in
       // Only its own glyph, the one centred on its anchor, is not in its way: another mark's glyph
       // the anchor merely falls inside (a fill's arrow under a decision's dot) still is.
-      let others = Obstacles(candles: candles, glyphs: glyphs.filter { !centred($0, on: item.anchor) })
+      let others = Obstacles(candles: candles, line: line, glyphs: glyphs.filter { !centred($0, on: item.anchor) })
       let places = candidates(item, offset: item.offset ?? offset, gap: gap, near: others, in: inside).map { rect in
         (rect: rect, cover: Cover(
-          glyphs: covered(rect, by: others.glyphs, gap: gap), candles: covered(rect, by: others.candles, gap: gap)))
+          glyphs: covered(rect, by: others.glyphs, gap: gap), candles: covered(rect, by: others.candles + others.line, gap: gap)))
       }
       return Options(id: item.id, places: places)
     }
@@ -217,7 +222,7 @@ public enum MarkPlateLayout {
     }
     let centred = item.anchor.x - size.width / 2
     let span = size.width + reach * size.height
-    let beside = (obstacles.candles + obstacles.glyphs).filter {
+    let beside = (obstacles.candles + obstacles.line + obstacles.glyphs).filter {
       $0.maxX >= item.anchor.x - span && $0.minX <= item.anchor.x + span
     }
     for obstacle in beside {
@@ -251,8 +256,9 @@ public enum MarkPlateLayout {
   }
 
   /// The room between a point and the nearest point of a rectangle, in points, less the width of
-  /// the candles it crosses sideways on the way: a plate just past a tall candle still reads as
-  /// its mark's.
+  /// the widest candle it crosses sideways on the way: a plate just past a tall candle still reads as
+  /// its mark's. One candle only: where wicks fill the plot, a plate past ten of them would count as
+  /// near and stand over candles that are not its mark's.
   /// KXTR on the iPad retests (2026-11-27): a cluster's only clear places lay past the tall candle
   /// beside it, 2.12 to 2.56 plate heights away counting the candles, and every plate sat on it.
   private static func room(from point: CGPoint, to rect: CGRect, crossing candles: [CGRect]) -> CGFloat {
@@ -260,11 +266,11 @@ public enum MarkPlateLayout {
     let right = max(point.x, rect.minX)
     let top = min(point.y, rect.minY)
     let bottom = max(point.y, rect.maxY)
-    let crossed = candles.reduce(0) { sum, candle in
+    let crossed = candles.reduce(0) { widest, candle in
       // Only a candle in between: not the one under the mark, nor one the plate itself covers.
       let under = candle.minX <= point.x && point.x <= candle.maxX
-      guard candle.maxY > top, candle.minY < bottom, !under, !overlaps(candle, rect) else { return sum }
-      return sum + max(min(candle.maxX, right) - max(candle.minX, left), 0)
+      guard candle.maxY > top, candle.minY < bottom, !under, !overlaps(candle, rect) else { return widest }
+      return max(widest, min(candle.maxX, right) - max(candle.minX, left))
     }
     let across = max(max(rect.minX - point.x, 0, point.x - rect.maxX) - crossed, 0)
     let along = max(rect.minY - point.y, 0, point.y - rect.maxY)

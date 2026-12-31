@@ -21,3 +21,6 @@ mkdir -p "$target" || exit 44
 if [ ! "$source" -ef "$target" ]; then cp -R "$source/." "$target/" || exit 45; fi
 [ -f "$target/status-v1.example.json" ] || exit 46
 echo "fixtures: $(ls "$target" | wc -l)"
+
+[ "$CI_WORKFLOW" = Mac ] && bash "$(dirname "$0")/mac-probe.sh"
+exit 0

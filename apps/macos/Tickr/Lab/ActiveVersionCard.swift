@@ -68,7 +68,7 @@ struct ActiveVersionCard: View {
         }
       }
       .fixedSize()
-      Text(verbatim: summary)
+      PartsText(verbatim: summary)
         .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)

@@ -14,6 +14,10 @@ struct ChartToolsPanel: View {
   let backToLive: (@MainActor () -> Void)?
   let close: @MainActor () -> Void
   @State private var showsIndicators = false
+<<<<<<< HEAD
+=======
+  @State private var showsComparison = false
+>>>>>>> origin/main
   @AppStorage(ChartView.Keys.vwap) private var vwap = true
   @AppStorage(ChartView.Keys.fastEMA) private var fastEMA = true
   @AppStorage(ChartView.Keys.slowEMA) private var slowEMA = true
@@ -59,6 +63,34 @@ struct ChartToolsPanel: View {
     } else {
       ChoicePanel(title: L10n.Chart.tools, popover: popover, close: close) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+<<<<<<< HEAD
+=======
+          ChoiceGrid {
+            if let draw {
+              ChoiceCell(DrawingWords.title, action: draw) {
+                ChoiceSymbol(Image(systemName: DrawingSymbols.open))
+              }
+              .accessibilityIdentifier(DrawingBar.openID)
+            }
+            ChoiceCell(ComparisonWords.title, chosen: comparison.isOpen, action: compare) {
+              ChoiceSymbol(Image(systemName: ComparisonLook.symbol))
+            }
+            .accessibilityIdentifier(ComparisonPanel.openID)
+            if let two {
+              ChoiceCell(TwoChartsWords.title, chosen: hasTwo, action: two) {
+                ChoiceSymbol(TwoChartsSymbols.open)
+              }
+              .accessibilityIdentifier(TwoChartsID.open)
+            }
+            if let replay {
+              ChoiceCell(ReplayWords.title, action: replay) {
+                ChoiceSymbol(Image(systemName: ReplaySymbols.open))
+              }
+              .accessibilityIdentifier(ReplayID.open)
+            }
+          }
+          DrawingsUnreadable(drawings)
+>>>>>>> origin/main
           ActionRow(L10n.Chart.indicators, detail: L10n.Chart.indicatorsOn(indicatorsOn), symbol: Symbols.next) {
             withAnimation(Tokens.Motion.quick) { showsIndicators = true }
           }
@@ -77,6 +109,13 @@ struct ChartToolsPanel: View {
     }
   }
 
+<<<<<<< HEAD
+=======
+  private func compare() {
+    withAnimation(Tokens.Motion.quick) { showsComparison = true }
+  }
+
+>>>>>>> origin/main
   /// Indicators drawn now, on the price and in panes.
   private var indicatorsOn: Int {
     [macd, stochastic, rsi, atr, obv, vwap, fastEMA, slowEMA, movingAverages, bollinger].filter { $0 }.count

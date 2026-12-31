@@ -2,49 +2,80 @@ import Foundation
 import Observation
 import TickrKit
 
-/// The numbers of tickr.bot's sign-in the screen shows (the web app's settings, docs in the web
-/// repo's app sign-in notes): the emailed code's digits, lifetime and tries.
+/// The numbers of the code step the screen shows.
 enum SignInLimits {
-  /// Digits of an emailed code and of an authenticator code.
+  /// Digits of an authenticator code (RFC 6238 as the sign-in service uses it).
   static let codeLength = 6
-  /// Seconds an emailed code lasts (tickr.bot's `ACCOUNT_LOGIN_BY_CODE_TIMEOUT`).
-  static let codeLifetime: TimeInterval = 900
-  /// Wrong codes tickr.bot takes before the code is spent (`ACCOUNT_LOGIN_BY_CODE_MAX_ATTEMPTS`).
-  static let codeAttempts = 3
-  /// Seconds between the code pill's countdown ticks.
-  static let tick: Duration = .seconds(1)
 }
 
-/// The sign-in screens' state and steps (mockup v174): a passkey, email and password, or an
-/// emailed code; then a second step when the account asks for one; then the bot's tokens for this
-/// device (`AccountSignIn.botSession`, kept by `BotSession`), and `SignInState` turns the app to
-/// its screens. "Forgot password?" sends tickr.bot's reset email; the reset finishes on the site.
-/// Each way in starts a new tickr.bot sign-in; going back drops the one half done.
+/// A page of tickr.bot the sign-in opens in a sheet (`SiteSheet`, boards PSU*Forgot): recovery
+/// and setup live on the site, which asks for the email link, the waits and the new factors. Each
+/// case's raw value is the page's path on the site.
+enum SiteLink: String, Identifiable {
+  /// "Forgot password?": an emailed link, then the authenticator code and a new password.
+  case forgot = "account/forgot"
+  /// "Can't sign in?": the ways back the service lists.
+  case help = "account/help"
+  /// "No access to the authenticator?": the page that explains the account's recovery (the email
+  /// link and a wait) and leads on to its start.
+  case recover = "account/noauth"
+  /// "Open tickr.bot" on "Finish setting up": the site's sign-in, where the passkey gets a new setup
+  /// token and the remaining steps go on.
+  case setup = "login"
+
+  var id: String { rawValue }
+
+  /// The site's address; each page is its path.
+  static let site = URL(string: "https://tickr.bot")!
+
+  var url: URL { Self.site.appending(path: rawValue) }
+
+  /// Whether the sheet may load `url`: tickr.bot itself, over https.
+  static func allows(_ url: URL?) -> Bool {
+    url?.scheme == site.scheme && url?.host() == site.host()
+  }
+}
+
+/// The sign-in screens' state and steps (boards PSUiPhoneSignIn, PSUMacSignIn, PSUiPadSignIn): a
+/// passkey, or email and password and then the authenticator app's code; then the bot's tokens
+/// for this device (`AccountSignIn.botSession`, kept by `BotSession`), and `SignInState` turns the
+/// app to its screens. The card shows only the ways the sign-in service lists (`SignInMethods`);
+/// a lost password or account is recovered on tickr.bot, opened in a sheet (`SiteLink`). An
+/// account whose setup is not finished gets "Finish setting up" (board PSU*Finish). Each way in
+/// starts a new sign-in; going back drops the one half done.
 @MainActor
 @Observable
 final class SignInModel {
-  enum Step: Equatable { case main, code, twoStep, recovery, forgot, sent }
+  enum Step: Equatable { case main, twoStep, finish }
   /// What is being sent: its button shows the spinner and the others wait.
-  enum Action: Equatable { case passkey, password, requestCode, confirmCode, verify, reset }
+  enum Action: Equatable { case passkey, password, verify }
 
   let device: SignInDevice
   private(set) var step: Step = .main
   var email = ""
   var password = ""
   var code = ""
-  var recoveryCode = ""
   var showsPassword = false
+<<<<<<< HEAD
+=======
+  /// The tickr.bot page open in a sheet, nil for none.
+  var opened: SiteLink?
+  /// The card's field with the cursor, nil for none (`SignInCard`'s focus); the iPhone column
+  /// scrolls it into view when the keyboard rises.
+  var focusedField: SignInFieldID?
+  /// The password as the eye hid it while it was being typed: iOS empties a secure field at the
+  /// first key after it takes the cursor, and `passwordChanged` acts on that key as the dots on
+  /// screen suggest (`PasswordKeep`). Nil once that key came, another field took the cursor, the
+  /// password was shown, or the model emptied it.
+  private(set) var keptPassword: String?
+>>>>>>> origin/main
   private(set) var busy: Action?
   private(set) var problem: SignInProblem?
-  /// When the emailed code was sent, for its expiry pill.
-  private(set) var codeSentAt: Date?
-  private(set) var attemptsLeft = SignInLimits.codeAttempts
-  /// The second steps the account offers.
-  private(set) var factors: [SecondFactor] = []
+  /// The ways in this app can take now (`SignInMethods`); the card shows only these.
+  private(set) var methods = SignInMethods.unconfirmed
 
   @ObservationIgnored private var account: AccountSignIn?
   @ObservationIgnored @Injected(\.botSession) private var session
-  @ObservationIgnored @Injected(\.now) private var now
   @ObservationIgnored @Injected(\.passkeySheet) private var passkeys
 
   init(device: SignInDevice, ended: SignInEnd?) {
@@ -52,27 +83,29 @@ final class SignInModel {
     problem = ended.map(SignInProblem.ended)
   }
 
-  /// The email as tickr.bot takes it.
-  private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
-  var canSignIn: Bool { !address.isEmpty && !password.isEmpty && busy == nil }
-  var canRequestCode: Bool { !address.isEmpty && busy == nil }
+  /// The email as the sign-in service takes it.
+  var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
+  /// "Sign in" with email and password: only where the service takes passwords.
+  var canSignIn: Bool { methods.password && !address.isEmpty && !password.isEmpty && busy == nil }
+  /// "Sign in with passkey": only where the service takes passkeys.
+  var canUsePasskey: Bool { methods.passkey && busy == nil }
+  /// The service lists no way in this build knows: the card says the app needs an update.
+  var noWayIn: Bool { !methods.passkey && !methods.password }
   /// The code with the spaces and dashes a paste brings dropped.
   var digits: String { code.filter(\.isNumber) }
-  var canConfirmCode: Bool { digits.count == SignInLimits.codeLength && busy == nil && attemptsLeft > .zero }
-  var canVerify: Bool {
-    busy == nil && (step == .recovery ? !recoveryCode.trimmingCharacters(in: .whitespaces).isEmpty
-      : digits.count == SignInLimits.codeLength)
-  }
-
-  /// Seconds the emailed code has left at `moment`; zero once it ran out.
-  func codeSecondsLeft(at moment: Date) -> Int {
-    guard let codeSentAt else { return .zero }
-    return max(.zero, Int((SignInLimits.codeLifetime - moment.timeIntervalSince(codeSentAt)).rounded(.up)))
-  }
+  var canVerify: Bool { busy == nil && digits.count == SignInLimits.codeLength }
 
   // MARK: Ways in
 
+  /// Which ways in this app can take now: those the service lists that this build knows.
+  /// Unread (unreachable, an older service), the screen keeps `SignInMethods.unconfirmed`.
+  func readMethods() async {
+    let account = Container.shared.accountSignIn(device.client)
+    if let served = try? await account.methods() { methods = served }
+  }
+
   func signInWithPasskey() async {
+    guard canUsePasskey else { return }
     await run(.passkey) { account in
       let challenge = try await account.passkeyChallenge()
       let assertion = try await self.passkeys.assertion(for: challenge)
@@ -87,77 +120,40 @@ final class SignInModel {
     await run(.password) { account in try await account.signIn(email: email, password: password) }
   }
 
-  /// "Email me a sign-in code" and "Resend code": a new code, a new count of tries.
-  func requestCode() async {
-    guard canRequestCode else { return }
-    let email = address
-    await run(.requestCode) { account in try await account.requestCode(email: email) }
-  }
-
-  func confirmCode() async {
-    guard canConfirmCode, let account else { return }
-    guard codeSecondsLeft(at: now()) > .zero else {
-      problem = .codeExpired
-      return
-    }
-    let digits = digits
-    await send(.confirmCode, on: account) { try await account.confirmCode(digits) }
-    if problem == .codeWrong {
-      attemptsLeft -= 1
-      code = ""
-      if attemptsLeft == .zero { problem = .codeExpired }
-    } else if problem == .codeExpired {
-      attemptsLeft = .zero
-    }
-  }
-
-  /// The second step with the authenticator's code, or a recovery code on that step.
+  /// The second step with the authenticator's code.
   func verify() async {
     guard canVerify, let account else { return }
-    let value = step == .recovery ? recoveryCode.trimmingCharacters(in: .whitespaces) : digits
-    await send(.verify, on: account, secondStep: true) { try await account.secondFactor(code: value) }
+    let value = digits
+    await send(.verify, on: account) { try await account.secondFactor(code: value) }
     if problem == .authenticatorWrong { code = "" }
   }
 
-  func verifyWithPasskey() async {
-    guard busy == nil, let account else { return }
-    await send(.passkey, on: account, secondStep: true) {
-      let challenge = try await account.secondFactorPasskeyChallenge()
-      let assertion = try await self.passkeys.assertion(for: challenge)
-      return try await account.secondFactor(passkey: assertion)
-    }
+  /// "Use passkey instead" on the code step: a new sign-in with the passkey.
+  func usePasskeyInstead() async {
+    back()
+    await signInWithPasskey()
   }
 
-  func sendReset() async {
-    guard canRequestCode else { return }
-    let email = address
-    let account = Container.shared.accountSignIn(device.client)
-    busy = .reset
-    defer { busy = nil }
-    do {
-      try await account.requestPasswordReset(email: email)
-      problem = nil
-      step = .sent
-    } catch {
-      problem = SignInProblem.of(error)
-    }
+  /// Open `link` in the sheet.
+  func open(_ link: SiteLink) {
+    opened = link
   }
 
   // MARK: Moving between steps
 
   func show(_ next: Step) {
     problem = nil
+<<<<<<< HEAD
     if next == .twoStep || next == .recovery { code = "" }
+=======
+    dropKeptPassword()
+    if next == .twoStep { code = "" }
+>>>>>>> origin/main
     step = next
   }
 
-  /// The back capsule: the recovery step goes back to the second step, every other step to the
-  /// sign-in, dropping a half-done tickr.bot sign-in.
+  /// The back capsule, and "Use another account": back to the sign-in, dropping a half-done one.
   func back() {
-    if step == .recovery {
-      show(.twoStep)
-      return
-    }
     dropAccount()
     code = ""
     show(.main)
@@ -166,12 +162,12 @@ final class SignInModel {
   private func dropAccount() {
     guard let account else { return }
     self.account = nil
-    Task { await account.signOutOfSite() }
+    Task { await account.forget() }
   }
 
   // MARK: Steps
 
-  /// A first step: a new tickr.bot sign-in.
+  /// A first step: a new sign-in.
   private func run(_ action: Action, _ first: @escaping (AccountSignIn) async throws -> AccountStep) async {
     guard busy == nil else { return }
     dropAccount()
@@ -181,8 +177,7 @@ final class SignInModel {
   }
 
   private func send(
-    _ action: Action, on account: AccountSignIn, secondStep: Bool = false,
-    _ step: @escaping () async throws -> AccountStep
+    _ action: Action, on account: AccountSignIn, _ step: @escaping () async throws -> AccountStep
   ) async {
     busy = action
     defer { busy = nil }
@@ -190,40 +185,30 @@ final class SignInModel {
       let next = try await step()
       problem = nil
       try await advance(next, on: account)
+    } catch let error as AccountError where error.refusal == .setupRequired {
+      dropAccount()
+      show(.finish)
     } catch {
-      problem = SignInProblem.of(error, secondStep: secondStep)
+      problem = SignInProblem.of(error)
     }
   }
 
   private func advance(_ next: AccountStep, on account: AccountSignIn) async throws {
     switch next {
-    case .codeSent:
-      codeSentAt = now()
-      attemptsLeft = SignInLimits.codeAttempts
+    case .authenticatorCode:
       code = ""
-      step = .code
-    case .secondFactor(let offered):
-      factors = offered
-      code = ""
-      recoveryCode = ""
-      if offered.contains(.authenticator) {
-        step = .twoStep
-      } else if offered.contains(.passkey) {
-        step = .twoStep
-        await verifyWithPasskey()
-      } else {
-        step = .recovery
-      }
+      step = .twoStep
     case .signedIn:
       try await finish(on: account)
     }
   }
 
-  /// tickr.bot signed in: the bot's tokens for this device, kept; tickr.bot's session is gone.
+  /// The service signed in: the bot's tokens for this device for its grant, kept; the grant is
+  /// dropped (`AccountSignIn.botSession`).
   private func finish(on account: AccountSignIn) async throws {
     self.account = nil
     let answer = try await account.botSession(name: device.botName)
-    guard await session.signedIn(answer.session, key: answer.key, stepUp: answer.stepUp) else {
+    guard await session.signedIn(answer.session, key: answer.key, stepUp: answer.stepUp, bot: answer.bot) else {
       problem = .keychain
       return
     }

@@ -77,7 +77,8 @@ public struct FunnelRings: View {
       rail
       HStack(spacing: 0) {
         ForEach(Array(stages.enumerated()), id: \.element.id) { index, stage in
-          if index > 0 { Spacer(minLength: Tokens.Space.xxs) }
+          // The rings may touch: nine of them and their gaps were wider than a folded Duo's column.
+          if index > 0 { Spacer(minLength: 0) }
           ring(stage)
         }
       }

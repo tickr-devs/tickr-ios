@@ -13,6 +13,10 @@ enum SignInLayout {
   static let formTop: CGFloat = 56
   /// One code cell's height (the metric tiles of the code steps).
   static let codeCell: CGFloat = 52
+  /// The least size of a tickr.bot page's sheet on the Mac (`SiteSheet`), wide enough for the
+  /// site's narrow layout.
+  static let siteWidth: CGFloat = 520
+  static let siteHeight: CGFloat = 640
   /// The least height of a field, a button and a footer row: the Mac's icon button; the iPhone's
   /// and iPad's touch target (Apple HIG: 44 pt, on iPad too).
   #if os(macOS)
@@ -80,6 +84,7 @@ public struct SignInScreen: View {
   // MARK: Layouts
 
   private var column: some View {
+<<<<<<< HEAD
     ScrollView {
       VStack(alignment: .leading, spacing: Tokens.Space.l) {
         if model.step == .main {
@@ -89,6 +94,34 @@ public struct SignInScreen: View {
           SignInStepHeading()
         }
         SignInForm()
+=======
+    ScrollViewReader { reader in
+      ScrollView {
+        VStack(alignment: .leading, spacing: Tokens.Space.l) {
+          if model.step != .twoStep {
+            mark(height: Self.markHeight(on: .iPhone))
+            SignInHeading.ofStep(model.step)
+          } else {
+            SignInStepHeading()
+          }
+          SignInForm()
+        }
+        .padding(.horizontal, Tokens.Space.l)
+        .padding(.vertical, Tokens.Space.xl)
+      }
+      .scrollEdgeHints()
+      // When the keyboard rises, the field with the cursor goes to the top of what is left, so the
+      // rows under it (Sign In, "Can't sign in?", "Forgot password?") stand above the
+      // keyboard as far as they fit, and the field itself always stays in view. Only on rising:
+      // an interactive dismissal is left alone.
+      .onChange(of: keyboardUp) { _, up in
+        guard up, let field = model.focusedField else { return }
+        withAnimation(Tokens.Motion.standard) { reader.scrollTo(field, anchor: .top) }
+      }
+      .scrollDismissesKeyboard(.interactively)
+      .safeAreaInset(edge: .bottom) {
+        if !keyboardUp { statusPill.padding(.bottom, Tokens.Space.s) }
+>>>>>>> origin/main
       }
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.xl)
@@ -107,8 +140,8 @@ public struct SignInScreen: View {
         .overlay(alignment: .trailing) { Rectangle().fill(Palette.separator).frame(width: Tokens.Stroke.thin) }
       ScrollView {
         VStack(alignment: .leading, spacing: Tokens.Space.l) {
-          if model.step == .main {
-            SignInHeading(title: Text(L10n.SignIn.title), line: Text(L10n.SignIn.line))
+          if model.step != .twoStep {
+            SignInHeading.ofStep(model.step)
           } else {
             SignInStepHeading()
           }
@@ -166,6 +199,13 @@ struct SignInHeading: View {
     }
     .fixedSize(horizontal: false, vertical: true)
   }
+
+  /// The heading of a step without a back capsule: the sign-in, or finishing the setup.
+  static func ofStep(_ step: SignInModel.Step) -> SignInHeading {
+    step == .finish
+      ? SignInHeading(title: Text(L10n.SignIn.finishTitle), line: Text(L10n.SignIn.finishLine))
+      : SignInHeading(title: Text(L10n.SignIn.title), line: Text(L10n.SignIn.line))
+  }
 }
 
 /// A step under the sign-in: our back capsule (never the system's), then the step's title and line.
@@ -175,31 +215,11 @@ struct SignInStepHeading: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.l) {
       Button { model.back() } label: {
-        BackCapsule(model.step == .recovery ? L10n.SignIn.backTwoStep : L10n.SignIn.backSignIn)
+        BackCapsule(L10n.SignIn.backSignIn)
       }
       .buttonStyle(.backCapsule)
       .keyboardShortcut(.cancelAction)
-      SignInHeading(title: Text(title), line: line)
-    }
-  }
-
-  private var title: LocalizedStringResource {
-    switch model.step {
-    case .code, .sent: L10n.SignIn.codeTitle
-    case .twoStep, .recovery: L10n.SignIn.twoTitle
-    case .forgot: L10n.SignIn.forgotTitle
-    case .main: L10n.SignIn.title
-    }
-  }
-
-  private var line: Text {
-    switch model.step {
-    case .code: Text(L10n.SignIn.codePrompt(model.email))
-    case .twoStep: Text(L10n.SignIn.twoPrompt)
-    case .recovery: Text(L10n.SignIn.recoveryPrompt)
-    case .forgot: Text(L10n.SignIn.forgotPrompt)
-    case .sent: Text(L10n.SignIn.sentPrompt(model.email))
-    case .main: Text(L10n.SignIn.line)
+      SignInHeading(title: Text(L10n.SignIn.twoTitle), line: Text(L10n.SignIn.twoPrompt(model.address)))
     }
   }
 }

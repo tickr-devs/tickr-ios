@@ -53,29 +53,3 @@ struct CodeCells: View {
         lineWidth: next ? Tokens.Stroke.regular : Tokens.Stroke.thin))
   }
 }
-
-/// Under an emailed code's tiles: the time it has left, and the tries left once one was wrong.
-struct CodeFacts: View {
-  @Environment(SignInModel.self) private var model
-
-  var body: some View {
-    HStack(spacing: Tokens.Space.s) {
-      TimelineView(.periodic(from: .now, by: SignInLimits.tick / .seconds(1))) { context in
-        let left = model.codeSecondsLeft(at: context.date)
-        if left > .zero {
-          StatusPill(L10n.SignIn.expiresIn(Duration.seconds(left).formatted(.time(pattern: .minuteSecond))),
-            systemImage: Self.clockSymbol, tone: .neutral)
-        } else {
-          StatusPill(L10n.SignIn.expired, systemImage: Self.clockSymbol, tone: .warning)
-        }
-      }
-      if model.attemptsLeft < SignInLimits.codeAttempts {
-        Badge(L10n.SignIn.attemptsLeft(model.attemptsLeft), tone: model.attemptsLeft > .zero ? .warning : .loss)
-      }
-      Spacer(minLength: .zero)
-    }
-  }
-
-  /// SF Symbol of the expiry pill.
-  static let clockSymbol = "clock"
-}

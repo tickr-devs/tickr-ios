@@ -77,6 +77,8 @@ final class FixtureProtocol: URLProtocol {
   static let dayFiles = ["2026-11-16": dayFile, "2026-11-13": "day-v1.empty.json"]
   static let barsPath = "/bars"
   static let barsFile = "bars-v1.json"
+  static let chartPath = "/chart"
+  static let chartFile = "chart-v1.json"
   static let pendingPath = "/commands/pending"
   static let pendingFile = "pending-commands-v1.json"
   static let accountPath = "/account"
@@ -146,6 +148,7 @@ final class FixtureProtocol: URLProtocol {
     case settingsPath: return settingsFile
     case daysPath: return daysFile
     case barsPath: return barsFile
+    case chartPath: return chartFile
     case pendingPath: return pendingFile
     case accountPath: return accountFile
     case decisionsPath: return decisionsFile

@@ -221,8 +221,16 @@ public enum Tokens {
     public static let stage: CGFloat = 52
     /// The line glyph inside a live-flow stage (`DesignGlyph`), as on the Overview board.
     public static let stageGlyph: CGFloat = 22
+<<<<<<< HEAD
     /// Width of the day result set beside Overview's header.
     public static let dayResultWidth: CGFloat = 300
+=======
+    /// Height every symbol takes over a choice cell's name (`ChoiceSymbol`), at the default text size.
+    public static let choiceSymbol: CGFloat = 24
+    /// Width of the day result set beside Overview's header: its ring, and a part of five figures whole
+    /// beside its word in either language ("Abiertas +$14,280.50").
+    public static let dayResultWidth: CGFloat = 324
+>>>>>>> origin/main
     /// Narrowest a column of a card grid gets before the grid stacks into fewer columns.
     public static let gridColumnMin: CGFloat = 300
     /// SF Symbols inside an icon well.

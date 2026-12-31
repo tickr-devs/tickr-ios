@@ -639,19 +639,33 @@ private struct StorageSettings: View {
     // the Trades screen's.
     SettingsCard(L10n.Settings.history, footnote: model.historyError.map { _ in Text(L10n.ReadFailed.history) },
       footnoteColor: Palette.lossText) {
-      HStack(spacing: Tokens.Space.s) {
-        StatTile(value: count(model.days.count), label: L10n.Settings.recordedDays)
-        StatTile(value: model.days.last.map { DayText.day($0.day) } ?? Format.missing,
-          label: L10n.Settings.firstRecordedDay)
-        StatTile(value: count(model.days.filter(\.hasBars).count), label: L10n.Settings.daysWithBars)
-      }
+      RecordedDays(days: model.daysRead ? model.days : nil)
     }
     BackupSection()
   }
+}
 
-  /// A count of recorded days; a dash until the list was read, never a zero for "not known".
-  private func count(_ days: Int) -> String {
-    model.daysRead ? "\(days)" : Format.missing
+/// How many days are recorded, since when, and how many have candles: three across, fewer where a sheet is
+/// too narrow for a word of theirs (an unfolded iPhone), and one under the other at the accessibility text
+/// sizes, where a tile needs the whole row for its words.
+struct RecordedDays: View {
+  /// nil until the list was read: dashes, never a zero for "not known".
+  let days: [DaySummary]?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// How many stand side by side where they fit.
+  static let across = 3
+
+  var body: some View {
+    SlotGrid(most: typeSize.isAccessibilitySize ? 1 : Self.across, least: .zero, spacing: Tokens.Space.s) {
+      StatTile(value: count(days), label: L10n.Settings.recordedDays)
+      StatTile(value: days?.last.map { DayText.day($0.day) } ?? Format.missing, label: L10n.Settings.firstRecordedDay)
+      StatTile(value: count(days?.filter(\.hasBars)), label: L10n.Settings.daysWithBars)
+    }
+  }
+
+  private func count(_ days: [DaySummary]?) -> String {
+    days.map { "\($0.count)" } ?? Format.missing
   }
 }
 
@@ -662,17 +676,32 @@ private struct AdvancedSettings: View {
 
   var body: some View {
     SettingsCard(L10n.Settings.botStatusInApp) {
-      HStack(spacing: Tokens.Space.s) {
-        StatTile(dot: Palette.accent, label: L10n.Settings.statusRefresh,
-          value: model.settings.map { String(localized: L10n.Settings.every(Format.seconds($0.pollSeconds.value))) }
-            ?? Format.missing)
-        StatTile(dot: Palette.warning, label: L10n.Settings.staleAfter,
-          value: model.settings.map { Format.seconds($0.statusStaleSeconds.value) } ?? Format.missing)
-      }
+      StatusTimes(settings: model.settings)
     }
     JobsSection()
     ConfigCard()
       .task(id: model.endpoint) { await model.refreshConfig() }
+  }
+}
+
+/// How often this app reads the bot's status and when it calls one old: side by side, or one under the other
+/// where a sheet is too narrow for each to keep its line (an unfolded iPhone in Spanish), so no word breaks.
+/// At the accessibility text sizes always one under the other.
+struct StatusTimes: View {
+  let settings: SettingsV1?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// How many stand side by side where they fit.
+  static let across = 2
+
+  var body: some View {
+    CommandColumns(columns: typeSize.isAccessibilitySize ? 1 : Self.across) {
+      StatTile(dot: Palette.accent, label: L10n.Settings.statusRefresh,
+        value: settings.map { String(localized: L10n.Settings.every(Format.seconds($0.pollSeconds.value))) }
+          ?? Format.missing)
+      StatTile(dot: Palette.warning, label: L10n.Settings.staleAfter,
+        value: settings.map { Format.seconds($0.statusStaleSeconds.value) } ?? Format.missing)
+    }
   }
 }
 

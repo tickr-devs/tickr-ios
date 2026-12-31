@@ -2,7 +2,9 @@ import Foundation
 import Synchronization
 import Testing
 @testable import Tickr
+import TickrDesign
 import TickrKit
+import UIKit
 
 /// Answers GET /status with the document the test sets, or not at all; every other route is one
 /// an older bot does not have.
@@ -106,5 +108,55 @@ struct StatusStub: APITransport {
     model.selectedDay = try WireDate("2026-11-13")
     #expect(model.unattended == nil)
     #expect(!model.pricesStand)
+  }
+}
+
+/// The positions of a bot that is down, in their panel on the narrowest iPhone.
+@MainActor
+@Suite struct StoppedPanelFitTests {
+  /// The narrowest iPhone's width less the page's insets on both sides, in points.
+  static let room: CGFloat = 375 - 2 * Tokens.Space.l
+
+  struct Holding {
+    var symbol = "WXYZW"
+    var quantity = "10"
+    var stop = "11.90"
+  }
+
+  /// The panel over `holdings`, each otherwise like the fixture's position.
+  static func panel(_ holdings: [Holding]) throws -> some View {
+    var object = try fixtureObject("status-response-v1.stopped-left-open.json")
+    var status = try #require(object["status"] as? [String: Any])
+    let position = try #require((status["positions"] as? [[String: Any]])?.first)
+    let stop = try #require(position["stop"] as? [String: Any])
+    status["positions"] = holdings.map { holding in
+      position.merging(["symbol": holding.symbol, "quantity": holding.quantity,
+        "stop": stop.merging(["price": holding.stop]) { $1 }]) { $1 }
+    }
+    object["status"] = status
+    let stopped = try #require(StoppedPositions.make(unattended: try decode(StatusResponseV1.self, object)))
+    return StoppedPositionsPanel(stopped) { EmptyView() }
+  }
+
+  private static func height(_ holdings: [Holding], _ text: DynamicTypeSize) throws -> CGFloat {
+    UIHostingController(rootView: try panel(holdings).environment(\.dynamicTypeSize, text))
+      .sizeThatFits(in: CGSize(width: room, height: .greatestFiniteMagnitude)).height
+  }
+
+  // The long value stands in the first row of both panels, so both lay their rows out the same way,
+  // and only the second row's lines can differ. A row's identity is its ticker, so no panel repeats one.
+
+  @Test("A five-letter ticker takes one line, as a one-letter one does", arguments: DynamicTypeSize.allCases)
+  func ticker(text: DynamicTypeSize) throws {
+    let first = Holding(), long = Holding(symbol: "WXYZV"), short = Holding(symbol: "F")
+    #expect(try Self.height([first, long], text) == Self.height([first, short], text))
+  }
+
+  @Test("A stop above a thousand dollars takes one line, as a short one does", arguments: DynamicTypeSize.allCases)
+  func price(text: DynamicTypeSize) throws {
+    let first = Holding(quantity: "5", stop: "1234.50")
+    let long = Holding(symbol: "WXYZV", quantity: "5", stop: "1234.50")
+    let short = Holding(symbol: "WXYZV", quantity: "5", stop: "9.50")
+    #expect(try Self.height([first, long], text) == Self.height([first, short], text))
   }
 }

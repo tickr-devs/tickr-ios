@@ -28,6 +28,13 @@ import TickrScreens
     #expect(!Connection().demo(true).needsSignIn)
   }
 
+  @Test func theDemoDayDoesNotHideThatAnAccountIsNeeded() throws {
+    #expect(Connection().needsAccount && Connection().demo(true).needsAccount)
+    let mac = try #require(URL(string: "http://127.0.0.1:8767"))
+    #expect(!Connection(address: mac).needsAccount)
+    #expect(!Connection(address: mac, simulatorToken: "token").needsAccount)
+  }
+
   @Test func offIsTheBotWithItsSignIn() {
     let connection = signedIn.demo(true).demo(false)
     #expect(connection == signedIn)

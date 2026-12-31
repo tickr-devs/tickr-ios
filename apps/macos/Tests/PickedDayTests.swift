@@ -72,6 +72,35 @@ extension AppModelTests {
     #expect(model.days.isEmpty && !model.daysRead && model.historyError == nil)
   }
 
+  @Test("A new sign-in shows today: a picked day whose read failed never waits for a read nobody starts")
+  func signInShowsToday() async throws {
+    let model = try await Self.modelWithDays()
+    RouteProtocol.routes.withLock { $0.down = true }
+    model.selectedDay = try WireDate("2026-11-15")
+    try await Self.waitForPick(model)
+    guard case .failed = model.shownDayState else {
+      Issue.record("not failed: \(model.shownDayState)")
+      return
+    }
+    model.use(signedIn: true)
+    #expect(model.shownDayState == .live && model.selectedDay == nil && model.dayError == nil)
+  }
+
+  @Test("A day kept from the address before is read again at the new one, never shown from there")
+  func keptDaysBelongToTheirAddress() async throws {
+    let model = try await Self.modelWithDays()
+    model.selectedDay = try WireDate("2026-11-15")
+    try await Self.waitForPick(model)
+    guard case .loaded = model.shownDayState else {
+      Issue.record("not loaded: \(model.shownDayState)")
+      return
+    }
+    model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    #expect(model.shownDayState == .live)
+    model.selectedDay = try WireDate("2026-11-15")
+    #expect(model.shownDayState == .loading)
+  }
+
   @Test("A picked day asks for every part of it: trades, flow, symbols, Not taken, performance")
   func pickedDayReadAtOnce() async throws {
     let model = try await Self.modelWithDays()

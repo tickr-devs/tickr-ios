@@ -190,7 +190,7 @@ private struct ActiveCard: View {
               .foregroundStyle(active.total.map(Palette.result) ?? Palette.textQuaternary)
               .contentTransition(.numericText())
           }
-          Text(LabView.daySummary(active))
+          PartsText(LabView.daySummary(active))
             .font(Tokens.Typography.annotation)
             .foregroundStyle(Palette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)

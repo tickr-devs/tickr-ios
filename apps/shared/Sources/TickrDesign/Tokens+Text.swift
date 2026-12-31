@@ -35,6 +35,12 @@ extension Tokens.Typography {
   public static let title3Strong = Font.title3.weight(.semibold)
   /// A large state symbol (working, done) in a panel.
   public static let symbolLarge = Font.largeTitle
+<<<<<<< HEAD
+=======
+  /// A page's title over its content, where the bar would cut it and always on the folded Duo: the system
+  /// bar's own large title.
+  public static let largeTitle = Font.system(.largeTitle, weight: .bold)
+>>>>>>> origin/main
 }
 
 extension Tokens.Motion {

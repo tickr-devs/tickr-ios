@@ -127,6 +127,18 @@ extension L10n {
   static var symbolsColumnDollars: LocalizedStringResource {
     LocalizedStringResource("kit.symbols.column.dollars", defaultValue: "$ traded", bundle: bundle)
   }
+  /// Column title in the narrow table: the volume, in as few letters as the figures are wide.
+  static var symbolsColumnVolumeShort: LocalizedStringResource {
+    LocalizedStringResource("kit.symbols.column.volumeShort", defaultValue: "Volume", bundle: bundle)
+  }
+  /// Column title in the narrow table: the move, in as few letters as the figures are wide.
+  static var symbolsColumnAtrShort: LocalizedStringResource {
+    LocalizedStringResource("kit.symbols.column.atrShort", defaultValue: "Move", bundle: bundle)
+  }
+  /// Column title in the narrow table: the dollar volume, in as few letters as the figures are wide.
+  static var symbolsColumnDollarsShort: LocalizedStringResource {
+    LocalizedStringResource("kit.symbols.column.dollarsShort", defaultValue: "$ traded", bundle: bundle)
+  }
   /// Column title: the best-ranked screener.
   static var symbolsColumnScreener: LocalizedStringResource {
     LocalizedStringResource("kit.symbols.column.screener", defaultValue: "Screener", bundle: bundle)

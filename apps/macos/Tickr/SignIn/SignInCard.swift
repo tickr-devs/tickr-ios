@@ -2,8 +2,9 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The step's card, built from the screens' card, rows and commands (mockup v174): the sign-in's
-/// ways in; an emailed code; the second step; a recovery code; the reset email; the reset sent.
+/// The step's card, built from the screens' card, rows and commands (boards PSU*SignIn, PSU*Code,
+/// PSU*Finish): the ways in the service lists; the authenticator code; finishing the setup on
+/// tickr.bot. Recovery opens tickr.bot in a sheet (`SiteSheet`).
 struct SignInCard: View {
   @Environment(SignInModel.self) private var model
 
@@ -12,34 +13,50 @@ struct SignInCard: View {
   static let signInSymbol = "arrow.right"
   static let emailSymbol = "envelope"
   static let passwordSymbol = "lock"
-  static let recoverySymbol = "key"
   static let shownSymbol = "eye"
   static let hiddenSymbol = "eye.slash"
-  static let sentSymbol = "checkmark"
+  static let siteSymbol = "safari"
+  static let backupSymbol = "key"
 
   var body: some View {
+    @Bindable var model = model
     Card(title, tone: .accent) {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
         switch model.step {
         case .main: ways
-        case .code: emailedCode
         case .twoStep: secondStep
-        case .recovery: recovery
-        case .forgot: forgot
-        case .sent: sent
+        case .finish: finish
         }
       }
     }
+<<<<<<< HEAD
+=======
+    .task { await model.readMethods() }
+    .sheet(item: $model.opened) { link in SiteSheet(link: link) }
+    .onChange(of: typing) { _, field in
+      model.focusedField = field
+      // The eye's swap passes through nil on its way back to the password: only another field
+      // ends the guard.
+      if let field, field != .password { model.dropKeptPassword() }
+    }
+    #if os(iOS)
+    // The model's answer to the first key after the eye is written after the field's own update,
+    // so the field shows it too (a change made inside the field's setter does not reach it).
+    .onChange(of: model.password) { _, typed in
+      guard let kept = model.keptPassword else { return }
+      if model.passwordChanged(to: typed) == .waitForKey {
+        Task { model.turnEnded(after: kept) }
+      }
+    }
+    #endif
+>>>>>>> origin/main
   }
 
   private var title: LocalizedStringResource {
     switch model.step {
     case .main: L10n.SignIn.card
-    case .code: L10n.SignIn.codeCard
     case .twoStep: L10n.SignIn.twoCard
-    case .recovery: L10n.SignIn.recoveryCard
-    case .forgot: L10n.SignIn.forgotCard
-    case .sent: L10n.SignIn.sentCard
+    case .finish: L10n.SignIn.backupCard
     }
   }
 
@@ -47,9 +64,13 @@ struct SignInCard: View {
 
   @ViewBuilder private var ways: some View {
     @Bindable var model = model
-    command(L10n.SignIn.passkey, symbol: Self.passkeySymbol, tier: .primary, action: .passkey) {
-      await model.signInWithPasskey()
+    if model.noWayIn {
+      Text(L10n.SignIn.noWays)
+        .font(Tokens.Typography.body)
+        .foregroundStyle(Palette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
+<<<<<<< HEAD
     OrDivider()
     SignInField(symbol: Self.emailSymbol, tone: .info) {
       TextField(text: $model.email) { Text(L10n.SignIn.email) }
@@ -97,6 +118,58 @@ struct SignInCard: View {
     footer {
       CardFooterLink(L10n.SignIn.resend) { Task { await model.requestCode() } }
         .disabled(!model.canRequestCode)
+=======
+    if model.methods.passkey {
+      command(L10n.SignIn.passkey, symbol: Self.passkeySymbol, tier: .primary, action: .passkey) {
+        await model.signInWithPasskey()
+      }
+      .disabled(!model.canUsePasskey)
+    }
+    if model.methods.passkey && model.methods.password {
+      OrDivider()
+    }
+    if model.methods.password {
+      SignInField(symbol: Self.emailSymbol, tone: .info, field: .email, typing: $typing) {
+        TextField(text: $model.email) { Text(L10n.SignIn.email) }
+          .signInEmail()
+          .focused($typing, equals: .email)
+      }
+      SignInField(symbol: Self.passwordSymbol, tone: .highlight, field: .password, typing: $typing) {
+        Group {
+          if model.showsPassword {
+            TextField(text: $model.password) { Text(L10n.SignIn.password) }
+          } else {
+            SecureField(text: $model.password) { Text(L10n.SignIn.password) }
+          }
+        }
+        .textContentType(.password)
+        .focused($typing, equals: .password)
+        .onSubmit { Task { await model.signInWithPassword() } }
+        Button { showOrHidePassword() } label: {
+          Image(systemName: model.showsPassword ? Self.hiddenSymbol : Self.shownSymbol)
+            .foregroundStyle(Palette.textTertiary)
+            .frame(minWidth: SignInLayout.control, minHeight: SignInLayout.control)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(model.showsPassword ? L10n.SignIn.hidePassword : L10n.SignIn.showPassword))
+      }
+      command(L10n.SignIn.signIn, symbol: Self.signInSymbol, tier: .secondary(.accent), action: .password) {
+        await model.signInWithPassword()
+      }
+      .disabled(!model.canSignIn)
+    }
+    if model.methods.help || (model.methods.password && model.methods.passwordReset) {
+      footer {
+        if model.methods.help {
+          CardFooterLink(L10n.SignIn.cantSignIn) { model.open(.help) }
+            .footerLinkInline()
+        }
+        if model.methods.password && model.methods.passwordReset {
+          CardFooterLink(L10n.SignIn.forgot) { model.open(.forgot) }
+        }
+      }
+>>>>>>> origin/main
     }
   }
 
@@ -107,6 +180,7 @@ struct SignInCard: View {
       await model.verify()
     }
     .disabled(!model.canVerify)
+<<<<<<< HEAD
     footer {
       if model.factors.contains(.passkey) {
         CardFooterLink(L10n.SignIn.usePasskey) { Task { await model.verifyWithPasskey() } }
@@ -131,12 +205,23 @@ struct SignInCard: View {
     }
     .disabled(!model.canVerify)
     if model.factors.contains(.authenticator) {
+=======
+    if model.methods.passkey || model.methods.accountRecovery {
+>>>>>>> origin/main
       footer {
-        CardFooterLink(L10n.SignIn.useAuthenticator) { model.show(.twoStep) }
+        if model.methods.passkey {
+          CardFooterLink(L10n.SignIn.usePasskey) { Task { await model.usePasskeyInstead() } }
+            .disabled(!model.canUsePasskey)
+            .footerLinkInline()
+        }
+        if model.methods.accountRecovery {
+          CardFooterLink(L10n.SignIn.noAuthenticator) { model.open(.recover) }
+        }
       }
     }
   }
 
+<<<<<<< HEAD
   @ViewBuilder private var forgot: some View {
     @Bindable var model = model
     SignInField(symbol: Self.emailSymbol, tone: .info) {
@@ -160,8 +245,21 @@ struct SignInCard: View {
     }
     Button { model.show(.main) } label: {
       Label { Text(L10n.SignIn.backToSignIn) } icon: { Image(systemName: Self.signInSymbol) }
+=======
+  @ViewBuilder private var finish: some View {
+    WarningBanner(L10n.SignIn.finishSteps, detail: L10n.SignIn.finishWhy, systemImage: Self.backupSymbol,
+      tone: .warning)
+    Button { model.open(.setup) } label: {
+      Label { Text(L10n.SignIn.openSite) } icon: { Image(systemName: Self.siteSymbol) }
+        .frame(maxWidth: .infinity, minHeight: SignInLayout.control)
+>>>>>>> origin/main
     }
     .buttonStyle(.command(.primary))
+    Button { model.back() } label: {
+      Text(L10n.SignIn.otherAccount)
+        .frame(maxWidth: .infinity, minHeight: SignInLayout.control)
+    }
+    .buttonStyle(.command(.secondary(.accent)))
   }
 
   // MARK: Pieces
@@ -205,7 +303,20 @@ struct OrDivider: View {
   }
 }
 
+<<<<<<< HEAD
 /// A field row: a tile with the field's symbol in its tone, then the field.
+=======
+/// The card's text fields, for its focus.
+enum SignInFieldID: Hashable {
+  case email, password
+  /// The code tiles' field (`CodeCells`).
+  case code
+}
+
+/// A field row: a tile with the field's symbol in its tone, then the field. A plain field answers
+/// taps in its own line of text only, so with `field` and `typing` given, the whole box starts typing
+/// (the symbol tile and the padding too); a button inside the box keeps its own tap.
+>>>>>>> origin/main
 struct SignInField<Content: View>: View {
   let symbol: String
   let tone: Tone

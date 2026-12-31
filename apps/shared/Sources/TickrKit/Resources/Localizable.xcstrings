@@ -1,6 +1,24 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "kit.alert.account-recovery" : {
+      "comment" : "An alert the owner can receive: account-recovery",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone started recovering your account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguien empezó a recuperar tu cuenta"
+          }
+        }
+      }
+    },
     "kit.alert.api-credentials-unexpected" : {
       "comment" : "An alert the owner can receive: api-credentials-unexpected",
       "extractionState" : "manual",
@@ -13614,6 +13632,64 @@
         }
       }
     },
+    "kit.headline.closingMany" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Closing %lld position"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Closing %lld positions"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cerrando %lld posición"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cerrando %lld posiciones"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kit.headline.closingTwo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closing %@ and %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrando %@ y %@"
+          }
+        }
+      }
+    },
     "kit.headline.connecting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13877,6 +13953,7 @@
         }
       }
     },
+<<<<<<< HEAD
     "kit.headline.lastStatus" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13890,6 +13967,45 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Último estado hace %@"
+=======
+    "kit.headline.manyClosesWait" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld close is waiting"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld closes are waiting"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cierre está en espera"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cierres están en espera"
+                }
+              }
+            }
+>>>>>>> origin/main
           }
         }
       }
@@ -14221,6 +14337,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "stop verificado"
+          }
+        }
+      }
+    },
+    "kit.headline.twoClosesWait" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ and %@: the closes are waiting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ y %@: los cierres están en espera"
           }
         }
       }
@@ -24767,23 +24900,6 @@
         }
       }
     },
-    "kit.signIn.accountRefused" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "this tickr.bot account may not reach the bot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "esta cuenta de tickr.bot no tiene acceso al bot"
-          }
-        }
-      }
-    },
     "kit.signIn.badAnswer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24801,36 +24917,36 @@
         }
       }
     },
-    "kit.signIn.codeSpent" : {
+    "kit.signIn.busy" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This code can't be used any more; send a new one"
+            "value" : "Sign-in is busy right now; try again in a moment"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este código ya no se puede usar; envía uno nuevo"
+            "value" : "El inicio de sesión está ocupado ahora; vuelve a intentarlo en un momento"
           }
         }
       }
     },
-    "kit.signIn.needsStrongFactor" : {
+    "kit.signIn.notOffered" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reaching the bot needs your passkey or authenticator app; sign in with one of them"
+            "value" : "This way of signing in is not available; use your passkey or your password"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para llegar al bot necesitas tu llave de acceso o tu app de autenticación; inicia sesión con una de ellas"
+            "value" : "Esta forma de iniciar sesión no está disponible; usa tu llave de acceso o tu contraseña"
           }
         }
       }
@@ -27222,6 +27338,23 @@
         }
       }
     },
+    "kit.symbols.column.atrShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mov."
+          }
+        }
+      }
+    },
     "kit.symbols.column.change" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27252,6 +27385,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "$ negociados"
+          }
+        }
+      }
+    },
+    "kit.symbols.column.dollarsShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "$ traded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "$ neg."
           }
         }
       }
@@ -27388,6 +27538,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volumen"
+          }
+        }
+      }
+    },
+    "kit.symbols.column.volumeShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vol."
           }
         }
       }
@@ -28484,13 +28651,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld h ago"
+            "value" : "%lld h ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %lld h"
+            "value" : "hace %lld h"
           }
         }
       }
@@ -28552,13 +28719,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min ago"
+            "value" : "%lld min ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %lld min"
+            "value" : "hace %lld min"
           }
         }
       }
@@ -28739,13 +28906,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld s ago"
+            "value" : "%lld s ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %lld s"
+            "value" : "hace %lld s"
           }
         }
       }

@@ -95,10 +95,10 @@ enum L10n {
     }
     /// Arguments: the status's age (TickrKit `Elapsed`, "41 s", "2 d").
     static func stale(_ age: String) -> LocalizedStringResource {
-      LocalizedStringResource("age.stale", defaultValue: "updated \(age) ago · stale", bundle: L10n.bundle)
+      LocalizedStringResource("age.stale", defaultValue: "updated \(age)\u{00A0}ago · stale", bundle: L10n.bundle)
     }
     static func updated(_ age: String) -> LocalizedStringResource {
-      LocalizedStringResource("age.updated", defaultValue: "updated \(age) ago", bundle: L10n.bundle)
+      LocalizedStringResource("age.updated", defaultValue: "updated \(age)\u{00A0}ago", bundle: L10n.bundle)
     }
   }
 

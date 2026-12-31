@@ -113,9 +113,18 @@ struct BotStatusLine: View {
   var body: some View {
     TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       let now = model.botTime(context.date)
+<<<<<<< HEAD
       if model.isLive, let status = model.status {
         // A bot at rest reads no broker: the age of its last read is not judged.
         let checks = BotChecks.checks(status, limits: atRest ? nil : BrokerReadAge.Limits(model.settings), now: now)
+=======
+      if let status = model.status {
+        // A bot at rest reads no broker, and without a connection the app cannot know its reads: the
+        // age of the last one is not judged.
+        let checks = BotChecks.checks(status,
+          limits: model.hearing?.judgesReads == false ? nil : BrokerReadAge.Limits(model.settings),
+          now: now)
+>>>>>>> origin/main
         Button { open = true } label: {
           face(checks, status: status, now: now)
         }
@@ -135,19 +144,30 @@ struct BotStatusLine: View {
     .accessibilityIdentifier(Self.id)
   }
 
+<<<<<<< HEAD
   /// The status is old and that is expected: the bot said it stopped, or is off by its schedule.
   private var atRest: Bool {
     model.response?.stale == true && (model.restsBySchedule || model.response?.restsStopped == true)
   }
 
+=======
+  /// Without a connection a check that failed in the last status is still said, but never that all pass.
+>>>>>>> origin/main
   /// At rest with nothing failing the line is grey and says when the broker was last read, never
   /// that all checks pass now or that the bot does not answer.
   private func face(_ checks: [BotCheck], status: StatusV1, now: Date) -> some View {
     let summary = BotChecks.summary(checks)
     let failing = checks.first { $0.id == summary.worst }
+<<<<<<< HEAD
     let worst = failing ?? (atRest ? checks.first { $0.id == .read } : nil)
     let silent = model.response?.silent == true && !atRest
     let tone: Tone = silent ? .loss : worst?.tone ?? .profit
+=======
+    let worst = failing ?? (model.hearing == .resting ? checks.first { $0.id == .read } : nil)
+    let silent = model.hearing == .silent
+    let unheard = model.hearing == .linkLost && worst == nil
+    let tone: Tone = silent ? .loss : unheard ? .warning : worst?.tone ?? .profit
+>>>>>>> origin/main
     let head = silent ? String(localized: L10n.Bot.notAnswering)
       : worst.map { [String(localized: $0.label), $0.value].joined(separator: Format.itemSeparator) }
         ?? String(localized: L10n.Bot.checksPass)

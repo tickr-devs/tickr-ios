@@ -242,21 +242,29 @@ public struct HeadlineBanner: View {
     switch arrangement {
     case .inline:
       if let detail {
+        let words = Text(verbatim: detail).foregroundStyle(detailColor)
         let separator = Text(verbatim: Self.joint(after: shown)).foregroundStyle(Palette.textQuaternary)
-        Text("\(titleText)\(separator)\(detailText(detail))").font(Tokens.Headline.detail)
+        Text("\(titleText)\(separator)\(words)").font(Tokens.Headline.detail)
       } else {
         titleText
       }
     case .stacked:
       VStack(alignment: .leading, spacing: Tokens.Headline.stackedLineGap) {
         titleText
-        if let detail { detailText(detail).font(Tokens.Headline.detail) }
+        if let detail {
+          PartsText(verbatim: detail).foregroundStyle(detailColor).font(Tokens.Headline.detail)
+        }
       }
     }
   }
 
+<<<<<<< HEAD
   private func detailText(_ detail: String) -> Text {
     Text(verbatim: detail).foregroundStyle(alarm ? Palette.textSecondary : Palette.textTertiary)
+=======
+  private var detailColor: Color {
+    detailTone?.text ?? (alarm ? Palette.textSecondary : Palette.textTertiary)
+>>>>>>> origin/main
   }
 
   private func radius(wrapped: Bool) -> CGFloat {

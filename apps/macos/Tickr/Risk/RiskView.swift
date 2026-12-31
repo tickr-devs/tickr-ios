@@ -108,7 +108,7 @@ enum RiskEntryGate: Hashable {
 
 /// A figure row of the design's mono list: the label, the value at the right.
 private struct FigureRow: View {
-  let label: Text
+  let label: PartsText
   let value: String
   var color: Color = Palette.textSecondary
   /// The value goes under the label where the two do not fit on one line: a value of several words
@@ -116,7 +116,7 @@ private struct FigureRow: View {
   var stacks = false
 
   init(_ label: LocalizedStringResource, value: String, color: Color = Palette.textSecondary, stacks: Bool = false) {
-    self.label = Text(label)
+    self.label = PartsText(label)
     self.value = value
     self.color = color
     self.stacks = stacks
@@ -159,6 +159,86 @@ private struct FigureRow: View {
   }
 }
 
+<<<<<<< HEAD
+=======
+/// When an old status said the room left or the positions held, "at 15:03:09 ET", in amber when the bot should answer and
+/// quiet when its silence is expected; nothing while the status stands.
+struct RoomWrittenAt: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if let age = model.statusAge { StatusAgeText(age: age, today: model.today) }
+  }
+}
+
+/// The words of `StatusAge`; nothing while the status stands.
+struct StatusAgeText: View {
+  let age: StatusAge
+  let today: WireDate
+
+  var body: some View {
+    if let words = age.words(today: today) {
+      Text(words)
+        .font(Tokens.Typography.captionMono)
+        .foregroundStyle(age.warns ? Palette.warningText : Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+}
+
+/// How the room left reads against the daily loss limit, and with it the loss card's colours.
+enum RoomLevel: Equatable {
+  /// The bot said no room.
+  case unknown
+  /// The room of a status that no longer stands: it does not tell how near the limit is now.
+  case old
+  /// The limit is not read yet or its read failed: the room has nothing to be near to, so no alarm.
+  case unmeasured
+  case alarm, low, calm
+
+  init(room: Decimal?, limit: Decimal?, current: Bool) {
+    self = if room == nil {
+      .unknown
+    } else if !current {
+      .old
+    } else if let share = Self.share(room: room, limit: limit) {
+      share < Tokens.Room.alarm ? .alarm : share < Tokens.Room.calm ? .low : .calm
+    } else {
+      .unmeasured
+    }
+  }
+
+  /// The room as a share of the limit; nil while either is unknown.
+  static func share(room: Decimal?, limit: Decimal?) -> Double? {
+    guard let limit, let room else { return nil }
+    return limit > 0 ? NSDecimalNumber(decimal: room / limit).doubleValue : 0
+  }
+
+  /// The gauge's arc: the accent while the room is calm, amber, then red near the limit.
+  var color: Color {
+    switch self {
+    case .unknown: Palette.textQuaternary
+    case .old, .unmeasured: Palette.textTertiary
+    case .alarm: Palette.loss
+    case .low: Palette.warning
+    case .calm: Palette.accent
+    }
+  }
+
+  /// The figure under the arc; without a limit it is a plain amount, as on the iPhone.
+  var textColor: Color {
+    switch self {
+    case .unknown: Palette.textQuaternary
+    case .old: Palette.textTertiary
+    case .unmeasured: Palette.textPrimary
+    case .alarm: Palette.lossText
+    case .low: Palette.warningText
+    case .calm: Palette.accentText
+    }
+  }
+}
+
+>>>>>>> origin/main
 /// "Room left today", the design's half gauge with a needle: the room the bot reports after the
 /// closed trades' net result (profits offset losses) and open reservations, against the limit; then
 /// the day result, which also counts the open positions at their current price, so it is not the
@@ -174,14 +254,12 @@ private struct LossRoomCard: View {
   /// The bot's own number; the app never computes a room the bot did not report.
   private var room: Decimal? { model.dailyRoom }
 
-  private var fraction: Double {
-    guard let limit, let room, limit > 0 else { return 0 }
-    return NSDecimalNumber(decimal: room / limit).doubleValue
-  }
+  private var level: RoomLevel { RoomLevel(room: room, limit: limit, current: current) }
 
   /// Symbol beside the title whose tooltip says how the room works.
   static let infoSymbol = "info.circle"
 
+<<<<<<< HEAD
   /// Fill colour of the gauge: the accent while the room is calm, amber, then red near the limit.
   private var color: Color {
     if room == nil { return Palette.textQuaternary }
@@ -197,6 +275,8 @@ private struct LossRoomCard: View {
     return Palette.accentText
   }
 
+=======
+>>>>>>> origin/main
   var body: some View {
     Card(L10n.Risk.lossRoom, trailing: {
       // How the room works, on hover: profits, open orders, sizing down, the minimum room.
@@ -219,11 +299,11 @@ private struct LossRoomCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         VStack(spacing: Tokens.Space.xxs) {
-          LossGauge(fraction: fraction, color: color)
+          LossGauge(fraction: RoomLevel.share(room: room, limit: limit), color: level.color)
             .frame(width: LossGauge.width, height: LossGauge.height)
           Text(verbatim: room.map(Money.usd) ?? Format.missing)
             .font(Tokens.Typography.metric)
-            .foregroundStyle(textColor)
+            .foregroundStyle(level.textColor)
             .monospacedDigit()
             .contentTransition(.numericText(value: room.map { NSDecimalNumber(decimal: $0).doubleValue } ?? 0))
             .animation(Tokens.Motion.quick, value: room)
@@ -233,7 +313,11 @@ private struct LossRoomCard: View {
             .foregroundStyle(Palette.textQuaternary)
         }
         .frame(maxWidth: .infinity)
+<<<<<<< HEAD
         .modifier(AlarmPulse(active: room != nil && fraction < Tokens.Room.alarm))
+=======
+        .modifier(AlarmPulse(active: level == .alarm))
+>>>>>>> origin/main
         VStack(spacing: Tokens.Space.xs) {
           FigureRow(L10n.Risk.resultToday, value: result.map(Money.signedUSD) ?? Format.missing,
             color: result.map(Palette.result) ?? Palette.textQuaternary)
@@ -273,11 +357,12 @@ private struct LossRoomCard: View {
 }
 
 /// The design's half gauge: a 180° track, the room left drawn from the left end, and a needle at
-/// the room's position. It moves only when the room changes.
-private struct LossGauge: View {
+/// the room's position (none while the room or the limit is unknown). It moves only when the room changes.
+struct LossGauge: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var drawn = false
-  let fraction: Double
+  /// The room as a share of the limit; nil while either is unknown.
+  let fraction: Double?
   let color: Color
 
   /// Size of the gauge, in points: the arc's diameter plus its stroke, and half that high.
@@ -289,7 +374,11 @@ private struct LossGauge: View {
   static let needleWidth: CGFloat = 3
   static let hub: CGFloat = 12
 
-  private var shown: Double { drawn ? min(max(fraction, 0), 1) : 0 }
+  /// Opacity of the needle and its hub: gone while the share is unknown, since a needle at the left end
+  /// says that no room is left.
+  nonisolated static func pointer(_ fraction: Double?) -> Double { fraction == nil ? 0 : 1 }
+
+  private var shown: Double { drawn ? min(max(fraction ?? 0, 0), 1) : 0 }
 
   var body: some View {
     GaugeShape(share: 1, arcWidth: Self.arcWidth)
@@ -302,12 +391,14 @@ private struct LossGauge: View {
       .overlay {
         NeedleShape(share: shown, arcWidth: Self.arcWidth)
           .stroke(Palette.textPrimary, style: StrokeStyle(lineWidth: Self.needleWidth, lineCap: .round))
+          .opacity(Self.pointer(fraction))
       }
       .overlay(alignment: .bottom) {
         Circle()
           .fill(Palette.textPrimary)
           .frame(width: Self.hub, height: Self.hub)
           .offset(y: Self.hub / 2 - Self.arcWidth / 2)
+          .opacity(Self.pointer(fraction))
       }
       .animation(reduceMotion ? nil : Tokens.Motion.live, value: shown)
       .onAppear {
@@ -315,7 +406,7 @@ private struct LossGauge: View {
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(L10n.Risk.roomLeft))
-      .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
+      .accessibilityValue(Text(verbatim: fraction?.formatted(.percent.precision(.fractionLength(0))) ?? Format.missing))
   }
 }
 
@@ -683,7 +774,7 @@ private struct SlotsCard: View {
       } else if let risk = model.settings?.risk {
         PositionSlots(limit: risk.maxOpenPositions, positions: model.positions, entries: entries)
       } else {
-        Footnote(model.settingsError == nil ? L10n.Common.unavailable : L10n.Risk.settingsUnavailable)
+        Footnote(model.settingsError == nil ? L10n.RiskRoom.reading : L10n.Risk.settingsUnavailable)
       }
     }
   }
@@ -718,7 +809,7 @@ private struct LimitsCard: View {
             dailyRoomUsd: model.dailyRoom), text: .money))
         }
       } else {
-        Footnote(model.settingsError == nil ? L10n.Common.unavailable : L10n.Risk.settingsUnavailable)
+        Footnote(model.settingsError == nil ? L10n.RiskRoom.reading : L10n.Risk.settingsUnavailable)
       }
     })
   }
@@ -734,8 +825,12 @@ private struct PositionSlots: View {
   let positions: [PositionRow]
   let entries: [EntryRow]
 
-  /// Tiles in a row, as the design draws three slots across the card.
+  /// Tiles in a row, as the design draws three slots across the card; fewer in a narrow one.
   static let columns = 3
+  /// Least width of a tile, in points; it grows with the text. A longer stop line ("stop 1,234.50" and its
+  /// mark) widens it further (`SlotGrid`).
+  static let leastWidth: CGFloat = 104
+  @ScaledMetric(relativeTo: .caption) private var least = Self.leastWidth
   /// Height of a tile, so free and taken tiles line up, in points.
   static let tileHeight: CGFloat = 74
   /// Symbol after a confirmed stop.
@@ -744,8 +839,7 @@ private struct PositionSlots: View {
   private var free: Int { max(0, limit - positions.count - entries.count) }
 
   var body: some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .top),
-      count: Self.columns), spacing: Tokens.Space.s) {
+    SlotGrid(most: Self.columns, least: least, spacing: Tokens.Space.s) {
       ForEach(positions) { row in
         taken(row)
       }
@@ -773,14 +867,18 @@ private struct PositionSlots: View {
       SymbolText(row.position.symbol)
         .font(Tokens.Typography.bodyMono.bold())
         .foregroundStyle(Palette.textPrimary)
-      Text(L10n.Risk.slotSize(Format.quantity(row.quantity), Format.price(row.entry),
+      PartsText(L10n.Risk.slotSize(Format.quantity(row.quantity), Format.price(row.entry),
         Risk.plannedLoss(entry: row.entry, stop: row.stop, quantity: row.quantity).map(Money.usd) ?? Format.missing))
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
       // Without a stop price the line says the state ("No stop"), never a bare dash.
       HStack(spacing: Tokens.Space.xxs) {
-        if let stop = row.stop { Text(L10n.Risk.slotStop(Format.price(stop))) } else { Text(verbatim: title) }
+        if let stop = row.stop {
+          Text(L10n.Risk.slotStop(Format.price(stop))).fixedSize()
+        } else {
+          Text(verbatim: title)
+        }
         if state.isProtected {
           Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
         }
@@ -836,7 +934,7 @@ private struct PositionSlots: View {
 private struct SessionCard: View {
   @Environment(AppModel.self) private var model
 
-  /// Width of the clock's side, in points.
+  /// Width of the clock's side, in points; the session's hours may take more.
   static let clockWidth: CGFloat = 132
   /// Least width of the times beside the clock, in points: narrower, they go under it.
   static let figuresMinWidth: CGFloat = 180
@@ -852,7 +950,10 @@ private struct SessionCard: View {
       // being squeezed into slivers.
       ViewThatFits(in: .horizontal) {
         HStack(alignment: .top, spacing: Tokens.Space.m) {
-          clock.frame(width: Self.clockWidth, alignment: .leading)
+          // Wider where the hours are ("abierta · 09:30–16:00"), so they never run over the divider;
+          // without them the cause wraps in the clock's width.
+          clock.frame(minWidth: Self.clockWidth, maxWidth: session == nil ? Self.clockWidth : nil, alignment: .leading)
+            .fixedSize(horizontal: session != nil, vertical: false)
           if let settings = model.settings?.session {
             figures(settings)
               .frame(minWidth: Self.figuresMinWidth)

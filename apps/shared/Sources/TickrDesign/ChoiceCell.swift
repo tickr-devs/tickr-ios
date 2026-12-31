@@ -40,7 +40,8 @@ public struct ChoiceCell<Drawing: View>: View {
       }
       .padding(.vertical, Tokens.Space.s)
       .padding(.horizontal, row ? Tokens.Space.s : Tokens.Space.xxs)
-      .frame(maxWidth: .infinity, minHeight: Tokens.Size.touchTarget)
+      // As tall as its row (`ChoiceGrid`).
+      .frame(maxWidth: .infinity, minHeight: Tokens.Size.touchTarget, maxHeight: .infinity)
       .background(chosen ? Palette.selection : .clear, in: shape)
       .overlay(shape.strokeBorder(chosen ? Palette.info : Palette.separator, lineWidth: Tokens.Stroke.thin))
       .contentShape(shape)

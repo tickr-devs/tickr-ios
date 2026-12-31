@@ -23,12 +23,12 @@ struct StageDetailsTests {
 
     /// Today, live: every source.
     var live: StageSources {
-      StageSources(flow: flow, skipped: skipped, watching: watching, status: status, settings: settings)
+      StageSources(flow: flow, skipped: skipped, watching: watching, status: status, settings: settings, checkHolds: true)
     }
 
     /// A recorded day: the day's flow and signals, no status.
     var recorded: StageSources {
-      StageSources(flow: flow, skipped: skipped, watching: nil, status: nil, settings: settings)
+      StageSources(flow: flow, skipped: skipped, watching: nil, status: nil, settings: settings, checkHolds: true)
     }
   }
 
@@ -149,7 +149,7 @@ struct StageDetailsTests {
   func stopOfAClosingPosition(sample: String, closing: Bool) throws {
     let status = try #require(try Wire.decoder().decode(StatusResponseV1.self, from: fixture(sample)).status)
     let detail = StageDetail.make(.stop,
-      from: StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil))
+      from: StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil, checkHolds: true))
     let position = try #require(status.positions.first)
     let row = try #require(group(detail, L10n.stageOpenPositions)?.rows.first)
     let title = closing ? String(localized: L10n.stateClosing) : Board.stopStateTitle(position.stop.state)
@@ -168,9 +168,25 @@ struct StageDetailsTests {
     #expect(fence.text == ApiText.fenceWithDetail(fixtures.status.fences[0]))
   }
 
+  @Test("Reconcile: a match and no fence that no longer hold are amber, never green")
+  func oldReconcile() throws {
+    var body = try #require(try JSONSerialization.jsonObject(with: fixture("flow-v1.json")) as? [String: Any])
+    body["reconcile"] = (body["reconcile"] as? [String: Any] ?? [:]).merging(["fences": [Any]()]) { $1 }
+    let flow = try Wire.decoder().decode(FlowV1.self, from: JSONSerialization.data(withJSONObject: body))
+    let tones = { (holds: Bool) in
+      let detail = StageDetail.make(.reconcile, from: StageSources(flow: flow, skipped: nil, watching: nil,
+        status: nil, settings: nil, checkHolds: holds))
+      return [L10n.stageRecords, L10n.stageFences].map { label in
+        detail.facts.first { $0.label == String(localized: label) }?.tone
+      }
+    }
+    #expect(tones(true) == [.green, .green])
+    #expect(tones(false) == [.amber, .amber])
+  }
+
   @Test("A stage with nothing reported says so in one line")
   func empty() {
-    let none = StageSources(flow: nil, skipped: nil, watching: nil, status: nil, settings: nil)
+    let none = StageSources(flow: nil, skipped: nil, watching: nil, status: nil, settings: nil, checkHolds: true)
     for stage in PipelineStage.allCases {
       #expect(StageDetail.make(stage, from: none).empty == String(localized: L10n.stageNothing))
     }
@@ -182,7 +198,7 @@ struct StageDetailsTests {
     var raw = try #require(try JSONSerialization.jsonObject(with: fixture("skipped-v1.json")) as? [String: Any])
     raw["day"] = "2026-11-13"
     let old = try Wire.decoder().decode(SkippedV1.self, from: JSONSerialization.data(withJSONObject: raw))
-    let sources = StageSources(flow: fixtures.flow, skipped: old, watching: nil, status: nil, settings: nil)
+    let sources = StageSources(flow: fixtures.flow, skipped: old, watching: nil, status: nil, settings: nil, checkHolds: true)
     #expect(sources.skipped == nil)
   }
 
@@ -221,7 +237,7 @@ struct StageDetailsTests {
   func refusalRuns() throws {
     let fixtures = try Fixtures()
     let sources = StageSources(flow: fixtures.flow, skipped: try repeated([2, 3, 4, 5, 6]), watching: nil,
-      status: nil, settings: nil)
+      status: nil, settings: nil, checkHolds: true)
     let detail = StageDetail.make(.risk, from: sources)
     let rows = try #require(group(detail, L10n.stageRefusedSignals)?.rows)
     #expect(rows.count == 1)

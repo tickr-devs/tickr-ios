@@ -81,7 +81,24 @@ extension StatusV1 {
     guard let close = close(of: position.symbol) else { return nil }
     let bare = position.stop.state == .missing || position.stop.state == .unknown
     let held = mismatch(of: position.symbol)?.brokerHoldsNone != true
+<<<<<<< HEAD
     return bare && held && !isClosing(position.symbol) ? nil : close
+=======
+    return bare && held && !isClosing(position.symbol) && !waitsForItsStop(position) ? nil : close
+  }
+
+  /// Whether the close of `position` waits for the broker to confirm that its stop is off
+  /// (`CloseStep.stopUnconfirmed`). Not once the bot knows that no stop is there: a missing stop is
+  /// named as one.
+  func waitsForItsStop(_ position: Position) -> Bool {
+    close(of: position.symbol)?.step == .stopUnconfirmed && position.stop.state != .missing
+  }
+
+  /// The positions whose waiting closes the headline names; none while another position has no stop,
+  /// which goes first.
+  var waitingCloses: [Position] {
+    withoutStop.contains { !waitsForItsStop($0) } ? [] : positions.filter(waitsForItsStop)
+>>>>>>> origin/main
   }
 
   /// The stop state each position counts with in a colour that sums them up: a position the bot is

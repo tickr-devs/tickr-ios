@@ -283,6 +283,18 @@ final class AppModel {
   /// The bot is silent when it should answer, so nothing it last read is known to hold now.
   var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
 
+<<<<<<< HEAD
+=======
+  /// How far the last status can be trusted now (TickrKit `StatusAge`); nil before the first.
+  var statusAge: StatusAge? {
+    StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
+  /// What is known of the bot now (TickrKit `BotHearing`); nil before the first status.
+  var hearing: BotHearing? {
+    response?.hearing(readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
+
+>>>>>>> origin/main
   /// What every screen says about the link to the bot: last known data under a banner, or an
   /// empty state when nothing was read (TickrKit `ConnectionState`).
   var connectionState: ConnectionState {

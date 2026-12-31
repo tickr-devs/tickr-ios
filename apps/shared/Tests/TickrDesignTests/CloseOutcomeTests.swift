@@ -21,9 +21,10 @@ import TickrKit
 
   /// The running bot's status: ABCD open or gone, its close at `step`, the command's `outcome`, and
   /// another position open or not (`other`).
+  /// `bare`: the open positions have no stop.
   /// `second` is when it was written: a close ends only with a later status than the one that took it.
   private func status(
-    open: Bool, step: String? = nil, outcome: String? = nil, other: Bool = false, second: Int = 0
+    open: Bool, step: String? = nil, outcome: String? = nil, other: Bool = false, second: Int = 0, bare: Bool = false
   ) throws -> StatusResponseV1 {
     let data = try Data(contentsOf: Self.fixtures.appendingPathComponent("status-response-v1.json"))
     var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -32,7 +33,8 @@ import TickrKit
     status["bot_state"] = "running"
     status["written_at"] = "2026-11-16T15:00:1\(second).000Z"
     status["positions"] = ((open ? ["ABCD"] : []) + (other ? ["EFGH"] : [])).map { symbol in
-      first.merging(["symbol": symbol]) { $1 }
+      let stop: [String: Any] = bare ? ["stop": ["state": "missing", "price": NSNull(), "client_order_id": NSNull()]] : [:]
+      return first.merging(["symbol": symbol]) { $1 }.merging(stop) { $1 }
     }
     status["closes"] = step.map {
       [["symbol": "ABCD", "step": $0, "sold_quantity": "0", "since": NSNull()] as [String: Any]]
@@ -60,6 +62,32 @@ import TickrKit
     return desk.outcomes(in: response.status, sold: sold).map(\.title)
   }
 
+<<<<<<< HEAD
+=======
+  @Test("A close sent from this app waits for the bot, then for its stop, and only then sells")
+  func whatTheCloseDoes() throws {
+    let close = OperatorCommand.flattenSymbol("ABCD")
+    let desk = desk(close)
+    func line(_ response: StatusResponseV1) -> String {
+      desk.read(response)
+      return desk.close(of: "ABCD", sending: nil, response).line.key
+    }
+    #expect(try line(status(open: true)) == ButtonText.waiting.key)
+    // Taken, but the close has no step yet: its stop is still at the broker.
+    #expect(try line(status(open: true, outcome: "done", second: 1)) == CommandCardText.stopFirst.key)
+    #expect(try line(status(open: true, step: "cancelling_stop", outcome: "done", second: 2)) == CommandCardText.stopFirst.key)
+    #expect(try line(status(open: true, step: "selling", outcome: "done", second: 3)) == CommandCardText.selling.key)
+  }
+
+  @Test("A close of a position without a stop has no stop to take off")
+  func aCloseWithoutAStopSells() throws {
+    let desk = desk(.flattenSymbol("ABCD"))
+    let response = try status(open: true, step: "cancelling_stop", outcome: "done", second: 1, bare: true)
+    desk.read(response)
+    #expect(desk.close(of: "ABCD", sending: nil, response).line.key == CommandCardText.selling.key)
+  }
+
+>>>>>>> origin/main
   @Test("A close is said to be done once its position is gone, never while it sells", arguments: everyClose)
   func doneWhenSold(command: OperatorCommand) throws {
     let desk = desk(command)

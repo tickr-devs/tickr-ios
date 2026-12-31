@@ -430,6 +430,17 @@ public final class AppModel {
   public var restsBySchedule: Bool { botRun?.calm == true }
   /// The bot is silent when it should answer, so nothing it last read is known to hold now.
   public var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
+<<<<<<< HEAD
+=======
+  /// How far the last status can be trusted now (TickrKit `StatusAge`); nil before the first.
+  var statusAge: StatusAge? {
+    StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
+  /// What is known of the bot now (TickrKit `BotHearing`); nil before the first status.
+  var hearing: BotHearing? {
+    response?.hearing(readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
+>>>>>>> origin/main
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
@@ -872,7 +883,6 @@ public final class AppModel {
     token = endpoint.token
     signedIn = endpoint.signedIn
     demoSwitch = false
-    selectedDay = nil
     reconnect()
     followSignIn()
   }
@@ -912,7 +922,6 @@ public final class AppModel {
     let was = demoDay
     change()
     guard demoDay != was else { return }
-    selectedDay = nil
     reconnect()
     followSignIn()
   }
@@ -923,8 +932,12 @@ public final class AppModel {
     desk.use(baseURL)
   }
 
-  /// Start again from nothing on `baseURL`: nothing read from the other address stays on screen.
+  /// Start again from nothing on `baseURL`, on today: nothing read from the other address stays on
+  /// screen or is kept for a day picked later.
   private func reconnect() {
+    selectedDay = nil
+    pastDays = PastDays()
+    todayParts = nil
     // A question asked of the other address (or the other side of the demo switch) is never
     // answered here: it names a command for where the app no longer points.
     confirming = nil
@@ -939,15 +952,18 @@ public final class AppModel {
     reads = ReadFailures()
     lastReadAt = nil
     settings = nil
+    settingsError = nil
     quotes.clear()
     days = []
     daysRead = false
     historyError = nil
     dayDocument = nil
+    dayError = nil
     todayDocument = nil
     barsBySymbol = [:]
     barsReadFor = []
     account = nil
+    accountError = nil
     brokerAccounts = nil
     brokerAccountsError = nil
     readiness = nil
@@ -966,12 +982,19 @@ public final class AppModel {
     labReplayRefusal = nil
     labReplayRefusedAt = nil
     skipped = nil
+<<<<<<< HEAD
+=======
+    skippedError = nil
+    events = nil
+>>>>>>> origin/main
     performance = nil
+    performanceError = nil
     flow = nil
     flowRead = CardRead()
     watching = nil
     watchingRead = CardRead()
     symbols = nil
+    symbolsError = nil
     movers = nil
     moversRead = CardRead()
     Task {

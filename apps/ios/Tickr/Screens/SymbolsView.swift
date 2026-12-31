@@ -280,7 +280,7 @@ struct SymbolsView: View {
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: positions,
-      query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
+      query: SymbolsQuery(filter: filter, search: search, order: shownOrder, live: { model.livePrice($0) }))
   }
 
   /// The line of `symbol`, also when the search or the tab no longer lists it.
@@ -698,6 +698,7 @@ private struct SymbolDetailScreen: View {
   @Environment(AppModel.self) private var model
   /// Today's price line, kept while the same symbol's line is read again.
   @State private var dayLine: SymbolDayLine?
+  /// The symbol whose line was read last, with a line or without; nil while another's is read.
   @State private var shownLineSymbol: String?
   let line: SymbolsLine
 
@@ -740,10 +741,8 @@ private struct SymbolDetailScreen: View {
           }
         }
         .task(id: line) { await readDayLine() }
-        if let dayLine {
-          let plotted = dayLine.plotted
-          DayLine(closes: plotted.closes, previousClose: plotted.previousClose)
-        }
+        let plotted = dayLine?.plotted
+        DayLinePlace(closes: plotted?.closes, previousClose: plotted?.previousClose, loading: shownLineSymbol != line.symbol)
       }
       if row != nil || line.mover != nil {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
@@ -814,7 +813,10 @@ private struct SymbolDetailScreen: View {
   private func readDayLine() async {
     let symbol = line.symbol
     let previous = SymbolDayLine.previousClose(price: SymbolsBoard.price(line), changePct: line.row?.changePct)
-    if shownLineSymbol != symbol { dayLine = nil }
+    if shownLineSymbol != symbol {
+      dayLine = nil
+      shownLineSymbol = nil
+    }
     let read = await model.symbolDayLine(symbol, previousClose: previous)
     guard !Task.isCancelled, line.symbol == symbol else { return }
     dayLine = read
