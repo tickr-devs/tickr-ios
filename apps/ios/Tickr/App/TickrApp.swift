@@ -151,6 +151,12 @@ private struct PhoneSignInGate: View {
       guard ready, !gate.blocks else { return }
       if !TourAccount.screensShown(botEndpoint, tour: tour) { askForNotifications() }
     }
+    // The demo day opens: the tour comes with it for whoever has not seen it, signed in or not.
+    .onChange(of: model.connection.demo) { _, on in
+      guard on, !opening, !gate.blocks, tour.screensShown() else { return }
+      // The switch is in Settings: the tour starts over the screens, not under it.
+      model.settingsShown = false
+    }
     .onChange(of: tour.endings) { _, _ in
       Task { await TourAccount.share(botEndpoint, tour: tour) }
       guard !gate.blocks else { return }

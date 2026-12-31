@@ -275,6 +275,11 @@ private struct MacSignInGate: View {
         askForNotifications()
       }
     }
+    // The demo day opens: the tour comes with it for whoever has not seen it, signed in or not.
+    .onChange(of: model.demoSwitch) { _, on in
+      guard on, model.openingPlayed, !gate.blocks, MacAppDelegate.asksForNotifications else { return }
+      tour.screensShown()
+    }
     .onChange(of: tour.endings) { _, _ in
       Task { await TourAccount.share(model.botEndpoint, tour: tour) }
       guard !gate.blocks else { return }
