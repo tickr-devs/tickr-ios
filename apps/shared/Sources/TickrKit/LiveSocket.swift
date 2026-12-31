@@ -64,8 +64,9 @@ public actor LiveSocket {
   static let requestPrefix = "r-"
   static let watchPrefix = "w-"
 
+  /// Where the socket goes when the sign-in named no bot of its own (`BotTokens.bot`).
   let baseURL: URL
-  private let session: BotSession
+  let session: BotSession
   private let dialer: any LiveDialer
   /// Where the routes that stay HTTP go.
   let http: any APITransport
@@ -91,6 +92,8 @@ public actor LiveSocket {
   /// The number of the current socket; a request is sent only on the socket it was asked on.
   var sockets = 0
   var wire: (any LiveWire)?
+  /// The bot the current socket goes to.
+  var dialed: URL?
   var hello: LiveHelloV1?
   var lastFrameAt = Date.distantPast
   var counter = 0
@@ -210,9 +213,10 @@ public actor LiveSocket {
     var refusedTokens = 0
     var halted = false
     while !Task.isCancelled {
-      guard let token = try? await session.accessToken() else { break }
+      guard let access = try? await session.access() else { break }
+      let token = access.token
       let opened = now()
-      let (end, greeted) = await connect(token)
+      let (end, greeted) = await connect(access)
       if greeted { refusedTokens = .zero }
       let steady = now().timeIntervalSince(opened) >= Self.steadySeconds
       if steady { attempt = .zero }
@@ -275,9 +279,11 @@ public actor LiveSocket {
   }
 
   /// One socket from its upgrade to its end, and whether the bot said hello on it.
-  private func connect(_ token: String) async -> (LiveEnd, Bool) {
-    var request = URLRequest(url: baseURL.appendingPathComponent(Self.route))
-    request.setValue("\(APIClient.bearerScheme) \(token)", forHTTPHeaderField: APIClient.authorizationHeader)
+  private func connect(_ access: BotAccess) async -> (LiveEnd, Bool) {
+    let bot = access.bot ?? baseURL
+    dialed = bot
+    var request = URLRequest(url: bot.appendingPathComponent(Self.route))
+    request.setValue("\(APIClient.bearerScheme) \(access.token)", forHTTPHeaderField: APIClient.authorizationHeader)
     APIClient.nameBuild(&request)
     let wire = dialer.open(request)
     sockets += 1

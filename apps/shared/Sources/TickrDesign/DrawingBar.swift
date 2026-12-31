@@ -9,7 +9,6 @@ public struct DrawingBar: View {
   let wide: Bool
   let done: @MainActor () -> Void
   @State private var choosing = false
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(board: Binding<DrawingBoard>, wide: Bool, done: @escaping @MainActor () -> Void) {
     _board = board
@@ -66,7 +65,7 @@ public struct DrawingBar: View {
     .buttonStyle(.chip(selected: board.tool != nil))
     .choicePanel(isPresented: $choosing) { popover in
       ChoicePanel(title: DrawingWords.choose, popover: popover) { choosing = false } content: {
-        LazyVGrid(columns: columns, spacing: Tokens.Space.s) {
+        ChoiceGrid(columns: Tokens.Drawing.kindColumns) {
           ForEach(ChartDrawing.Kind.allCases, id: \.self) { kind in
             ChoiceCell(kind.title, chosen: board.tool == kind) {
               choosing = false
@@ -78,12 +77,6 @@ public struct DrawingBar: View {
         }
       }
     }
-  }
-
-  /// The kinds' grid, or one per row at accessibility text sizes, where the names need the width.
-  private var columns: [GridItem] {
-    Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s),
-      count: typeSize.isAccessibilitySize ? 1 : Tokens.Drawing.kindColumns)
   }
 
   @ViewBuilder private var endButtons: some View {
