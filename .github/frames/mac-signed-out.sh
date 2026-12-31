@@ -83,6 +83,19 @@ func find(_ e: AXUIElement, _ depth: Int) -> AXUIElement? {
   return nil
 }
 guard AXIsProcessTrusted() else { print("SAY not trusted"); exit(2) }
+if id == "menu" {
+  // A real click: AXPress does not open a MenuBarExtra's window.
+  guard let bar = value(app, "AXExtrasMenuBar"), let item = (value(bar as! AXUIElement, "AXChildren") as? [AXUIElement])?.first,
+    let at = value(item, "AXPosition"), let size = value(item, "AXSize") else { print("SAY no menu bar item"); exit(1) }
+  var p = CGPoint.zero, s = CGSize.zero
+  AXValueGetValue(at as! AXValue, .cgPoint, &p); AXValueGetValue(size as! AXValue, .cgSize, &s)
+  print("SAY menu bar item at \(p) \(s)")
+  for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+    CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: CGPoint(x: p.x + s.width / 2, y: p.y + s.height / 2), mouseButton: .left)?.post(tap: .cghidEventTap)
+    usleep(150_000)
+  }
+  exit(0)
+}
 guard let hit = find(app, 0) else { print("SAY no \(id)"); exit(1) }
 print("SAY press \(id): \(AXUIElementPerformAction(hit, "AXPress" as CFString).rawValue)")
 S
@@ -95,7 +108,7 @@ start() {
   pid=$!
   sleep 14; front; sleep 2
 }
-menu() { osascript -e 'tell application "System Events" to tell process "TickrMac" to click menu bar item 1 of menu bar 2'; sleep 3; }
+menu() { "$RUNNER_TEMP/ax" "$pid" menu; sleep 3; }
 
 for pair in "en light" "en dark" "es light"; do
   set -- $pair; name="mac-$1-$2"; dir="$out/$name"; mkdir -p "$dir"
