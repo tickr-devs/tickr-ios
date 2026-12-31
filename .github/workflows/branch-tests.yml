@@ -1,0 +1,92 @@
+name: branch-tests
+# Builds and tests both apps on a branch before it is ready for review: Actions > branch-tests > Run
+# workflow on that branch. A GitHub Mac does it, or Xcode Cloud when GitHub has none free
+# (.github/scripts/branch_mac.py). The steps are those of the merge queue (apps-queue.yml).
+#
+# Only by hand, so only by those who can write to this repository: a fork never reaches Xcode Cloud, and
+# its free hours are not spent on every push.
+on:
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: Which apps
+        type: choice
+        options: [both, macos, ios]
+        default: both
+      commit:
+        description: Leave empty. The workflow sets it for its own run on the GitHub Mac
+        default: ""
+run-name: ${{ inputs.commit && 'branch-tests, GitHub Mac' || 'branch-tests' }} (${{ inputs.apps }})
+# A new run on a branch takes the place of its earlier one.
+concurrency:
+  group: branch-tests-${{ github.ref }}-${{ inputs.commit != '' }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  answer:
+    if: inputs.commit == ''
+    runs-on: ubuntu-latest
+    # Three waits of 15 minutes for a GitHub Mac, and the 45 minutes of its build.
+    timeout-minutes: 100
+    permissions:
+      # Starts and stops the run on the GitHub Mac.
+      actions: write
+      checks: read
+      # For the branches that Xcode Cloud builds.
+      contents: write
+      statuses: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      CLOUD_BRANCH: xcode-cloud/${{ github.run_id }}-${{ github.run_attempt }}
+      ASKED_FILE: ${{ github.workspace }}/asked.txt
+      MACHINES_FILE: ${{ github.workspace }}/machines.txt
+    steps:
+      - uses: actions/checkout@v7
+      - name: Name the month
+        run: echo "ASKED_NAME=xcode-cloud-$(date -u +%Y-%m)" >> "$GITHUB_ENV"
+      - name: Wait for the first answer
+        env:
+          APPS: ${{ inputs.apps }}
+          REF: ${{ github.ref_name }}
+          QUEUE_HEAD: ${{ github.sha }}
+        run: python3 .github/scripts/branch_mac.py
+      # Counted by branch_mac.py until the month is over.
+      - name: Count the build in Xcode Cloud
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ASKED_NAME }}
+          path: ${{ env.ASKED_FILE }}
+          if-no-files-found: ignore
+          retention-days: 32
+      - name: Give the GitHub Mac back and remove the branches of Xcode Cloud
+        if: always()
+        # What is left behind changes no result.
+        continue-on-error: true
+        run: |
+          touch "$MACHINES_FILE"
+          while read -r run; do
+            gh api -X POST "repos/$GH_REPO/actions/runs/$run/cancel" --silent || true
+          done < "$MACHINES_FILE"
+          gh api "repos/$GH_REPO/git/matching-refs/heads/$CLOUD_BRANCH-" --jq '.[].ref' > branches.txt
+          while read -r branch; do gh api -X DELETE "repos/$GH_REPO/git/$branch"; done < branches.txt
+  # The names of this job and of its two build steps are read by first_mac.py. They are not those of the
+  # required checks: a stopped one would hold up the pull request.
+  apps:
+    if: inputs.commit != ''
+    runs-on: xcode-27
+    # As in apps-queue.yml.
+    timeout-minutes: 45
+    steps:
+      - id: checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - name: Build and test macOS
+        if: inputs.apps != 'ios'
+        uses: ./.github/actions/macos-app
+      - name: Build and test iOS
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && inputs.apps != 'macos' }}
+        uses: ./.github/actions/ios-app
