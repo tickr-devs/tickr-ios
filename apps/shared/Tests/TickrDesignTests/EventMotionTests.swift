@@ -15,5 +15,8 @@ import Testing
     #expect(FigureCount.motion(first: true, stands: false, entrance: entrance) == entrance)
     #expect(FigureCount.motion(first: true, stands: true, entrance: entrance) == nil)
     #expect(FigureCount.motion(first: false, stands: true, entrance: entrance) == Tokens.Motion.live)
+    #expect(FigureCount.drawn(nil, of: 129.31, stands: false) == 0)
+    #expect(FigureCount.drawn(nil, of: 129.31, stands: true) == 129.31, "no zero on screen before the first count")
+    #expect(FigureCount.drawn(120, of: 129.31, stands: true) == 120, "counting on to a new value")
   }
 }
