@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios') || contains(inputs.sets, 'matchios') || contains(inputs.sets, 'cardsios') || contains(inputs.sets, 'openios') || contains(inputs.sets, 'looksios') || contains(inputs.sets, 'tablesios') || contains(inputs.sets, 'turnios')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios') || contains(inputs.sets, 'matchios') || contains(inputs.sets, 'cardsios') || contains(inputs.sets, 'openios') || contains(inputs.sets, 'looksios') || contains(inputs.sets, 'tablesios') || contains(inputs.sets, 'turnios') || contains(inputs.sets, 'tradesios')
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -296,6 +296,13 @@ jobs:
           python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
           bash .github/frames/shoot.sh "^iPhone \\d+$" testTurnPanels en light turn-hand-en-light
           bash .github/frames/shoot.sh "^iPhone.*Pro Max$" testTurnPanels es dark turn-max-es-dark
+      - name: The day's trades, iPad
+        if: contains(inputs.sets, 'tradesios')
+        run: |
+          pkill -f link_server.py || true
+          python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
+          bash .github/frames/shoot.sh "iPad Pro 1[13]" testTradesTitles es dark trades-tab-es-dark
+          bash .github/frames/shoot.sh "iPad Pro 1[13]" testTradesTitles en light trades-tab-en-light
       - name: Tables, iPad
         if: contains(inputs.sets, 'tablesios')
         run: |

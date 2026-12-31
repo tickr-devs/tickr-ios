@@ -1459,6 +1459,34 @@ final class LayoutSweepUITests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
   }
 
+  /// The day's trades with the sidebar beside them and without, then the Devices page before the check.
+  func testTradesTitles() {
+    linkStart("trades")
+    for turned in [false, true] {
+      XCUIDevice.shared.orientation = turned ? .landscapeLeft : .portrait
+      sleep(3)
+      if section("trades") {
+        sleep(3)
+        frame("trades-\(turned ? "side" : "up")")
+        let show = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Sidebar", "Mostrar barra lateral"])).firstMatch
+        if show.exists, show.isHittable { show.tap(); sleep(3); frame("trades-\(turned ? "side" : "up")-sidebar") }
+        app.swipeUp()
+        sleep(1)
+        frame("trades-\(turned ? "side" : "up")-1")
+      }
+    }
+    XCUIDevice.shared.orientation = .portrait
+    linkStart("devices")
+    let gear = app.buttons.matching(NSPredicate(format: "identifier == 'sidebar-settings' OR label IN %@",
+      ["Settings", "Configuración", "Ajustes"])).firstMatch
+    if gear.waitForExistence(timeout: 5) { gear.tap(); sleep(3) }
+    go("settings-devices")
+    sleep(3)
+    app.swipeUp()
+    sleep(1)
+    frame("devices-tile")
+  }
+
   func testTables() {
     for page in 0...4 {
       app.terminate()
