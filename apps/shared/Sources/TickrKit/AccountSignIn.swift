@@ -6,7 +6,8 @@ import FoundationNetworking
 /// Signing in with the owner's account on the app's own screens, at the bot's own
 /// sign-in service (tickr-auth, `/auth/v1` on the bot's address; the bot repo's docs/auth.md).
 /// The ways in: a passkey, or email and password followed by an authenticator app's code (a
-/// password alone never signs in). Each finished way in returns a one-minute grant for the bot,
+/// password alone never signs in). A lost password or a lost account is recovered on tickr.bot
+/// (`SignInMethods.passwordReset`, `accountRecovery`), which the screen opens in a sheet. Each finished way in returns a one-minute grant for the bot,
 /// which the bot trades for this device's tokens (`APIClient.signIn`, `BotSession`); the grant
 /// is dropped right after, whatever happened.
 ///
@@ -96,19 +97,7 @@ public actor AccountSignIn {
       [Self.emailKey: email, Self.passwordKey: password, Self.clientKey: client.rawValue])
     guard answer.secondStep == Self.totpStep, !answer.pending.isEmpty else { throw .unreadable }
     pending = answer.pending
-    return .secondFactor([.authenticator])
-  }
-
-  /// No emailed codes at this service: this build has no route for it, so the screen keeps it disabled
-  /// (`SignInMethods.built`).
-  public func requestCode(email: String) async throws(AccountError) -> AccountStep {
-    throw .notOffered
-  }
-
-  /// No emailed codes at this service: this build has no route for it, so the screen keeps it disabled
-  /// (`SignInMethods.built`).
-  public func confirmCode(_ code: String) async throws(AccountError) -> AccountStep {
-    throw .notOffered
+    return .authenticatorCode
   }
 
   /// The second step after the password: the authenticator app's current code.
@@ -119,24 +108,6 @@ public actor AccountSignIn {
     signedIn = grant
     self.pending = nil
     return .signedIn
-  }
-
-  /// No passkey as a second step at this service: this build has no route for it, so the screen keeps it disabled
-  /// (`SignInMethods.built`).
-  public func secondFactorPasskeyChallenge() async throws(AccountError) -> PasskeyChallenge {
-    throw .notOffered
-  }
-
-  /// No passkey as a second step at this service: this build has no route for it, so the screen keeps it disabled
-  /// (`SignInMethods.built`).
-  public func secondFactor(passkey: PasskeyAssertion) async throws(AccountError) -> AccountStep {
-    throw .notOffered
-  }
-
-  /// No password reset by email at this service: this build has no route for it, so the screen keeps it disabled
-  /// (`SignInMethods.built`).
-  public func requestPasswordReset(email: String) async throws(AccountError) {
-    throw .notOffered
   }
 
   // MARK: The bot
@@ -227,54 +198,46 @@ public actor AccountSignIn {
 }
 
 /// The ways in this app can take now: the names the sign-in service lists at `POST methods` that
-/// this build also has a route for (`built`). Any other way stays on the screen, disabled: one the
-/// service does not list yet, or one it lists that comes to the app with a later build.
+/// this build knows (`built`). The screen shows only these: a way the service does not list is
+/// not on screen.
 public struct SignInMethods: Equatable, Sendable {
   /// The service's names (the bot repo's docs/auth.md, "Routes").
   public static let passkeyName = "passkey"
+  /// Email and password, then the authenticator app's code (listed only with both on).
   public static let passwordName = "password"
-  public static let emailCodeName = "email_code"
+  /// "Forgot password?": an emailed link on tickr.bot, then the authenticator code.
   public static let passwordResetName = "password_reset"
-  public static let secondStepPasskeyName = "second_step_passkey"
-  public static let secondStepRecoveryName = "second_step_recovery_code"
+  /// Every way in lost: an emailed link on tickr.bot and a wait the owner's devices can cancel.
+  public static let accountRecoveryName = "account_recovery"
 
   /// Until the service has answered: its two ways in that every release has (each call still
-  /// gets the service's own answer); every other option stays disabled.
+  /// gets the service's own answer); recovery shows only once the service lists it.
   public static let unconfirmed = SignInMethods(names: [passkeyName, passwordName])
 
-  /// The ways this build has routes for (`AccountSignIn`).
-  public static let built: Set<String> = [passkeyName, passwordName]
+  /// The names this build knows (`AccountSignIn`, `SiteLink`).
+  public static let built: Set<String> = [passkeyName, passwordName, passwordResetName, accountRecoveryName]
 
   public let names: Set<String>
 
-  /// `listed`: the service's names; only those this build has stay.
+  /// `listed`: the service's names; only those this build knows stay.
   public init(names listed: Set<String>) {
     names = listed.intersection(Self.built)
   }
 
   public var passkey: Bool { names.contains(Self.passkeyName) }
   public var password: Bool { names.contains(Self.passwordName) }
-  public var emailCode: Bool { names.contains(Self.emailCodeName) }
   public var passwordReset: Bool { names.contains(Self.passwordResetName) }
-  public var secondStepPasskey: Bool { names.contains(Self.secondStepPasskeyName) }
-  public var secondStepRecovery: Bool { names.contains(Self.secondStepRecoveryName) }
+  public var accountRecovery: Bool { names.contains(Self.accountRecoveryName) }
+  /// "Can't sign in?": the service recovers a password or an account.
+  public var help: Bool { passwordReset || accountRecovery }
 }
 
 /// Where a sign-in stands after a step.
 public enum AccountStep: Equatable, Sendable {
   /// Signed in: next, `AccountSignIn.botSession`.
   case signedIn
-  /// The account asks for a second step, by one of these.
-  case secondFactor([SecondFactor])
-  /// A code is on its way to the email address (not offered by this service).
-  case codeSent
-}
-
-/// A second step a sign-in may ask for.
-public enum SecondFactor: String, Equatable, Sendable {
-  case authenticator = "totp"
-  case passkey = "webauthn"
-  case recoveryCode = "recovery_codes"
+  /// The password was right: the authenticator app's code comes next.
+  case authenticatorCode
 }
 
 /// Why a sign-in step did not go through.
@@ -282,8 +245,8 @@ public enum AccountError: Error, Equatable, Sendable {
   /// The service refused: its code (`Refusal`), the words shown for it in the person's language
   /// and `retryAfter`, the seconds of its `Retry-After` header when it sent one.
   case refused(code: String?, message: String, retryAfter: Int? = nil)
-  /// A step this service does not offer (emailed codes, password reset, a passkey or recovery
-  /// code as the second step).
+  /// A step this sign-in cannot take now (a second step with no password step before it, the
+  /// bot's tokens with no grant).
   case notOffered
   /// The sign-in service could not be reached.
   case unreachable(String)
@@ -306,7 +269,7 @@ extension AccountError {
 extension AccountError {
   /// The refusals the sign-in screen tells apart, by the service's codes.
   public enum Refusal: Equatable, Sendable {
-    case wrongPassword, tooMany, wrongCode, wrongPasskey, busy, other
+    case wrongPassword, tooMany, wrongCode, wrongPasskey, busy, setupRequired, noBot, other
 
     /// The service's codes (`{"error": code}`).
     static let wrongPasswordCode = "password_refused"
@@ -314,6 +277,10 @@ extension AccountError {
     static let wrongCodeCode = "code_refused"
     static let wrongPasskeyCode = "passkey_refused"
     static let busyCode = "busy"
+    /// The passkey was right, but the account has not finished its setup on tickr.bot.
+    static let setupRequiredCode = "setup_required"
+    /// The account has no bot of its own.
+    static let noBotCode = "no_bot"
 
     init(_ code: String?) {
       switch code {
@@ -322,6 +289,8 @@ extension AccountError {
       case Self.wrongCodeCode: self = .wrongCode
       case Self.wrongPasskeyCode: self = .wrongPasskey
       case Self.busyCode: self = .busy
+      case Self.setupRequiredCode: self = .setupRequired
+      case Self.noBotCode: self = .noBot
       default: self = .other
       }
     }

@@ -11,7 +11,7 @@ extension L10n {
     /// Under the title: there is no sign-up.
     static var line: LocalizedStringResource {
       LocalizedStringResource("signIn.line",
-        defaultValue: "Accounts are by invite. Use the email from your invite.",
+        defaultValue: "One passkey for tickr.bot, your bot and the apps.",
         bundle: L10n.bundle)
     }
     /// The card's header.
@@ -44,99 +44,28 @@ extension L10n {
     }
     /// Sends email and password, or the emailed code.
     static var signIn: LocalizedStringResource {
-      LocalizedStringResource("signIn.signIn", defaultValue: "Sign In", bundle: L10n.bundle)
+      LocalizedStringResource("signIn.signIn", defaultValue: "Sign in", bundle: L10n.bundle)
     }
     /// VoiceOver, while a step is sent.
     static var signing: LocalizedStringResource {
       LocalizedStringResource("signIn.signing", defaultValue: "Signing in…", bundle: L10n.bundle)
     }
-    /// Footer row: sign in with an emailed code.
-    static var codeLink: LocalizedStringResource {
-      LocalizedStringResource("signIn.codeLink", defaultValue: "Email me a sign-in code", bundle: L10n.bundle)
-    }
     /// Footer row: the reset by email.
     static var forgot: LocalizedStringResource {
       LocalizedStringResource("signIn.forgot", defaultValue: "Forgot password?", bundle: L10n.bundle)
-    }
-    /// The code step's title.
-    static var codeTitle: LocalizedStringResource {
-      LocalizedStringResource("signIn.codeTitle", defaultValue: "Check your email", bundle: L10n.bundle)
-    }
-    /// The code step's line.
-    static func codePrompt(_ email: String) -> LocalizedStringResource {
-      LocalizedStringResource("signIn.codePrompt",
-        defaultValue: "Enter the 6-digit code we sent to \(email).",
-        bundle: L10n.bundle)
-    }
-    /// The code step's card.
-    static var codeCard: LocalizedStringResource {
-      LocalizedStringResource("signIn.codeCard", defaultValue: "Email code", bundle: L10n.bundle)
     }
     /// The code cells, for VoiceOver.
     static var codeField: LocalizedStringResource {
       LocalizedStringResource("signIn.codeField", defaultValue: "Code", bundle: L10n.bundle)
     }
-    /// Footer row of the code step.
-    static var resend: LocalizedStringResource {
-      LocalizedStringResource("signIn.resend", defaultValue: "Resend code", bundle: L10n.bundle)
-    }
-    /// The code's expiry pill (m:ss).
-    static func expiresIn(_ left: String) -> LocalizedStringResource {
-      LocalizedStringResource("signIn.expiresIn", defaultValue: "Expires in \(left)", bundle: L10n.bundle)
-    }
-    /// The code's expiry pill once it ran out.
-    static var expired: LocalizedStringResource {
-      LocalizedStringResource("signIn.expired", defaultValue: "Expired", bundle: L10n.bundle)
-    }
-    /// The code's attempts badge.
-    static func attemptsLeft(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("signIn.attemptsLeft", defaultValue: "\(count) attempts left", bundle: L10n.bundle)
-    }
-    /// The reset step's title.
-    static var forgotTitle: LocalizedStringResource {
-      LocalizedStringResource("signIn.forgotTitle", defaultValue: "Reset password", bundle: L10n.bundle)
-    }
-    /// The reset step's line.
-    static var forgotPrompt: LocalizedStringResource {
-      LocalizedStringResource("signIn.forgotPrompt",
-        defaultValue: "Enter your account email. We'll email you a link; you set the new password on tickr.bot in your browser.",
-        bundle: L10n.bundle)
-    }
-    /// The reset step's card.
-    static var forgotCard: LocalizedStringResource {
-      LocalizedStringResource("signIn.forgotCard", defaultValue: "Account email", bundle: L10n.bundle)
-    }
-    /// Sends the reset email.
-    static var sendReset: LocalizedStringResource {
-      LocalizedStringResource("signIn.sendReset", defaultValue: "Send Reset Link", bundle: L10n.bundle)
-    }
-    /// The sent step's line.
-    static func sentPrompt(_ email: String) -> LocalizedStringResource {
-      LocalizedStringResource("signIn.sentPrompt",
-        // swiftlint:disable:next line_length
-        defaultValue: "If \(email) has an account, a reset link is on its way. Open it in your browser, set the new password on tickr.bot, then sign in here.",
-        bundle: L10n.bundle)
-    }
-    /// The sent step's card.
-    static var sentCard: LocalizedStringResource {
-      LocalizedStringResource("signIn.sentCard", defaultValue: "Reset link", bundle: L10n.bundle)
-    }
-    /// The sent step's mark next to the email.
-    static var sent: LocalizedStringResource {
-      LocalizedStringResource("signIn.sent", defaultValue: "Sent", bundle: L10n.bundle)
-    }
-    /// The sent step's button.
-    static var backToSignIn: LocalizedStringResource {
-      LocalizedStringResource("signIn.backToSignIn", defaultValue: "Back to Sign In", bundle: L10n.bundle)
-    }
     /// The second step's title.
     static var twoTitle: LocalizedStringResource {
-      LocalizedStringResource("signIn.twoTitle", defaultValue: "Two-step verification", bundle: L10n.bundle)
+      LocalizedStringResource("signIn.twoTitle", defaultValue: "Authenticator code", bundle: L10n.bundle)
     }
     /// The second step's line.
-    static var twoPrompt: LocalizedStringResource {
+    static func twoPrompt(_ email: String) -> LocalizedStringResource {
       LocalizedStringResource("signIn.twoPrompt",
-        defaultValue: "Enter the 6-digit code from your authenticator app.",
+        defaultValue: "Enter the 6-digit code from your authenticator app for \(email).",
         bundle: L10n.bundle)
     }
     /// The second step's card.
@@ -151,35 +80,9 @@ extension L10n {
     static var usePasskey: LocalizedStringResource {
       LocalizedStringResource("signIn.usePasskey", defaultValue: "Use passkey instead", bundle: L10n.bundle)
     }
-    /// The hint of an option the sign-in service does not offer yet (shown disabled).
-    static var notYet: LocalizedStringResource {
-      LocalizedStringResource("signIn.notYet", defaultValue: "Not available yet", bundle: L10n.bundle)
-    }
-    /// Footer row: a recovery code as the second step.
-    static var useRecovery: LocalizedStringResource {
-      LocalizedStringResource("signIn.useRecovery", defaultValue: "Use a recovery code", bundle: L10n.bundle)
-    }
-    /// The recovery step's line.
-    static var recoveryPrompt: LocalizedStringResource {
-      LocalizedStringResource("signIn.recoveryPrompt",
-        defaultValue: "Enter one of your recovery codes. Each code works once.",
-        bundle: L10n.bundle)
-    }
-    /// The recovery step's card and field.
-    static var recoveryCard: LocalizedStringResource {
-      LocalizedStringResource("signIn.recoveryCard", defaultValue: "Recovery code", bundle: L10n.bundle)
-    }
-    /// Footer row: back to the authenticator code.
-    static var useAuthenticator: LocalizedStringResource {
-      LocalizedStringResource("signIn.useAuthenticator", defaultValue: "Use authenticator code", bundle: L10n.bundle)
-    }
     /// The back capsule's title on a step under the sign-in.
     static var backSignIn: LocalizedStringResource {
-      LocalizedStringResource("signIn.backSignIn", defaultValue: "Sign In", bundle: L10n.bundle)
-    }
-    /// The back capsule's title on the recovery step.
-    static var backTwoStep: LocalizedStringResource {
-      LocalizedStringResource("signIn.backTwoStep", defaultValue: "Two-step", bundle: L10n.bundle)
+      LocalizedStringResource("signIn.backSignIn", defaultValue: "Sign in", bundle: L10n.bundle)
     }
     /// The status pill: this device has a network path.
     static var online: LocalizedStringResource {
@@ -192,6 +95,46 @@ extension L10n {
     /// The status pill: the bot's host and the state.
     static func status(_ host: String, _ state: String) -> LocalizedStringResource {
       LocalizedStringResource("signIn.status", defaultValue: "\(host) · \(state)", bundle: L10n.bundle)
+    }
+    /// "Can't sign in?": the ways back the service lists, on tickr.bot.
+    static var cantSignIn: LocalizedStringResource {
+      LocalizedStringResource("signIn.cantSignIn", defaultValue: "Can't sign in?", bundle: L10n.bundle)
+    }
+    /// The code step: recover the account on tickr.bot.
+    static var noAuthenticator: LocalizedStringResource {
+      LocalizedStringResource("signIn.noAuthenticator", defaultValue: "No access to the authenticator?", bundle: L10n.bundle)
+    }
+    /// The setup step's card.
+    static var backupCard: LocalizedStringResource {
+      LocalizedStringResource("signIn.backupCard", defaultValue: "Backup sign-in", bundle: L10n.bundle)
+    }
+    /// The setup step's title: the passkey works, the backup sign-in is missing.
+    static var finishTitle: LocalizedStringResource {
+      LocalizedStringResource("signIn.finishTitle", defaultValue: "Finish setting up", bundle: L10n.bundle)
+    }
+    /// The setup step's line.
+    static var finishLine: LocalizedStringResource {
+      LocalizedStringResource("signIn.finishLine", defaultValue: "Your passkey works. Add a backup password and an authenticator app on tickr.bot, then come back.", bundle: L10n.bundle)
+    }
+    /// The setup step's notice.
+    static var finishSteps: LocalizedStringResource {
+      LocalizedStringResource("signIn.finishSteps", defaultValue: "Two steps left: password and authenticator app", bundle: L10n.bundle)
+    }
+    /// Under the setup step's notice.
+    static var finishWhy: LocalizedStringResource {
+      LocalizedStringResource("signIn.finishWhy", defaultValue: "Without them, losing your passkey would lock you out.", bundle: L10n.bundle)
+    }
+    /// The setup step's command: the site's setup in a sheet.
+    static var openSite: LocalizedStringResource {
+      LocalizedStringResource("signIn.openSite", defaultValue: "Open tickr.bot", bundle: L10n.bundle)
+    }
+    /// The setup step: back to the sign-in.
+    static var otherAccount: LocalizedStringResource {
+      LocalizedStringResource("signIn.otherAccount", defaultValue: "Use another account", bundle: L10n.bundle)
+    }
+    /// Closes a tickr.bot page's sheet.
+    static var done: LocalizedStringResource {
+      LocalizedStringResource("signIn.done", defaultValue: "Done", bundle: L10n.bundle)
     }
   }
 }
