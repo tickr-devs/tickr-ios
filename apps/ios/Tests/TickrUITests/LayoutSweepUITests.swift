@@ -1435,6 +1435,19 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// The six places of the last looks and the devices' places, on a phone or an iPad.
+  func testTables() {
+    for page in 0...4 {
+      app.terminate()
+      XCUIDevice.shared.orientation = .portrait
+      launch(at: nil, ["-framesTables", "\(page)"])
+      sleep(6)
+      frame("tables-\(page)")
+      app.swipeUp()
+      sleep(1)
+      frame("tables-\(page)-1")
+    }
+  }
+
   func testLastLooks() {
     linkStart("looks")
     if pad {

@@ -166,7 +166,7 @@ for pair in "${pairs[@]}"; do
   if [ -n "$ROWS" ]; then sleep 4; rows; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$DEVICES" ]; then
     osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
-    press settings-tab-account; shot devices-before; sleep 24; shot devices-after
+    press settings-tab-account; shot devices-before; sleep 34; shot devices-after
     osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 2
     section overview; curl -s -X POST -d '{"state":"on"}' "$base/$name/open/commands/entry-stop" > /dev/null; sleep 6; shot overview
     kill $pid; wait $pid 2>/dev/null; continue; fi
