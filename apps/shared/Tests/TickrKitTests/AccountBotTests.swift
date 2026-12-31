@@ -81,8 +81,26 @@ import Testing
   @Test func theQueryStaysWhenTheAddressMoves() throws {
     let url = try #require(URL(string: "https://api.tickr.bot/bars?symbol=A%2BB&date=2026-11-20"))
     let bot = try #require(BotAddress.origin("https://second.tickr.test:8443"))
-    #expect(BotAddress.moved(URLRequest(url: url), to: bot).url?.absoluteString
+    #expect(try BotAddress.moved(URLRequest(url: url), to: bot).url?.absoluteString
       == "https://second.tickr.test:8443/bars?symbol=A%2BB&date=2026-11-20")
+  }
+
+  @Test func aRequestWithoutAnAddressIsRefusedNotSent() async throws {
+    var request = URLRequest(url: BotAddress.url)
+    request.url = nil
+    let transport = ScriptedTransport([])
+    let kept = session(transport)
+    await kept.signedIn(try signedInAnswer("a1", "r1"), bot: Self.bot)
+    let client = APIClient(baseURL: BotAddress.url, session: kept, transport: transport)
+    let unaddressed = request
+    await #expect(throws: UnaddressedRequest.self) { _ = try await client.signed(unaddressed) }
+    #expect(transport.sent.isEmpty)
+  }
+
+  @Test(arguments: ["https://second.tickr.test:8443", "http://second.tickr.test", "https://third.tickr.test"])
+  func anotherSchemeHostOrPortIsAnotherBot(_ address: String) throws {
+    #expect(BotAddress.same(Self.bot, Self.bot.appendingPathComponent("status")))
+    #expect(!BotAddress.same(Self.bot, try #require(URL(string: address))))
   }
 
   @Test func aSignInKeptByAnEarlierBuildStaysAtTheFirstAddress() async throws {
@@ -110,5 +128,27 @@ import Testing
     #expect(http.asked.isEmpty)
     await socket.stop()
     _ = await read.result
+  }
+
+  /// The two bots differ in the port alone: the whole address counts, not the host.
+  @Test func aSocketOpenToAnEarlierBotTakesNothingOfTheNextSignIn() async throws {
+    let live = LiveSocketTests()
+    let hello = try live.text("live-hello-v1.json")
+    let greet: @Sendable (FakeWire) -> Void = { $0.push(.success(hello)) }
+    let dialer = FakeDialer([greet, greet])
+    let kept = session(ScriptedTransport([]))
+    await kept.signedIn(try signedInAnswer("a1", "r1"), bot: Self.bot)
+    let socket = live.makeSocket(dialer, session: kept)
+    await socket.start()
+    try await live.until { await socket.isOpen }
+    let next = try #require(BotAddress.origin("\(Self.origin):8443"))
+    await kept.signedIn(try signedInAnswer("b1", "s1"), bot: next)
+    let client = APIClient(baseURL: LiveSocketTests.base, session: kept, transport: socket)
+    await #expect(throws: APIError.self) { _ = try await client.pendingCommands() }
+    try await live.until { dialer.wires.count > 1 }
+    #expect(dialer.wires[0].sent(LiveRequestV1.self).isEmpty)
+    #expect(dialer.wires[1].request.url?.absoluteString == "\(Self.origin):8443/live")
+    #expect(dialer.wires[1].request.value(forHTTPHeaderField: APIClient.authorizationHeader) == "Bearer b1")
+    await socket.stop()
   }
 }

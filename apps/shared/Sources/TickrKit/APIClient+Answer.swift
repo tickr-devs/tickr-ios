@@ -9,7 +9,7 @@ extension APIClient {
   func signed(_ request: URLRequest) async throws -> (URLRequest, String?) {
     guard let session else { return (request, nil) }
     let access = try await session.access()
-    var request = access.bot.map { BotAddress.moved(request, to: $0) } ?? request
+    var request = try access.bot.map { try BotAddress.moved(request, to: $0) } ?? request
     request.setValue("\(Self.bearerScheme) \(access.token)", forHTTPHeaderField: Self.authorizationHeader)
     return (request, access.token)
   }
