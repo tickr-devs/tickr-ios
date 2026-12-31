@@ -283,10 +283,11 @@ public struct Swatch: Sendable, Hashable {
   public static let onLoss = Swatch(light: 0xFFFFFF, dark: 0xFFFFFF)
   public static let scrim = Swatch(light: 0x080C1E, dark: 0x080C1E)
   /// The tiles of the buttons' symbols and the fill of a hold (`Tone.tileSwatch`): start and
-  /// resume, cannot be undone, live trading, pause and refusal, done, everything else.
+  /// resume, cannot be undone, live trading, showing more, pause and refusal, done, everything else.
   public static let tileAccent = Swatch(light: 0x0F9184, dark: 0x0F9184)
   public static let tileLoss = Swatch(light: 0xD9363E, dark: 0xD9363E)
   public static let tileHighlight = Swatch(light: 0x6D45E0, dark: 0x6D45E0)
+  public static let tileInfo = Swatch(light: 0x2563EB, dark: 0x2563EB)
   public static let tileWarning = Swatch(light: 0xE08C00, dark: 0xF0A31A)
   public static let tileProfit = Swatch(light: 0x0F8052, dark: 0x128A58)
   public static let tileNeutral = Swatch(light: 0x6B7280, dark: 0x6B7280)

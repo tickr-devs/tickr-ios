@@ -458,6 +458,44 @@ private struct TradesTable: View {
     + TradeCellSize.spacing * CGFloat(Column.leastWidths.count - 1) + edgeInset * CardArrangement.paddedEdges
 
   #if os(iOS)
+  /// iPadOS's inset at each edge of the table and gap between two cells, in points (measured on frames
+  /// of iPadOS 27).
+  static let rowInset: CGFloat = 16
+  static let cellGap: CGFloat = 8
+  /// Width the table takes for its preferred columns, in points of the Mac's text.
+  static let idealWidth: CGFloat = Column.time + Column.symbol + Column.reason + Column.money
+    + cellGap * CGFloat(Column.leastWidths.count - 1) + rowInset * CardArrangement.paddedEdges
+
+  /// The widths of the columns beside the exit's, which takes the rest. Exact, so that `titles` stands
+  /// on the same ones: the preferred where the card has the room, else the least.
+  private var sideColumns: (time: CGFloat, symbol: CGFloat, money: CGFloat) {
+    cardWidth >= Self.idealWidth * growth
+      ? (Column.time * growth, Column.symbol * growth, Column.money * growth)
+      : (Column.timeMin * growth, Column.symbolMin * growth, Column.moneyMin * growth)
+  }
+
+  /// The titles over the columns. iPadOS lays its own header out apart from the rows, in a narrower
+  /// width and with an inset in each title, so a title stood up to 17 points beside its values.
+  private var titles: some View {
+    let columns = sideColumns
+    return HStack(alignment: .firstTextBaseline, spacing: Self.cellGap) {
+      Self.header(L10n.Trades.closed).frame(width: columns.time, alignment: .leading)
+      Self.header(L10n.Trades.symbol).frame(width: columns.symbol, alignment: .leading)
+      Self.header(L10n.Trades.exit).frame(maxWidth: .infinity, alignment: .leading)
+      Self.header(L10n.Trades.result).frame(width: columns.money, alignment: .leading)
+    }
+    .padding(.horizontal, Self.rowInset)
+    .padding(.vertical, Tokens.Space.s)
+  }
+
+  /// The titles over the rows.
+  private var titledTable: some View {
+    VStack(spacing: 0) {
+      titles
+      table.frame(height: tableHeight)
+    }
+  }
+
   /// How much larger iOS draws the table's text (callout, at the screen's Dynamic Type size) than
   /// the Mac's 12 points it was measured in: the table's least width grows with it.
   static func typeGrowth(_ size: DynamicTypeSize) -> CGFloat {
@@ -538,16 +576,15 @@ private struct TradesTable: View {
         let least = Self.leastWidth * growth
         Group {
           if cardWidth >= least {
-            table
+            titledTable
           } else {
             ScrollView(.horizontal) {
-              table.frame(width: least, height: tableHeight)
+              titledTable.frame(width: least)
             }
             .withoutScrollIndicators()
           }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: tableHeight)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { cardWidth = $0 })
         #endif
         // Only the open positions are known: the closed trades are missing from the table, not absent.
@@ -572,6 +609,9 @@ private struct TradesTable: View {
 
   private var table: some View {
     let rows = rows
+    #if os(iOS)
+    let columns = sideColumns
+    #endif
     let growth = growth
     // Worked out once per render, in one pass over the rows (not a search per cell).
     let steps = RowEntrance.steps(rows.map(\.id), first: RowEntrance.tradesRows, risen: risen)
@@ -589,13 +629,21 @@ private struct TradesTable: View {
           }
         }
       }
+      #if os(iOS)
+      .width(columns.time)
+      #else
       .width(min: Column.timeMin * growth, ideal: Column.time * growth)
+      #endif
       TableColumn(Self.header(L10n.Trades.symbol)) { row in
         cell(row, step: steps[row.id]) {
           SymbolText(row.symbol).font(Tokens.Typography.calloutMono.weight(.semibold))
         }
       }
+      #if os(iOS)
+      .width(columns.symbol)
+      #else
       .width(min: Column.symbolMin * growth, ideal: Column.symbol * growth)
+      #endif
       TableColumn(Self.header(L10n.Trades.exit)) { row in
         cell(row, step: steps[row.id]) {
           switch row {
@@ -635,7 +683,11 @@ private struct TradesTable: View {
           }
         }
       }
+      #if os(iOS)
+      .width(columns.money)
+      #else
       .width(min: Column.moneyMin * growth, ideal: Column.money * growth)
+      #endif
     }
     .withoutScrollIndicators()
     // The rows stand on the card: the table's own background is another colour (black on a dark
@@ -649,6 +701,8 @@ private struct TradesTable: View {
       if let row = row(ids) { showOnChart(row.symbol) }
     }
     #else
+    // `titles` stands in its place.
+    .tableColumnHeaders(.hidden)
     // On iPad a tap is the primary action, so it would leave for the chart before the trade's
     // details could be read: a tap selects, and the chart is in the long-press menu.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)

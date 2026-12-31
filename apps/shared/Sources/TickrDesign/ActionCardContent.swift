@@ -9,6 +9,8 @@ struct ActionCardContent {
   let done: Text
   let consequence: Text
   let symbol: String
+  /// Drawn on the tile in place of `symbol`.
+  var glyph: DesignGlyph?
   let tone: Tone
   let held: Bool
   let doneLine: Text

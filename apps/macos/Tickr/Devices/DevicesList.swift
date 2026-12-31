@@ -24,8 +24,6 @@ public struct DevicesList: View {
   static let webSymbol = "globe"
   /// SF Symbol of a sign-in that did not say what it is.
   static let unknownSymbol = "questionmark.circle"
-  /// SF Symbol of the command that shows the places.
-  static let placesSymbol = "location.fill"
   /// Accessibility id of that command, for the UI tests.
   static let placesID = "devices-show-places"
   /// Accessibility id of the sign-out of every other device, for the UI tests.
@@ -192,7 +190,7 @@ public struct DevicesList: View {
     let check = Text(verbatim: LiveText.name(places.check))
     return beside(line, failed: failure != nil) {
       ActionCard(Text(DeviceText.showPlaces), done: Text(DeviceText.showPlaces), consequence: line,
-        symbol: Self.placesSymbol, tone: .accent, phase: places.step == .ready ? .ready : .loading,
+        glyph: .place, tone: .info, phase: places.step == .ready ? .ready : .loading,
         busyLine: places.step == .asking ? check : nil, asks: check) {
         Task { await places.show(client, reason: String(localized: DeviceText.placesReason)) }
       }
