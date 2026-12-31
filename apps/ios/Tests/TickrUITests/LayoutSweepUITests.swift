@@ -1482,13 +1482,17 @@ final class LayoutSweepUITests: XCTestCase {
 
   /// Home sideways down to its foot, dragged from a card so the tab bar does not hold the drag.
   func testSidewaysHome() {
-    linkStart("home")
-    XCUIDevice.shared.orientation = .landscapeLeft
-    sleep(4)
-    for page in 0..<7 {
-      frame("home-side-\(page)")
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.72))
-        .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.2)))
+    for state in ["flat", "one"] {
+      linkStart("home-\(state)")
+      XCUIDevice.shared.orientation = .landscapeLeft
+      sleep(4)
+      for page in 0..<3 {
+        frame("home-\(state)-\(page)")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.72))
+          .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.2)))
+        sleep(2)
+      }
+      XCUIDevice.shared.orientation = .portrait
       sleep(2)
     }
     XCUIDevice.shared.orientation = .portrait
