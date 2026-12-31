@@ -530,7 +530,8 @@ days that can be replayed. While the day is read, or could not be, the row holds
 (`ReplayWaitingBar`). The chart opens on the last 40 candles and follows the newest, with 5% of the
 window free after it (`ChartViewport.replayRoom`), so a sale on the newest candle shows its mark; nothing live
 is drawn.
-The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types).
+The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types). Choice
+cells stand in a `ChoiceGrid`: one width, and those side by side as tall as the tallest of them.
 
 On the Mac, the iPad and the unfolded Duo the bar takes the whole controls row, the day stands in the header after
 the price, and the chart opens on the last 90 candles (`Viewport.replay`). Scrolled back it stays put;
