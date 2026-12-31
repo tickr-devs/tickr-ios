@@ -310,6 +310,10 @@ jobs:
           case "$SETS" in *foldonly*)
             bash .github/frames/shoot.sh "Duo" testRestHand en light rest-duo-en ;;
           esac
+          case "$SETS" in *lastonly*)
+            bash .github/frames/shoot.sh "^iPhone \\d+$" testRestLast en light last-hand-en
+            bash .github/frames/shoot.sh "iPad Pro 1[13]" testRestLast es dark last-tab-es ;;
+          esac
           case "$SETS" in *moreonly*)
             bash .github/frames/shoot.sh "^iPhone \\d+$" testRestMore en light more-hand-en
             bash .github/frames/shoot.sh "iPad Pro 1[13]" testRestMore es dark more-tab-es ;;

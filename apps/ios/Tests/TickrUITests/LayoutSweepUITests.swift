@@ -1530,4 +1530,25 @@ final class LayoutSweepUITests: XCTestCase {
       if go("Not taken") || go("No tomadas") || go("No abiertas") { pages("not-taken", 2) } else { print(app.debugDescription) }
     }
   }
+
+  /// The choice of a broker account (iPhone), an open position without a stop in the trades of the day (iPad).
+  func testRestLast() {
+    if pad {
+      linkStart("one")
+      turn("nostop")
+      sleep(8)
+      if section("trades") { pages("nostop-trades", 2) }
+      return
+    }
+    linkStart("accounts-flat")
+    guard go("home.settings"), go("settings.account"), go("settings.broker") else { return print(app.debugDescription) }
+    frame("accounts")
+    guard go("Joint Margin") else { return print(app.debugDescription) }
+    frame("accounts-picked")
+    hold(["settings-broker-account-hold", "Hold to trade", "Mant"])
+    watch("accounts-sent", 14)
+    linkStart("flat")
+    openBot()
+    frame("flat-bot")
+  }
 }
