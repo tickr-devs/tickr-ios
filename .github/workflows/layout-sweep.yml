@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios') || contains(inputs.sets, 'matchios') || contains(inputs.sets, 'cardsios') || contains(inputs.sets, 'restios')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'recover') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios') || contains(inputs.sets, 'matchios') || contains(inputs.sets, 'cardsios') || contains(inputs.sets, 'restios')
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -69,6 +69,13 @@ jobs:
           sed -i '' 's#https://api.tickr.bot"#https://bot.invalid"#' SignIn.swift
           grep -n '127.0.0.1:8797"' AccountSignIn.swift; grep -n 'bot.invalid"' SignIn.swift
           ! grep -rn 'string: "https://[a-z.]*tickr.bot' .
+      # The recovery sign-in reaches this machine's stub only (recover_stub.py, port 8798).
+      - name: Point the sign-in at the recovery stub
+        if: contains(inputs.sets, 'recover')
+        run: |
+          cd apps/shared/Sources/TickrKit
+          sed -i '' 's#"https://api.tickr.bot"#"http://127.0.0.1:8798"#' SignIn.swift
+          grep -n '127.0.0.1:8798"' SignIn.swift
       - name: Build
         run: |
           xcodebuild build-for-testing -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
@@ -147,6 +154,18 @@ jobs:
           [ -n "$SHORT" ] || bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInFields en light signin-phone-light
           bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInFields es dark signin-phone-es
           cat "$RUNNER_TEMP/signin.log"
+      - name: Sign-in recovery screens
+        if: contains(inputs.sets, 'recover')
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          python3 .github/frames/recover_stub.py > "$RUNNER_TEMP/recover.log" 2>&1 &
+          sleep 2
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInRecovery en light recover-phone-light
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInRecovery en dark recover-phone-dark
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignInRecovery es light recover-phone-es
+          bash .github/frames/shoot.sh "iPad Pro 13" testSignInRecovery en light recover-pad-light
+          bash .github/frames/shoot.sh "iPad Pro 13" testSignInRecovery en dark recover-pad-dark
+          cat "$RUNNER_TEMP/recover.log"
       - name: Without a link, iPhone
         if: contains(inputs.sets, 'linkios')
         run: |
@@ -393,7 +412,17 @@ jobs:
         run: |
           python3 .github/frames/bot.py > "$RUNNER_TEMP/bot.log" 2>&1 &
           sleep 2; curl -sf http://127.0.0.1:8811/try/open/status > /dev/null
+      - name: Mac sign-in against the recovery stub
+        if: contains(inputs.sets, 'maclogin')
+        run: |
+          sed -i '' 's#"https://api.tickr.bot"#"http://127.0.0.1:8798"#' apps/shared/Sources/TickrKit/SignIn.swift
+          grep -n '127.0.0.1:8798"' apps/shared/Sources/TickrKit/SignIn.swift
+          python3 .github/frames/recover_stub.py > "$RUNNER_TEMP/recover.log" 2>&1 &
+          sleep 2
+          bash .github/frames/mac-signin.sh
+          cat "$RUNNER_TEMP/recover.log"
       - name: Mac window
+        if: "!contains(inputs.sets, 'maclogin')"
         env:
           GLIDE_ONLY: ${{ contains(inputs.sets, 'maclink-glide') && 'yes' || '' }}
           SETTINGS_ONLY: ${{ contains(inputs.sets, 'pagesonly') && 'yes' || '' }}

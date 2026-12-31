@@ -732,6 +732,63 @@ final class LayoutSweepUITests: XCTestCase {
     for step in 1...3 { sleep(2); focus("8-back-\(step)") }
   }
 
+  // MARK: - the recovery sign-in screens, against `.github/frames/recover_stub.py`
+
+  /// The first button whose label is one of `labels` (English and Spanish), tapped.
+  private func tapLabel(_ labels: [String], _ moment: String) {
+    let button = app.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+    guard button.waitForExistence(timeout: 8) else { say("MISS \(moment)"); return print(app.debugDescription) }
+    button.tap()
+    sleep(4)
+  }
+
+  /// Email and password typed, then Return: the stub answers by the email.
+  private func signIn(as email: String) {
+    let field = app.textFields.firstMatch
+    guard field.waitForExistence(timeout: 60) else { print(app.debugDescription); return XCTFail("no sign-in") }
+    field.tap()
+    app.typeText(email)
+    app.secureTextFields.firstMatch.tap()
+    app.typeText("made-up\n")
+    sleep(5)
+  }
+
+  /// The card with every way the stub lists, the code step, a wrong code, the recovery sheet, and
+  /// "Finish setting up" with its sheet. Made-up words only.
+  func testSignInRecovery() {
+    app.launchArguments = ["-askForNotifications", "NO", "-showTour", "NO", "-demoDay", "NO", "-AppleLanguages", "(\(language))"]
+    app.launch()
+    began = Date()
+    guard app.textFields.firstMatch.waitForExistence(timeout: 60) else { print(app.debugDescription); return XCTFail("no sign-in") }
+    sleep(4)
+    frame("1-card")
+    app.swipeUp()
+    sleep(2)
+    frame("1-card-end")
+    app.swipeDown()
+    signIn(as: "anna@example.invalid")
+    frame("2-code")
+    app.typeText("123456")
+    sleep(5)
+    frame("3-wrong-code")
+    tapLabel(["No access to the authenticator?", "¿Sin acceso al autenticador?"], "no authenticator")
+    sleep(4)
+    frame("4-recover-sheet")
+    tapLabel(["Done", "Listo"], "done")
+    frame("5-code-again")
+    print(app.debugDescription)
+    app.terminate()
+    app.launch()
+    signIn(as: "setup@example.invalid")
+    frame("6-finish")
+    tapLabel(["Open tickr.bot", "Abrir tickr.bot"], "open site")
+    sleep(4)
+    frame("7-setup-sheet")
+    tapLabel(["Done", "Listo"], "done")
+    tapLabel(["Use another account", "Usar otra cuenta"], "other account")
+    frame("8-back")
+  }
+
   // MARK: - screens without a link to the bot, against `.github/frames/link_server.py`
 
   private var linkSession = ""
