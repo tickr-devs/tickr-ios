@@ -1480,6 +1480,52 @@ final class LayoutSweepUITests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
   }
 
+  /// The sweep's own way back to the top of Symbols (the pull request's code), after its six pages down.
+  func testSweepSideways() {
+    for (name, size) in [("standard", "UICTContentSizeCategoryL"), ("largest", "UICTContentSizeCategoryAccessibilityXXXL")] {
+      linkStart("sweep-\(name)", size)
+      guard go("home.funnel"), go("funnel.stage") else { say("MISS symbols \(name)"); continue }
+      sleep(3)
+      for _ in 0..<6 { app.swipeUp(); sleep(1) }
+      frame("sweep-\(name)-end")
+      let top = sweepReach(app.textFields.firstMatch)
+      say("top \(name): \(top)")
+      app.swipeDown()
+      sleep(3)
+      frame("sweep-\(name)-top")
+      XCUIDevice.shared.orientation = .landscapeLeft
+      sleep(3)
+      for page in 0..<4 {
+        frame("sweep-\(name)-side-\(page)")
+        app.swipeUp()
+        sleep(1)
+      }
+      XCUIDevice.shared.orientation = .portrait
+      sleep(3)
+    }
+  }
+
+  private func sweepReach(_ element: XCUIElement) -> Bool {
+    for turn in 0...6 where !sweepSees(element) {
+      let window = app.windows.firstMatch.frame
+      let away = element.exists ? element.frame.midY - window.midY : nil
+      say("reach \(turn): \(away.map { "\($0)" } ?? "none")")
+      let lower = away.map { $0 > 0 } ?? false
+      let speed: XCUIGestureVelocity = away.map { abs($0) <= window.height } ?? false ? .slow : .default
+      if lower { app.swipeUp(velocity: speed) } else { app.swipeDown(velocity: speed) }
+    }
+    return sweepSees(element)
+  }
+
+  private func sweepSees(_ element: XCUIElement) -> Bool {
+    guard element.exists else { return false }
+    let frame = element.frame
+    guard !frame.isEmpty, app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY)), element.isHittable
+    else { return false }
+    let bar = app.navigationBars.firstMatch
+    return !bar.exists || frame.midY > bar.frame.maxY
+  }
+
   /// Home sideways down to its foot, dragged from a card so the tab bar does not hold the drag.
   func testSidewaysHome() {
     for state in ["flat"] {

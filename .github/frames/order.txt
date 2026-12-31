@@ -1,7 +1,4 @@
 app|b0549a169dd996ed2b319a55f7ec170e68710089
 serve|link_server.py
-shoot|^iPhone SE|testSidewaysSymbols|es|light|symbols-se-es-light
-shoot|^iPhone 1\de|testSidewaysSymbols|es|light|symbols-e-es-light
-shoot|^iPhone \d+$|testSidewaysSymbols|en|dark|symbols-hand-en-dark
-shoot|^iPhone \d+$|testSidewaysHome|en|light|home-hand-en-light
-shoot|^iPhone \d+$|testSidewaysHome|es|dark|home-hand-es-dark
+shoot|^iPhone SE|testSweepSideways|es|light|sweep-se-es-light
+shoot|^iPhone \d+$|testSweepSideways|en|light|sweep-hand-en-light
