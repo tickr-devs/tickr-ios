@@ -183,15 +183,16 @@ struct NoKeys: DeviceKeys {
     #expect(ends.all == [.expired] && transport.sent.isEmpty)
   }
 
-  /// Signs in with tickr.bot and then with the bot, which gives `answers`, and keeps the answer.
+  /// Signs in at the sign-in service (password, then the authenticator code) and then with the
+  /// bot, which gives `answers`, and keeps the answer.
   func signIn(_ answers: [ScriptedTransport.Answer]) async throws -> (sent: [URLRequest], key: any DeviceKey) {
     let transport = ScriptedTransport(
-      [.http(200, AccountSignInTests.signedIn), .http(200, AccountSignInTests.grant)] + answers
-        + [.http(401, AccountSignInTests.signedOut)])
+      [.http(200, AccountSignInTests.pending), .http(200, AccountSignInTests.grant)] + answers)
     let clock = clock
     let account = AccountSignIn(client: .mac, transport: transport, keys: keys, stepUpKeys: NoStepUpKeys(),
       attester: NoAttester(), now: { clock.now })
-    #expect(try await account.signIn(email: "owner@example.com", password: "pw") == .signedIn)
+    #expect(try await account.signIn(email: "owner@example.com", password: "pw") == .secondFactor([.authenticator]))
+    #expect(try await account.secondFactor(code: "123456") == .signedIn)
     let answer = try await account.botSession(name: "Mac")
     #expect(await session(transport).signedIn(answer.session, key: answer.key))
     return (transport.sent, try keys.restore(try #require(answer.key)))
@@ -199,13 +200,12 @@ struct NoKeys: DeviceKeys {
 
   @Test func aSignInProvesTheKeyItKeepsAndSendsItsGrantAgainWithTheNonce() async throws {
     let (sent, key) = try await signIn([Self.asks("n1"), .http(200, Self.bound("a1"))])
-    try #require(sent.count == 5)
+    try #require(sent.count == 4)
     #expect(sent[2].httpBody == sent[3].httpBody && sent[3].httpBody != nil)
     let proof = try Self.claims(sent[3], by: key)
     #expect(proof["htu"] as? String == "https://api.tickr.bot/session" && proof["nonce"] as? String == "n1")
-    // tickr.bot's session is deleted, and tickr.bot never sees a proof.
-    #expect(sent[4].httpMethod == "DELETE" && sent[4].url?.host() == "tickr.bot")
-    #expect([sent[0], sent[1], sent[4]].allSatisfy { $0.value(forHTTPHeaderField: "DPoP") == nil })
+    // The sign-in service never sees a proof.
+    #expect([sent[0], sent[1]].allSatisfy { $0.value(forHTTPHeaderField: "DPoP") == nil })
     #expect(BotTokens.kept(in: Keychain(items: items))?.deviceKey == key.stored)
   }
 
