@@ -1487,4 +1487,47 @@ final class LayoutSweepUITests: XCTestCase {
     }
     print(app.debugDescription)
   }
+
+  /// A close that waits for its stop, Close all of two, a stop with open positions, a hand sale, a lost stop being closed,
+  /// and the entries not taken: iPhone and iPad.
+  func testRestMore() {
+    let page = { if !self.pad { self.go("tab.positions") } }
+    let overview = { if !self.pad { self.go("tab.home") } }
+    words(1, "stuck")
+    linkSession = "\(session)-1"
+    page()
+    turn("flatten", "commands/flatten", "{\"symbol\":\"MVLD\"}")
+    sleep(14)
+    pages("stuck-positions", 2)
+    overview()
+    pages("stuck-home", 2)
+    words(2, "open")
+    linkSession = "\(session)-2"
+    page()
+    hold(["Close all", "Cerrar todo", "Cerrar las"])
+    watch("all", 24)
+    words(3, "open")
+    linkSession = "\(session)-3"
+    turn("stop", "commands/stop-bot", "{\"mode\":\"leave_open\"}")
+    sleep(18)
+    pages("stopped-open-home", 3)
+    page()
+    pages("stopped-open-positions", 3)
+    words(4, "gone")
+    page()
+    pages("hand-sale", 2)
+    words(5, "open")
+    linkSession = "\(session)-5"
+    turn("nostop")
+    sleep(8)
+    page()
+    pages("nostop", 2)
+    turn("flatten", "commands/flatten", "{\"symbol\":\"MVLD\"}")
+    watch("nostop-closing", 6)
+    launch(at: Self.demo)
+    sleep(8)
+    if pad ? section("trades") : go("tab.activity") {
+      if go("Not taken") || go("No tomadas") || go("No abiertas") { pages("not-taken", 2) } else { print(app.debugDescription) }
+    }
+  }
 }
