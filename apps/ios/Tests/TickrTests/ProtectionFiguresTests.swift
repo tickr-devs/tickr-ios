@@ -39,4 +39,12 @@ import UIKit
       .sizeThatFits(in: CGSize(width: Self.room, height: .greatestFiniteMagnitude))
     #expect(size.width <= Self.room)
   }
+
+  @Test("The broker's last read is amber once it is an old one, red only when there was none")
+  func brokerRead() {
+    #expect(ProtectionSteps.brokerTone(readAt: .now, current: true) == .profit)
+    #expect(ProtectionSteps.brokerTone(readAt: .now, current: false) == .warning)
+    #expect(ProtectionSteps.brokerTone(readAt: nil, current: false) == .loss)
+    #expect(ProtectionSteps.brokerTone(readAt: nil, current: true) == .loss)
+  }
 }

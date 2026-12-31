@@ -24,12 +24,13 @@ extension StreamHealth {
 // MARK: - stop protection
 
 extension BrokerCheck {
-  /// The check stage's colour; nil is the stage's own, only while the broker agrees. An unknown
+  /// The check stage's colour; nil is the stage's own, only while the broker agrees; an old
+  /// match is amber, as a stop of that age. An unknown
   /// state is quiet, never a healthy colour.
   public var tone: Tone? {
     switch self {
     case .agrees: nil
-    case .calmFences: .warning
+    case .agreed, .calmFences: .warning
     case .fails: .loss
     case .unknown: .neutral
     }
@@ -119,20 +120,35 @@ extension StopState {
   }
 }
 
+extension StatusV1 {
+  /// `StopState.stageTone` of this status's positions, said as in every other place (`stopSaid`): the
+  /// working stops of a status that no longer stands (`current` false) are amber, never green.
+  public func stopStageTone(day: [FlowStopState], current: Bool) -> Tone {
+    StopState.stageTone(open: positions.map { stopSaid($0, current: current).state }, day: day)
+  }
+}
+
 /// A position's protection as a glyph tile: the state's symbol in its tone, pulsing once each time
 /// the state or the stop's price changes while the position is unprotected. Its hint and
 /// VoiceOver label name the symbol and the state ("ABCD · pending"). The same in both apps;
-/// `style` only sets its size (`.tile` beside a large symbol, `.compact` in rows).
+/// `style` only sets its size (`.tile` beside a large symbol, `.compact` in rows). With `said`
+/// (`StatusV1.stopSaid`) the symbol stays the stop's own while its tone and words follow it: a silent
+/// bot's working stop keeps its shield, amber, with the time of its last check.
 public struct StopGlyph: View {
   let state: StopState
   let symbol: String
   let price: DecimalString?
   let style: StateGlyph.Style
+  let said: StatusV1.StopSaid?
 
   /// Between the symbol and the state in the label.
   static let separator = " · "
 
-  public init(state: StopState, symbol: String, price: DecimalString? = nil, style: StateGlyph.Style = .compact) {
+  public init(
+    state: StopState, symbol: String, price: DecimalString? = nil, style: StateGlyph.Style = .compact,
+    said: StatusV1.StopSaid?
+  ) {
+    self.said = said
     self.state = state
     self.symbol = symbol
     self.price = price
@@ -140,7 +156,8 @@ public struct StopGlyph: View {
   }
 
   public var body: some View {
-    StateGlyph(state.symbol, tone: state.tone, label: Text(verbatim: Self.label(state, symbol: symbol)),
+    StateGlyph(state.symbol, tone: (said?.state ?? state).tone,
+      label: Text(verbatim: said.map { symbol + Self.separator + $0.title } ?? Self.label(state, symbol: symbol)),
       live: !state.isProtected, event: [AnyHashable(state), AnyHashable(price)], style: style)
   }
 

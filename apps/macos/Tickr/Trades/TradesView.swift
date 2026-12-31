@@ -795,14 +795,16 @@ enum TradeRow: Identifiable {
 }
 
 /// An open position's size, entry and stop in the trades table: "10 @ 12.34 · stop 11.90 ✓",
-/// the tick only once the broker confirmed the stop (MacTrades v134); its state in words when
-/// it has no stop price.
+/// the tick only once the broker confirmed the stop (MacTrades v134), a clock and an amber stop once
+/// the bot is silent; its state in words when it has no stop price.
 struct OpenLine: View {
   @Environment(AppModel.self) private var model
   let row: PositionRow
 
   /// Symbol after a confirmed stop.
   static let confirmedSymbol = "checkmark"
+  /// Symbol after a stop a silent bot last saw working.
+  static let oldSymbol = "clock"
 
   /// The line's words: "stop" with its price, or the state alone, which already names the stop.
   static func text(_ row: PositionRow, stopTitle: String) -> LocalizedStringResource {
@@ -814,13 +816,31 @@ struct OpenLine: View {
     return L10n.Trades.openLine(quantity, entry, Format.price(stop))
   }
 
+  /// The line of a silent bot's position: only its stop is amber, the size and the entry still hold.
+  static func oldText(_ row: PositionRow, stopTitle: String) -> AttributedString {
+    let stop = row.stop.map { String(localized: L10n.Risk.slotStop(Format.price($0))) } ?? stopTitle
+    var line = AttributedString(String(localized: L10n.Trades.openLineNoPrice(Format.quantity(row.quantity),
+      Format.price(row.entry), stop)))
+    line.swiftUI.foregroundColor = Palette.textSecondary
+    if let range = line.range(of: stop, options: .backwards) {
+      line[range].swiftUI.foregroundColor = Palette.warningText
+    }
+    return line
+  }
+
   var body: some View {
-    let state = model.status?.coverState(row.position) ?? row.position.stop.state
+    let state = model.stopTone(row.position)
+    let old = row.position.stop.state.isProtected && !state.isProtected && model.standingStatus == nil
     let title = model.stopTitle(row.position)
     HStack(spacing: Tokens.Space.xxs) {
-      Text(Self.text(row, stopTitle: title))
-      if state.isProtected {
-        Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
+      if old {
+        Text(Self.oldText(row, stopTitle: title))
+        Image(systemName: Self.oldSymbol).accessibilityHidden(true)
+      } else {
+        Text(Self.text(row, stopTitle: title))
+        if state.isProtected {
+          Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
+        }
       }
     }
     .font(Tokens.Typography.captionMono)

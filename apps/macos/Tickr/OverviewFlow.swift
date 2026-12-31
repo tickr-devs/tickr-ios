@@ -35,9 +35,12 @@ enum FlowStages {
 
   /// Live fences come first (they come from the status, newer than any reconciliation), then the
   /// latest reconciliation's mismatch or match; without one, unknown with the bot's cause.
-  static func reconcile(liveFences: [Fence]?, calm: Bool = false, latest: FlowReconcileV1?) -> Reconcile {
+  /// A match is amber once the last comparison no longer holds (`current` false).
+  static func reconcile(
+    liveFences: [Fence]?, calm: Bool = false, latest: FlowReconcileV1?, current: Bool
+  ) -> Reconcile {
     let fences = liveFences?.blocks ?? []
-    let check = BrokerCheck(fencesOn: !fences.isEmpty, calm: calm, agreement: latest?.agreement)
+    let check = BrokerCheck(fencesOn: !fences.isEmpty, calm: calm, agreement: latest?.agreement, current: current)
     if !fences.isEmpty {
       return Reconcile(value: String(localized: L10n.Common.fences(fences.count)), note: nil, check: check)
     }
@@ -299,23 +302,21 @@ struct WatchingRow: View {
           let name = Text(verbatim: title)
             .font(Tokens.Typography.caption)
             .foregroundStyle(Palette.textTertiary)
-          let figures = Text(verbatim: state)
-            .font(Tokens.Typography.captionMono)
-            .foregroundStyle(Palette.textSecondary)
           ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
               name.frame(maxWidth: .infinity, alignment: .leading)
-              figures
+              // Whole beside the name: offered half the row, it wrapped with room left over.
+              figures(Text(verbatim: state)).fixedSize()
             }
             VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
               name
-              figures
+              figures(PartsText(verbatim: state))
             }
           }
           .plainTip(check.note)
         } else {
           // No failed check: what the record holds and lacks, in place of the check.
-          Text(verbatim: state)
+          PartsText(verbatim: state)
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textTertiary)
         }
@@ -337,6 +338,13 @@ struct WatchingRow: View {
     .overlay {
       RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin)
     }
+  }
+
+  /// Where the measured value stands, as the row's figures.
+  private func figures(_ text: some View) -> some View {
+    text
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textSecondary)
   }
 
   /// How far the measured value has come towards passing, as a thin bar in the verdict's colour;
@@ -492,12 +500,13 @@ private struct MoverRuleButton: View {
 
 extension AppModel {
   /// The shown day's reconcile stage: live fences and the latest reconciliation today; a
-  /// recorded day's clean-day verdict otherwise (its flow carries no reconciliation).
+  /// recorded day's clean-day verdict otherwise (its flow carries no reconciliation). A bot at rest
+  /// compares nothing, so its last match keeps the stage's colour (`BotHearing.holdsLastCheck`).
   var shownReconcile: FlowStages.Reconcile {
     if let clean = shownSummary?.clean {
       return FlowStages.reconcile(recorded: clean)
     }
     return FlowStages.reconcile(liveFences: isLive ? status?.fences : nil, calm: status?.fencesRaiseNoAlarm == true,
-      latest: flow?.reconcile)
+      latest: flow?.reconcile, current: hearing?.holdsLastCheck != false)
   }
 }

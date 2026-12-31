@@ -67,10 +67,12 @@ struct CandleChart: View {
   /// The bid the chart was last drawn again for: the scale's labels keep clear of the
   /// price's tag there. Set when the tag has moved too far from it (`tagLeft`); nil before.
   @State private var drawnPrice: Double?
-  /// Where the button that opens the chart on the whole screen lies; nil without it.
+  /// Where the button that opens the chart on the whole screen lies, or lay last.
   @State private var expandFrame: CGRect?
   /// Each band pane's plot height, in points (RSI, stochastic): whether its band labels fit.
   @State private var bandHeights: [ChartPane: CGFloat] = [:]
+  /// Height of the volume pane's name with its gap above, in points; zero until it is laid out.
+  @State private var volumeNameHeight: CGFloat = 0
 
   /// Share of a candle's slot its body fills; the rest is the gap between candles.
   static let bodyShare = 0.66
@@ -184,10 +186,13 @@ struct CandleChart: View {
     }
   }
 
+  /// Whether the chart shows the button that opens it on the whole screen.
+  private var opensWhole: Bool { fullChart?.wrappedValue == false }
+
   /// Opens the chart on the whole screen: a round button in the price pane's lower corner, clear
   /// of the price scale and of the time axis, which is the price pane's while it has no study.
   @ViewBuilder private var expandButton: some View {
-    if let fullChart, !fullChart.wrappedValue {
+    if let fullChart, opensWhole {
       Button { fullChart.wrappedValue = true } label: {
         Image(systemName: FullChartSymbols.expand)
       }
@@ -230,7 +235,9 @@ struct CandleChart: View {
           .foregroundStyle(level.color)
           .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
       }
-      ForEach(decisions) { mark in
+      // One whose price is off the scale is left out, as the last price's line is: drawn under the plot
+      // it would run through the time labels (`labelRoom`).
+      ForEach(decisions.filter { scale.contains($0.price) }) { mark in
         PointMark(x: .value(Plot.time, mark.time), y: .value(Plot.price, mark.price))
           .symbol {
             Image(systemName: mark.hollow ? Self.skippedSymbol : Self.decisionSymbol)
@@ -240,7 +247,7 @@ struct CandleChart: View {
       }
       // The trades after the decisions: drawn later, over a decision's diamond on the same bar.
       // The plates of both are drawn over the chart, placed apart (`ChartMarkPlates`).
-      ForEach(marks) { mark in
+      ForEach(marks.filter { scale.contains($0.price) }) { mark in
         PointMark(x: .value(Plot.time, mark.time), y: .value(Plot.price, mark.price))
           .symbol {
             Image(systemName: mark.kind == .entry ? Self.entrySymbol : Self.exitSymbol)
@@ -248,7 +255,7 @@ struct CandleChart: View {
               .foregroundStyle(mark.color)
           }
       }
-      if let last = candles.last {
+      if let last = candles.last, scale.contains(last.close) {
         RuleMark(y: .value(Plot.price, last.close))
           .foregroundStyle(color(last).opacity(live ? Tokens.Opacity.border : Tokens.Opacity.faint))
           .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.hairline, dash: Tokens.Stroke.dashFine))
@@ -267,7 +274,7 @@ struct CandleChart: View {
   }
 
   /// Where the price tags are drawn on the axis, in prices: placed apart as `AxisTags` draws
-  /// them (`AxisLabels.placed`), a high or low beside a plate left out.
+  /// them (`AxisLabels.placed`), a high or low beside a plate and a tag off the scale left out.
   private func shownTagValues(span: ClosedRange<Double>) -> [Double] {
     let tags = priceTags
     let range = span.upperBound - span.lowerBound
@@ -453,10 +460,12 @@ struct CandleChart: View {
   fileprivate func redraw(at price: Double) { drawnPrice = price }
 
   /// Whether the price's tag at `now` stands too far from `drawn`, where the chart was last drawn
-  /// around it, on a pane `height` points tall that shows `span` of price: past
-  /// `tagSlack` it would reach the scale's labels.
-  static func tagLeft(_ drawn: Double, now: Double, span: Double, height: CGFloat) -> Bool {
+  /// around it, on a pane `height` points tall that shows `scale`: past `tagSlack` it would reach the
+  /// scale's labels. Or whether it came onto the scale or left it: off the scale no label gives way to it.
+  static func tagLeft(_ drawn: Double, now: Double, scale: ClosedRange<Double>, height: CGFloat) -> Bool {
+    let span = scale.upperBound - scale.lowerBound
     guard span > 0 else { return false }
+    if scale.contains(drawn) != scale.contains(now) { return true }
     return abs(now - drawn) / span * Double(height) > Double(tagSlack)
   }
 
@@ -649,19 +658,21 @@ struct CandleChart: View {
       ChartMarkPlates.Plate(time: mark.time, price: mark.price, label: mark.label, color: mark.color,
         textColor: mark.color, side: .above)
     }
-    let columns = candles[drawn].map { candle in
+    // Only what the chart draws is in the plates' way: a line's closes, never the candles behind them.
+    let line = lines.kind.drawsLine ? ChartMarkPlates.pieces(of: candles[drawn].map { ($0.middle, $0.close) }) : []
+    let columns = lines.kind.drawsLine ? [] : drawnCandles[drawn].map { candle in
       ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
     }
     let glyphs = marks.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
       + decisions.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
     // Where the line begins on screen (the entry, or the left edge), on a plate so candles under
     // it never hide it; at the right end it ran into the price tags on the scale.
-    let lines = levels.map { level in
+    let positions = levels.map { level in
       ChartMarkPlates.Level(price: level.price, label: level.label, color: level.color,
         textColor: level.textColor, since: max(level.since, windowStart))
     }
-    return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, levels: lines, proxy: proxy,
-      cover: expandFrame, window: visibleLength)
+    return ChartMarkPlates(plates: trades + verdicts, columns: columns, line: line, glyphs: glyphs, levels: positions,
+      proxy: proxy, cover: opensWhole ? expandFrame : nil, window: visibleLength)
   }
 
   /// The drawings over the part of the plot on screen; nil without candles or room.
@@ -722,6 +733,9 @@ struct CandleChart: View {
     }
     .font(Tokens.Typography.annotation)
     .foregroundStyle(Palette.textQuaternary)
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+      if pane == .volume { volumeNameHeight = height + Tokens.Space.xs }
+    }
     .padding(Tokens.Space.xs)
     // Clear of the × at the top right: a long name (the volume's, at large text sizes on an
     // iPad) wraps before it reaches the button.
@@ -1268,7 +1282,15 @@ struct CandleChart: View {
   /// Zero to the largest volume on screen, with room above it for the pane's name.
   private var volumeSpan: ClosedRange<Double> {
     let ceiling = candles[visibleIndices].map(\.volume).max() ?? 0
-    return 0...max(ceiling * (1 + Self.volumeHeadroom), 1)
+    return 0...max(Self.volumeTop(largest: ceiling, name: volumeNameHeight), 1)
+  }
+
+  /// The top of the volume scale that ends a bar of `largest` right under a name reaching `name` points
+  /// into the pane: the name's share of the pane's own height, at least `volumeHeadroom` and at most
+  /// `volumeNameMost` (a name on several lines at the largest text sizes leaves the bars their half).
+  static func volumeTop(largest: Double, name: CGFloat) -> Double {
+    let least = volumeHeadroom / (1 + volumeHeadroom)
+    return largest / (1 - min(max(Double(name / Tokens.Chart.studyPaneHeight), least), volumeNameMost))
   }
 
   private var pinch: some Gesture {
@@ -1285,8 +1307,10 @@ struct CandleChart: View {
 
   /// Relative volume: one decimal ("2.6").
   static let ratioDigits = 1
-  /// Share of the largest volume on screen left free above it, for the pane's name.
+  /// Least share of the largest volume on screen left free above it, for the pane's name.
   static let volumeHeadroom = 0.35
+  /// Largest share of the volume pane its name takes from the bars.
+  static let volumeNameMost = 0.5
 
   /// "23.4K": a volume, as on the iPhone (`Volume.compact`).
   static func volumeText(_ value: Double) -> String {
@@ -1408,14 +1432,36 @@ private struct SharedAxis: ViewModifier {
   }
 }
 
+/// A plot's own area and the `below` points under it.
+struct PlotClip: Shape {
+  let below: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + below))
+  }
+}
+
 extension SharedAxis {
+  /// How far under the price pane's plot its clip reaches. On iPad and the iPhone Duo a chart that
+  /// scrolls draws its time labels inside the plot's clip, which cut them away once the chart was
+  /// zoomed. Nothing else is drawn there: the scale holds every candle, line and level on screen, and
+  /// `priceChart` leaves out a decision, a trade and the last price's line off it.
+  private var labelRoom: CGFloat {
+    #if os(iOS)
+    showsTime && chart.zoomed ? Tokens.Chart.timeAxisHeight : 0
+    #else
+    0
+    #endif
+  }
+
   /// Only the price pane scrolls; the panes below draw the window it shows. A scrolling chart
   /// is an AppKit scroll view, and three or four of them bound to one scroll position set each
   /// other's position inside a layout pass until AppKit threw ("needs another Update
   /// Constraints in Window pass"), on opening the chart with several panes.
   @ViewBuilder func scrolling(_ content: Content) -> some View {
     // Every pane's marks are clipped to its plot: a line or marker off the value scale ends at
-    // the plot's edge instead of running over the controls above the chart. The
+    // the plot's edge instead of running over the controls above the chart. Only under a zoomed price
+    // pane on iPad and iPhone does the clip reach lower, for the time labels (`labelRoom`). The
     // marks' and lines' labels, the crosshair and the axis tags are an overlay, not clipped.
     if pane == .price {
       content
@@ -1424,7 +1470,7 @@ extension SharedAxis {
         .chartXVisibleDomain(length: chart.visibleLength)
         .chartScrollPosition(x: chart.scrollPosition)
         .chartPlotStyle { plotArea in
-          plotArea.clipped()
+          plotArea.clipShape(PlotClip(below: labelRoom))
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { plotHeight?($0) })
         }
         // What it really draws becomes the lower panes' time scale.
@@ -1556,7 +1602,7 @@ private struct AxisTags: View {
   private func leftAt(_ price: Double?, height: CGFloat) -> Double? {
     guard let price, let drawn = tags.first(where: \.isPrice)?.value,
       let top = proxy.value(atY: 0, as: Double.self), let bottom = proxy.value(atY: height, as: Double.self),
-      CandleChart.tagLeft(drawn, now: price, span: top - bottom, height: height)
+      CandleChart.tagLeft(drawn, now: price, scale: min(bottom, top)...top, height: height)
     else { return nil }
     return price
   }
@@ -1564,14 +1610,14 @@ private struct AxisTags: View {
   /// The tags inside the plot with where each sits (`AxisLabels.placed`): the coloured plates
   /// (last price, entry, stop) moved apart top to bottom so no two are closer than
   /// `CandleChart.tagSpacing`, and kept inside the plot's `height`; a plain high or low that close
-  /// to a plate is left out.
+  /// to a plate is left out, and so is a tag off the scale.
   /// With each, where the forming candle's countdown under it sits (one `tagSpacing` lower), for
   /// a tag with `closesAt` whose countdown fits inside the plot (`AxisLabels.countdownFits`); the
   /// room under it is kept only then.
   static func placed(_ tags: [AxisTag], proxy: ChartProxy, height: CGFloat) -> [(tag: AxisTag, y: CGFloat, countdown: CGFloat?)] {
     let spacing = Double(CandleChart.tagSpacing)
     let inside: [(tag: AxisTag, axis: AxisLabels.Tag)] = tags.compactMap { tag in
-      guard let y = proxy.position(forY: tag.value), y >= 0, y <= height else { return nil }
+      guard let y = proxy.position(forY: tag.value) else { return nil }
       let tall = tag.closesAt != nil && AxisLabels.countdownFits(under: Double(y), spacing: spacing, height: Double(height))
       return (tag: tag, axis: AxisLabels.Tag(y: Double(y), plain: tag.plain, tall: tall))
     }

@@ -2,6 +2,8 @@
 public enum BrokerCheck: Hashable, Sendable {
   /// They agree, and no fence is on.
   case agrees
+  /// They agreed when the bot was last heard, and no fence was on: nothing says so of now.
+  case agreed
   /// Fences are on that raise no alarm (`StatusV1.fencesRaiseNoAlarm`): a pause, an ordinary close,
   /// a new stop on its way.
   case calmFences
@@ -10,13 +12,15 @@ public enum BrokerCheck: Hashable, Sendable {
   /// Nothing has been compared yet.
   case unknown
 
-  /// Live fences come first: the status is newer than any reconciliation.
-  public init(fencesOn: Bool, calm: Bool, agreement: Agreement?) {
+  /// Live fences come first: the status is newer than any reconciliation. `current`: the
+  /// last comparison still holds (`BotHearing.holdsLastCheck`); else a match is an old one, a mismatch
+  /// stays one.
+  public init(fencesOn: Bool, calm: Bool, agreement: Agreement?, current: Bool) {
     if fencesOn {
       self = calm ? .calmFences : .fails
     } else {
       self = switch agreement {
-      case .match: .agrees
+      case .match: current ? .agrees : .agreed
       case .mismatch: .fails
       case nil: .unknown
       }
@@ -36,6 +40,6 @@ public enum BrokerCheck: Hashable, Sendable {
     }
   }
 
-  /// Whether the records agree with the broker; nil while nothing says.
-  public var agrees: Bool? { self == .unknown ? nil : self == .agrees }
+  /// Whether the records agree with the broker, or did when last heard; nil while nothing says.
+  public var agrees: Bool? { self == .unknown ? nil : self == .agrees || self == .agreed }
 }

@@ -124,7 +124,7 @@ enum L10n {
     }
     /// Argument: how long ago (TickrKit `Elapsed`, "3 s", "2 d").
     static func ago(_ age: String) -> LocalizedStringResource {
-      LocalizedStringResource("format.ago", defaultValue: "\(age) ago", bundle: L10n.bundle)
+      LocalizedStringResource("format.ago", defaultValue: "\(age)\u{00A0}ago", bundle: L10n.bundle)
     }
     static func seconds(_ value: String) -> LocalizedStringResource {
       LocalizedStringResource("format.seconds", defaultValue: "\(value)\u{00A0}s", bundle: L10n.bundle)
@@ -167,6 +167,10 @@ enum L10n {
     }
     static var pending: LocalizedStringResource {
       LocalizedStringResource("stop.pending", defaultValue: "Stop pending", bundle: L10n.bundle)
+    }
+    /// In place of a working stop's state once the bot is silent: when it last read the broker.
+    static func checked(_ time: String) -> LocalizedStringResource {
+      LocalizedStringResource("stop.checked", defaultValue: "Checked \(time)", bundle: L10n.bundle)
     }
     static var missing: LocalizedStringResource {
       LocalizedStringResource("stop.missing", defaultValue: "No stop", bundle: L10n.bundle)
@@ -836,9 +840,6 @@ enum L10n {
         defaultValue: "Reading the bot's settings…",
         bundle: L10n.bundle)
     }
-    static func beforeClose(_ minutes: Int) -> LocalizedStringResource {
-      LocalizedStringResource("settings.beforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
-    }
     static var jobs: LocalizedStringResource {
       LocalizedStringResource("settings.jobs", defaultValue: "Scheduled jobs", bundle: L10n.bundle)
     }
@@ -1015,6 +1016,12 @@ enum L10n {
       LocalizedStringResource("settings.notTradedHint",
         defaultValue: "Pre-market and after-hours are not traded yet",
         bundle: L10n.bundle)
+    }
+    static var notTradedAfterHours: LocalizedStringResource {
+      LocalizedStringResource("settings.notTradedAfterHours", defaultValue: "After-hours are not traded", bundle: L10n.bundle)
+    }
+    static var notTradedPreMarket: LocalizedStringResource {
+      LocalizedStringResource("settings.notTradedPreMarket", defaultValue: "The pre-market is not traded", bundle: L10n.bundle)
     }
     /// Morning check: every check passed.
     static func morningAllPassed(_ count: Int) -> LocalizedStringResource {
@@ -2249,10 +2256,6 @@ enum L10n {
     static var halfDays: LocalizedStringResource {
       LocalizedStringResource("risk.halfDays", defaultValue: "Half days", bundle: L10n.bundle)
     }
-    /// Minutes before the close.
-    static func minutesBeforeClose(_ minutes: Int) -> LocalizedStringResource {
-      LocalizedStringResource("risk.minutesBeforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
-    }
     /// Card title: broker account.
     static var account: LocalizedStringResource {
       LocalizedStringResource("risk.account", defaultValue: "Account", bundle: L10n.bundle)
@@ -2424,11 +2427,21 @@ enum L10n {
         defaultValue: "No next read: the bot is not running",
         bundle: L10n.bundle)
     }
-    /// GET /jobs failed.
+    /// The bot is silent when it should answer: whether it still reads the broker is not known.
+    static var nextReadSilent: LocalizedStringResource {
+      LocalizedStringResource("risk.nextReadSilent",
+        defaultValue: "Next read unknown: the bot isn’t answering",
+        bundle: L10n.bundle)
+    }
+    /// GET /jobs, or the bot's status, could not be read.
     static var jobsUnavailable: LocalizedStringResource {
       LocalizedStringResource("risk.jobsUnavailable",
         defaultValue: "Next read unknown: jobs unavailable",
         bundle: L10n.bundle)
+    }
+    /// The bot's status or GET /jobs has not answered yet.
+    static var jobsReading: LocalizedStringResource {
+      LocalizedStringResource("risk.jobsReading", defaultValue: "Reading the jobs…", bundle: L10n.bundle)
     }
     /// Loss card pill while the bot status is unknown.
     static var entriesUnknown: LocalizedStringResource {

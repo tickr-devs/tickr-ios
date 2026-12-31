@@ -259,14 +259,16 @@ private struct PositionChips: View {
     HStack(spacing: Tokens.Space.s) {
       ForEach(positions, id: \.symbol) { position in
         let isSelected = position.symbol == selected
+        let said = status.stopSaid(position, current: model.isFresh)
         Button {
           model.selectedSymbol = position.symbol
         } label: {
           VStack(spacing: Tokens.Space.xxs) {
             HStack(spacing: Tokens.Space.xs) {
               // Every tab carries its stop's dot, as on the Mac and the Main board: green verified,
-              // amber pending, red missing (`StopState.tone`); the words are the tab's accessibility value.
-              StopDot(status.coverState(position))
+              // amber pending or a silent bot's, red missing (`stopSaid`); the words are the tab's
+              // accessibility value.
+              StopDot(said.state)
               SymbolText(position.symbol)
             }
             .font(Tokens.Typography.footnoteMonoBold)
@@ -291,7 +293,7 @@ private struct PositionChips: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityValue(Text(verbatim: status.coverTitle(position)))
+        .accessibilityValue(Text(verbatim: said.title))
         .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
       }
       ForEach(0..<freeSlots, id: \.self) { _ in
@@ -348,7 +350,7 @@ private struct PositionDetail: View {
           SymbolText(position.symbol)
             .font(Tokens.Typography.hero)
             .fixedSize()
-          Text(L10n.Positions.shares(position.quantity.grouped, Money.price(position.entryPrice.value),
+          PartsText(L10n.Positions.shares(position.quantity.grouped, Money.price(position.entryPrice.value),
             Format.clock(position.openedAt.date)))
             .font(Tokens.Typography.annotation)
             .foregroundStyle(Palette.textTertiary)
@@ -393,11 +395,11 @@ private struct PositionDetail: View {
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
       let closing = status.closeSteps(position)
-      let cover = (state: status.coverState(position), title: status.coverTitle(position))
+      let said = status.stopSaid(position, current: model.isFresh)
       let soldElsewhere = status.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
       ProtectionCard(position: position, marks: marks, brokerReadAt: status.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
-        waiting: status.awaitsItsStop(position), cover: cover, soldElsewhere: soldElsewhere,
+        waiting: status.awaitsItsStop(position), stop: status.coverState(position), said: said, soldElsewhere: soldElsewhere,
         kept: keptOpen)
         .rise(step: Order.protection.rawValue)
     }
@@ -555,9 +557,11 @@ private struct ProtectionCard: View {
   let closing: PositionCloseV1?
   /// The broker still has to confirm the stop, as after every entry (`awaitsItsStop`).
   let waiting: Bool
-  /// Its stop's state and name for the steps of "How it was protected": pending and "closing" while
-  /// the bot sells the position.
-  let cover: (state: StopState, title: String)
+  /// Its stop's state for the steps of "How it was protected": pending while the bot sells the position.
+  let stop: StopState
+  /// How that stop is said now: "closing" while the bot sells the position, amber with the time of its
+  /// last check once the bot is silent.
+  let said: StatusV1.StopSaid
   /// The broker holds none of the position: that heading and both share counts stand in place of the
   /// stop's line and figures (`HandSaleQuestion`). The question whether it was sold by hand is in the
   /// close card (`HandSaleChoice`).
@@ -565,9 +569,11 @@ private struct ProtectionCard: View {
   @Binding var kept: Bool
 
   var body: some View {
-    let stop = position.stop.price?.value
+    let level = position.stop.price?.value
     let state = position.stop.state
-    let price = stop.map { Money.price($0) } ?? Format.missing
+    // A silent bot's working stop keeps its shield and words, in amber.
+    let tone = state.isProtected ? said.state.tone : state.tone
+    let price = level.map { Money.price($0) } ?? Format.missing
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       CardLabel(L10n.Positions.protection)
       if let closing {
@@ -583,20 +589,20 @@ private struct ProtectionCard: View {
             : L10n.Positions.stopState(price, Board.stopStateTitle(state)))
             .fixedSize(horizontal: false, vertical: true)
         } icon: {
-          Image(systemName: state.symbol).foregroundStyle(state.tone.text)
+          Image(systemName: state.symbol).foregroundStyle(tone.text)
         }
         .font(Tokens.Typography.headline)
-        .foregroundStyle(state == .verified ? Palette.textPrimary : state.tone.text)
+        .foregroundStyle(state == .verified ? Palette.textPrimary : tone.text)
       }
       // They measure the stop, so they go while the broker holds none of the position.
       if soldElsewhere == nil {
-        ProtectionFigures(entry: position.entryPrice.value, stop: stop, quantity: position.quantity.value, marks: marks)
+        ProtectionFigures(entry: position.entryPrice.value, stop: level, quantity: position.quantity.value, marks: marks)
       }
       // When the bot last read the broker; amber while that read is not current.
       FooterDetail(L10n.Positions.howProtected,
         summary: String(localized: L10n.Positions.checkedAt(brokerReadAt.map(Format.clock) ?? Format.missing)),
         summaryColor: reconciled && brokerReadAt != nil ? Palette.textQuaternary : Palette.warningText) {
-        ProtectionSteps(position: position, stop: cover.state, stopTitle: cover.title, brokerReadAt: brokerReadAt,
+        ProtectionSteps(position: position, stop: stop, said: said, brokerReadAt: brokerReadAt,
           reconciled: reconciled)
       }
     }
@@ -619,7 +625,7 @@ private struct ProtectionCard: View {
 }
 
 /// What the bot proved about this position, step by step, drawn top to bottom.
-private struct ProtectionSteps: View {
+struct ProtectionSteps: View {
   /// Side of a step's dot, in points.
   static let dotSide: CGFloat = 14
   /// Glow around a step's dot, in points.
@@ -629,9 +635,9 @@ private struct ProtectionSteps: View {
   /// Once the chain has assembled, a dot that changes pops at once instead of in its turn.
   @State private var assembled = false
   let position: Position
-  /// Its stop's state and its name; pending and "closing" while the bot sells the position.
+  /// Its stop's state, pending while the bot sells the position, and how it is said now (`stopSaid`).
   let stop: StopState
-  let stopTitle: String
+  let said: StatusV1.StopSaid
   /// When the bot last read the broker's positions and orders, and whether that read is current:
   /// the status is current and GET /account says the read is within account_stale_seconds. A
   /// failing reconciliation stops the read while the status keeps updating, so the status alone
@@ -727,6 +733,13 @@ private struct ProtectionSteps: View {
     var tone: Tone { stateTone ?? (ok ? .profit : .loss) }
   }
 
+  /// The colour of the last read's dot, as its time on the card: green while the read is current, amber
+  /// once it is an old one (a silent bot), red when the broker was never read.
+  static func brokerTone(readAt: Date?, current: Bool) -> Tone {
+    guard readAt != nil else { return .loss }
+    return current ? .profit : .warning
+  }
+
   private var steps: [Step] {
     [
       Step(label: L10n.Positions.entrySent, detail: entryDetail, ok: entryProven),
@@ -735,10 +748,11 @@ private struct ProtectionSteps: View {
       // No time: the status does not say when the stop was sent, and its order id means nothing here.
       Step(label: L10n.Positions.stopSent(position.stop.price.map { Money.price($0.value) } ?? Format.missing),
         detail: "", ok: stop == .pending || stop == .verified),
-      Step(label: L10n.Positions.stopWorking, detail: stopTitle, badge: true, ok: stop.isProtected,
-        stateTone: stop.tone),
+      Step(label: L10n.Positions.stopWorking, detail: said.title, badge: true, ok: said.state.isProtected,
+        stateTone: said.state.tone),
       Step(label: L10n.Positions.reconciled, detail: brokerReadAt.map(Format.clock) ?? Format.missing,
-        ok: brokerReadAt != nil && reconciled),
+        ok: brokerReadAt != nil && reconciled,
+        stateTone: Self.brokerTone(readAt: brokerReadAt, current: reconciled)),
     ]
   }
 }

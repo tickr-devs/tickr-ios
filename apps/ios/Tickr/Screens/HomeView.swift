@@ -16,10 +16,8 @@ struct HomeView: View {
   @Environment(AppModel.self) private var model
   @State private var prices = Container.shared.positionsModel()
   @State private var dayModel = Container.shared.homeDayModel()
-  /// What is open over Home and stays open across a fold: the calendar, the Symbols screen.
+  /// What is open over Home and stays open across a fold: the calendar, the Symbols screen, Risk.
   @State private var places = Container.shared.openPlaces()
-  /// The Risk screen is pushed (from the funnel sheet's Risk row).
-  @State private var riskShown = false
   /// The day was stepped since Home appeared: later days land in place instead of rising.
   @State private var dayStepped = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -78,7 +76,7 @@ struct HomeView: View {
     }
     .brandTitle()
     .navigationDestination(isPresented: symbolsShown) { SymbolsView().pushedScreen() }
-    .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
+    .navigationDestination(isPresented: riskShown) { RiskView().pushedScreen() }
     // Pushed from the gear, or by the tour for its Settings tips.
     .navigationDestination(isPresented: $model.settingsShown) { SettingsView().pushedScreen() }
     // Another day lands at once: no crossfade of one day's figures over the other's.
@@ -181,6 +179,12 @@ extension HomeView {
     Binding(get: { places.symbolsTab != nil }, set: { if !$0, places.isShown(.phone) { places.symbolsTab = nil } })
   }
 
+  /// The Risk screen pushed on Home (from the funnel sheet's Risk row), kept the same way: the Mac
+  /// screens show it as their Risk section.
+  private var riskShown: Binding<Bool> {
+    Binding(get: { places.riskShown }, set: { if $0 || places.isShown(.phone) { places.riskShown = $0 } })
+  }
+
   /// An iPhone in landscape: Home lays out in two columns.
   fileprivate var compactHeight: Bool { verticalSizeClass == .compact }
 
@@ -229,9 +233,10 @@ extension HomeView {
     return FunnelCard(status: status, flow: dayFlow, flowPending: model.flowPending, stale: model.flowStale,
       current: false, recorded: true,
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
-        watching: nil, status: nil, settings: model.settings, clean: dayModel.shown?.clean),
+        watching: nil, status: nil, settings: model.settings, clean: dayModel.shown?.clean,
+        checkHolds: true),
       symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
-      openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
+      openRisk: { places.riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -266,7 +271,7 @@ extension HomeView {
         .rise(step: Order.positions.rawValue)
     } else {
       ForEach(Array(Board.positions(status).enumerated()), id: \.element.symbol) { index, position in
-        PositionRow(position: position, status: status, marks: prices.marks[position.symbol])
+        HomePositionRow(position: position, status: status, marks: prices.marks[position.symbol])
           // The first row is the one the tour's tip points at; a mark behind it keeps the
           // rows' own identity when the order changes.
           .background { if index == 0 { Color.clear.tourTarget(.position) } }
@@ -293,9 +298,10 @@ extension HomeView {
       current: current, recorded: false,
       // The status only while it is current, as the stages' own values.
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
-        status: current ? status : nil, settings: model.settings),
+        status: current ? status : nil, settings: model.settings,
+        checkHolds: model.hearing?.holdsLastCheck != false),
       symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves,
-      openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
+      openRisk: { places.riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -710,7 +716,7 @@ private struct ResultFigure: View {
 /// One open position on Home as on the design: its stop glyph, symbol and stop level on the left,
 /// the price since the fill as a sparkline, and the open result with the last price on the right,
 /// while they are current; tapping it opens it on the Positions tab.
-private struct PositionRow: View {
+struct HomePositionRow: View {
   /// Width of the price sparkline, in points (its height is `Size.sparkline`), as on the design:
   /// with the symbol column it leaves the figures room on a 402-point iPhone.
   static let sparkWidth: CGFloat = 80
@@ -733,9 +739,12 @@ private struct PositionRow: View {
   private var closing: Bool { status.isClosing(position.symbol) }
   /// The broker still has to confirm the stop, as after every entry, or that a close took it off: amber too.
   private var waiting: Bool { status.awaitsTheBroker(position) }
-  /// The colour of the stop's price: quiet while it needs no look.
+  /// How the stop is said now: amber with the time of its last check once the app's read fails.
+  private var said: StatusV1.StopSaid { status.stopSaid(position, current: model.isFresh) }
+  /// The colour of the stop's price: quiet while it needs no look, amber while its state is an old one.
   private var stopText: Color {
-    if position.stop.state.isProtected || closing { return Palette.textQuaternary }
+    if closing { return Palette.textQuaternary }
+    if position.stop.state.isProtected { return said.state.isProtected ? Palette.textQuaternary : said.state.tone.text }
     return waiting ? Palette.warningText : Palette.lossText
   }
   /// The card's edge: amber while a close or a new stop is on its way, red without a working stop.
@@ -749,106 +758,20 @@ private struct PositionRow: View {
       model.selectedSymbol = position.symbol
       model.selectedTab = .positions
     } label: {
-      // At large text sizes the figures go under the symbol instead of squeezing it.
-      RowStack(spacing: Tokens.Space.m) {
-        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-          HStack(spacing: Tokens.Space.s) {
-            StopGlyph(state: status.coverState(position), symbol: position.symbol, price: position.stop.price)
-            SymbolText(position.symbol)
-              .font(Tokens.Typography.headlineMono)
-              .foregroundStyle(Palette.textPrimary)
-              .fixedSize()
-          }
-          Label {
-            Text(verbatim: position.stop.price.map { Money.price($0.value) } ?? Format.missing)
-          } icon: {
-            Image(systemName: StopState.levelSymbol)
-          }
-          .labelStyle(ControlLabelStyle())
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(stopText)
-          .fixedSize()
-          .accessibilityLabel(Text(stopLine))
-          // Long press names the stop, as on the shield beside the symbol, instead of opening the row.
-          .hint(stopLine)
-        }
-        .frame(minWidth: typeSize.stacksRows ? nil : Self.symbolColumn, alignment: .leading)
-        // An old last bar (capture stopped, a quiet minute past the limit) shows muted with its
-        // time, as on Positions, never as a live result.
-        let current = marks.map(model.isCurrent) ?? false
-        // The day's closes with the last price under them, as on the design; until the closes are
-        // in, a skeleton line and price of the same size, so the card has its final height from
-        // the first frame and the data fades in place (p-todayring).
-        ViewThatFits(in: .horizontal) {
-          VStack(spacing: Tokens.Space.xxs) {
-            if let marks, marks.closes.count > 1 {
-              // Drawn in once; each new price glides the line's end and its dot, which rings
-              // while the price is current (mockup v116).
-              LiveSparkline(values: marks.closes.map { NSDecimalNumber(decimal: $0).doubleValue }, live: current,
-                scale: .small)
-                .frame(width: Self.sparkWidth, height: Self.sparkHeight)
-                .transition(.opacity)
-              if current {
-                Text(marks.priceText)
-                  .font(Tokens.Typography.annotation)
-                  .foregroundStyle(Palette.textQuaternary)
-              }
-            } else {
-              SkeletonBlock(.block(height: Self.sparkHeight), width: Self.sparkWidth)
-              // The live bid shows while the line still waits for its bars.
-              if let marks, current {
-                Text(marks.priceText)
-                  .font(Tokens.Typography.annotation)
-                  .foregroundStyle(Palette.textQuaternary)
-              } else {
-                Text(verbatim: Money.price(Self.samplePrice))
-                  .font(Tokens.Typography.annotation)
-                  .skeleton(true)
-              }
+      Group {
+        if typeSize.stacksRows {
+          content(.stacked)
+        } else {
+          // The sparkline gives way first; in a column too narrow for the rest (a folded Duo in
+          // landscape) the figures go under the symbol, and the card is never wider than its column.
+          ViewThatFits(in: .horizontal) {
+            content(.sparkline)
+            content(.figures)
+            HStack(spacing: Tokens.Space.s) {
+              content(.stacked).frame(maxWidth: .infinity, alignment: .leading)
+              chevron
             }
           }
-          Color.clear.frame(width: 0, height: 0)
-        }
-        Spacer(minLength: 0)
-        VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
-          if let marks {
-            if current {
-              SizedToFit { DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized)) }
-                .transition(.opacity)
-            } else {
-              SizedToFit {
-                Text(verbatim: Money.unbroken(Money.signedUSD(marks.unrealized)))
-                  .font(Tokens.Typography.calloutMono.weight(.semibold))
-                  .foregroundStyle(Palette.textQuaternary)
-                  .contentTransition(.numericText())
-              }
-              Text(L10n.Positions.asOf(Format.clock(marks.lastAt.addingTimeInterval(PositionMarks.barSeconds))))
-                .font(Tokens.Typography.annotation)
-                .foregroundStyle(Palette.warningText)
-            }
-          } else {
-            // The result's skeleton, the size of a result, until the position has a price.
-            DeltaTag(Self.samplePrice, text: Money.signedUSD(Self.samplePrice))
-              .skeleton(true, .fill)
-          }
-          // Size, entry and fill time, as on the design: "10 sh @ 12.34", "since 10:42".
-          Group {
-            Text(L10n.Home.sharesAt(position.quantity.grouped, Money.price(position.entryPrice.value)))
-            Text(L10n.Home.since(Format.time(position.openedAt.date)))
-          }
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textTertiary)
-        }
-        // Each value on one line; the sparkline gives way first when the row is narrow. Stacked
-        // at large text sizes, a value wraps instead of widening the card past the screen.
-        .fixedSize(horizontal: !typeSize.stacksRows, vertical: typeSize.stacksRows)
-        .layoutPriority(1)
-        if !typeSize.stacksRows {
-          // The row opens the position.
-          Image(systemName: Symbols.next)
-            .font(Tokens.Typography.annotationBold)
-            .foregroundStyle(Palette.textQuaternary)
-            .accessibilityHidden(true)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -860,15 +783,154 @@ private struct PositionRow: View {
     .buttonStyle(.plain)
   }
 
+  /// How the row is laid out: with the day's sparkline between the symbol and the figures, without it,
+  /// or with the figures under the symbol, as at large text sizes.
+  private enum Arrangement { case sparkline, figures, stacked }
+
+  private func content(_ form: Arrangement) -> some View {
+    let layout = form == .stacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.m))
+      : AnyLayout(HStackLayout(spacing: form == .sparkline ? Tokens.Space.m : Tokens.Space.xs))
+    return layout {
+      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+        HStack(spacing: Tokens.Space.s) {
+          StopGlyph(state: status.coverState(position), symbol: position.symbol, price: position.stop.price,
+            said: said)
+          SymbolText(position.symbol)
+            .font(Tokens.Typography.headlineMono)
+            .foregroundStyle(Palette.textPrimary)
+            .fixedSize()
+        }
+        Label {
+          Text(verbatim: position.stop.price.map { Money.price($0.value) } ?? Format.missing)
+        } icon: {
+          Image(systemName: StopState.levelSymbol)
+        }
+        .labelStyle(ControlLabelStyle())
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(stopText)
+        .fixedSize()
+        .accessibilityLabel(Text(stopLine))
+        // Long press names the stop, as on the shield beside the symbol, instead of opening the row.
+        .hint(stopLine)
+      }
+      .frame(minWidth: form == .sparkline ? Self.symbolColumn : nil, alignment: .leading)
+      // An old last bar (capture stopped, a quiet minute past the limit) shows muted with its
+      // time, as on Positions, never as a live result.
+      let current = marks.map(model.isCurrent) ?? false
+      // The day's closes with the last price under them, as on the design; until the closes are
+      // in, a skeleton line and price of the same size, so the card has its final height from
+      // the first frame and the data fades in place (p-todayring).
+      if form == .sparkline {
+        priceLine(current: current)
+      } else if typeSize.stacksRows {
+        // Under the symbol at large text sizes, where the card is as wide as it was; left out where
+        // even it does not fit.
+        ViewThatFits(in: .horizontal) {
+          priceLine(current: current)
+          Color.clear.frame(width: 0, height: 0)
+        }
+      }
+      // Without the sparkline the figures take the room left themselves: a spacer has a gap on each side.
+      if form != .figures { Spacer(minLength: 0) }
+      VStack(alignment: form == .stacked ? .leading : .trailing, spacing: Tokens.Space.xxs) {
+        if let marks {
+          if current {
+            SizedToFit { DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized)) }
+              .transition(.opacity)
+          } else {
+            SizedToFit {
+              Text(verbatim: Money.unbroken(Money.signedUSD(marks.unrealized)))
+                .font(Tokens.Typography.calloutMono.weight(.semibold))
+                .foregroundStyle(Palette.textQuaternary)
+                .contentTransition(.numericText())
+            }
+            Text(L10n.Positions.asOf(Format.clock(marks.lastAt.addingTimeInterval(PositionMarks.barSeconds))))
+              .font(Tokens.Typography.annotation)
+              .foregroundStyle(Palette.warningText)
+          }
+        } else {
+          // The result's skeleton, the size of a result, until the position has a price.
+          DeltaTag(Self.samplePrice, text: Money.signedUSD(Self.samplePrice))
+            .skeleton(true, .fill)
+        }
+        // Size, entry and fill time, as on the design: "10 sh @ 12.34", "since 10:42".
+        Group {
+          Text(L10n.Home.sharesAt(position.quantity.grouped, Money.price(position.entryPrice.value)))
+          Text(L10n.Home.since(Format.time(position.openedAt.date)))
+        }
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textTertiary)
+      }
+      // Each value on one line. Stacked, a value wraps instead of widening the card past the screen.
+      .fixedSize(horizontal: form != .stacked, vertical: form == .stacked)
+      .padding(.leading, form == .figures ? Tokens.Space.xs : 0)
+      .frame(maxWidth: form == .figures ? .infinity : nil, alignment: .trailing)
+      .layoutPriority(1)
+      if form != .stacked { chevron }
+    }
+  }
+
+  /// The day's closes as a sparkline over the last price, or their skeleton.
+  private func priceLine(current: Bool) -> some View {
+    VStack(spacing: Tokens.Space.xxs) {
+      if let marks, marks.closes.count > 1 {
+        // Drawn in once; each new price glides the line's end and its dot, which rings
+        // while the price is current (mockup v116).
+        LiveSparkline(values: marks.closes.map { NSDecimalNumber(decimal: $0).doubleValue }, live: current,
+          scale: .small)
+          .frame(width: Self.sparkWidth, height: Self.sparkHeight)
+          .transition(.opacity)
+        if current {
+          Text(marks.priceText)
+            .font(Tokens.Typography.annotation)
+            .foregroundStyle(Palette.textQuaternary)
+        }
+      } else {
+        SkeletonBlock(.block(height: Self.sparkHeight), width: Self.sparkWidth)
+        // The live bid shows while the line still waits for its bars.
+        if let marks, current {
+          Text(marks.priceText)
+            .font(Tokens.Typography.annotation)
+            .foregroundStyle(Palette.textQuaternary)
+        } else {
+          Text(verbatim: Money.price(Self.samplePrice))
+            .font(Tokens.Typography.annotation)
+            .skeleton(true)
+        }
+      }
+    }
+  }
+
+  /// The row opens the position.
+  private var chevron: some View {
+    Image(systemName: Symbols.next)
+      .font(Tokens.Typography.annotationBold)
+      .foregroundStyle(Palette.textQuaternary)
+      .accessibilityHidden(true)
+  }
+
   private var stopLine: LocalizedStringResource {
+    HomeView.stopLine(position, in: status, current: model.isFresh)
+  }
+}
+
+extension HomeView {
+  /// An open position's stop in words, for its row's hint and VoiceOver: "stop ✓ 2.33", and "Stop 2.33 ·
+  /// checked 15:08:52" once `status` no longer stands (`current` false).
+  static func stopLine(_ position: Position, in status: StatusV1, current: Bool) -> LocalizedStringResource {
     // While the bot sells the position its stop is off on purpose: the line says the close.
-    if closing { return CloseStepText.closing }
+    if status.isClosing(position.symbol) { return CloseStepText.closing }
+    let price = position.stop.price.map { Money.price($0.value) } ?? Format.missing
+    if !current, position.stop.state.isProtected {
+      return L10n.Positions.stopState(price, status.stopSaid(position, current: current).title)
+    }
     switch position.stop.state {
-    case .verified: return L10n.Home.stopVerified(position.stop.price.map { Money.price($0.value) } ?? Format.missing)
+    case .verified: return L10n.Home.stopVerified(price)
     case .pending: return L10n.Home.stopPending
     case .missing: return L10n.Home.noStop
     case .unknown: return L10n.Home.stopUnknown
-    case .watched: return L10n.Home.stopWatched(position.stop.price.map { Money.price($0.value) } ?? Format.missing)
+    case .watched: return L10n.Home.stopWatched(price)
     }
   }
 }

@@ -205,7 +205,7 @@ struct CandleChart: View {
   var closePane: ((Pane) -> Void)?
   /// How much higher the panes are than `panesHeight`, in points: words that need more than a pane.
   @State private var paneGrowth: CGFloat = 0
-  /// Where the button that opens the chart on the whole screen lies; nil without it.
+  /// Where the button that opens the chart on the whole screen lies, or lay last.
   @State private var expandFrame: CGRect?
   /// The value scales' width, grown with Dynamic Type so a price such as 128.40 is never cut.
   @ScaledMetric(relativeTo: .caption2) private var axisWidth = CandleChart.axisLabelWidth
@@ -260,6 +260,9 @@ struct CandleChart: View {
   /// Core Animation scales the small view, where an animated mark redrew the whole chart on every
   /// frame and the growth showed as a jump.
   @State private var growing: Date?
+  /// The chart has taken its opening window. The tab view keeps it behind the other tabs, and coming
+  /// back it appears again: the window it was left with stays.
+  @State private var isPlaced = false
   /// The phone's turn to or from the whole screen.
   @State private var turn = ChartTurn()
   /// The phone is turning and the chart is zoomed: its panes stand still (`Scrolling`). A chart that
@@ -321,7 +324,8 @@ struct CandleChart: View {
     }
     .animation(Tokens.Motion.standard, value: lines)
     .onAppear {
-      place()
+      if isPlaced { held = nil } else { place() }
+      isPlaced = true
       grownThrough = series.candles.last?.start
     }
     .onChange(of: GrowthKey(timeframe: series.timeframe, first: series.candles.first?.start,
@@ -1451,12 +1455,18 @@ struct CandleChart: View {
           glyphSide: Self.eventSide))
       }
     }
-    let columns = visibleIndices.map { series.candles[$0] }.map { candle in
+    // Only what the chart draws is in the plates' way: a line's closes, never the candles behind them.
+    let all = drawnCandles
+    let visible = visibleIndices
+    // The line runs on from the last close on screen to the next one past each edge.
+    let joined = (visible.lowerBound - 1..<visible.upperBound + 1).clamped(to: all.indices)
+    let line = lines.kind.drawsLine ? ChartMarkPlates.pieces(of: all[joined].map { (middle($0), $0.close) }) : []
+    let columns = lines.kind.drawsLine ? [] : visible.map { all[$0] }.map { candle in
       ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
     }
-    return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, glyphs: glyphs,
+    return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, line: line, glyphs: glyphs,
       levels: positionLevels, spots: extremeSpots(scale), proxy: proxy, glyphSide: Self.markerSide,
-      cover: expandFrame, window: window)
+      cover: expand == nil ? nil : expandFrame, window: window)
   }
 
   /// The high's and low's labels as `extremes` draws them, for the plates to go around.

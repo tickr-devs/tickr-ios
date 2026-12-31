@@ -4419,7 +4419,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ninguno"
+            "value" : "ninguna"
           }
         }
       }
@@ -5397,13 +5397,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ago"
+            "value" : "%@ ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %@"
+            "value" : "hace %@"
           }
         }
       }
@@ -8890,6 +8890,23 @@
         }
       }
     },
+    "risk.jobsReading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the jobs…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo los trabajos…"
+          }
+        }
+      }
+    },
     "risk.jobsUnavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9077,23 +9094,6 @@
         }
       }
     },
-    "risk.minutesBeforeClose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min before close"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min antes del cierre"
-          }
-        }
-      }
-    },
     "risk.mismatch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9162,6 +9162,23 @@
         }
       }
     },
+    "risk.nextReadSilent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next read unknown: the bot isn’t answering"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima lectura desconocida: el bot no responde"
+          }
+        }
+      }
+    },
     "risk.nextReadUnknown" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9208,7 +9225,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ninguno"
+            "value" : "Ninguna"
           }
         }
       }
@@ -10351,23 +10368,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respaldo verificado"
-          }
-        }
-      }
-    },
-    "settings.beforeClose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min before close"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min antes del cierre"
           }
         }
       }
@@ -11521,6 +11521,23 @@
         }
       }
     },
+    "settings.notTradedAfterHours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After-hours are not traded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El posmercado no se opera"
+          }
+        }
+      }
+    },
     "settings.notTradedHint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11534,6 +11551,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La preapertura y el horario extendido aún no se operan"
+          }
+        }
+      }
+    },
+    "settings.notTradedPreMarket" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pre-market is not traded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El premercado no se opera"
           }
         }
       }
@@ -13535,6 +13569,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Correo o contraseña incorrectos."
+          }
+        }
+      }
+    },
+    "stop.checked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisado %@"
           }
         }
       }

@@ -480,8 +480,11 @@ private struct TradingValues: View {
           SettingsRow(L10n.Settings.maxQuoteAge, value: Format.seconds(settings.risk.maxQuoteAgeSeconds.value))
         }
         SettingsCard(L10n.Settings.session) {
-          SettingsRow(L10n.Settings.lastEntry, value: Self.beforeClose(settings.session.lastEntryMinutesBeforeClose))
-          SettingsRow(L10n.Settings.flatten, value: Self.beforeClose(settings.session.flattenMinutesBeforeClose))
+          // Today's own times: the last session the bot trades in may end after the regular close.
+          if let session = model.jobs?.session {
+            SettingsRow(L10n.Settings.lastEntry, value: Self.time(session.lastEntryAt))
+            SettingsRow(L10n.Settings.flatten, value: Self.time(session.flattenAt))
+          }
           SettingsRow(L10n.Settings.halfDays) {
             Text(settings.session.halfDaysEnabled ? L10n.Settings.traded : L10n.Settings.notTraded)
           }
@@ -507,7 +510,7 @@ private struct TradingValues: View {
     }
   }
 
-  private static func beforeClose(_ minutes: Int) -> String { String(localized: L10n.Settings.beforeClose(minutes)) }
+  private static func time(_ time: WireTime) -> String { String(localized: L10n.Risk.clock(Format.marketMinute(time.date))) }
 }
 
 // MARK: - Notifications
@@ -680,19 +683,33 @@ private struct StorageSettings: View {
     // the Trades screen's.
     SettingsCard(L10n.Settings.history, footnote: model.historyError.map { _ in Text(L10n.ReadFailed.history) },
       footnoteColor: Palette.lossText) {
-      HStack(spacing: Tokens.Space.s) {
-        StatTile(value: count(model.days.count), label: L10n.Settings.recordedDays)
-        StatTile(value: model.days.last.map { DayText.day($0.day) } ?? Format.missing,
-          label: L10n.Settings.firstRecordedDay)
-        StatTile(value: count(model.days.filter(\.hasBars).count), label: L10n.Settings.daysWithBars)
-      }
+      RecordedDays(days: model.daysRead ? model.days : nil)
     }
     BackupSection()
   }
+}
 
-  /// A count of recorded days; a dash until the list was read, never a zero for "not known".
-  private func count(_ days: Int) -> String {
-    model.daysRead ? "\(days)" : Format.missing
+/// How many days are recorded, since when, and how many have candles: three across, fewer where a sheet is
+/// too narrow for a word of theirs (an unfolded iPhone), and one under the other at the accessibility text
+/// sizes, where a tile needs the whole row for its words.
+struct RecordedDays: View {
+  /// nil until the list was read: dashes, never a zero for "not known".
+  let days: [DaySummary]?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// How many stand side by side where they fit.
+  static let across = 3
+
+  var body: some View {
+    SlotGrid(most: typeSize.isAccessibilitySize ? 1 : Self.across, least: .zero, spacing: Tokens.Space.s) {
+      StatTile(value: count(days), label: L10n.Settings.recordedDays)
+      StatTile(value: days?.last.map { DayText.day($0.day) } ?? Format.missing, label: L10n.Settings.firstRecordedDay)
+      StatTile(value: count(days?.filter(\.hasBars)), label: L10n.Settings.daysWithBars)
+    }
+  }
+
+  private func count(_ days: [DaySummary]?) -> String {
+    days.map { "\($0.count)" } ?? Format.missing
   }
 }
 
@@ -703,17 +720,32 @@ private struct AdvancedSettings: View {
 
   var body: some View {
     SettingsCard(L10n.Settings.botStatusInApp) {
-      HStack(spacing: Tokens.Space.s) {
-        StatTile(dot: Palette.accent, label: L10n.Settings.statusRefresh,
-          value: model.settings.map { String(localized: L10n.Settings.every(Format.seconds($0.pollSeconds.value))) }
-            ?? Format.missing)
-        StatTile(dot: Palette.warning, label: L10n.Settings.staleAfter,
-          value: model.settings.map { Format.seconds($0.statusStaleSeconds.value) } ?? Format.missing)
-      }
+      StatusTimes(settings: model.settings)
     }
     JobsSection()
     ConfigCard()
       .task(id: model.endpoint) { await model.refreshConfig() }
+  }
+}
+
+/// How often this app reads the bot's status and when it calls one old: side by side, or one under the other
+/// where a sheet is too narrow for each to keep its line (an unfolded iPhone in Spanish), so no word breaks.
+/// At the accessibility text sizes always one under the other.
+struct StatusTimes: View {
+  let settings: SettingsV1?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// How many stand side by side where they fit.
+  static let across = 2
+
+  var body: some View {
+    CommandColumns(columns: typeSize.isAccessibilitySize ? 1 : Self.across) {
+      StatTile(dot: Palette.accent, label: L10n.Settings.statusRefresh,
+        value: settings.map { String(localized: L10n.Settings.every(Format.seconds($0.pollSeconds.value))) }
+          ?? Format.missing)
+      StatTile(dot: Palette.warning, label: L10n.Settings.staleAfter,
+        value: settings.map { Format.seconds($0.statusStaleSeconds.value) } ?? Format.missing)
+    }
   }
 }
 
@@ -973,13 +1005,13 @@ struct JobsSection: View {
     case nightlyFetch = "nightly-fetch"
   }
 
-  /// The next reconcile counting down while the bot runs, else when it last ran (New York time).
+  /// The next reconcile counting down while the bot answers, else when it last ran (New York time).
   private func reconcile(_ job: ReconcileJobV1) -> some View {
-    let running = job.nextAt.map { $0.date > model.botNow } ?? false
-    return row((.info, running), name: Text(L10n.Settings.reconcile),
+    let next = job.upcoming(now: model.botNow, heard: model.standingStatus != nil)
+    return row((.info, next != nil), name: Text(L10n.Settings.reconcile),
       when: Text(L10n.Settings.every(Format.seconds(job.intervalSeconds.value))),
       state: Text(L10n.Settings.whileBotRuns)) {
-      if let next = job.nextAt?.date, next > model.botNow {
+      if let next {
         TimerPhrase(L10n.Settings.nextIn,
           timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
       } else if let last = job.lastAt {
@@ -1105,9 +1137,10 @@ private struct JobRow<Meta: View>: View {
   }
 }
 
-/// Today's session as the design's strip: pre-market and post-market striped and dashed, marked
-/// "not traded" (the bot trades the regular session only), the regular session in the accent with the
-/// minutes after the flatten time in amber, the open, last entry, flatten and close times above
+/// Today's session as the design's strip: the regular session in the accent; pre-market and
+/// post-market in the same colour where the bot trades them, else striped and dashed, marked "not
+/// traded" (without the mark from an older bot, which does not say); the minutes from the flatten
+/// time to the end of the bot's day in amber, the open, last entry, flatten and close times above
 /// and below, and a line at now with a dot on it, both inside the bar, clear of the labels.
 ///
 /// Its motion, as the design's: the now line glides to each new minute (`Motion.nowGlide`), and
@@ -1141,14 +1174,28 @@ struct SessionStrip: View {
       }
       bar
       StripMarks(places: [
-        .init(share: 0, inset: Tokens.Space.s), .init(share: span.share(flatten), trailing: true),
+        .init(share: span.share(flatten), trailing: true),
+        .init(share: span.tradesPreMarket == false ? 0 : span.share(span.regularClose), inset: Tokens.Space.s),
       ], above: false) {
-        mark(L10n.Settings.notTraded, color: Palette.textQuaternary)
-          .hint(L10n.Settings.notTradedHint)
         mark(L10n.Settings.markFlatten(Format.marketMinute(flatten)), color: Palette.warningText)
+        if let hint = Self.untradedHint(span) {
+          mark(L10n.Settings.notTraded, color: Palette.textQuaternary)
+            .hint(hint)
+        }
       }
     }
     .accessibilityElement(children: .combine)
+  }
+
+  /// Which of the extended hours the bot does not trade; nil when it trades both, or does not say.
+  static func untradedHint(_ span: SessionSpan) -> LocalizedStringResource? {
+    guard let early = span.tradesPreMarket else { return nil }
+    switch (early, span.tradesAfterHours) {
+    case (true, true): return nil
+    case (true, false): return L10n.Settings.notTradedAfterHours
+    case (false, true): return L10n.Settings.notTradedPreMarket
+    case (false, false): return L10n.Settings.notTradedHint
+    }
   }
 
   private var bar: some View {
@@ -1160,13 +1207,11 @@ struct SessionStrip: View {
       let close = x(span.regularClose)
       let flatten = x(span.flatten)
       ZStack(alignment: .topLeading) {
-        planned.frame(width: open)
-        Rectangle().fill(Palette.accent.opacity(Tokens.Opacity.glow))
-          .overlay(Rectangle().strokeBorder(Palette.accent, lineWidth: Tokens.Stroke.thin))
-          .frame(width: close - open).offset(x: open)
+        extended(traded: span.tradesPreMarket == true).frame(width: open)
+        traded.frame(width: close - open).offset(x: open)
+        extended(traded: span.tradesAfterHours).frame(width: width - close).offset(x: close)
         Rectangle().fill(Palette.warning.opacity(Tokens.Opacity.faint))
-          .frame(width: close - flatten).offset(x: flatten)
-        planned.frame(width: width - close).offset(x: close)
+          .frame(width: x(span.tradingEnd) - flatten).offset(x: flatten)
         if span.contains(minute) {
           Rectangle().fill(Palette.textPrimary)
             .frame(width: Tokens.Stroke.bold)
@@ -1195,6 +1240,16 @@ struct SessionStrip: View {
       .font(Tokens.Typography.annotation)
       .foregroundStyle(color)
       .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// A stretch the bot trades in.
+  private var traded: some View {
+    Rectangle().fill(Palette.accent.opacity(Tokens.Opacity.glow))
+      .overlay(Rectangle().strokeBorder(Palette.accent, lineWidth: Tokens.Stroke.thin))
+  }
+
+  @ViewBuilder private func extended(traded trades: Bool) -> some View {
+    if trades { traded } else { planned }
   }
 
   /// A planned stretch: the highlight's stripes inside its dashed outline, as the design's.

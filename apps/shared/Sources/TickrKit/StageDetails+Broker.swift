@@ -3,7 +3,8 @@ import Foundation
 /// The broker check's stage: the bot's records against the broker, live and on a recorded day.
 extension StageDetail {
   /// The latest reconciliation: agreement, when it read the broker, the mismatch, and the fences
-  /// (live from the status, else the flow's), each missing part with the bot's cause.
+  /// (live from the status, else the flow's), each missing part with the bot's cause. A match and
+  /// "no fence" that no longer hold are amber, as the stage itself (`BrokerCheck.agreed`).
   static func reconcile(_ sources: StageSources) -> ([Fact], [Group]) {
     if let clean = sources.clean { return (recorded(clean), []) }
     guard let latest = sources.flow?.reconcile else {
@@ -11,8 +12,9 @@ extension StageDetail {
       return ([fact(L10n.stageFences, String(blocks.count), .amber)], [fences(blocks, status: status)])
     }
     var facts: [Fact] = []
+    let fine: Tone = sources.checkHolds ? .green : .amber
     switch latest.agreement {
-    case .match?: facts.append(fact(L10n.stageRecords, String(localized: L10n.stageMatch), .green))
+    case .match?: facts.append(fact(L10n.stageRecords, String(localized: L10n.stageMatch), fine))
     case .mismatch?: facts.append(fact(L10n.stageRecords, String(localized: L10n.stageMismatch), .red))
     case nil: facts.append(fact(L10n.stageRecords, latest.agreementCauseText ?? missing))
     }
@@ -20,7 +22,7 @@ extension StageDetail {
     if let mismatch = latest.mismatch.flatMap(ApiText.mismatch) { facts.append(fact(L10n.stageMismatchDetail, mismatch, .red)) }
     let fences = (sources.status?.fences ?? latest.fences)?.blocks
     if let fences {
-      facts.append(fact(L10n.stageFences, String(fences.count), fences.isEmpty ? .green : .amber))
+      facts.append(fact(L10n.stageFences, String(fences.count), fences.isEmpty ? fine : .amber))
     } else {
       facts.append(fact(L10n.stageFences, latest.fencesCauseText ?? missing))
     }

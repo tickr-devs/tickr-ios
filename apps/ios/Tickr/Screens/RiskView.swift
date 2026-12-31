@@ -27,6 +27,7 @@ struct RiskView: View {
       }
       AccountCard(response: model.account, failure: model.accountError).rise(step: Order.account.rawValue)
     }
+    .repeatsAlarm()
     .refreshable {
       await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.account)
       await model.refreshAll()
@@ -106,7 +107,7 @@ private struct RiskLine: View {
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: Tokens.Space.s)
-      Text(verbatim: value ?? Money.price(SkeletonSample.price))
+      WholeValue(value ?? Money.price(SkeletonSample.price))
         .font(Tokens.Typography.calloutMono)
         .foregroundStyle(color)
         .contentTransition(.numericText())
@@ -192,6 +193,7 @@ private struct AccountCard: View {
           .font(Tokens.Typography.metric)
           .foregroundStyle(Palette.textPrimary)
           .contentTransition(.numericText())
+          .wholeAtLargestText()
           .accessibilityLabel(Text(L10n.Risk.equity))
           .accessibilityValue(Text(verbatim: RiskFormat.amount(b.equityUsd.value)))
         RiskLine(label: L10n.Risk.cash, value: RiskFormat.amount(b.cashUsd.value))
@@ -293,7 +295,7 @@ private struct AccountCard: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       Spacer(minLength: Tokens.Space.s)
-      Text(verbatim: value)
+      WholeValue(value)
         .font(Tokens.Typography.calloutMono)
         .foregroundStyle(color)
         .fixedSize(horizontal: false, vertical: true)

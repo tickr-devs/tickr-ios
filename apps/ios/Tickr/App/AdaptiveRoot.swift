@@ -48,6 +48,15 @@ enum ScreenLayout: Equatable {
     }
   }
 
+  /// Whether the system keeps a page's large title in the bar's row: on the folded Duo, told apart by the
+  /// clock beside its screens in a window no longer than it is. Any other iPhone with a safe area at its
+  /// side is longer and lies in landscape. `size` is the room inside the safe area.
+  static func titleInBarRow(_ size: CGSize, insets: EdgeInsets) -> Bool {
+    let sides = insets.leading + insets.trailing
+    let length = max(size.width + sides, size.height + insets.top + insets.bottom).rounded()
+    return sides > 0 && length <= foldedDuoLength
+  }
+
   /// Whether the iPhone screens' model (`AppModel`) reads the bot: while the app is in front and
   /// its screens show. The Mac screens, their Settings included, read their own model.
   func readsAppModel(active: Bool) -> Bool {
@@ -70,6 +79,8 @@ struct CarriedPlaces: Equatable {
   var settingsShown: Bool
   var symbolsTab: SymbolsTab?
   var trade: OpenPlaces.TradeKey?
+  /// Risk is pushed on the iPhone's Home: the Mac screens' Risk section.
+  var riskShown = false
 
   /// The same once `layout` shows: its own side set from the other's, and closed what it has no
   /// place for.
@@ -77,8 +88,8 @@ struct CarriedPlaces: Equatable {
     var next = self
     switch layout {
     case .regular:
-      // A section the tab stands for as well (Risk for Home) is kept.
-      if AppTab(section) != tab { next.section = AppSection(tab) }
+      // Risk is pushed on Home, and only today has it. Left on Home, it gives way to the Overview.
+      next.section = tab == .home && riskShown && tabDay == nil ? .risk : AppSection(tab)
       if let tabSymbol { next.sectionSymbol = tabSymbol }
       next.sectionDay = tabDay
       // Pushed on Home behind another tab, Settings closes rather than cover the section shown.
@@ -95,6 +106,7 @@ struct CarriedPlaces: Equatable {
       next.tabDay = sectionDay
       if !sectionSymbol.isEmpty { next.tabSymbol = sectionSymbol }
     }
+    next.riskShown = next.section == .risk
     return next
   }
 }
@@ -119,8 +131,8 @@ struct AdaptiveRoot: View {
   @State private var tabBarTops: [AppTab: CGFloat] = [:]
   /// Where the last tab bar shown started, for the tour's bar on a pushed screen.
   @State private var tabBarTopKept: CGFloat?
-  /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
-  /// unfold) returns to it, unless a tab was picked meanwhile.
+  /// The Mac screens' section. Each time they come back it is set from the iPhone's tab, and from
+  /// Risk where that is open on Home (`CarriedPlaces`), so a round trip (fold and unfold) returns to it.
   @State private var section: AppSection = .overview
   /// The Mac screens' Chart fills the whole screen (an iPad's by its button, the unfolded Duo's
   /// also by turning it to landscape on Chart).
@@ -186,7 +198,7 @@ struct AdaptiveRoot: View {
     .onChange(of: tour.screen == .settings) { _, inSettings in model.settingsShown = inSettings }
     // One screen across the two layouts: folding or unfolding a Duo, or resizing an iPad window,
     // keeps the section, the shown day, the chart's symbol and an open Settings.
-    // So do the open calendar, Symbols screen and trade (`OpenPlaces`).
+    // So do the open calendar, Symbols screen, Risk and trade (`OpenPlaces`).
     .onChange(of: layout, initial: true) { _, new in
       places.layout = new == .regular ? .wide : .phone
       carry(to: new)
@@ -215,13 +227,14 @@ struct AdaptiveRoot: View {
     let next = CarriedPlaces(
       tab: model.selectedTab, tabDay: model.selectedDay, tabSymbol: model.selectedSymbol,
       section: section, sectionDay: day, sectionSymbol: regularSymbol,
-      settingsShown: model.settingsShown, symbolsTab: places.symbolsTab, trade: places.trade
+      settingsShown: model.settingsShown, symbolsTab: places.symbolsTab, trade: places.trade, riskShown: places.riskShown
     ).carried(to: layout)
     section = next.section
     day = next.sectionDay
     regularSymbol = next.sectionSymbol
     model.settingsShown = next.settingsShown
     places.symbolsTab = next.symbolsTab
+    places.riskShown = next.riskShown
     places.trade = next.trade
     // Setting the tab marks a ticker's line as seen, so only a change of it is set.
     if model.selectedTab != next.tab { model.selectedTab = next.tab }

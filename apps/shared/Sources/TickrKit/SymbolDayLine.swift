@@ -20,7 +20,7 @@ public struct SymbolDayLine: Hashable, Sendable {
   }
 
   /// The line of `symbol` on `day` (`DayBars`). Nil when it has no bar or the read fails; the
-  /// detail then shows no line, never an invented one.
+  /// detail then leaves the line's place empty, never an invented one.
   public static func read(
     _ symbol: String, day: WireDate, today: WireDate, previousClose: Decimal?, client: APIClient
   ) async -> SymbolDayLine? {

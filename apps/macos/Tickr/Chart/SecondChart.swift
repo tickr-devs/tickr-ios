@@ -96,7 +96,7 @@ struct SecondChartView: View {
       content.padding(.horizontal, Tokens.Space.s)
     }
     .task(id: LoadKey(reading: reading, recoveries: recoveries)) {
-      chart.clear()
+      _ = chart.begin(reading)
       chart.hasSymbol = reading.symbol != nil
       await chart.keepReading(reading)
     }
@@ -171,7 +171,9 @@ struct SecondChartView: View {
 
   private var trades: [DayTrade] { model.shownTrades.filter { $0.symbol == reading.symbol } }
   private var position: PositionRow? { model.positions.first { $0.id == reading.symbol } }
-  private var holding: ChartHolding? { position.map { ChartHolding($0.position, in: model.status) } }
+  private var holding: ChartHolding? {
+    position.map { ChartHolding($0.position, in: model.status, current: model.standingStatus != nil) }
+  }
 
   private var livePrice: Double? { ChartView.livePrice(of: reading.symbol, in: model) }
 }

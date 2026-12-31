@@ -1480,13 +1480,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "updated %@ ago · stale"
+            "value" : "updated %@ ago · stale"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %@ · desactualizado"
+            "value" : "hace %@ · desactualizado"
           }
         }
       }
@@ -1497,13 +1497,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "updated %@ ago"
+            "value" : "updated %@ ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "actualizado hace %@"
+            "value" : "actualizado hace %@"
           }
         }
       }
@@ -8210,23 +8210,6 @@
         }
       }
     },
-    "risk.beforeClose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min before close"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min antes del cierre"
-          }
-        }
-      }
-    },
     "risk.brokerPositions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8494,7 +8477,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ninguno"
+            "value" : "ninguna"
           }
         }
       }
@@ -9916,6 +9899,74 @@
       }
     },
     "settings.sessionFooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's hours from the bot's exchange calendar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario de hoy según el calendario bursátil del bot."
+          }
+        }
+      }
+    },
+    "settings.sessionFooterAfterHours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's hours from the bot's exchange calendar. The bot trades after hours too, not the pre-market."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario de hoy según el calendario bursátil del bot. El bot también opera en el posmercado, no en el premercado."
+          }
+        }
+      }
+    },
+    "settings.sessionFooterAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's hours from the bot's exchange calendar. The bot trades extended hours too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario de hoy según el calendario bursátil del bot. El bot también opera en el horario extendido."
+          }
+        }
+      }
+    },
+    "settings.sessionFooterPreMarket" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's hours from the bot's exchange calendar. The bot trades the pre-market too, not after hours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario de hoy según el calendario bursátil del bot. El bot también opera en el premercado, no en el posmercado."
+          }
+        }
+      }
+    },
+    "settings.sessionFooterRegular" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

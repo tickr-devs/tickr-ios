@@ -40,7 +40,7 @@ struct ChartMarkersTests {
   @Test("An open position shows its entry and its stop; an unverified stop is marked so")
   func levels() throws {
     let position = try #require(try fixture(StatusResponseV1.self, "status-response-v1.json").status?.position)
-    let levels = ChartMarkers.levels(holding: ChartHolding(position, in: nil), place: { $0 })
+    let levels = ChartMarkers.levels(holding: ChartHolding(position, in: nil, current: true), place: { $0 })
     #expect(levels.map(\.kind) == [.entry, position.stop.state == .verified ? .stop : .stopUnverified])
     #expect(levels[0].price == ChartMarkers.double(position.entryPrice.value))
     #expect(levels[0].since == position.openedAt.date)
@@ -60,12 +60,12 @@ struct ChartMarkersTests {
     let pending = try position(quantity: "10", stopState: "pending")
     let fewer = try position(quantity: "4", stopState: "verified")
     let stop = try #require(pending.stop.price).value
-    let levels = ChartMarkers.levels(holding: ChartHolding(pending, in: nil), place: { $0 })
+    let levels = ChartMarkers.levels(holding: ChartHolding(pending, in: nil, current: true), place: { $0 })
     #expect(levels.map(\.kind) == [.entry, .stopUnverified])
     #expect(String(localized: levels[1].label)
       == String(localized: L10n.Chart.stopLineUnverified(Format.quantity(10), Format.price(stop))))
-    let before = ChartMarkers.levels(holding: ChartHolding(verified, in: nil), place: { $0 }).map(\.key)
-    let after = ChartMarkers.levels(holding: ChartHolding(fewer, in: nil), place: { $0 }).map(\.key)
+    let before = ChartMarkers.levels(holding: ChartHolding(verified, in: nil, current: true), place: { $0 }).map(\.key)
+    let after = ChartMarkers.levels(holding: ChartHolding(fewer, in: nil, current: true), place: { $0 }).map(\.key)
     #expect(before.count == after.count)
     for (old, new) in zip(before, after) { #expect(old != new) }
   }
@@ -218,10 +218,24 @@ struct ChartMarkersTests {
   @MainActor
   func tagLeavesItsRoom() {
     // Two cents: 20 points on a minute chart of 40 cents, under a point on a chart of ten dollars.
-    #expect(CandleChart.tagLeft(22.16, now: 22.18, span: 0.4, height: 400))
-    #expect(!CandleChart.tagLeft(22.16, now: 22.18, span: 10, height: 400))
+    #expect(CandleChart.tagLeft(22.16, now: 22.18, scale: 22...22.4, height: 400))
+    #expect(!CandleChart.tagLeft(22.16, now: 22.18, scale: 20...30, height: 400))
     // Eight points still have room.
-    #expect(!CandleChart.tagLeft(22.16, now: 22.168, span: 0.4, height: 400))
-    #expect(!CandleChart.tagLeft(22.16, now: 22.18, span: 0, height: 400))
+    #expect(!CandleChart.tagLeft(22.16, now: 22.168, scale: 22...22.4, height: 400))
+    #expect(!CandleChart.tagLeft(22.16, now: 22.18, scale: 22...22, height: 400))
+  }
+
+  @Test("The chart is drawn again as the price's tag comes onto its scale or leaves it, by however little")
+  @MainActor
+  func tagCrossesAnEdge() {
+    let scale = 22...22.4
+    // Four points over the top edge, then over the bottom one, both ways.
+    #expect(CandleChart.tagLeft(22.402, now: 22.398, scale: scale, height: 400))
+    #expect(CandleChart.tagLeft(22.398, now: 22.402, scale: scale, height: 400))
+    #expect(CandleChart.tagLeft(21.998, now: 22.002, scale: scale, height: 400))
+    #expect(CandleChart.tagLeft(22.002, now: 21.998, scale: scale, height: 400))
+    // The same four points off the scale move no tag.
+    #expect(!CandleChart.tagLeft(22.41, now: 22.406, scale: scale, height: 400))
+    #expect(!CandleChart.tagLeft(21.99, now: 21.994, scale: scale, height: 400))
   }
 }

@@ -276,7 +276,7 @@ final class AppModel {
   /// The bot's last answer while it speaks for now: on the live day, over a live link.
   private var standingAnswer: StatusResponseV1? { isLive && readFailure == nil ? response : nil }
 
-  /// Every tab but Home repeats Home's alarm: positions nobody watches, or one without a stop.
+  /// Every tab but Home, and Risk, repeats Home's alarm: positions nobody watches, or one without a stop.
   var alarmsEverywhere: Bool { unattended != nil || standingAnswer?.stopAlarmEverywhere == true }
 
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
@@ -302,6 +302,10 @@ final class AppModel {
   /// How far the last status can be trusted now (TickrKit `StatusAge`); nil before the first.
   var statusAge: StatusAge? {
     StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
+  /// What is known of the bot now (TickrKit `BotHearing`); nil before the first status.
+  var hearing: BotHearing? {
+    response?.hearing(readFailed: fetchError != nil, offBySchedule: restsBySchedule)
   }
 
   /// What every screen says about the link to the bot: last known data under a banner, or an
