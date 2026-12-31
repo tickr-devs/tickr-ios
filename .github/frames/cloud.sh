@@ -20,9 +20,13 @@ export RUNNER_TEMP=$(mktemp -d)
 out=$RUNNER_TEMP/out; mkdir -p "$out"
 
 send() {
-  rm -f "$out"/*/pictures/manifest.json.tmp
+  # A film of the simulator has up to 100 MB, more than GitHub takes in one file.
+  find "$out" -name film.mp4 -size +15M | while read -r film; do
+    avconvert -s "$film" -o "$film.small.mp4" -p PresetHEVC1920x1080 --replace > /dev/null 2>&1 < /dev/null \
+      && mv "$film.small.mp4" "$film" || echo "not made smaller: $film" >> "$out/films.log"
+  done
   cp "$RUNNER_TEMP"/*.log "$out/" 2>/dev/null
-  find "$out" -size +95M -delete
+  find "$out" -size +95M -print -delete >> "$out/films.log"
   cd "$out" && git init -q -b pictures && git add -A || exit 64
   git -c user.name=xcode-cloud -c user.email=xcode-cloud@invalid commit -q -m "$CI_BRANCH, app $app" || exit 64
   FRAMES_KEY=$key git -c credential.helper= -c 'credential.helper=!f() { echo username=x; echo "password=$FRAMES_KEY"; }; f' \
