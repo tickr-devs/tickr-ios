@@ -134,7 +134,28 @@ extension L10n {
   static func headlineCloseWaits(_ symbol: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.headline.closeWaits", defaultValue: "\(symbol): the close is waiting", bundle: bundle)
   }
-  /// Under it; `partSold`: the close sold a part before it had to wait.
+  /// Of every close that waits: both named, or how many from three on.
+  static func headlineCloseWaits(_ symbols: [String]) -> LocalizedStringResource {
+    guard let first = symbols.first, let last = symbols.last, symbols.count > 1 else {
+      return headlineCloseWaits(symbols.first ?? "")
+    }
+    return symbols.dropFirst().count == 1
+      ? LocalizedStringResource("kit.headline.twoClosesWait",
+        defaultValue: "\(first) and \(last): the closes are waiting", bundle: bundle)
+      : LocalizedStringResource("kit.headline.manyClosesWait",
+        defaultValue: "\(symbols.count) closes are waiting", bundle: bundle)
+  }
+  /// Every position the bot is selling: both named, or how many from three on.
+  static func headlineClosing(_ symbols: [String]) -> LocalizedStringResource {
+    guard let first = symbols.first, let last = symbols.last, symbols.count > 1 else {
+      return headlineClosing(symbols.first ?? "")
+    }
+    return symbols.dropFirst().count == 1
+      ? LocalizedStringResource("kit.headline.closingTwo", defaultValue: "Closing \(first) and \(last)", bundle: bundle)
+      : LocalizedStringResource("kit.headline.closingMany",
+        defaultValue: "Closing \(symbols.count) positions", bundle: bundle)
+  }
+  /// Under a waiting close; `partSold`: the close sold a part before it had to wait.
   static func headlineCloseWaitsLine(partSold: Bool) -> LocalizedStringResource {
     partSold ? headlineRestWaits : headlineNothingSold
   }
