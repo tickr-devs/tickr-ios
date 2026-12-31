@@ -67,10 +67,12 @@ enum ScreenLayout: Equatable {
 /// Whether the page on screen came from the other layout (a Duo folded or unfolded, an iPad window
 /// resized) and is still the one it came with: its figures then stand (`figuresStand`).
 struct CarriedPage: Equatable {
-  /// A page in one of the layouts, by its section.
+  /// A page in one of the layouts, by its section and whether the Symbols screen, which takes the
+  /// Overview's place in it, is open.
   struct Page: Equatable {
     var layout: ScreenLayout
     var section: AppSection
+    var symbols = false
   }
 
   /// The layout last on screen; nil until the window has its size, which picks the first one.
@@ -182,7 +184,8 @@ struct AdaptiveRoot: View {
 
   /// The page on screen in `layout`.
   private func page(in layout: ScreenLayout) -> CarriedPage.Page {
-    CarriedPage.Page(layout: layout, section: layout == .regular ? section : AppSection(model.selectedTab))
+    CarriedPage.Page(layout: layout, section: layout == .regular ? section : AppSection(model.selectedTab),
+      symbols: places.symbolsTab != nil)
   }
 
   var body: some View {

@@ -147,7 +147,8 @@ public struct CountingText: View {
 public struct CountingFigure<Content: View>: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.figuresStand) private var stands
-  @State private var shown: Double = 0
+  /// The value counted to so far; nil before the first count, as zero is a value too.
+  @State private var shown: Double?
   /// The period `shown` is of.
   @State private var shownPeriod: AnyHashable?
   let value: Double
@@ -168,7 +169,7 @@ public struct CountingFigure<Content: View>: View {
   }
 
   public var body: some View {
-    content(CountedText(value: FigureCount.drawn(shown == 0 ? nil : shown, of: value, stands: stands), format: format))
+    content(CountedText(value: FigureCount.drawn(shown, of: value, stands: stands), format: format))
       .onAppear(perform: count)
       .onChange(of: value, count)
       .onChange(of: period, count)
@@ -179,21 +180,21 @@ public struct CountingFigure<Content: View>: View {
   private func count() {
     // Another period's figure lands at once; the first appearance and a new value of the same
     // period count.
-    let first = shown == 0
-    let samePeriod = shownPeriod == period || first
+    let samePeriod = shownPeriod == period || shown == nil
     shownPeriod = period
-    let motion = FigureCount.motion(first: first, stands: stands, entrance: Tokens.Motion.entrance)
+    let motion = FigureCount.motion(counted: shown, stands: stands, entrance: Tokens.Motion.entrance)
     withAnimation(reduceMotion || !samePeriod ? nil : motion) { shown = value }
   }
 }
 
 /// How a counting figure takes its next value.
 public enum FigureCount {
-  /// The first count runs with the screen's `entrance`, done as its card lands, and not at all on a
-  /// page the other layout had open (`figuresStand`); a new value of a live figure keeps up with it
-  /// (`live`).
-  public static func motion(first: Bool, stands: Bool, entrance: Animation) -> Animation? {
-    guard first else { return Tokens.Motion.live }
+  /// The motion to the next value of a figure that has `counted` so far (nil: nothing yet; a counted
+  /// zero is a value as any other). The first count runs with the screen's `entrance`, done as its
+  /// card lands, and not at all on a page the other layout had open (`figuresStand`); a new value of
+  /// a live figure keeps up with it (`live`).
+  public static func motion<Value: Numeric>(counted: Value?, stands: Bool, entrance: Animation) -> Animation? {
+    guard counted == nil else { return Tokens.Motion.live }
     return stands ? nil : entrance
   }
 
