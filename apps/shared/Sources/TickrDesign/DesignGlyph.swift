@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Outline glyphs the design draws itself and SF Symbols has no match for: the iOS tab bar
 /// (dashboard panels, thin lock, a bare polyline, three lines, star), the title-row actions
-/// (Home's thin power and settings gear), the chart-type buttons and
+/// (Home's thin power and settings gear), the chart-type buttons, a place's pin and
 /// the macOS Overview live flow's stages.
 /// Each is the design's own SVG path on its 24-point grid, stroked with round caps and joins; the
 /// path data separates numbers with "+" signs (valid SVG) rather than spaces.
@@ -12,6 +12,8 @@ public enum DesignGlyph: Sendable, CaseIterable {
   case area, baseline, hollowCandles, heikinAshi, ohlcBars, coloredBars
   /// The live flow's stages, in the order a setup passes them.
   case screeners, universe, quote, bars, strategy, risk, order, brokerStop, reconcile
+  /// Where a device was: a pin (the Devices page's "Show city and IP").
+  case place
 
   /// The design's SVG path data, on the 24-point grid (the boards' `<path d>`).
   public var pathData: String {
@@ -41,6 +43,7 @@ public enum DesignGlyph: Sendable, CaseIterable {
     case .order: return Self.orderPath
     case .brokerStop: return Self.brokerStopPath
     case .reconcile: return Self.reconcilePath
+    case .place: return Self.placePath
     }
   }
 
@@ -155,6 +158,10 @@ public enum DesignGlyph: Sendable, CaseIterable {
   static let orderPath = "M21+3L3+10.5l7.5+3L13+21zM21+3L10.5+13.5"
   static let brokerStopPath = "M12+3l7+3v6c0+4.5-3+7.5-7+9c-4-1.5-7-4.5-7-9V6zM9+12l2+2+4-4"
   static let reconcilePath = "M4+12a8+8+0+0+1+14-5.3M20+3v4h-4M20+12a8+8+0+0+1-14+5.3M4+21v-4h4"
+  /// A drop standing on its point, with a ring in its head.
+  static let placePath = placeDropPath + placeRingPath
+  static let placeDropPath = "M12+21c0+0+7-6.2+7-11.5A7+7+0+0+0+5+9.5C5+14.8+12+21+12+21z"
+  static let placeRingPath = "M14.5+9.5a2.5+2.5+0+1+1-5+0a2.5+2.5+0+1+1+5+0"
 }
 
 extension DesignGlyph {
