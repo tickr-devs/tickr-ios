@@ -70,7 +70,7 @@ public actor AccountSignIn {
   // MARK: Ways in
 
   /// The ways in the service lists (`POST methods`) that this build has a route for
-  /// (`SignInMethods`); the screen shows every other way as not available yet.
+  /// (`SignInMethods`); the screen shows only these.
   public func methods() async throws(AccountError) -> SignInMethods {
     let answer: MethodsAnswer = try await send(Self.methodsPath, [:])
     return SignInMethods(names: Set(answer.methods))

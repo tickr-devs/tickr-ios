@@ -42,7 +42,7 @@ extension L10n {
     static var hidePassword: LocalizedStringResource {
       LocalizedStringResource("signIn.hidePassword", defaultValue: "Hide password", bundle: L10n.bundle)
     }
-    /// Sends email and password, or the emailed code.
+    /// Sends email and password.
     static var signIn: LocalizedStringResource {
       LocalizedStringResource("signIn.signIn", defaultValue: "Sign in", bundle: L10n.bundle)
     }
@@ -143,6 +143,12 @@ extension L10n {
     /// Closes a tickr.bot page's sheet.
     static var done: LocalizedStringResource {
       LocalizedStringResource("signIn.done", defaultValue: "Done", bundle: L10n.bundle)
+    }
+    /// The card when the service lists no way in this build knows.
+    static var noWays: LocalizedStringResource {
+      LocalizedStringResource("signIn.noWays",
+        defaultValue: "This version of the app has no way to sign in that tickr.bot offers now. Update the app.",
+        bundle: L10n.bundle)
     }
   }
 }
