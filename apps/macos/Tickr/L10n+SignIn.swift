@@ -102,7 +102,9 @@ extension L10n {
     }
     /// The code step: recover the account on tickr.bot.
     static var noAuthenticator: LocalizedStringResource {
-      LocalizedStringResource("signIn.noAuthenticator", defaultValue: "No access to the authenticator?", bundle: L10n.bundle)
+      LocalizedStringResource("signIn.noAuthenticator",
+        defaultValue: "No access to the authenticator?",
+        bundle: L10n.bundle)
     }
     /// The setup step's card.
     static var backupCard: LocalizedStringResource {
@@ -114,15 +116,21 @@ extension L10n {
     }
     /// The setup step's line.
     static var finishLine: LocalizedStringResource {
-      LocalizedStringResource("signIn.finishLine", defaultValue: "Your passkey works. Add a backup password and an authenticator app on tickr.bot, then come back.", bundle: L10n.bundle)
+      LocalizedStringResource("signIn.finishLine",
+        defaultValue: "Your passkey works. Add a backup password and an authenticator app on tickr.bot, then come back.",
+        bundle: L10n.bundle)
     }
     /// The setup step's notice.
     static var finishSteps: LocalizedStringResource {
-      LocalizedStringResource("signIn.finishSteps", defaultValue: "Two steps left: password and authenticator app", bundle: L10n.bundle)
+      LocalizedStringResource("signIn.finishSteps",
+        defaultValue: "Two steps left: password and authenticator app",
+        bundle: L10n.bundle)
     }
     /// Under the setup step's notice.
     static var finishWhy: LocalizedStringResource {
-      LocalizedStringResource("signIn.finishWhy", defaultValue: "Without them, losing your passkey would lock you out.", bundle: L10n.bundle)
+      LocalizedStringResource("signIn.finishWhy",
+        defaultValue: "Without them, losing your passkey would lock you out.",
+        bundle: L10n.bundle)
     }
     /// The setup step's command: the site's setup in a sheet.
     static var openSite: LocalizedStringResource {
