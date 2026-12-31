@@ -125,6 +125,11 @@ public extension EnvironmentValues {
   /// Set by `LoadingSlot` on the content that replaces its skeleton: every `rise` inside shows at
   /// once, in place, instead of fading in and rising.
   @Entry var arrivesInPlace = false
+
+  /// The page was already open in the app's other layout (a Duo folded or unfolded): its figures
+  /// and the result ring show at their value at once. They counted from zero there already, and
+  /// zero again would say that the day's sum was lost. Later values count on as ever.
+  @Entry var figuresStand = false
 }
 
 public extension View {

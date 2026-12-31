@@ -146,6 +146,7 @@ public struct CountingText: View {
 /// each time the amount got a digit more or less.
 public struct CountingFigure<Content: View>: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.figuresStand) private var stands
   @State private var shown: Double = 0
   /// The period `shown` is of.
   @State private var shownPeriod: AnyHashable?
@@ -181,11 +182,19 @@ public struct CountingFigure<Content: View>: View {
     let first = shown == 0
     let samePeriod = shownPeriod == period || first
     shownPeriod = period
-    // The first count runs with the screen's entrance (`entrance`), done as its card lands; a new
-    // value of a live figure keeps up with it (`live`).
-    withAnimation(reduceMotion || !samePeriod ? nil : first ? Tokens.Motion.entrance : Tokens.Motion.live) {
-      shown = value
-    }
+    let motion = FigureCount.motion(first: first, stands: stands, entrance: Tokens.Motion.entrance)
+    withAnimation(reduceMotion || !samePeriod ? nil : motion) { shown = value }
+  }
+}
+
+/// How a counting figure takes its next value.
+public enum FigureCount {
+  /// The first count runs with the screen's `entrance`, done as its card lands, and not at all on a
+  /// page the other layout had open (`figuresStand`); a new value of a live figure keeps up with it
+  /// (`live`).
+  public static func motion(first: Bool, stands: Bool, entrance: Animation) -> Animation? {
+    guard first else { return Tokens.Motion.live }
+    return stands ? nil : entrance
   }
 }
 

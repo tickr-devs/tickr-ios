@@ -82,6 +82,27 @@ import TickrScreens
     #expect(Self.pick(.phone, .regular, Self.unfoldedDuo, configured: false) == .compact)
   }
 
+  @Test("A page carried over by a fold keeps its figures; the first page and the next one opened count them")
+  func figuresStandOnlyOnACarriedPage() {
+    typealias Page = CarriedPage.Page
+    let home = Page(layout: .compact, section: .overview)
+    let overview = Page(layout: .regular, section: .overview)
+    let trades = Page(layout: .regular, section: .trades)
+    var pages = CarriedPage()
+    #expect(!pages.stands(home), "the launch")
+    pages.opens(home)
+    #expect(!pages.stands(home))
+    #expect(pages.stands(overview), "while the other layout is first built")
+    pages.opens(overview)
+    #expect(pages.stands(overview))
+    pages.opens(overview)
+    #expect(pages.stands(overview), "a resized window opens nothing")
+    pages.opens(trades)
+    #expect(!pages.stands(trades))
+    pages.opens(overview)
+    #expect(!pages.stands(overview), "opened again by hand")
+  }
+
   @Test func aSectionSurvivesARoundTripThroughTheOtherLayout() {
     for section in [AppSection.overview, .chart, .trades, .lab] {
       #expect(AppSection(AppTab(section)) == section)
