@@ -65,6 +65,8 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "jobs-v1": { try roundTrip(JobsV1.self, $0) }, "broker-accounts-v1": { try roundTrip(BrokerAccountsV1.self, $0) },
   "journal-v1": { try roundTrip(JournalV1.self, $0) }, "devices-v1": { try roundTrip(DevicesV1.self, $0) },
   "devices-places-v1": { try roundTrip(DevicePlacesV1.self, $0) },
+  "signin-recovery-v1": { try roundTrip(SigninRecoveryV1.self, $0) },
+  "signin-recovery-cancel-v1": { try roundTrip(SigninRecoveryCancelV1.self, $0) },
   "system-v1": { try roundTrip(SystemV1.self, $0) }, "onboarding-v1": { try roundTrip(OnboardingV1.self, $0) },
   "readiness-v1": { try roundTrip(ReadinessV1.self, $0) },
   "alerts-v1": { try roundTrip(AlertsV1.self, $0) },
@@ -110,11 +112,20 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "flow-v1", "watching-v1", "symbols-v1", "movers-v1", "account-v1", "account-response-v1",
       "chart-v1", "chart-live-response-v1", "jobs-v1", "journal-v1", "lab-replay-v1", "bot-start-v1", "config-v1",
       "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1", "devices-v1",
-      "devices-places-v1",
+      "devices-places-v1", "signin-recovery-v1", "signin-recovery-cancel-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
       "settings-applied-v1", "onboarding-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1", "live-watch-v1",
       "broker-v1", "broker-accounts-v1", "live-intent-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
       "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1"])
+  }
+
+  @Test func recoveryPendingOrNot() throws {
+    let open = try Wire.decoder().decode(SigninRecoveryV1.self, from: fixture("signin-recovery-v1.json"))
+    #expect(open.pending && open.opensAt != nil && open.startedFrom?.browser == "Safari")
+    let unknown = try Wire.decoder().decode(SigninRecoveryV1.self, from: fixture("signin-recovery-v1.unknown-browser.json"))
+    #expect(unknown.pending && unknown.startedFrom?.browser == nil && unknown.startedFrom?.system == nil)
+    let none = try Wire.decoder().decode(SigninRecoveryV1.self, from: fixture("signin-recovery-v1.none.json"))
+    #expect(!none.pending && none.opensAt == nil && none.startedFrom == nil)
   }
 
   @Test func flowStagesChipsAndCauses() throws {
