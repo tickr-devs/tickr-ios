@@ -65,3 +65,89 @@ public struct DevicesV1: Codable, Hashable, Sendable {
     devices = try c.decode([DeviceV1].self, forKey: .devices)
   }
 }
+
+// devices-places-v1 (POST /devices/places): where the account's sign-ins came from, answered once for
+// each Face ID or Touch ID check (docs/api.md). Personal: kept in memory for the page that asked, never
+// stored or logged.
+
+/// A network address and what the bot's local file names for it; each part is nil when it names none.
+public struct DeviceAddressV1: Codable, Hashable, Sendable {
+  public let address: String
+  public let city: String?
+  public let region: String?
+  /// ISO code of the country: "US".
+  public let country: String?
+
+  enum CodingKeys: String, CodingKey { case address, city, region, country }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    address = try c.decode(String.self, forKey: .address)
+    city = try c.decodeNullable(String.self, forKey: .city)
+    region = try c.decodeNullable(String.self, forKey: .region)
+    country = try c.decodeNullable(String.self, forKey: .country)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(address, forKey: .address)
+    try c.encodeNullable(city, forKey: .city)
+    try c.encodeNullable(region, forKey: .region)
+    try c.encodeNullable(country, forKey: .country)
+  }
+}
+
+/// Where one sign-in came from and was last used from; nil when the bot keeps no address of it.
+public struct DevicePlaceV1: Codable, Hashable, Sendable, Identifiable {
+  /// The sign-in's `DeviceV1.id`.
+  public let id: String
+  public let signedInFrom: DeviceAddressV1?
+  public let lastFrom: DeviceAddressV1?
+
+  enum CodingKeys: String, CodingKey {
+    case id
+    case signedInFrom = "signed_in_from"
+    case lastFrom = "last_from"
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    id = try c.decode(String.self, forKey: .id)
+    signedInFrom = try c.decodeNullable(DeviceAddressV1.self, forKey: .signedInFrom)
+    lastFrom = try c.decodeNullable(DeviceAddressV1.self, forKey: .lastFrom)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(id, forKey: .id)
+    try c.encodeNullable(signedInFrom, forKey: .signedInFrom)
+    try c.encodeNullable(lastFrom, forKey: .lastFrom)
+  }
+}
+
+/// The places of the account's sign-ins.
+public struct DevicePlacesV1: Codable, Hashable, Sendable {
+  public let places: [DevicePlaceV1]
+  /// The credit the place file's licence asks to show beside the places; nil without that file.
+  public let attribution: String?
+  public let apiVersion: Int
+
+  enum CodingKeys: String, CodingKey {
+    case places, attribution
+    case apiVersion = "api_version"
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
+    places = try c.decode([DevicePlaceV1].self, forKey: .places)
+    attribution = try c.decodeNullable(String.self, forKey: .attribution)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(places, forKey: .places)
+    try c.encodeNullable(attribution, forKey: .attribution)
+    try c.encode(apiVersion, forKey: .apiVersion)
+  }
+}
