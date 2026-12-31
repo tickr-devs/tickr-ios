@@ -40,8 +40,9 @@ open apps/ios/Tickr.xcodeproj
 
 (or open the root `Tickr.xcworkspace` to have the iOS and macOS apps side by side).
 
-Pick the `Tickr iOS` scheme and an iPhone Simulator, Run. The app reads the bot at
-`https://api.tickr.bot`, built in, once you sign in with your passkey. To read a bot running on this Mac instead, run
+Pick the `Tickr iOS` scheme and an iPhone Simulator, Run. Sign in with
+your passkey: the sign-in service at `https://api.tickr.bot`, built in, names your account's bot, and the
+app reads that one. To read a bot running on this Mac instead, run
 `python -m tickr.api pair-simulator` and put the file path it prints in `Config/Local.xcconfig`
 (`TICKR_SIMULATOR_TOKEN_FILE`). To try Face ID in the Simulator: Features ›
 Face ID › Enrolled, then Matching Face when asked.

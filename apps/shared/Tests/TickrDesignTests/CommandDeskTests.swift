@@ -273,11 +273,12 @@ import TickrKit
 }
 
 extension CommandDeskTests {
-  @Test("A close card says that it sells only once the broker stop is off", arguments: [
-    ("running", "cancelling_stop", "verified", true), ("running", "cancelling_stop", "missing", true),
+  @Test("A close card says that it sells only once no stop is left at the broker", arguments: [
+    ("running", "cancelling_stop", "verified", true), ("running", "cancelling_stop", "unknown", true),
+    ("running", "cancelling_stop", "missing", false), ("running", "cancelling_stop", "pending", true),
     ("running", "cancelling_stop", "watched", false), ("running", "selling", "missing", false),
-    ("stopping", "cancelling_stop", "watched", false), ("stopping", "cancelling_stop", "missing", true),
-    ("stale", "cancelling_stop", "watched", false), ("stale", "cancelling_stop", "missing", true),
+    ("stopping", "cancelling_stop", "watched", false), ("stopping", "cancelling_stop", "missing", false),
+    ("stale", "cancelling_stop", "watched", false), ("stale", "cancelling_stop", "missing", false),
   ])
   func stopComesOffFirst(bot: String, step: String, stop: String, first: Bool) throws {
     let stale = bot == "stale"
