@@ -1538,6 +1538,15 @@ final class LayoutSweepUITests: XCTestCase {
       turn("nostop")
       sleep(8)
       if section("trades") { pages("nostop-trades", 2) }
+      launch(at: Self.demo)
+      sleep(8)
+      // More than three symbols near their trigger come and go with the day.
+      let closest = app.descendants(matching: .any)
+        .matching(NSPredicate(format: "label CONTAINS 'closest 3 of' OR label CONTAINS 'más cercanos de'")).firstMatch
+      for _ in 0..<15 where !closest.exists { sleep(12) }
+      guard closest.exists else { return say("MISS watching all") }
+      go(word("Show all", "Mostrar todo"))
+      pages("watching-all", 2)
       return
     }
     linkStart("accounts-flat")
