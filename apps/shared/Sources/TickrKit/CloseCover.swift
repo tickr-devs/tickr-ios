@@ -92,10 +92,10 @@ extension StatusV1 {
     close(of: position.symbol)?.step == .stopUnconfirmed && position.stop.state != .missing
   }
 
-  /// The position whose waiting close the headline names; nil while another position has no stop,
+  /// The positions whose waiting closes the headline names; none while another position has no stop,
   /// which goes first.
-  var waitingClose: Position? {
-    withoutStop.contains { !waitsForItsStop($0) } ? nil : positions.first(where: waitsForItsStop)
+  var waitingCloses: [Position] {
+    withoutStop.contains { !waitsForItsStop($0) } ? [] : positions.filter(waitsForItsStop)
   }
 
   /// The stop state each position counts with in a colour that sums them up: a position the bot is

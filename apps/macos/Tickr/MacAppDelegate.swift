@@ -23,6 +23,14 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     #endif
   }
 
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    let state = Container.shared.signInState()
+    state.accountNeeded = Defaults.baseURL() == BotAddress.url
+    guard Self.asksForNotifications else { return }
+    // Without a sign-in no notification of the account stays in Notification Center or arrives.
+    state.clearsTraces { NotificationPermission.signedOut() }
+  }
+
   func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
     Container.shared.pushRegistrar().received(deviceToken, kind: .alert)
   }

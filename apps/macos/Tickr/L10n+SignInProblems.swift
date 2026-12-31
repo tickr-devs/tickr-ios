@@ -8,7 +8,7 @@ extension L10n.SignIn {
   }
   static var wrongDetail: LocalizedStringResource {
     LocalizedStringResource("signIn.wrongDetail",
-      defaultValue: "Check both and try again, or email yourself a code.",
+      defaultValue: "Check both and try again.",
       bundle: L10n.bundle)
   }
   /// Banner: tickr.bot's rate limit.
@@ -65,30 +65,16 @@ extension L10n.SignIn {
   }
   static var noPasskeyDetail: LocalizedStringResource {
     LocalizedStringResource("signIn.noPasskeyDetail",
-      defaultValue: "Use email and password, or create a passkey on tickr.bot from your invite on another device.",
+      defaultValue: "Use the device where you made your passkey, or add one on tickr.bot.",
       bundle: L10n.bundle)
   }
   /// Banner: a wrong code.
   static var codeWrongTitle: LocalizedStringResource {
     LocalizedStringResource("signIn.codeWrongTitle", defaultValue: "That code didn't match", bundle: L10n.bundle)
   }
-  static var codeWrongDetail: LocalizedStringResource {
-    LocalizedStringResource("signIn.codeWrongDetail",
-      defaultValue: "Check the latest email and enter its code.",
-      bundle: L10n.bundle)
-  }
   static var authWrongDetail: LocalizedStringResource {
     LocalizedStringResource("signIn.authWrongDetail",
       defaultValue: "Codes change every 30 seconds. Enter the one the app shows now.",
-      bundle: L10n.bundle)
-  }
-  /// Banner: the emailed code ran out or its tries are spent.
-  static var codeExpiredTitle: LocalizedStringResource {
-    LocalizedStringResource("signIn.codeExpiredTitle", defaultValue: "This code expired.", bundle: L10n.bundle)
-  }
-  static var codeExpiredDetail: LocalizedStringResource {
-    LocalizedStringResource("signIn.codeExpiredDetail",
-      defaultValue: "Send a new one; each code lasts 15 min.",
       bundle: L10n.bundle)
   }
   /// Banner: another refusal, with tickr.bot's own words as the detail.

@@ -63,6 +63,12 @@ struct SignInCard: View {
 
   @ViewBuilder private var ways: some View {
     @Bindable var model = model
+    if model.noWayIn {
+      Text(L10n.SignIn.noWays)
+        .font(Tokens.Typography.body)
+        .foregroundStyle(Palette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
     if model.methods.passkey {
       command(L10n.SignIn.passkey, symbol: Self.passkeySymbol, tier: .primary, action: .passkey) {
         await model.signInWithPasskey()

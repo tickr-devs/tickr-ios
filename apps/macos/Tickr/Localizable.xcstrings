@@ -12257,40 +12257,6 @@
         }
       }
     },
-    "signIn.codeExpiredDetail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send a new one; each code lasts 15 min."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envía uno nuevo; cada código dura 15 min."
-          }
-        }
-      }
-    },
-    "signIn.codeExpiredTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This code expired."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este código caducó."
-          }
-        }
-      }
-    },
     "signIn.codeField" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12304,23 +12270,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Código"
-          }
-        }
-      }
-    },
-    "signIn.codeWrongDetail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check the latest email and enter its code."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa el último correo e introduce su código."
           }
         }
       }
@@ -12405,7 +12354,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu passkey funciona. Añade una contraseña de respaldo y una app de autenticación en tickr.bot y vuelve."
+            "value" : "Tu llave de acceso funciona. Añade una contraseña de respaldo y una app de autenticación en tickr.bot y vuelve."
           }
         }
       }
@@ -12456,7 +12405,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin ellos, perder tu passkey te dejaría fuera."
+            "value" : "Sin ellos, perder tu llave de acceso te dejaría fuera."
           }
         }
       }
@@ -12541,7 +12490,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una passkey para tickr.bot, tu bot y las apps."
+            "value" : "Una llave de acceso para tickr.bot, tu bot y las apps."
           }
         }
       }
@@ -12654,13 +12603,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use email and password, or create a passkey on tickr.bot from your invite on another device."
+            "value" : "Use the device where you made your passkey, or add one on tickr.bot."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa correo y contraseña, o crea una llave de acceso en tickr.bot desde tu invitación en otro dispositivo."
+            "value" : "Usa el dispositivo donde creaste tu llave de acceso o añade una en tickr.bot."
           }
         }
       }
@@ -12678,6 +12627,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No hay llave de acceso de tickr.bot en este dispositivo."
+          }
+        }
+      }
+    },
+    "signIn.noWays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of the app has no way to sign in that tickr.bot offers now. Update the app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de la app no tiene ninguna forma de iniciar sesión que tickr.bot ofrezca ahora. Actualiza la app."
           }
         }
       }
@@ -13300,13 +13266,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check both and try again, or email yourself a code."
+            "value" : "Check both and try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa ambos e inténtalo de nuevo, o envíate un código."
+            "value" : "Revisa ambos e inténtalo de nuevo."
           }
         }
       }

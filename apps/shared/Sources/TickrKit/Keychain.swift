@@ -46,6 +46,12 @@ public struct Keychain: Sendable {
     return String(data: data, encoding: .utf8)
   }
 
+  /// Whether a token is kept but cannot be read now, as before the phone's first unlock after a
+  /// restart: this device is then still signed in, though `readToken` finds nothing.
+  public func hidesToken() -> Bool {
+    readToken() == nil && items.holds(query)
+  }
+
   /// Puts `token` in place of any earlier one in one Keychain write (an update of the item, an add
   /// only when there is none), then reads it back. True only when the Keychain holds exactly
   /// `token` afterwards: a failed write never deletes the earlier token first, so it can neither
@@ -77,10 +83,12 @@ public struct Keychain: Sendable {
   }
 }
 
-/// The four Keychain calls the token needs, so tests can run them in memory and make one fail.
+/// The Keychain calls the token needs, so tests can run them in memory and make one fail.
 public protocol KeychainItems: Sendable {
   /// The data of the item `query` finds, or nil when there is none or it cannot be read.
   func copy(_ query: [String: Any]) -> Data?
+  /// Whether there is an item `query` finds, readable or not.
+  func holds(_ query: [String: Any]) -> Bool
   /// `SecItemUpdate`: the item `query` finds takes `attributes`.
   func update(_ query: [String: Any], _ attributes: [String: Any]) -> OSStatus
   /// `SecItemAdd` of a new item.
@@ -88,6 +96,11 @@ public protocol KeychainItems: Sendable {
   /// `SecItemDelete`.
   @discardableResult
   func delete(_ query: [String: Any]) -> OSStatus
+}
+
+extension KeychainItems {
+  /// Items that are always readable are there when they can be copied.
+  public func holds(_ query: [String: Any]) -> Bool { copy(query) != nil }
 }
 
 /// This device's Keychain.
@@ -98,6 +111,11 @@ public struct SecItems: KeychainItems {
     var item: CFTypeRef?
     guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess else { return nil }
     return item as? Data
+  }
+
+  /// Asks for no data, so the Mac shows no password prompt. Any answer but "none" counts as there.
+  public func holds(_ query: [String: Any]) -> Bool {
+    SecItemCopyMatching(query as CFDictionary, nil) != errSecItemNotFound
   }
 
   public func update(_ query: [String: Any], _ attributes: [String: Any]) -> OSStatus {

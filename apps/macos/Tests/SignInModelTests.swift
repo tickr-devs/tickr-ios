@@ -158,11 +158,56 @@ struct SignInModelTests {
     #expect(model.step == .main)
   }
 
-  @Test("The ways back open their tickr.bot pages")
+  @Test("The ways back open their tickr.bot pages, and the sheet loads nothing else")
   func siteLinks() {
     #expect(SiteLink.forgot.url.absoluteString == "https://tickr.bot/forgot")
     #expect(SiteLink.help.url.absoluteString == "https://tickr.bot/help")
     #expect(SiteLink.recover.url.absoluteString == "https://tickr.bot/recover")
+    #expect(SiteLink.allows(URL(string: "https://tickr.bot/forgot?step=2")))
+    #expect(!SiteLink.allows(URL(string: "http://tickr.bot/forgot")))
+    #expect(!SiteLink.allows(URL(string: "https://tickr.bot.example.com/forgot")))
+    #expect(!SiteLink.allows(URL(string: "https://example.com/?to=tickr.bot")))
+    #expect(!SiteLink.allows(nil))
+  }
+
+  @Test("No way in this build knows: the card says so")
+  func noWayIn() async {
+    let listed = #"{"methods":["account_recovery","a_newer_way"]}"#
+    let model = model([Self.methods: [(200, listed)]])
+    #expect(!model.noWayIn)
+    await model.readMethods()
+    #expect(model.noWayIn && !model.canUsePasskey && model.methods.help)
+  }
+
+  /// What is left of `path`'s scripted answers.
+  func answersLeft(_ path: String) -> Int {
+    SignInRoutes.answers.withLock { $0[path]?.count ?? 0 }
+  }
+
+  @Test("\"Use passkey instead\" drops the password step and starts a passkey sign-in, only where listed")
+  func passkeyInstead() async {
+    Container.shared.passkeySheet.register { ClosedSheet() }
+    let pending = #"{"pending":"p-1","second_step":"totp","expires_in":300}"#
+    let model = model([
+      Self.methods: [(200, #"{"methods":["passkey","password"]}"#), (200, #"{"methods":["password"]}"#)],
+      Self.login: [(200, pending), (200, pending)],
+      Self.passkeyChallenge: [(200, Self.challenge), (200, Self.challenge)],
+    ])
+    model.email = "owner@example.com"
+    model.password = "pw"
+    await model.readMethods()
+    await model.signInWithPassword()
+    #expect(model.step == .twoStep)
+    await model.usePasskeyInstead()
+    #expect(model.step == .main && model.problem == nil && model.busy == nil)
+    #expect(answersLeft(Self.passkeyChallenge) == 1)
+    // Unlisted: back to the sign-in, no challenge asked.
+    await model.readMethods()
+    model.password = "pw"
+    await model.signInWithPassword()
+    #expect(model.step == .twoStep)
+    await model.usePasskeyInstead()
+    #expect(model.step == .main && answersLeft(Self.passkeyChallenge) == 1)
   }
 
   @Test("A sign-in keeps the key the bot bound it to")

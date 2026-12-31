@@ -8,13 +8,17 @@ import WebKit
 struct SiteSheet: View {
   let link: SiteLink
   @Environment(\.dismiss) private var dismiss
+  /// The page, which loads only tickr.bot over https (`SiteOnly`), so the lock and the name over
+  /// it are true of what is on screen.
+  @State private var page = WebPage(navigationDecider: SiteOnly())
 
   /// SF Symbol before the site's name.
   static let lockSymbol = "lock.fill"
 
   var body: some View {
     NavigationStack {
-      WebView(url: link.url)
+      WebView(page)
+        .onAppear { _ = page.load(URLRequest(url: link.url)) }
         .toolbar {
           ToolbarItem(placement: .principal) {
             Label {
@@ -37,5 +41,14 @@ struct SiteSheet: View {
     #if os(macOS)
     .frame(minWidth: SignInLayout.siteWidth, minHeight: SignInLayout.siteHeight)
     #endif
+  }
+}
+
+/// Lets the sheet's page go only to tickr.bot over https; any other address is refused.
+struct SiteOnly: WebPage.NavigationDeciding {
+  func decidePolicy(
+    for action: WebPage.NavigationAction, preferences: inout WebPage.NavigationPreferences
+  ) async -> WKNavigationActionPolicy {
+    SiteLink.allows(action.request.url) ? .allow : .cancel
   }
 }
