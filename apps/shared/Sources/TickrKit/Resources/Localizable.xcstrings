@@ -8967,6 +8967,23 @@
         }
       }
     },
+    "kit.devices.lastFrom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last used from"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último uso desde"
+          }
+        }
+      }
+    },
     "kit.devices.mac" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9035,6 +9052,113 @@
         }
       }
     },
+    "kit.devices.placeNotKnown" : {
+      "comment" : "The value where the bot keeps no address of a sign-in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not known"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se conoce"
+          }
+        }
+      }
+    },
+    "kit.devices.placesLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown on this page only, never saved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se muestra en esta página; nunca se guarda."
+          }
+        }
+      }
+    },
+    "kit.devices.placesNote" : {
+      "comment" : "Before the credit of the place file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approximate network location. A VPN can place it far away."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubicación aproximada de la red. Una VPN puede situarla muy lejos."
+          }
+        }
+      }
+    },
+    "kit.devices.placesReason" : {
+      "comment" : "Completes the system's Touch ID question: \"Tickr.bot\" is trying to …",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "show the city and IP of your devices"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mostrar la ciudad y la IP de tus dispositivos"
+          }
+        }
+      }
+    },
+    "kit.devices.placesSignIn" : {
+      "comment" : "This device's key for Face ID or Touch ID is no longer valid.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again on this device to see them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a iniciar sesión en este dispositivo para verlas."
+          }
+        }
+      }
+    },
+    "kit.devices.placeUnknown" : {
+      "comment" : "After the device's activity in its line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "location unknown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ubicación desconocida"
+          }
+        }
+      }
+    },
     "kit.devices.readFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9052,6 +9176,24 @@
         }
       }
     },
+    "kit.devices.showPlaces" : {
+      "comment" : "The command that shows where each device signed in from.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show city and IP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar ciudad e IP"
+          }
+        }
+      }
+    },
     "kit.devices.signedIn" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9065,6 +9207,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sesión iniciada"
+          }
+        }
+      }
+    },
+    "kit.devices.signedInFrom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in from"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio de sesión desde"
           }
         }
       }

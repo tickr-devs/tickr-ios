@@ -80,15 +80,17 @@ public struct ActionCard: View {
   ///   - compact: the short title of a small button in a header, which hugs its words and has no line
   ///     under it: VoiceOver and its question still say `title` and `consequence`, and the screen shows
   ///     under the header why a press was not carried out (`CommandNoteLine`).
+  ///   - asks: the owner's check a tap opens, as "Face ID": the button's second line.
   ///   - afterHold: whether a finger that repeats the hold just before it may press this card.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
     phase: Phase = .ready, doneLine: Text? = nil, doneLineOnceSent: Bool = false, busy: Text? = nil,
-    busyLine: Text? = nil, compact: Text? = nil, afterHold: AfterHold = .waits, action: @escaping () -> Void
+    busyLine: Text? = nil, compact: Text? = nil, asks: Text? = nil, afterHold: AfterHold = .waits,
+    action: @escaping () -> Void
   ) {
     content = ActionCardContent(title: title, compact: compact, done: done, consequence: consequence, symbol: symbol,
       tone: tone, held: press != .tap, doneLine: doneLine ?? consequence, busy: busy ?? title,
-      busyLine: busyLine ?? Text(ButtonText.waiting), doneLineOnceSent: doneLineOnceSent)
+      busyLine: busyLine ?? Text(ButtonText.waiting), doneLineOnceSent: doneLineOnceSent, asks: asks)
     self.press = press
     self.phase = phase
     self.afterHold = afterHold
