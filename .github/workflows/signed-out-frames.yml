@@ -1,0 +1,53 @@
+name: signed-out-frames
+on:
+  push:
+    branches: [claude/signed-out-frames]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - run: apps/scripts/select-xcode.sh
+      - name: Take the real address out
+        run: &address |
+          sed -i '' 's#https://api.tickr.bot"#http://127.0.0.1:8797"#' apps/shared/Sources/TickrKit/SignIn.swift
+          grep -n '127.0.0.1:8797"' apps/shared/Sources/TickrKit/SignIn.swift
+          ! grep -rn 'string: "https://[a-z.]*tickr.bot' apps/shared/Sources apps/macos/Tickr apps/ios/Tickr
+      - name: Pictures
+        run: |
+          python3 .github/frames/signin_stub.py > "$RUNNER_TEMP/stub.log" 2>&1 &
+          bash .github/frames/mac-signed-out.sh; sort "$RUNNER_TEMP/stub.log" | uniq -c
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frames-mac
+          path: ${{ runner.temp }}/out
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v7
+      - run: apps/scripts/select-xcode.sh
+      - name: Take the real address out
+        run: *address
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO \
+            > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|failed" "$RUNNER_TEMP/build.log" | tail -n 60; exit 1; }
+      - name: Pictures
+        run: |
+          python3 .github/frames/signin_stub.py > "$RUNNER_TEMP/stub.log" 2>&1 &
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignedOut en light hand-light
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignedOut en dark hand-dark
+          bash .github/frames/shoot.sh "iPad Pro 13" testSignedOut en light pad-light
+          bash .github/frames/shoot.sh "iPad Pro 13" testSignedOut en dark pad-dark
+          bash .github/frames/shoot.sh "Duo" testSignedOut en light duo-light
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frames-ios
+          path: ${{ runner.temp }}/out
