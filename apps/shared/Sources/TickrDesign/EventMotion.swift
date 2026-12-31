@@ -168,7 +168,7 @@ public struct CountingFigure<Content: View>: View {
   }
 
   public var body: some View {
-    content(CountedText(value: shown, format: format))
+    content(CountedText(value: FigureCount.drawn(shown == 0 ? nil : shown, of: value, stands: stands), format: format))
       .onAppear(perform: count)
       .onChange(of: value, count)
       .onChange(of: period, count)
@@ -195,6 +195,13 @@ public enum FigureCount {
   public static func motion(first: Bool, stands: Bool, entrance: Animation) -> Animation? {
     guard first else { return Tokens.Motion.live }
     return stands ? nil : entrance
+  }
+
+  /// What the figure shows of `value` when it has `counted` so far (nil: nothing yet): zero, to count
+  /// from, but `value` itself on a page that stands. The first count starts only once the figure is
+  /// on screen, so a zero there would show before it.
+  public static func drawn<Value: Numeric>(_ counted: Value?, of value: Value, stands: Bool) -> Value {
+    counted ?? (stands ? value : .zero)
   }
 }
 
