@@ -7,6 +7,11 @@
 # commits, so the versions stay written in one place.
 set -eu
 
+# An order of pictures is another job altogether.
+case "${CI_BRANCH:-}" in
+  xcode-cloud/frames-*) exec bash "$(dirname "$0")/../.github/frames/cloud.sh" ;;
+esac
+
 cd "$(dirname "$0")/.."
 pins=xcshareddata/swiftpm/Package.resolved
 mkdir -p "$(dirname "Tickr.xcworkspace/$pins")"

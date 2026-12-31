@@ -1,0 +1,2 @@
+shoot|^iPhone \d+$|testSheetHeading|en|light|sheet-light
+shoot|iPad Pro 13|testStoppedAndPaused|en|light|stopped-paused
