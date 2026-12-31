@@ -24,6 +24,15 @@ public final class SignInState {
   public private(set) var ended: SignInEnd?
   /// The account signed in now; nil while signed out.
   public var account: SignedInAccount? { signedIn ? SignedInAccount(email: email, signIn: signIn) : nil }
+  /// Whether the app is on the bot's own address, which needs a sign-in. The app's delegate sets it
+  /// false at launch on a development address or with the Simulator's token.
+  @ObservationIgnored public var accountNeeded = true
+  /// Whether nobody is signed in where a sign-in is needed, whatever the screens show (the demo day
+  /// needs none): nothing of an account may then stay on or reach this device from outside the app.
+  /// False while a kept sign-in cannot be read (`Keychain.hidesToken`).
+  public var accountGone: Bool { accountNeeded && !signedIn && !hidden }
+  /// A sign-in is kept but could not be read at launch.
+  @ObservationIgnored private var hidden: Bool
   /// Counts this run's sign-ins (`SignedInAccount.signIn`).
   @ObservationIgnored private var signIn = 0
   @ObservationIgnored private let defaults: UserDefaults
@@ -31,8 +40,9 @@ public final class SignInState {
   /// delivered notifications); set by the app's delegate at launch, nil in tests and previews.
   @ObservationIgnored private var clearTraces: (@MainActor () -> Void)?
 
-  public init(signedIn: Bool, defaults: UserDefaults = .standard) {
+  public init(signedIn: Bool, hidden: Bool = false, defaults: UserDefaults = .standard) {
     self.signedIn = signedIn
+    self.hidden = hidden
     self.defaults = defaults
     email = signedIn ? defaults.string(forKey: Self.emailKey) : nil
   }
@@ -51,6 +61,7 @@ public final class SignInState {
     self.email = email
     defaults.set(email, forKey: Self.emailKey)
     ended = nil
+    hidden = false
     signedIn = true
   }
 
@@ -59,6 +70,7 @@ public final class SignInState {
     closeSocket()
     forgetEmail()
     ended = nil
+    hidden = false
     signedIn = false
     clearTraces?()
   }

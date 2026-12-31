@@ -1,5 +1,6 @@
 import FactoryTesting
 import Foundation
+import Security
 import Testing
 @testable import TickrKit
 
@@ -34,5 +35,37 @@ import Testing
     state.end(.expired)
     state.end(.expired)
     #expect(clears.times == 1)
+  }
+
+  @Test("The account is gone only without a sign-in, on an address that needs one")
+  func accountGone() throws {
+    let clears = Clears()
+    let state = try state(signedIn: true, clears)
+    #expect(!state.accountGone)
+    state.signedOut()
+    #expect(state.accountGone)
+    state.accountNeeded = false
+    #expect(!state.accountGone)
+  }
+
+  @Test("A kept sign-in that cannot be read yet is not gone, until it is signed out")
+  func hidden() throws {
+    let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+    let keychain = Keychain(items: LockedItems())
+    #expect(keychain.readToken() == nil && keychain.hidesToken())
+    #expect(!Keychain(items: MemoryKeychain()).hidesToken())
+    let state = SignInState(signedIn: false, hidden: keychain.hidesToken(), defaults: defaults)
+    #expect(!state.accountGone)
+    state.signedOut()
+    #expect(state.accountGone)
+  }
+
+  /// A Keychain before the phone's first unlock: the item is there and cannot be read.
+  private struct LockedItems: KeychainItems {
+    func copy(_ query: [String: Any]) -> Data? { nil }
+    func holds(_ query: [String: Any]) -> Bool { true }
+    func update(_ query: [String: Any], _ attributes: [String: Any]) -> OSStatus { errSecInteractionNotAllowed }
+    func add(_ item: [String: Any]) -> OSStatus { errSecInteractionNotAllowed }
+    func delete(_ query: [String: Any]) -> OSStatus { errSecInteractionNotAllowed }
   }
 }

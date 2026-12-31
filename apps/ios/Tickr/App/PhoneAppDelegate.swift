@@ -18,12 +18,13 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
     // own address with the kept sign-in (`PushRegistrar.launched`).
     let connection = Connection.load()
     Container.shared.pushRegistrar().launched(connection.url.map(connection.endpoint(for:)))
-    LiveActivityTokens.watch(Container.shared.pushRegistrar())
     // Without a sign-in nothing of the account stays on the Lock Screen or in Notification Center.
-    Container.shared.signInState().clearsTraces { Self.clearTraces() }
-    // Also at launch, for a sign-in that ended before. A locked phone may hide the kept sign-in,
-    // so nothing is cleared while its protected data cannot be read.
-    if connection.needsSignIn, application.isProtectedDataAvailable { Self.clearTraces() }
+    let state = Container.shared.signInState()
+    state.accountNeeded = connection.needsAccount
+    state.clearsTraces { Self.clearTraces() }
+    // Also at launch, for a sign-in that ended before, with the demo day on too.
+    if state.accountGone { Self.clearTraces() }
+    LiveActivityTokens.watch(Container.shared.pushRegistrar())
     SystemRefreshIndicator.hide()
     // Before any chart is built: which lines it draws until the person chooses.
     ChartKeys.registerDefaults(phone: UIDevice.current.userInterfaceIdiom == .phone)
@@ -72,7 +73,9 @@ enum LiveActivityTokens {
       // the kept card's, would take the kept card's pushes. With no live card, an ended one listed
       // (ended while the app was not running) clears the kept content.
       var seen = Set<String>()
-      let kept = keeperID()
+      // Without a sign-in no card is followed: those listed are being ended (`clear`).
+      let gone = Container.shared.signInState().accountGone
+      let kept = gone ? nil : keeperID()
       for activity in Activity<TickrActivityAttributes>.activities {
         seen.insert(activity.id)
         if activity.id == kept {
@@ -83,6 +86,11 @@ enum LiveActivityTokens {
       }
       for await activity in Activity<TickrActivityAttributes>.activityUpdates {
         guard seen.insert(activity.id).inserted else { continue }
+        // A bot that did not hear the sign-out still starts cards here: the old account's go at once.
+        if Container.shared.signInState().accountGone {
+          await end([activity.id])
+          continue
+        }
         follow(activity, registrar)
         for other in Activity<TickrActivityAttributes>.activities where other.id != activity.id {
           await other.end(nil, dismissalPolicy: .immediate)

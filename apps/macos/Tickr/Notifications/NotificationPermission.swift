@@ -41,11 +41,24 @@ public final class NotificationPermission {
   public var asking = false
   @ObservationIgnored private let enabled: Bool
   @ObservationIgnored private let defaults: UserDefaults
+  /// Reads the system's answer; tests give their own.
+  @ObservationIgnored private let read: @MainActor () async -> State
+  /// Registers for remote notifications; tests give their own.
+  @ObservationIgnored private let register: @MainActor () -> Void
 
   /// `enabled` false: nothing is ever asked (UI tests, a run without an app bundle).
-  public init(enabled: Bool, defaults: UserDefaults = .standard) {
+  public convenience init(enabled: Bool, defaults: UserDefaults = .standard) {
+    self.init(enabled: enabled, defaults: defaults, read: Self.systemState, register: Self.registerWithSystem)
+  }
+
+  init(
+    enabled: Bool, defaults: UserDefaults, read: @escaping @MainActor () async -> State,
+    register: @escaping @MainActor () -> Void
+  ) {
     self.enabled = enabled
     self.defaults = defaults
+    self.read = read
+    self.register = register
   }
 
   /// Whether this run may ask: not when the UI tests turned it off, nor on a Mac run nobody can
@@ -72,12 +85,12 @@ public final class NotificationPermission {
   }
 
   /// Reads the system's answer again (Settings shows it; the owner may have changed it there), and
-  /// registers when notifications are allowed.
+  /// registers when notifications are allowed and somebody is signed in: a bot that did not hear a
+  /// sign-out would deliver the old account's alerts to a device registered again.
   public func refresh() async {
     guard enabled else { return }
-    let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-    state = Self.state(of: status)
-    if state == .allowed { register() }
+    state = await read()
+    if state == .allowed, !Container.shared.signInState().accountGone { register() }
   }
 
   /// The sign-in ended: takes this app's delivered notifications away, since they name an
@@ -137,7 +150,11 @@ public final class NotificationPermission {
     defaults.set(true, forKey: Self.answeredKey)
   }
 
-  private func register() {
+  private static func systemState() async -> State {
+    state(of: await UNUserNotificationCenter.current().notificationSettings().authorizationStatus)
+  }
+
+  private static func registerWithSystem() {
     #if os(macOS)
     NSApplication.shared.registerForRemoteNotifications()
     #else
