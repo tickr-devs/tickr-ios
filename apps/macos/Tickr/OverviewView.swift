@@ -580,10 +580,9 @@ private struct DayResult: View {
   private func countUp() {
     // Only today's live result counts on; a recorded day's lands at once when read.
     // The first count fills in; each later change of the live result keeps up with it.
-    let first = counted == nil
     let sameDay = countedDay == nil || countedDay == model.shownDay
     countedDay = model.shownDay
-    let motion = FigureCount.motion(first: first, stands: stands, entrance: Tokens.Motion.fill)
+    let motion = FigureCount.motion(counted: counted, stands: stands, entrance: Tokens.Motion.fill)
     withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal }
   }
 }

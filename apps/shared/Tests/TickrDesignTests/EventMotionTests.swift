@@ -12,11 +12,13 @@ import Testing
   @Test("A figure counts up as its page opens, not on a page the other layout had open; a new value always counts")
   func figureOfACarriedPageStands() {
     let entrance = Tokens.Motion.fill
-    #expect(FigureCount.motion(first: true, stands: false, entrance: entrance) == entrance)
-    #expect(FigureCount.motion(first: true, stands: true, entrance: entrance) == nil)
-    #expect(FigureCount.motion(first: false, stands: true, entrance: entrance) == Tokens.Motion.live)
+    #expect(FigureCount.motion(counted: Double?.none, stands: false, entrance: entrance) == entrance)
+    #expect(FigureCount.motion(counted: Double?.none, stands: true, entrance: entrance) == nil)
+    #expect(FigureCount.motion(counted: 120.0, stands: true, entrance: entrance) == Tokens.Motion.live)
+    #expect(FigureCount.motion(counted: 0.0, stands: true, entrance: entrance) == Tokens.Motion.live, "a day at zero counts on")
     #expect(FigureCount.drawn(nil, of: 129.31, stands: false) == 0)
     #expect(FigureCount.drawn(nil, of: 129.31, stands: true) == 129.31, "no zero on screen before the first count")
     #expect(FigureCount.drawn(120, of: 129.31, stands: true) == 120, "counting on to a new value")
+    #expect(FigureCount.drawn(0, of: 12, stands: true) == 0, "from zero too")
   }
 }
