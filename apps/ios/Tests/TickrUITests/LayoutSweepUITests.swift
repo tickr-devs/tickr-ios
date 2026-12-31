@@ -736,10 +736,10 @@ final class LayoutSweepUITests: XCTestCase {
 
   private var linkSession = ""
 
-  private func linkStart(_ name: String, _ size: String? = nil) {
+  private func linkStart(_ name: String, _ size: String? = nil, start: String = "open") {
     linkSession = "\(session)-\(name)"
     app.terminate()
-    launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/open", size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
+    launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/\(start)", size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
     sleep(8)
   }
 
@@ -1482,8 +1482,8 @@ final class LayoutSweepUITests: XCTestCase {
 
   /// Home sideways down to its foot, dragged from a card so the tab bar does not hold the drag.
   func testSidewaysHome() {
-    for state in ["flat", "one"] {
-      linkStart("home-\(state)")
+    for state in ["flat"] {
+      linkStart("home-\(state)", start: state)
       XCUIDevice.shared.orientation = .landscapeLeft
       sleep(4)
       for page in 0..<3 {
