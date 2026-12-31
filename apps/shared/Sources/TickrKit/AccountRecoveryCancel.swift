@@ -77,11 +77,32 @@ public final class AccountRecoveryCancel {
     } catch StepUpError.declined {
       return
     } catch let error as AccountError where error.refusal == .recoveryRefused {
-      let read = try? await client.accountRecovery()
-      outcome = read?.pending == true ? .tryAgain : .over
+      await reread(client)
     } catch {
       outcome = Self.outcome(of: error, check: keys.check())
     }
+  }
+
+  /// After a refused token: the service refuses one also for a recovery that was replaced, so only
+  /// a read that says nothing is pending ends it; a still-pending one is shown as it now stands,
+  /// and a failed read is a failure, the command staying on the sheet.
+  private func reread(_ client: APIClient) async {
+    do {
+      let read = try await client.accountRecovery()
+      guard read.pending else { outcome = .over; return }
+      recovery = read
+      outcome = .tryAgain
+    } catch {
+      outcome = Self.outcome(of: error, check: keys.check())
+    }
+  }
+
+  /// The sign-in ended (a recovery that opened signs every device out): the sheet closes and the
+  /// next account starts from nothing.
+  public func signedOut() {
+    shows = false
+    recovery = nil
+    outcome = nil
   }
 
   /// A failed cancel's outcome: a bot with nothing pending, a key the bot or the chip no longer

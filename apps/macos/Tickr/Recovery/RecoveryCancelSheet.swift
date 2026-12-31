@@ -8,6 +8,7 @@ import TickrKit
 /// signed in while one is pending, which the "Account recovery started" notification leads to.
 struct RecoveryCancelSheet: View {
   @Environment(AccountRecoveryCancel.self) private var watch
+  @Environment(\.dynamicTypeSize) private var typeSize
   let client: APIClient
 
   /// SF Symbols of the sheet.
@@ -109,14 +110,25 @@ struct RecoveryCancelSheet: View {
     case .over:
       WarningBanner(L10n.Recovery.overTitle, detail: L10n.Recovery.overDetail, systemImage: Self.doneSymbol,
         tone: .info)
-    case .tryAgain:
-      WarningBanner(L10n.Recovery.failedTitle, detail: L10n.Recovery.tryAgain, systemImage: Symbols.failure)
-    case .signInAgain:
-      WarningBanner(L10n.Recovery.failedTitle, detail: L10n.Recovery.signInAgain, systemImage: Symbols.failure)
-    case .noCheck:
-      WarningBanner(L10n.Recovery.failedTitle, detail: L10n.Recovery.noCheck, systemImage: Symbols.failure)
-    case .failed(let cause):
-      WarningBanner(L10n.Recovery.failedTitle, detail: Text(verbatim: cause), systemImage: Symbols.failure)
+    case .tryAgain: failure(Text(L10n.Recovery.tryAgain))
+    case .signInAgain: failure(Text(L10n.Recovery.signInAgain))
+    case .noCheck: failure(Text(L10n.Recovery.noCheck))
+    case .failed(let cause): failure(Text(verbatim: cause))
+    }
+  }
+}
+
+extension RecoveryCancelSheet {
+  /// A failed cancel: what happened and what to do. The banner drops its detail at the largest text
+  /// sizes, so there the detail stands under it as its own wrapping text.
+  @ViewBuilder fileprivate func failure(_ detail: Text) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      WarningBanner(L10n.Recovery.failedTitle, detail: detail, systemImage: Symbols.failure)
+      if typeSize.isAccessibilitySize {
+        detail
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }
   }
 }
@@ -157,6 +169,9 @@ private struct AccountRecoveryWatch: ViewModifier {
   func body(content: Content) -> some View {
     @Bindable var watch = watch
     content
+      .onChange(of: client == nil) { _, signedOut in
+        if signedOut { watch.signedOut() }
+      }
       .task(id: Look(endpoint: endpoint, active: active)) {
         guard active, let client else { return }
         await watch.look(client)

@@ -94,6 +94,39 @@ import Testing
     #expect(watch.outcome == outcome)
   }
 
+  @Test func aFailedReadAfterARefusedTokenEndsNothing() async throws {
+    let transport = ScriptedTransport([
+      .http(200, Self.pending), .http(200, Self.challenge), .http(200, Self.token),
+      .http(401, #"{"error":"recovery_refused"}"#), .http(503, Self.refusal("unavailable")),
+    ])
+    let (watch, _) = try await device(transport)
+    await watch.look(client(transport))
+    await watch.cancel(client(transport), reason: "why")
+    guard case .failed = watch.outcome else { Issue.record("not a failure: \(String(describing: watch.outcome))"); return }
+    #expect(watch.recovery?.pending == true)
+  }
+
+  @Test func aReplacedRecoveryShowsItsOwnFacts() async throws {
+    let replaced = Self.pending.replacingOccurrences(of: "Safari", with: "Firefox")
+    let transport = ScriptedTransport([
+      .http(200, Self.pending), .http(200, Self.challenge), .http(200, Self.token),
+      .http(401, #"{"error":"recovery_refused"}"#), .http(200, replaced),
+    ])
+    let (watch, _) = try await device(transport)
+    await watch.look(client(transport))
+    await watch.cancel(client(transport), reason: "why")
+    #expect(watch.outcome == .tryAgain && watch.recovery?.startedFrom?.browser == "Firefox")
+  }
+
+  @Test func aSignOutClosesTheSheetAndForgetsTheRecovery() async throws {
+    let transport = ScriptedTransport([.http(200, Self.pending), .http(409, Self.refusal("conflict"))])
+    let (watch, _) = try await device(transport)
+    await watch.look(client(transport))
+    await watch.cancel(client(transport), reason: "why")
+    watch.signedOut()
+    #expect(!watch.shows && watch.recovery == nil && watch.outcome == nil)
+  }
+
   @Test func aClosedFaceIDSaysNothing() async throws {
     let transport = ScriptedTransport([.http(200, Self.pending), .http(200, Self.challenge)])
     let (watch, _) = try await device(transport)
