@@ -29,6 +29,8 @@ struct TickrApp: App {
 
   var body: some Scene {
     WindowGroup {
+      let words = ProcessInfo.processInfo.arguments
+      if let at = words.firstIndex(of: "-framesTables") { ProbeTables(page: Int(words[at + 1]) ?? 0) } else {
       PhoneSignInGate(opening: opening)
         .withoutScrollIndicators()
         .background { TypesettingLanguage() }
@@ -79,6 +81,7 @@ struct TickrApp: App {
           Container.shared.pushRegistrar().activated()
           Task { await Container.shared.appUpdates().refresh() }
         }
+      }
     }
   }
 }
