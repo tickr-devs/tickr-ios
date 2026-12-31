@@ -47,7 +47,8 @@ struct ActionCardContent {
       return phase == .ready && held && !holding ? .plain(Text(ButtonText.hold)) : nil
     }
     return switch phase {
-    case .ready: held ? .plain(Text(holding ? ButtonText.keepHolding : ButtonText.hold)) : asks.map(ButtonLine.plain)
+    case .ready where held: .plain(Text(holding ? ButtonText.keepHolding : ButtonText.hold))
+    case .ready: asks.map(ButtonLine.plain)
     case .loading: .plain(busyLine)
     case .done: nil
     }
