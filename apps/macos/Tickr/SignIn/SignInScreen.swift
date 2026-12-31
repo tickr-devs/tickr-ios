@@ -249,9 +249,11 @@ struct SignInStepHeading: View {
   }
 }
 
-/// The banner of the last problem, if any, then the step's card.
+/// The banner of the last problem, if any, then the step's card, and under the first step's what the
+/// app offers without an account.
 struct SignInForm: View {
   @Environment(SignInModel.self) private var model
+  @Environment(\.withoutAccount) private var withoutAccount
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.l) {
@@ -261,6 +263,7 @@ struct SignInForm: View {
           .transition(.opacity)
       }
       SignInCard()
+      if model.step == .main, let withoutAccount { GuestCard(offers: withoutAccount) }
     }
     .animation(Tokens.Motion.quick, value: model.problem)
     .animation(Tokens.Motion.standard, value: model.step)

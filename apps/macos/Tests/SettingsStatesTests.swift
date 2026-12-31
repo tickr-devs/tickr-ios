@@ -182,6 +182,15 @@ struct SettingsStatesTests {
       #expect(SettingsTab.rows.contains(tab.parent ?? tab), "\(tab)")
     }
   }
+
+  @Test("Without an account Settings has the account and this app; the bot's pages lead to the account's")
+  func guestPages() {
+    #expect(SettingsTab.guestRows == [.account, .app])
+    for tab in SettingsTab.allCases {
+      #expect(tab.shown(guest: false) == tab, "\(tab)")
+      #expect(tab.shown(guest: true) == (tab == .app ? .app : .account), "\(tab)")
+    }
+  }
 }
 
 /// The labels above and below the session bar.

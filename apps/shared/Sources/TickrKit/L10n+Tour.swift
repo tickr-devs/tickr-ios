@@ -150,4 +150,8 @@ public enum TourWords {
   public static var replay: LocalizedStringResource {
     LocalizedStringResource("kit.tour.replay", defaultValue: "Show the tour again", bundle: L10n.bundle)
   }
+  /// The same row for someone who has not seen the tour here.
+  public static var take: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.take", defaultValue: "Take the tour", bundle: L10n.bundle)
+  }
 }

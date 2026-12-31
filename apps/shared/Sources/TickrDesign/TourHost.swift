@@ -83,6 +83,9 @@ public enum TourPlace: Sendable {
 extension EnvironmentValues {
   /// The tour runs over the Mac's screens (`tourRegularScreens()`).
   @Entry var tourRegularScreens = false
+  /// The tour's end says that the screens show the bot's own data again; false without an account,
+  /// which has none to come back to.
+  @Entry public var tourSaysDataBack = true
 }
 
 /// The tour over the window: nothing while it does not run, and for a moment after it ended, that
@@ -95,6 +98,7 @@ struct TourHost: ViewModifier {
   /// How many times the tour ended while this host was shown: the toast follows each.
   @State private var ends = 0
   @Environment(\.tourRegularScreens) private var regular
+  @Environment(\.tourSaysDataBack) private var saysDataBack
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
@@ -124,7 +128,7 @@ struct TourHost: ViewModifier {
       #endif
       // The main screens' host says the data is the bot's again; Settings' own host stays quiet.
       .onChange(of: tour.running) { was, running in
-        if was, !running, place != .settings { ends += 1 }
+        if was, !running, place != .settings, saysDataBack { ends += 1 }
       }
       .task(id: ends) {
         guard ends > 0 else { return }

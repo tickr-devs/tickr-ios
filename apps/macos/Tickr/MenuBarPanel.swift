@@ -17,8 +17,27 @@ struct MenuBarPanel: View {
   }
 
   @Environment(AppModel.self) private var model
+  @Environment(\.guestSignIn) private var guestSignIn
 
   var body: some View {
+    Group {
+      if let guestSignIn, !model.demoDay {
+        GuestPanel(signIn: guestSignIn)
+      } else {
+        day
+      }
+    }
+    .padding(Tokens.Space.l)
+    .frame(width: Self.width)
+    .foregroundStyle(Palette.textPrimary)
+    .background(Palette.surface)
+    // The panel's commands ask here, on the panel that lives while it is open.
+    .botCommandQuestions(in: .menuBar)
+    // Esc closes it, as every transient panel of the system.
+    .onExitCommand { Self.close() }
+  }
+
+  private var day: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       StatusBanner().rise(step: Order.status.rawValue)
       TodayResult().rise(step: Order.result.rawValue)
@@ -29,14 +48,6 @@ struct MenuBarPanel: View {
         .frame(height: Tokens.Stroke.thin)
       MenuFooter().rise(step: Order.footer.rawValue)
     }
-    .padding(Tokens.Space.l)
-    .frame(width: Self.width)
-    .foregroundStyle(Palette.textPrimary)
-    .background(Palette.surface)
-    // The panel's commands ask here, on the panel that lives while it is open.
-    .botCommandQuestions(in: .menuBar)
-    // Esc closes it, as every transient panel of the system.
-    .onExitCommand { Self.close() }
   }
 
   /// Closes the panel, as the system's menu-bar panels do on any action that takes the person
@@ -275,11 +286,9 @@ private struct MenuControls: View {
 private struct MenuFooter: View {
   @Environment(AppModel.self) private var model
   @Environment(\.openWindow) private var openWindow
-  @Environment(\.openSettings) private var openSettings
 
-  /// Symbols of the footer's actions and of the broker read.
+  /// Symbols of the footer's action and of the broker read.
   static let openSymbol = "macwindow"
-  static let quitSymbol = "power"
   static let readSymbol = "building.columns"
 
   var body: some View {
@@ -356,7 +365,17 @@ private struct MenuFooter: View {
     return Elapsed.text(since: date, now: now)
   }
 
-  private var icons: some View {
+  private var icons: some View { MenuIcons() }
+}
+
+/// The panel's Settings and Quit.
+struct MenuIcons: View {
+  @Environment(\.openSettings) private var openSettings
+
+  /// SF Symbol of Quit.
+  static let quitSymbol = "power"
+
+  var body: some View {
     HStack(spacing: Tokens.Space.xs + Tokens.Space.xxs) {
       // A button rather than `SettingsLink`, which cannot close the panel as it opens Settings.
       Button {

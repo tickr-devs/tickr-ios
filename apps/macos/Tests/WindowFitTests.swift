@@ -112,12 +112,14 @@ struct WindowFitTests {
     #expect(grid.arrangement(for: twoWidth)?.rows.contains { $0.columns.count == 2 } == true)
     let one = grid.arrangement(for: twoWidth - 1)
     #expect(one?.rows.allSatisfy { $0.columns.count == 1 } == true)
-    // Header, result, then the Safety · bot card (slot 5).
-    #expect(one?.rows.prefix(3).map { $0.columns[0].cards } == [[0], [1], [5]])
+    // Header, result, the banner shown without an account (slot 9), then the Safety · bot card (slot 5).
+    #expect(one?.rows.prefix(4).map { $0.columns[0].cards } == [[0], [1], [9], [5]])
+    // With an account the banner leaves no row behind.
+    #expect(one?.without([9]).rows.prefix(3).map { $0.columns[0].cards } == [[0], [1], [5]])
     // Every card of the screen is placed in each arrangement.
     for arrangement in OverviewView.arrangements {
       let cards = arrangement.rows.flatMap { $0.columns.flatMap(\.cards) }.sorted()
-      #expect(cards == Array(0..<9))
+      #expect(cards == Array(0..<10))
     }
   }
 
@@ -127,7 +129,7 @@ struct WindowFitTests {
     for arrangement in OverviewView.pastArrangements {
       let cards = arrangement.rows.flatMap { $0.columns.flatMap(\.cards) }.sorted()
       // Without Positions (slot 4) and Safety · bot (slot 5).
-      #expect(cards == [0, 1, 2, 3, 6, 7, 8])
+      #expect(cards == [0, 1, 2, 3, 6, 7, 8, 9])
     }
   }
 

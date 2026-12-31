@@ -96,6 +96,8 @@ private struct PhoneSignInGate: View {
   @State private var gate = Container.shared.appUpdateGate()
   @State private var notifications = Container.shared.notificationPermission()
   @State private var tour = Container.shared.tour()
+  /// Settings is open over the sign-in, for what belongs to the app.
+  @State private var appSettings = false
   let opening: Bool
 
   /// The bot whose minimum build is read: the configured address, signed in or not.
@@ -123,15 +125,14 @@ private struct PhoneSignInGate: View {
       if gate.blocks {
         UpdateRequiredScreen(endpoint: endpoint)
       } else if model.connection.needsSignIn {
-        let device = SignInDevice.current
-        SignInScreen(device: device, ended: state.ended, markShown: !opening) { centre in
-          model.homeMarkCentre = centre
-          model.homeMarkHeight = SignInScreen.markHeight(on: device)
-        }
+        signIn
       } else {
         AdaptiveRoot()
+          .onAppear { appSettings = false }
       }
     }
+    .environment(\.guestSignIn, model.connection.guest ? GuestSignIn { showSignIn() } : nil)
+    .environment(\.tourSaysDataBack, !model.connection.guest)
     // Where the commands go now: a hold card lets go when the tour or the switch moves them.
     .environment(\.commandsOnDemo, model.connection.showsDemo)
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }
@@ -148,12 +149,12 @@ private struct PhoneSignInGate: View {
     // notifications, so the screen that asks follows the tour's end.
     .onChange(of: !opening && !model.connection.needsSignIn, initial: true) { _, ready in
       guard ready, !gate.blocks else { return }
-      if !TourAccount.screensShown(botEndpoint, tour: tour) { Task { await notifications.screensShown() } }
+      if !TourAccount.screensShown(botEndpoint, tour: tour) { askForNotifications() }
     }
     .onChange(of: tour.endings) { _, _ in
       Task { await TourAccount.share(botEndpoint, tour: tour) }
       guard !gate.blocks else { return }
-      Task { await notifications.screensShown() }
+      askForNotifications()
     }
     // The tour runs on the demo day the app carries (board PTourBar), held on its example moment:
     // nothing it shows or asks reaches the bot, and the bot's own data comes back when it ends,
@@ -178,5 +179,47 @@ private struct PhoneSignInGate: View {
     .sheet(isPresented: Binding(get: { notifications.asking && Self.isPad }, set: { notifications.asking = $0 })) {
       NotificationsAsk(sheet: true, liveActivity: false).environment(notifications)
     }
+  }
+
+  /// The sign-in, with the demo day and the app's settings under it: Settings is pushed on the
+  /// iPhone and a sheet on the iPad, as over the screens.
+  private var signIn: some View {
+    let device = SignInDevice.current
+    return NavigationStack {
+      SignInScreen(device: device, ended: state.ended, markShown: !opening) { centre in
+        model.homeMarkCentre = centre
+        model.homeMarkHeight = SignInScreen.markHeight(on: device)
+      }
+      .toolbarVisibility(.hidden, for: .navigationBar)
+      .navigationDestination(isPresented: settings(on: .iPhone)) {
+        SettingsView(back: GuestWords.signIn).pushedScreen()
+      }
+    }
+    .guestSettings(shown: settings(on: .iPad), demoDay: demoDay)
+    .environment(\.withoutAccount, WithoutAccount(demoDay: { demoDay.wrappedValue = true },
+      appSettings: { appSettings = true }))
+  }
+
+  private var demoDay: Binding<Bool> {
+    Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) })
+  }
+
+  /// `appSettings` for the way `device` shows it; always closed on another.
+  private func settings(on device: SignInDevice) -> Binding<Bool> {
+    Binding(get: { appSettings && SignInDevice.current == device }, set: { appSettings = $0 })
+  }
+
+  /// "Sign in", from the demo day or from Settings: the demo day goes off and the sign-in shows.
+  private func showSignIn() {
+    appSettings = false
+    model.settingsShown = false
+    model.connection = model.connection.demo(false)
+  }
+
+  /// Without an account no bot has anything to tell this device: the question comes after the
+  /// sign-in.
+  private func askForNotifications() {
+    guard !model.connection.guest else { return }
+    Task { await notifications.screensShown() }
   }
 }
