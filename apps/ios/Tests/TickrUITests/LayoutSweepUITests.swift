@@ -1459,6 +1459,27 @@ final class LayoutSweepUITests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
   }
 
+  /// The Symbols screen on its side: with its date in the bar, scrolled, and while the link is down.
+  func testSidewaysSymbols() {
+    linkStart("symbols")
+    guard go("home.funnel"), go("funnel.stage") else { return say("MISS symbols") }
+    sleep(2)
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    frame("symbols-side")
+    app.swipeUp()
+    sleep(1)
+    frame("symbols-side-1")
+    app.swipeDown()
+    turn("down")
+    sleep(9)
+    frame("symbols-side-down")
+    turn("up")
+    sleep(14)
+    frame("symbols-side-back")
+    XCUIDevice.shared.orientation = .portrait
+  }
+
   /// Home sideways down to its foot, dragged from a card so the tab bar does not hold the drag.
   func testSidewaysHome() {
     linkStart("home")
