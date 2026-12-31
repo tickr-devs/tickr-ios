@@ -80,9 +80,17 @@ public final class NotificationPermission {
     if state == .allowed { register() }
   }
 
-  /// Takes this app's delivered notifications away: they name an account's trades.
-  public static func clearDelivered() {
+  /// The sign-in ended: takes this app's delivered notifications away, since they name an
+  /// account's trades, and stops new ones. The bot drops a device's push tokens at a sign-out it
+  /// hears of; without a network it does not hear, so the device itself stops taking them. The
+  /// next sign-in's screens register again (`screensShown`).
+  public static func signedOut() {
     UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+    #if os(macOS)
+    NSApplication.shared.unregisterForRemoteNotifications()
+    #else
+    UIApplication.shared.unregisterForRemoteNotifications()
+    #endif
   }
 
   /// "Allow notifications": the system's question, then the registration once allowed.

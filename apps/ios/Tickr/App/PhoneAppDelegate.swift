@@ -33,7 +33,7 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
   /// Takes away what the system still shows of the account: the live card and the notifications.
   private static func clearTraces() {
     LiveActivityTokens.clear()
-    NotificationPermission.clearDelivered()
+    NotificationPermission.signedOut()
   }
 
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
