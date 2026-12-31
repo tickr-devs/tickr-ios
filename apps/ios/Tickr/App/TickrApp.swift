@@ -132,7 +132,7 @@ private struct PhoneSignInGate: View {
       }
     }
     .environment(\.guestSignIn, model.connection.guest ? GuestSignIn { showSignIn() } : nil)
-    .environment(\.tourSaysDataBack, !model.connection.guest)
+    .environment(\.tourSaysDataBack, !model.connection.guest && !model.connection.demo)
     // Where the commands go now: a hold card lets go when the tour or the switch moves them.
     .environment(\.commandsOnDemo, model.connection.showsDemo)
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }

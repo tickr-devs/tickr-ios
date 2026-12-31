@@ -105,7 +105,8 @@ struct TickrMacApp: App {
         .modifier(GuestOnMac(model: model) { MenuBarPanel.close() })
         .tint(Palette.info)
     } label: {
-      model.headline.severity.menuBarImage
+      // Without an account there is no bot whose state the icon could tell.
+      model.guest && !model.demoDay ? Severity.ok.menuBarImage : model.headline.severity.menuBarImage
     }
     .menuBarExtraStyle(.window)
   }
@@ -340,7 +341,7 @@ private struct MainWindow: View {
         // The first-run tour's tips over the window, in the Mac's words.
         .tourHost(.screens)
         .tourRegularScreens()
-        .environment(\.tourSaysDataBack, !model.guest)
+        .environment(\.tourSaysDataBack, !model.guest && !model.demoSwitch)
         .modifier(GuestOnMac(model: model))
         .readFailureContext(model)
         .environment(model)

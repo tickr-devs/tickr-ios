@@ -30672,6 +30672,23 @@
         }
       }
     },
+    "kit.tour.paperDemoLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This badge says Paper trading or Live trading. **On the demo day it reads Demo:** an example day, and nothing is sent anywhere."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta etiqueta indica Paper trading o Live trading. **En el día demo dice Demo:** un día de ejemplo, y no se envía nada a ningún lado."
+          }
+        }
+      }
+    },
     "kit.tour.paperLine" : {
       "extractionState" : "manual",
       "localizations" : {

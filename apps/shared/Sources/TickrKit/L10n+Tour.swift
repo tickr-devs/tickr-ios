@@ -13,6 +13,13 @@ extension L10n {
       defaultValue: "This badge says Paper trading or Live trading. **During the tour it reads Demo:** an example day, nothing is sent to your bot, and your own data comes back when the tour ends.",
       bundle: bundle)
   }
+  /// The first tip where the demo day stays after the tour.
+  static var tourPaperDemoLine: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.paperDemoLine",
+      // swiftlint:disable:next line_length
+      defaultValue: "This badge says Paper trading or Live trading. **On the demo day it reads Demo:** an example day, and nothing is sent anywhere.",
+      bundle: bundle)
+  }
   static var tourToday: LocalizedStringResource {
     LocalizedStringResource("kit.tour.today", defaultValue: "Your day at a glance", bundle: bundle)
   }
