@@ -61,8 +61,10 @@ public enum TourStep: Int, CaseIterable, Sendable {
   }
 
   /// The tip's sentence under its title, where the design gives one, in the words of the screens
-  /// it shows on (`title(regular:)`).
-  public func message(regular: Bool) -> LocalizedStringResource? {
+  /// it shows on (`title(regular:)`). `dataBack` false: the demo day stays after the tour, so no tip
+  /// promises the bot's own data.
+  public func message(regular: Bool, dataBack: Bool = true) -> LocalizedStringResource? {
+    if self == .paper, !dataBack { return L10n.tourPaperDemoLine }
     #if os(macOS)
     if self == .alerts { return L10n.tourAlertsMacLine }
     if self == .settings { return L10n.tourSettingsMacLine }

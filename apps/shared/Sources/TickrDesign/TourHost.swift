@@ -83,8 +83,8 @@ public enum TourPlace: Sendable {
 extension EnvironmentValues {
   /// The tour runs over the Mac's screens (`tourRegularScreens()`).
   @Entry var tourRegularScreens = false
-  /// The tour's end says that the screens show the bot's own data again; false without an account,
-  /// which has none to come back to.
+  /// The tour says that the screens show the bot's own data again when it ends; false where the demo
+  /// day stays: without an account, or with the Demo day switch on.
   @Entry public var tourSaysDataBack = true
 }
 

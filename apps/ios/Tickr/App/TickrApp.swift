@@ -132,7 +132,7 @@ private struct PhoneSignInGate: View {
       }
     }
     .environment(\.guestSignIn, model.connection.guest ? GuestSignIn { showSignIn() } : nil)
-    .environment(\.tourSaysDataBack, !model.connection.guest)
+    .environment(\.tourSaysDataBack, !model.connection.guest && !model.connection.demo)
     // Where the commands go now: a hold card lets go when the tour or the switch moves them.
     .environment(\.commandsOnDemo, model.connection.showsDemo)
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }
@@ -150,6 +150,12 @@ private struct PhoneSignInGate: View {
     .onChange(of: !opening && !model.connection.needsSignIn, initial: true) { _, ready in
       guard ready, !gate.blocks else { return }
       if !TourAccount.screensShown(botEndpoint, tour: tour) { askForNotifications() }
+    }
+    // The demo day opens: the tour comes with it for whoever has not seen it, signed in or not.
+    .onChange(of: model.connection.demo) { _, on in
+      guard on, !opening, !gate.blocks, tour.screensShown() else { return }
+      // The switch is in Settings: the tour starts over the screens, not under it.
+      model.settingsShown = false
     }
     .onChange(of: tour.endings) { _, _ in
       Task { await TourAccount.share(botEndpoint, tour: tour) }
