@@ -12,8 +12,6 @@ import TickrKit
 @Suite(.container) struct UnreadRulesTests {
   /// Width the pages are laid out at, in points.
   static let width: CGFloat = 600
-  /// The least height an outline of rows takes, in points; an empty page takes none.
-  static let leastOutline: CGFloat = 60
   static let words = LocalizedStringResource(stringLiteral: "")
 
   /// No request leaves the device.
@@ -38,8 +36,11 @@ import TickrKit
     await store.refresh(APIClient(baseURL: APIClient.defaultBaseURL, transport: NoLink()))
     try #require(store.rules == nil && store.readError != nil)
     let owner = OwnerCheckLook(name: "")
+    // What a card shows while the link is down in place of its data; an empty page is lower.
+    let outline = height(ReadFailureNote(Self.words, detail: nil, standsAlone: true))
+    try #require(outline > height(ReadFailureNote(Self.words, detail: nil)))
     #expect(height(TradingRulesView(store, hours: nil, account: nil, reachable: false, owner: owner,
-      actions: actions) {}) > Self.leastOutline)
-    #expect(height(TradingRulesHistoryView(store, reachable: false, owner: owner, actions: actions)) > Self.leastOutline)
+      actions: actions) {}) >= outline)
+    #expect(height(TradingRulesHistoryView(store, reachable: false, owner: owner, actions: actions)) >= outline)
   }
 }
