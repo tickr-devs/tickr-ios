@@ -30,8 +30,8 @@ struct PositionMarksTests {
     #expect(marks.last == Decimal(string: "10.40"))
     #expect(marks.unrealized == 40)
     #expect(marks.resultR == Decimal(string: "0.8"))
-    #expect(marks.adverse == Decimal(string: "-0.30"))
-    #expect(marks.favorable == Decimal(string: "0.60"))
+    #expect(marks.adverse == -30)
+    #expect(marks.favorable == 60)
     #expect(marks.adverseR == Decimal(string: "-0.6"))
     #expect(marks.favorableR == Decimal(string: "1.2"))
     // The line starts at the entry fill, then one close per bar since the open.
@@ -75,7 +75,7 @@ struct PositionMarksTests {
     #expect(now.unrealized == 250)
     #expect(now.resultR == 5)
     #expect(now.high == price.bid)
-    #expect(now.favorable == Decimal(string: "2.50"))
+    #expect(now.favorable == 250)
     #expect(now.closes == marks.closes + [price.bid])
     // Live marks are current whatever the bars' age.
     #expect(now.isFresh(now: try time(30), staleSeconds: 0))
@@ -89,6 +89,7 @@ struct PositionMarksTests {
     let now = read.held(entry: 10, stop: Decimal(string: "9.80"), quantity: 30)
     #expect(now.unrealized == 12)
     #expect(now.resultR == 2)
+    #expect(now.adverse == -6 && now.favorable == 18)
     // The price, its age, the extremes and the line are the bars' still.
     #expect(now.last == read.last && now.lastAt == read.lastAt && now.isLive == read.isLive)
     #expect(now.low == read.low && now.high == read.high && now.closes == read.closes)

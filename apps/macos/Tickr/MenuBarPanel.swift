@@ -55,7 +55,7 @@ private struct StatusBanner: View {
   var body: some View {
     let headline = model.headline
     HeadlineBanner(headline.text, detail: headline.detail, tone: headline.tone, alarm: headline.severity == .alarm,
-      pulse: AnyHashable(headline.pulse), facts: model.headlineFacts)
+      pulse: AnyHashable(headline.pulse), facts: model.headlineFacts(headline))
   }
 }
 
@@ -98,6 +98,7 @@ private struct TodayResult: View {
               .font(Tokens.Typography.subheadlineMono)
               .foregroundStyle(Palette.textTertiary)
               .fixedSize(horizontal: false, vertical: true)
+            RoomWrittenAt()
           }
         } else {
           Text(verbatim: Format.missing)
@@ -154,7 +155,8 @@ private struct MenuPositions: View {
     } else {
       VStack(spacing: Tokens.Space.s) {
         ForEach(positions, id: \.symbol) { position in
-          MenuPosition(position: position, row: model.positions.first { $0.id == position.symbol })
+          MenuPosition(position: position, status: model.status, current: model.standingStatus != nil,
+            row: model.positions.first { $0.id == position.symbol })
             .transition(.moving(from: .top, reduceMotion: reduceMotion))
         }
       }
@@ -165,8 +167,13 @@ private struct MenuPositions: View {
 
 /// One open position: result so far, a bar from the stop up, stop, entry and last.
 struct MenuPosition: View {
-  @Environment(AppModel.self) private var model
   let position: Position
+  /// The status the position was read from, never the model's latest: a sold position's row fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1?
+  /// Whether that status still stands; a silent bot's last one proves no stop.
+  let current: Bool
   /// The position with its latest bar; nil until a fresh bar arrives.
   let row: PositionRow?
 
@@ -218,8 +225,8 @@ struct MenuPosition: View {
       // As designed: shield and Stop | Entry | Now, each word with its price.
       HStack {
         HStack(spacing: Tokens.Space.xs + Tokens.Space.xxs) {
-          StopGlyph(state: model.status?.coverState(position) ?? position.stop.state, symbol: position.symbol,
-            price: position.stop.price)
+          StopGlyph(state: status?.coverState(position) ?? position.stop.state, symbol: position.symbol,
+            price: position.stop.price, said: status?.stopSaid(position, current: current))
           if let stop = position.stop.price?.value {
             Text(L10n.MenuBar.stop(Format.price(stop)))
               .hint(L10n.Position.stopLevel(Format.price(stop)))

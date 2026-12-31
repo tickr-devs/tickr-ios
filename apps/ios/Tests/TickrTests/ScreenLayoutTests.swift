@@ -31,6 +31,21 @@ import TickrScreens
     #expect(ScreenLayout.regular.tabBarTop(kept: 794) == nil)
   }
 
+  @Test("Only the folded Duo has a large title in the bar's row, not an iPhone that lies in landscape")
+  func titleInBarRow() {
+    let beside = EdgeInsets(top: 0, leading: 60, bottom: 20, trailing: 0)
+    func inRow(_ window: CGSize, _ insets: EdgeInsets) -> Bool {
+      let room = CGSize(
+        width: window.width - insets.leading - insets.trailing, height: window.height - insets.top - insets.bottom)
+      return ScreenLayout.titleInBarRow(room, insets: insets)
+    }
+    #expect(inRow(Self.foldedDuo, beside))
+    #expect(inRow(CGSize(width: Self.foldedDuo.height, height: Self.foldedDuo.width), beside), "upright")
+    #expect(!inRow(Self.proMax, beside), "turned back upright, its title must still be a large one")
+    #expect(!inRow(Self.unfoldedDuo, beside))
+    #expect(!inRow(CGSize(width: 440, height: 956), EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0)))
+  }
+
   @Test func iPadInRegularWidthShowsTheMacScreens() {
     #expect(Self.pick(.pad, .regular, Self.iPad) == .regular)
   }
@@ -180,11 +195,27 @@ import TickrScreens
     #expect(ScreenBarMetrics.systemMargin + ScreenBarMetrics.gapBelow >= ScreenBarMetrics.oldGap)
   }
 
-  /// Only a pushed screen at an accessibility text size takes its title out of the bar.
-  @Test func aPushedScreensLargestTitleWraps() {
-    #expect(ScreenBarMetrics.titleWraps(pushed: true, at: .accessibility1))
-    #expect(!ScreenBarMetrics.titleWraps(pushed: true, at: .xxxLarge))
-    #expect(!ScreenBarMetrics.titleWraps(pushed: false, at: .accessibility5))
+  /// A pushed screen's title leaves the bar where it would be cut: a name wider than the page, and
+  /// every name at an accessibility text size.
+  @Test func aPushedScreensTitleIsNeverCut() {
+    let small: CGFloat = 375
+    let large: CGFloat = 440
+    let long = L10n.Settings.historyBackups
+    #expect(ScreenBarMetrics.titleWraps(long, page: small, at: .xxxLarge))
+    #expect(!ScreenBarMetrics.titleWraps(long, page: small, at: .large))
+    #expect(!ScreenBarMetrics.titleWraps(long, page: large, at: .xxxLarge))
+    #expect(!ScreenBarMetrics.titleWraps(L10n.Settings.account, page: small, at: .xxxLarge))
+    #expect(!ScreenBarMetrics.titleWraps(long, page: nil, at: .xxxLarge))
+    #expect(ScreenBarMetrics.titleWraps(L10n.Settings.account, page: large, at: .accessibility1))
+  }
+
+  /// On a folded Duo, whose title would share the bar's row with a message, every pushed page has its
+  /// name over the content, before the page is laid out too.
+  @Test func aPushedScreensNameLeavesTheRowOfAFoldedDuo() {
+    for page: CGFloat? in [nil, 375, 650] {
+      #expect(ScreenBarMetrics.titleWraps(L10n.Settings.account, page: page, at: .large, inRow: true))
+      #expect(!ScreenBarMetrics.titleWraps(L10n.Settings.account, page: page, at: .large, inRow: false))
+    }
   }
 }
 
@@ -230,10 +261,9 @@ import TickrScreens
 
   private static let trade = OpenPlaces.TradeKey(symbol: "WXYZ", openedAt: Date(timeIntervalSince1970: 0))
 
-  @Test("The section follows the tab, but one the tab stands for as well is kept, both ways")
+  @Test("The section follows the tab, and Positions, which the Overview shows, keeps its own")
   func sectionAndTab() {
     #expect(Self.places { $0.tab = .lab }.carried(to: .regular).section == .lab)
-    #expect(Self.places { $0.section = .risk }.carried(to: .regular).section == .risk)
     #expect(Self.places { $0.section = .chart }.carried(to: .compact).tab == .chart)
     #expect(Self.places { $0.tab = .positions }.carried(to: .compact).tab == .positions)
   }
@@ -258,6 +288,21 @@ import TickrScreens
       ($0.settingsShown, $0.tab, $0.section, $0.symbolsTab) = (true, .chart, .chart, .fastMovers)
     }.carried(to: .compact)
     #expect(folded.settingsShown && folded.tab == .home && folded.symbolsTab == nil)
+  }
+
+  @Test("Risk goes along both ways, and one closed on the iPhone's screens stays closed")
+  func risk() throws {
+    let wide = Self.places { $0.riskShown = true }.carried(to: .regular)
+    #expect(wide.section == .risk && wide.riskShown)
+    let phone = wide.carried(to: .compact)
+    #expect(phone.tab == .home && phone.riskShown)
+    #expect(Self.places { $0.section = .risk }.carried(to: .regular).section == .overview, "left on Home")
+    #expect(!Self.places { $0.riskShown = true }.carried(to: .compact).riskShown, "left on the Mac screens")
+    #expect(Self.places { ($0.riskShown, $0.tab) = (true, .chart) }.carried(to: .regular).section == .chart)
+    let day = try WireDate("2026-12-17")
+    #expect(Self.places { ($0.riskShown, $0.tabDay) = (true, day) }.carried(to: .regular).section == .overview)
+    let settings = Self.places { ($0.settingsShown, $0.section) = (true, .risk) }.carried(to: .compact)
+    #expect(settings.settingsShown && !settings.riskShown, "Settings is pushed on Home alone")
   }
 
   @Test("The Symbols screen goes along, and a trade while its own section shows")
@@ -323,11 +368,34 @@ import TickrScreens
   }
 }
 
+/// The Chart's symbol and day: a bar kept on top, or the first thing of the page.
+@MainActor @Suite struct ChartHeaderTests {
+  @Test(arguments: DynamicTypeSize.allCases)
+  func itScrollsOnlyAtTheAccessibilitySizes(size: DynamicTypeSize) {
+    let scrolls = ChartTab.headerScrolls(at: size, full: false, showsBoard: true, connected: true)
+    #expect(scrolls == (size >= .accessibility1))
+  }
+
+  @Test func itStaysOffThePageWithoutAChartOrOnTheWholeScreen() {
+    #expect(!ChartTab.headerScrolls(at: .accessibility5, full: true, showsBoard: true, connected: true))
+    #expect(!ChartTab.headerScrolls(at: .accessibility5, full: false, showsBoard: false, connected: true))
+    #expect(!ChartTab.headerScrolls(at: .accessibility5, full: false, showsBoard: true, connected: false))
+  }
+
+  @Test func theBarStandsOnlyOverAChart() {
+    #expect(ChartTab.hasDayBar(at: .large, full: false, showsBoard: true, connected: true))
+    #expect(!ChartTab.hasDayBar(at: .accessibility1, full: false, showsBoard: true, connected: true))
+    #expect(!ChartTab.hasDayBar(at: .large, full: true, showsBoard: true, connected: true))
+    #expect(!ChartTab.hasDayBar(at: .large, full: false, showsBoard: false, connected: true), "a failed read, or no days")
+    #expect(!ChartTab.hasDayBar(at: .large, full: false, showsBoard: true, connected: false))
+  }
+}
+
 /// The Chart tab builds a new `CandleChart` on every status read; `HeldChart` draws it again only
 /// when `==` says it draws something else.
 @MainActor @Suite struct HeldChartTests {
   /// The inputs of a chart, each of which a test may change alone.
-  private struct Inputs {
+  @MainActor private struct Inputs {
     var series: ChartSeries
     var times = ChartTimes.day
     var studies = CandleStudies(candles: [])
@@ -340,6 +408,10 @@ import TickrScreens
     var viewport = ChartViewport()
     var replaySlots: Int?
     var growsBars = true
+    var drawings = DrawingSession()
+    var comparison: ChartComparison?
+    var link: ChartSync?
+    var half = ChartSync.Half.first
     var closesAt: Date?
     var botClockOffset: TimeInterval = 0
     var heights = PaneHeights()
@@ -348,11 +420,12 @@ import TickrScreens
     var closePane: ((CandleChart.Pane) -> Void)? = { _ in }
     var chartWidth: CGFloat = 0
 
-    @MainActor var chart: CandleChart {
+    var chart: CandleChart {
       CandleChart(
         series: series, times: times, studies: studies, readoutShapes: ReadoutShapes(series.candles), atr: atr,
         trades: trades, position: position, events: events, lines: lines, livePrice: livePrice,
-        viewport: .constant(viewport), replaySlots: replaySlots, growsBars: growsBars,
+        viewport: .constant(viewport), replaySlots: replaySlots, growsBars: growsBars, drawings: drawings,
+        comparison: comparison, link: link, half: half,
         closesAt: closesAt, botClockOffset: botClockOffset, heights: heights,
         framed: framed, expand: expand, closePane: closePane, chartWidth: chartWidth)
     }
@@ -378,18 +451,20 @@ import TickrScreens
     let decisions = try fixture(DecisionsV1.self, "decisions-v1.json").decisions
     let events = ChartEvent.make(decisions, candles: series.candles)
     try #require(!trades.isEmpty && !events.isEmpty)
-    let changes: [(input: String, change: (inout Inputs) -> Void)] = [
+    let changes: [(input: String, change: @MainActor (inout Inputs) -> Void)] = [
       ("series", { $0.series = ChartSeries(bars: [], timeframe: .m1) }),
       ("times", { $0.times = ChartTimes(real: series, drawn: series, range: .oneDay) }),
       ("studies", { $0.studies = CandleStudies(candles: series.candles) }),
       ("atr", { $0.atr = [0.1] }),
       ("trades", { $0.trades = trades }),
-      ("position", { $0.position = ChartHolding(position, in: nil) }),
+      ("position", { $0.position = ChartHolding(position, in: nil, current: true) }),
       ("events", { $0.events = events }),
       ("lines", { $0.lines.rsi = true }),
       ("livePrice", { $0.livePrice = 12.4 }),
       ("replaySlots", { $0.replaySlots = series.candles.count }),
       ("growsBars", { $0.growsBars = false }),
+      ("drawings", { $0.drawings = DrawingSession() }),
+      ("comparison", { $0.comparison = ChartComparison(candles: series.candles, others: []) }),
       ("viewport", { $0.viewport.visible = ChartViewport.fewestVisible }),
       ("closesAt", { $0.closesAt = .distantFuture }),
       ("botClockOffset", { $0.botClockOffset = 1 }),

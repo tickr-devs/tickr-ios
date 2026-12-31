@@ -75,7 +75,7 @@ struct TickrApp: App {
           if phase == .background { Container.shared.appForeground().wentToBackground() }
           guard phase == .active else { return }
           Container.shared.appForeground().cameToFront()
-          LiveActivityTokens.current(Container.shared.pushRegistrar())
+          LiveActivityTokens.current(Container.shared.pushRegistrar(), front: true)
           Container.shared.pushRegistrar().activated()
           Task { await Container.shared.appUpdates().refresh() }
         }

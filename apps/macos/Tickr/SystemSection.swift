@@ -10,14 +10,14 @@ struct SystemSection: View {
   var body: some View {
     SettingsCard(SystemText.title) {
       if let system = model.system {
-        SystemPanel(system, now: model.botNow)
+        SystemPanel(system, silent: model.botSilent, now: model.botNow)
       } else if let error = model.systemError {
         ReadFailureNote(SystemText.readFailed, detail: error, standsAlone: true)
       } else {
         SystemPanelLoading()
       }
     } trailing: {
-      if let system = model.system { SystemPill(system) }
+      if let system = model.system { SystemPill(system, silent: model.botSilent) }
     }
   }
 }

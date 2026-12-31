@@ -159,4 +159,9 @@ public enum TourTarget: Hashable, Sendable {
   case alerts
   /// The headline at the top, where a problem shows first.
   case headline
+
+  /// Whether the view stands at the top of its screen: in the navigation bar or, in a Mac window too
+  /// narrow for the day buttons there, in the header the content starts with. The content's top
+  /// shows it either way.
+  public var atTop: Bool { self == .settingsButton || self == .daySwitch }
 }

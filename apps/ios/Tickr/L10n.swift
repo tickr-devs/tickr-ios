@@ -95,10 +95,10 @@ enum L10n {
     }
     /// Arguments: the status's age (TickrKit `Elapsed`, "41 s", "2 d").
     static func stale(_ age: String) -> LocalizedStringResource {
-      LocalizedStringResource("age.stale", defaultValue: "updated \(age) ago · stale", bundle: L10n.bundle)
+      LocalizedStringResource("age.stale", defaultValue: "updated \(age)\u{00A0}ago · stale", bundle: L10n.bundle)
     }
     static func updated(_ age: String) -> LocalizedStringResource {
-      LocalizedStringResource("age.updated", defaultValue: "updated \(age) ago", bundle: L10n.bundle)
+      LocalizedStringResource("age.updated", defaultValue: "updated \(age)\u{00A0}ago", bundle: L10n.bundle)
     }
   }
 
@@ -179,7 +179,7 @@ enum L10n {
     }
     static var startRequested: LocalizedStringResource {
       LocalizedStringResource("notice.startRequested",
-        defaultValue: "Start requested: the bot runs its preflight first.",
+        defaultValue: "Start requested: the bot runs its checks first.",
         bundle: L10n.bundle)
     }
     static func busy(_ command: String) -> LocalizedStringResource {
@@ -195,6 +195,12 @@ enum L10n {
     static func notConfirmed(_ command: String, _ cause: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.notConfirmed",
         defaultValue: "\(command) not sent: owner not confirmed (\(cause)).",
+        bundle: L10n.bundle)
+    }
+    /// The owner's check was closed or failed.
+    static func ownerDeclined(_ command: String) -> LocalizedStringResource {
+      LocalizedStringResource("notice.ownerDeclined",
+        defaultValue: "\(command) not sent: the owner was not confirmed.",
         bundle: L10n.bundle)
     }
     static func becameLive(_ command: String) -> LocalizedStringResource {
@@ -226,12 +232,6 @@ enum L10n {
     }
     static var noCause: LocalizedStringResource {
       LocalizedStringResource("notice.noCause", defaultValue: "no cause given", bundle: L10n.bundle)
-    }
-    /// A send whose answer was lost: its key is kept, so pressing it again cannot queue it twice.
-    static func outcomeUnknown(_ command: String, _ cause: String) -> LocalizedStringResource {
-      LocalizedStringResource("notice.outcomeUnknown",
-        defaultValue: "\(command): not confirmed yet (\(cause)). Checking; pressing it again cannot queue it twice.",
-        bundle: L10n.bundle)
     }
     /// The receipt of a lost send says it never reached the queue.
     static func notQueued(_ command: String) -> LocalizedStringResource {
@@ -326,11 +326,15 @@ enum L10n {
     }
     static var recordedNote: LocalizedStringResource {
       LocalizedStringResource("home.recordedNote",
-        defaultValue: "Read-only from the bot's records. Commands are off for past days.", bundle: L10n.bundle)
+        defaultValue: "View only", bundle: L10n.bundle)
     }
-    static func pastDayNote(_ day: String) -> LocalizedStringResource {
-      LocalizedStringResource("home.pastDayNote",
-        defaultValue: "\(day) is a recorded day. Its trades are on the Activity tab.", bundle: L10n.bundle)
+    /// A recorded day's headline while positions are open today.
+    static func openNow(_ count: Int) -> LocalizedStringResource {
+      LocalizedStringResource("home.openNow", defaultValue: "\(count) positions open now", bundle: L10n.bundle)
+    }
+    /// The end of a recorded day's headline: a press leads back to today.
+    static var backToToday: LocalizedStringResource {
+      LocalizedStringResource("home.backToToday", defaultValue: "Today", bundle: L10n.bundle)
     }
     static var settings: LocalizedStringResource {
       LocalizedStringResource("home.settings", defaultValue: "Settings", bundle: L10n.bundle)
@@ -378,7 +382,7 @@ enum L10n {
       LocalizedStringResource("home.sharesAt", defaultValue: "\(quantity) sh @ \(price)", bundle: L10n.bundle)
     }
     static func stopVerified(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("home.stopVerified", defaultValue: "stop ✓ \(price)", bundle: L10n.bundle)
+      LocalizedStringResource("home.stopVerified", defaultValue: "stop ✓\u{00A0}\(price)", bundle: L10n.bundle)
     }
     static var stopPending: LocalizedStringResource {
       LocalizedStringResource("home.stopPending", defaultValue: "stop pending", bundle: L10n.bundle)
@@ -428,7 +432,7 @@ enum L10n {
     }
     /// Verified broker stops of all open positions, under the stop stage: "2/3 ✓".
     static func stopsVerified(_ verified: Int, _ total: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.stopsVerified", defaultValue: "\(verified)/\(total) ✓", bundle: L10n.bundle)
+      LocalizedStringResource("flow.stopsVerified", defaultValue: "\(verified)/\(total)\u{00A0}✓", bundle: L10n.bundle)
     }
     /// The Stop stage while some stop is not verified: "0/1", without the check mark.
     static func stopsCount(_ verified: Int, _ total: Int) -> LocalizedStringResource {
@@ -672,9 +676,6 @@ enum L10n {
     }
     static var flatten: LocalizedStringResource {
       LocalizedStringResource("risk.flatten", defaultValue: "Bot sells everything", bundle: L10n.bundle)
-    }
-    static func beforeClose(_ minutes: Int) -> LocalizedStringResource {
-      LocalizedStringResource("risk.beforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
     }
   }
 
@@ -969,12 +970,9 @@ enum L10n {
   /// Refusal causes in words (src/tickr/risk/causes.py). A code the app does not know (the API's
   /// UNKNOWN, or one from a newer bot) reads as "Other reason".
   enum Cause {
-    /// Title of a refusal whose code this app has no words for; the bot's detail follows it.
+    /// Title of a refusal whose code this app has no words for, without the bot's text.
     static var other: LocalizedStringResource {
       LocalizedStringResource("cause.other", defaultValue: "Other reason", bundle: L10n.bundle)
-    }
-    static func until(_ time: String) -> LocalizedStringResource {
-      LocalizedStringResource("cause.until", defaultValue: "until \(time)", bundle: L10n.bundle)
     }
     /// What the rule behind `code` is.
     static func title(_ code: RefusalCode) -> LocalizedStringResource {
@@ -1086,11 +1084,6 @@ enum L10n {
       case .engineRefused: LocalizedStringResource("cause.engineRefused",
         defaultValue: "Refused when opening the trade", bundle: L10n.bundle)
       }
-    }
-    /// Detail of a pause after a loss: when the losing trade closed and when entries may resume.
-    static func cooldownDetail(_ loss: String, _ until: String) -> LocalizedStringResource {
-      LocalizedStringResource("cause.cooldownDetail", defaultValue: "loss at \(loss) · no entry before \(until)",
-        bundle: L10n.bundle)
     }
   }
 
@@ -1295,6 +1288,10 @@ enum L10n {
     /// The active version's card.
     static var active: LocalizedStringResource {
       LocalizedStringResource("lab.active", defaultValue: "Which version trades", bundle: L10n.bundle)
+    }
+    /// The same card on a recorded day: the versions that opened its trades.
+    static var tradedThatDay: LocalizedStringResource {
+      LocalizedStringResource("lab.tradedThatDay", defaultValue: "Traded that day", bundle: L10n.bundle)
     }
     /// The active version's role on its badge.
     static var activeBadge: LocalizedStringResource {
@@ -1565,9 +1562,30 @@ enum L10n {
     static var session: LocalizedStringResource {
       LocalizedStringResource("settings.session", defaultValue: "Session · New York", bundle: L10n.bundle)
     }
+    /// Session card: where its hours come from, then which of the extended ones the bot trades.
     static var sessionFooter: LocalizedStringResource {
       LocalizedStringResource("settings.sessionFooter",
+        defaultValue: "Today's hours from the bot's exchange calendar.",
+        bundle: L10n.bundle)
+    }
+    static var sessionFooterRegular: LocalizedStringResource {
+      LocalizedStringResource("settings.sessionFooterRegular",
         defaultValue: "Today's hours from the bot's exchange calendar. Extended hours are shown, not traded.",
+        bundle: L10n.bundle)
+    }
+    static var sessionFooterAll: LocalizedStringResource {
+      LocalizedStringResource("settings.sessionFooterAll",
+        defaultValue: "Today's hours from the bot's exchange calendar. The bot trades extended hours too.",
+        bundle: L10n.bundle)
+    }
+    static var sessionFooterPreMarket: LocalizedStringResource {
+      LocalizedStringResource("settings.sessionFooterPreMarket",
+        defaultValue: "Today's hours from the bot's exchange calendar. The bot trades the pre-market too, not after hours.",
+        bundle: L10n.bundle)
+    }
+    static var sessionFooterAfterHours: LocalizedStringResource {
+      LocalizedStringResource("settings.sessionFooterAfterHours",
+        defaultValue: "Today's hours from the bot's exchange calendar. The bot trades after hours too, not the pre-market.",
         bundle: L10n.bundle)
     }
     static var regularHours: LocalizedStringResource {

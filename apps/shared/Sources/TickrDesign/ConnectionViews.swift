@@ -28,6 +28,9 @@ enum ConnectionLook {
   /// its time under it.
   static let headerTitle = Font.title3.weight(.bold)
   static let headerLine = Font.footnote
+  /// Largest text size of the title: past it "Connecting…" is wider than a phone and broke before
+  /// its dots.
+  static let largestTitle = DynamicTypeSize.accessibility3
   /// Points from the title's baseline up to the middle of its lowercase letters at the default
   /// text size (half the x-height of the 20 pt title), where the dot's centre sits.
   static let indicatorLift: CGFloat = 5
@@ -97,7 +100,8 @@ extension ConnectionMessage {
 }
 
 /// The link's state as the header's title (board PSockConn, variant D): in the wordmark's place on
-/// the iPhone's Home, at the top of the other screens. A spinner while the app reconnects by
+/// the iPhone's Home, in the bar's row on its other screens, and at the top of the page on the Chart
+/// tab and where the bar has no room. A spinner while the app reconnects by
 /// itself, a still dot in the state's tone otherwise; "Connecting…" or "No connection" in the
 /// wordmark's size, the time the screens show under it ("showing 10:42", "since 10:42 · Try now
 /// ›"). While the link is live nothing shows (`ConnectionPresenter`): only a lost link speaks.
@@ -134,6 +138,7 @@ public struct ConnectionTitle: View {
         Text(message.headerTitle)
           .font(ConnectionLook.headerTitle)
           .foregroundStyle(Palette.textPrimary)
+          .dynamicTypeSize(...ConnectionLook.largestTitle)
         if let line = message.headerLine {
           Text(line)
             .font(ConnectionLook.headerLine)
@@ -155,13 +160,16 @@ public struct ConnectionTitle: View {
 /// button, and the Connection sheet on a phone-wide screen or its popover on the iPad and the Mac.
 /// When the link comes back while it is open, it shows "Connected" for a moment, then closes and
 /// the face leaves; until then the face keeps the last state, so nothing jumps under the finger.
-/// While the link is fine it shows `idle` (the Mac's "updated 3 s ago"), or nothing.
+/// While the link is fine it shows `idle` (the Mac's "updated 3 s ago"), or nothing. A caller with
+/// something more urgent to say than the link has `idle` shown over it (`covered`).
 public struct ConnectionPresenter<Face: View, Idle: View>: View {
   let message: ConnectionMessage?
+  let covered: Bool
   let popover: Bool
   let tryNow: @MainActor () async -> Bool
   let signIn: @MainActor () async -> Void
   let openSettings: (@MainActor () -> Void)?
+  let opened: @MainActor (Bool) -> Void
   let face: (ConnectionMessage) -> Face
   let idle: Idle
   @State private var shown: ConnectionMessage?
@@ -171,26 +179,32 @@ public struct ConnectionPresenter<Face: View, Idle: View>: View {
 
   /// - Parameters:
   ///   - message: the link's state now; nil while it is fine.
+  ///   - covered: `idle` shows in place of the state; an open sheet keeps the state till it closes.
   ///   - popover: the details as a popover (iPad, Mac), else as a sheet (iPhone).
   ///   - tryNow: reads /status now, at most `ReadFailures.tryLimitSeconds`; true when it answered.
   ///   - signIn: opens the sign-in (an ended sign-in).
   ///   - openSettings: opens the device's Settings (no network); nil where there is none to open.
+  ///   - opened: told when the sheet opens and when it has closed.
   ///   - face: how the state shows on the screen.
   ///   - idle: what shows while the link is fine.
   public init(
     _ message: ConnectionMessage?,
+    covered: Bool = false,
     popover: Bool,
     tryNow: @escaping @MainActor () async -> Bool,
     signIn: @escaping @MainActor () async -> Void,
     openSettings: (@MainActor () -> Void)? = nil,
+    opened: @escaping @MainActor (Bool) -> Void = { _ in },
     @ViewBuilder face: @escaping (ConnectionMessage) -> Face,
     @ViewBuilder idle: () -> Idle
   ) {
     self.message = message
+    self.covered = covered
     self.popover = popover
     self.tryNow = tryNow
     self.signIn = signIn
     self.openSettings = openSettings
+    self.opened = opened
     self.face = face
     self.idle = idle()
   }
@@ -199,7 +213,7 @@ public struct ConnectionPresenter<Face: View, Idle: View>: View {
     // The state now; only an open sheet keeps the one it opened with (`shown`), so a face
     // never waits on a change it missed while its screen was off (a tab not on screen).
     Group {
-      if let face = open ? shown ?? message : message {
+      if let face = open ? shown ?? message : covered ? nil : message {
         presented(face)
       } else {
         idle
@@ -208,6 +222,7 @@ public struct ConnectionPresenter<Face: View, Idle: View>: View {
     .onAppear { shown = message }
     .onChange(of: message) { _, new in follow(new) }
     .onChange(of: open) { _, isOpen in
+      opened(isOpen)
       guard !isOpen, message == nil else { return }
       shown = nil
       recovered = false
@@ -261,9 +276,10 @@ public extension ConnectionPresenter where Idle == EmptyView {
     tryNow: @escaping @MainActor () async -> Bool,
     signIn: @escaping @MainActor () async -> Void,
     openSettings: (@MainActor () -> Void)? = nil,
+    opened: @escaping @MainActor (Bool) -> Void = { _ in },
     @ViewBuilder face: @escaping (ConnectionMessage) -> Face
   ) {
-    self.init(message, popover: popover, tryNow: tryNow, signIn: signIn, openSettings: openSettings, face: face,
-      idle: { EmptyView() })
+    self.init(message, popover: popover, tryNow: tryNow, signIn: signIn, openSettings: openSettings, opened: opened,
+      face: face, idle: { EmptyView() })
   }
 }

@@ -36,6 +36,19 @@ import TickrKit
     #expect(NoStatusContent.of(answered: true, failed: true) == .outline)
   }
 
+  @Test("After a failed read Home's row gives its stop with the last check's time, never as verified")
+  func stopAfterAFailedRead() throws {
+    let status = try fixture(StatusV1.self, "status-v1.example.json")
+    let position = try #require(status.positions.first { $0.stop.state == .verified })
+    let price = Money.price(try #require(position.stop.price?.value))
+    #expect(String(localized: HomeView.stopLine(position, in: status, current: true))
+      == String(localized: L10n.Home.stopVerified(price)))
+    let said = status.stopSaid(position, current: false)
+    #expect(said.state.tone == .warning)
+    #expect(String(localized: HomeView.stopLine(position, in: status, current: false))
+      == String(localized: L10n.Positions.stopState(price, said.title)))
+  }
+
   @Test func noBlockMeansAllowed() throws {
     let glyph = EntriesGlyph.make(try status(block: nil))
     #expect(glyph.symbol == EntriesGlyph.entriesAllowedSymbol)
@@ -65,6 +78,28 @@ import TickrKit
     let glyph = EntriesGlyph.make(try status(block: "daily_loss_limit", attention: true))
     #expect(glyph.symbol == EntriesGlyph.entriesBlockedSymbol)
     #expect(glyph.tone == .warning)
+  }
+
+  @Test("The risk stage is red only for a block that is an alarm, amber while a close or a pause holds up buying")
+  func riskStageTone() throws {
+    #expect(try status(block: nil).riskTone == nil)
+    #expect(try status(block: "own_trade_open", attention: false).riskTone == .neutral)
+    #expect(try status(block: "closing", fence: "closing:t1").riskTone == .warning)
+    #expect(try status(block: "entry_stop", entryStop: true, fence: "entry-stop").riskTone == .warning)
+    #expect(try status(block: "daily_ceiling", fence: "closing:t1").riskTone == .loss)
+    #expect(try status(block: "closing", gateOpen: false, fence: "closing:t1").riskTone == .loss)
+  }
+
+  @Test("Of a status that is not current only a stopped bot's Risk is lit, in red")
+  func riskOfAnOldStatus() throws {
+    let lit = { (name: String) in
+      let answer = try decode(StatusResponseV1.self, fixtureObject("status-response-v1.\(name).json"))
+      return FunnelCard.notCurrent(risk: Tone.risk(answer, readFailed: false, run: nil)).filter { $0.value != nil }
+    }
+    let stopped = try lit("operator-stopped")
+    #expect(stopped.map(\.stage) == [.risk])
+    #expect(stopped.first?.color == Tone.loss.fill && stopped.first?.text == Tone.loss.text)
+    #expect(try lit("stale").isEmpty)
   }
 
   /// The bot's own stop after refused broker stops offers Resume, whatever cause the entry block

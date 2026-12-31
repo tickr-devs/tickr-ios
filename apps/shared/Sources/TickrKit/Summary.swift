@@ -18,6 +18,17 @@ public struct Headline: Equatable, Sendable {
   /// state. Not `text`: a stale status's text counts its age, which grows with every read of the
   /// same stale status.
   public let pulse: Pulse
+  /// The start of the headline that names what has no stop: one position with its stop's state, two
+  /// by their symbols, three or more as a count. `position` is the first to warn about.
+  private static func withoutStop(_ status: StatusV1, least position: Position) -> LocalizedStringResource {
+    let all = status.withoutStop
+    guard let first = all.first, let last = all.last, first.symbol != last.symbol else {
+      return L10n.headlineNoVerifiedStop(position.symbol, Board.stopStateTitle(position.stop.state))
+    }
+    return all.dropFirst().count == 1 ? L10n.headlineTwoWithoutStop(first.symbol, last.symbol)
+      : L10n.headlineManyWithoutStop(all.count)
+  }
+
   /// Whether the bot's entry block is the unprotected-position fence itself, which the headline's
   /// "has no verified stop" already says.
   static func blocksForThisFence(_ status: StatusV1) -> Bool {
@@ -88,14 +99,28 @@ public struct Headline: Equatable, Sendable {
     return alarm(status, response) ?? rest(status, response)
   }
 
-  /// What a trusted status says before anything else: a position without a verified stop, one the
-  /// bot is selling, a missing broker account, a broker key that is going or gone.
+  /// Whether `make` has more to say of `response` than that nobody watches its open positions
+  /// (`Unattended`): one of `alarm`'s facts while the status is trusted, or the broker key whose
+  /// removal ended the bot.
+  public static func addsToUnattended(_ response: StatusResponseV1?) -> Bool {
+    guard let response, let status = response.status else { return false }
+    if response.stale { return KeyRemoval.make(status.tradingGate) == .done }
+    return alarm(status, response) != nil
+  }
+
+  /// What a trusted status says before anything else: a close that waits for the broker, a position
+  /// without a verified stop, one the bot is selling, a missing broker account, a broker key that is going or gone.
   private static func alarm(_ status: StatusV1, _ response: StatusResponseV1) -> Headline? {
+    // Its stop is unknown because of the close itself: the close is said, with what to do about it.
+    if let position = status.waitingClose, let close = status.close(of: position.symbol) {
+      return Headline(text: String(localized: L10n.headlineCloseWaits(position.symbol)), severity: .attention,
+        detail: String(localized: L10n.headlineCloseWaitsLine(partSold: close.partSold)))
+    }
     if let position = status.leastCovered {
       // The bot's block is usually this same fence ("A position has no verified stop"): said once.
       // Without a block nothing follows: "Entries allowed" in an alarm would read as an all-clear.
       let saysMore = status.entryBlock != nil && !blocksForThisFence(status)
-      let start = String(localized: L10n.headlineNoVerifiedStop(position.symbol, Board.stopStateTitle(position.stop.state)))
+      let start = String(localized: withoutStop(status, least: position))
       return Headline(
         text: saysMore ? start + summary(response) : start.trimmingCharacters(in: .whitespaces),
         severity: status.awaitsItsStop(position) ? .attention : .alarm,
@@ -195,16 +220,5 @@ public struct Headline: Equatable, Sendable {
     }
     if let block = status.entryBlock { return ApiText.entryBlock(block) }
     return String(localized: L10n.headlineAllowed)
-  }
-}
-
-extension Headline {
-  /// The headline under the banner of a silent bot's positions (Mac and iPad Overview). The banner
-  /// says that the bot is silent and what protects the positions, so the headline says only when
-  /// the last status came, `ageSeconds` ago; any headline but the stale one stays as it is.
-  public func belowSilentBanner(ageSeconds: DecimalString?) -> Headline {
-    guard pulse == .stale, let ageSeconds else { return self }
-    let age = Elapsed.text(seconds: NSDecimalNumber(decimal: ageSeconds.value).intValue)
-    return Headline(text: String(localized: L10n.headlineLastStatus(age)), severity: severity, pulse: pulse)
   }
 }

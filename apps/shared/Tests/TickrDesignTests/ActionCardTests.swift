@@ -22,12 +22,13 @@ import TickrKit
   /// How tall a card draws at `size`, in pixels, with the environment its place gives it.
   private func height(
     _ size: DynamicTypeSize, _ phase: ActionCard.Phase = .ready, note: String? = nil, kept: String? = nil,
-    rest: CommandRest? = nil
+    rest: CommandRest? = nil, onceSent: Bool = false
   ) -> Int {
     let long = Text(verbatim: "Sells 1,240 shares at market, and its stop is cancelled first at the broker")
     let short = Text(ButtonText.waiting)
     let card = ActionCard(short, done: short, consequence: long, symbol: Symbols.passed, tone: .loss,
-      press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase, doneLine: short, busy: short) {}
+      press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase, doneLine: short,
+      doneLineOnceSent: onceSent, busy: short) {}
       .commandOff(rest != nil, rest)
       .environment(\.commandNote, note)
       .environment(\.commandNoteKept, kept)
@@ -41,7 +42,10 @@ import TickrKit
   func keepsItsHeight(_ size: DynamicTypeSize) {
     let ready = height(size)
     #expect(ready > 0)
-    for phase in ActionCard.Phase.allCases { #expect(height(size, phase) == ready, "\(phase)") }
+    for phase in ActionCard.Phase.allCases {
+      #expect(height(size, phase) == ready, "\(phase)")
+      #expect(height(size, phase, onceSent: true) == ready, "\(phase), its done line from the send on")
+    }
     let cause = String(localized: CommandRest.silent.text)
     #expect(height(size, note: cause, kept: cause) == ready, "a refusal in one line")
     #expect(height(size, kept: cause) == ready, "that refusal dropped")
@@ -53,6 +57,19 @@ import TickrKit
     let refused = height(size, note: long, kept: long)
     #expect(refused > ready)
     #expect(height(size, kept: long) == refused, "the long refusal dropped")
+  }
+
+  @Test("The line of a consequence that is over once sent gives way to the done line then, else at the end",
+    arguments: [false, true])
+  func doneLineOnceSent(_ onceSent: Bool) {
+    let asks = Text(ButtonText.cancel)
+    let after = Text(ButtonText.waiting)
+    let content = ActionCard(asks, done: asks, consequence: asks, symbol: Symbols.passed, tone: .loss, doneLine: after,
+      doneLineOnceSent: onceSent) {}.content
+    for (phase, past) in [(ActionCard.Phase.ready, false), (.loading, onceSent), (.done, true)] {
+      let lines = content.lines(in: phase)
+      #expect(lines.shown == (past ? after : asks) && lines.kept == (past ? asks : after), "\(phase)")
+    }
   }
 
   /// The header's small button has room for one or two words: held, "Keep holding" takes the title's

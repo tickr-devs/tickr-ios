@@ -1480,13 +1480,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "updated %@ ago · stale"
+            "value" : "updated %@ ago · stale"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %@ · desactualizado"
+            "value" : "hace %@ · desactualizado"
           }
         }
       }
@@ -1497,13 +1497,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "updated %@ ago"
+            "value" : "updated %@ ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "actualizado hace %@"
+            "value" : "actualizado hace %@"
           }
         }
       }
@@ -1844,23 +1844,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pausa tras una pérdida"
-          }
-        }
-      }
-    },
-    "cause.cooldownDetail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "loss at %1$@ · no entry before %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pérdida a las %1$@ · sin entradas antes de %2$@"
           }
         }
       }
@@ -2541,23 +2524,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exposición sin resolver"
-          }
-        }
-      }
-    },
-    "cause.until" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "until %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "hasta %@"
           }
         }
       }
@@ -5140,13 +5106,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld ✓"
+            "value" : "%1$lld/%2$lld ✓"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld ✓"
+            "value" : "%1$lld/%2$lld ✓"
           }
         }
       }
@@ -5307,6 +5273,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "home.backToToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy"
           }
         }
       }
@@ -5549,19 +5532,43 @@
         }
       }
     },
-    "home.pastDayNote" : {
+    "home.openNow" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is a recorded day. Its trades are on the Activity tab."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld position open now"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld positions open now"
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ es un día registrado. Sus operaciones están en la pestaña Actividad."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posición abierta ahora"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posiciones abiertas ahora"
+                }
+              }
+            }
           }
         }
       }
@@ -5589,13 +5596,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read-only from the bot's records. Commands are off for past days."
+            "value" : "View only"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo lectura de los registros del bot. Los comandos están desactivados para días pasados."
+            "value" : "Solo lectura"
           }
         }
       }
@@ -5691,13 +5698,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop ✓ %@"
+            "value" : "stop ✓ %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop ✓ %@"
+            "value" : "stop ✓ %@"
           }
         }
       }
@@ -6961,6 +6968,23 @@
         }
       }
     },
+    "lab.tradedThatDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traded that day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operó ese día"
+          }
+        }
+      }
+    },
     "lab.verdictLess" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7251,19 +7275,19 @@
         }
       }
     },
-    "notice.outcomeUnknown" : {
+    "notice.ownerDeclined" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: not confirmed yet (%@). Checking; pressing it again cannot queue it twice."
+            "value" : "%@ not sent: the owner was not confirmed."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: aún sin confirmar (%@). Comprobando; pulsarlo de nuevo no lo pondrá en cola dos veces."
+            "value" : "%@ no enviado: no se confirmó al propietario."
           }
         }
       }
@@ -7325,13 +7349,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start requested: the bot runs its preflight first."
+            "value" : "Start requested: the bot runs its checks first."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inicio solicitado: el bot hace primero su verificación previa."
+            "value" : "Inicio solicitado: el bot hace primero sus comprobaciones."
           }
         }
       }
@@ -8186,23 +8210,6 @@
         }
       }
     },
-    "risk.beforeClose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min before close"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min antes del cierre"
-          }
-        }
-      }
-    },
     "risk.brokerPositions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8470,7 +8477,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ninguno"
+            "value" : "ninguna"
           }
         }
       }
@@ -9892,6 +9899,74 @@
       }
     },
     "settings.sessionFooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's hours from the bot's exchange calendar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario de hoy según el calendario bursátil del bot."
+          }
+        }
+      }
+    },
+    "settings.sessionFooterAfterHours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's hours from the bot's exchange calendar. The bot trades after hours too, not the pre-market."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario de hoy según el calendario bursátil del bot. El bot también opera en el posmercado, no en el premercado."
+          }
+        }
+      }
+    },
+    "settings.sessionFooterAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's hours from the bot's exchange calendar. The bot trades extended hours too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario de hoy según el calendario bursátil del bot. El bot también opera en el horario extendido."
+          }
+        }
+      }
+    },
+    "settings.sessionFooterPreMarket" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's hours from the bot's exchange calendar. The bot trades the pre-market too, not after hours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario de hoy según el calendario bursátil del bot. El bot también opera en el premercado, no en el posmercado."
+          }
+        }
+      }
+    },
+    "settings.sessionFooterRegular" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

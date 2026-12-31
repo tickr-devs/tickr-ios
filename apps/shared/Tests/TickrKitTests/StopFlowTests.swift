@@ -30,11 +30,33 @@ import Testing
     #expect(StopText.leaveOpen(2).key == "kit.stop.leaveOpen")
   }
 
+  @Test("Close and stop names every open position and what may be bought before the stop")
+  func closeAndStopNamesWhatItSells() {
+    let one = String(localized: StopText.closeAndStopDetail(["ABCD"]))
+    let two = String(localized: StopText.closeAndStopDetail(["ABCD", "KLMN"]))
+    #expect(one == "Sells ABCD and anything bought by then at market, then the bot stops")
+    #expect(two == "Sells ABCD, KLMN and anything bought by then at market, then the bot stops")
+  }
+
   @Test("Stop the bot says that it asks next while positions are open, by their number")
   func stopLineCounts() {
-    #expect(CommandCardText.stopLine(open: 0) == CommandCardText.stopLine)
+    #expect(CommandCardText.stopLine(open: 0) == CommandCardText.stopLineFlat)
+    #expect(CommandCardText.stopLine(open: nil) == CommandCardText.stopDoneLine, "nothing is claimed about unknown positions")
     #expect(String(localized: CommandCardText.stopLine(open: 1)).hasSuffix("what happens to 1 position"))
     #expect(String(localized: CommandCardText.stopLine(open: 2)).hasSuffix("what happens to 2 positions"))
+  }
+
+  @Test("Pause names the positions' stops only while a position is known to be open")
+  func pauseLineCounts() {
+    #expect(CommandCardText.pauseLine(open: 1).key == "kit.card.pauseLine")
+    for none in [0, nil] { #expect(CommandCardText.pauseLine(open: none).key == "kit.card.pauseLineFlat") }
+  }
+
+  @Test("Start says that the bot takes the open positions back only while some are known to be open")
+  func startLineCounts() {
+    for none in [0, nil] { #expect(CommandCardText.startLine(open: none).key == "kit.card.startLine") }
+    #expect(String(localized: CommandCardText.startLine(open: 1)).contains("the position and"))
+    #expect(String(localized: CommandCardText.startLine(open: 2)).contains("the 2 positions"))
   }
 
   @Test func stopBotAsksToChooseOnlyWithPositionsOpen() throws {

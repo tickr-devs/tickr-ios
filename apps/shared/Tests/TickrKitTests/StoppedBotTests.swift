@@ -66,6 +66,13 @@ struct StoppedBotTests {
     #expect(!fresh.stale && CommandRest.link(fresh, failed: false, offBySchedule: false) == nil)
   }
 
+  @Test("Only a bot nobody hears cuts its commands off; one that is busy or a past day does not")
+  func cutOff() {
+    let off: [CommandRest] = [.noLink, .silent, .stopped]
+    let busy: [CommandRest] = [.pastDay, .stopping, .closing, .waits("ABCD")]
+    #expect(off.allSatisfy(\.cutOff) && !busy.contains(where: \.cutOff))
+  }
+
   @Test("A bot that went quiet while running keeps the alarm", arguments: [operatorStopped, leftOpen], [false, true])
   func wentSilent(name: String, flat: Bool) throws {
     let response = try Self.response(name, state: "running", flat: flat)
@@ -86,6 +93,17 @@ struct StoppedBotTests {
     #expect(!response.restsStopped)
     #expect(response.silent)
     #expect(Self.headline(response).severity == .alarm)
+  }
+
+  @Test("Whether the silence is one to look at follows the run, not the last word",
+    arguments: [("stopped", true, true), ("running", true, true), ("running", false, false)])
+  func silentWhenItShouldAnswer(state: String, runDue: Bool, unexpected: Bool) throws {
+    let response = try Self.response(Self.leftOpen, state: state, runStartedAt: "2026-11-16T15:30:00.000Z", flat: true)
+    let start = try #require(response.schedule?.runStartedAt?.date)
+    let run: BotRun = runDue ? .silent(start: start) : .off(start: start, end: Self.later, weekend: false)
+    #expect(response.silent)
+    #expect(response.silentUnexpectedly(run: run) == unexpected)
+    #expect(response.silentUnexpectedly(run: nil))
   }
 
   /// The status written at `written` with a position open, read between two runs, at `served`: the

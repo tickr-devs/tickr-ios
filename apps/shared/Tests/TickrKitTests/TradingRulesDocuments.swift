@@ -12,6 +12,8 @@ enum Rules {
     var inclusive = true
     var kind = "decimal"
     var applies = "at_once"
+    var maximum: String?
+    var step = "1"
   }
 
   /// One key a version of the history moved.
@@ -35,8 +37,13 @@ enum Rules {
     Setting(key: "risk.planned_loss_usd", value: "50", loosens: "raise", minimum: "0", inclusive: false),
     Setting(key: "risk.position_notional_cap_usd", value: "1000", loosens: "raise", minimum: "0", inclusive: false),
     Setting(key: "risk.max_daily_loss_usd", value: "5000", loosens: "raise", minimum: "0", inclusive: false),
+    Setting(key: "risk.planned_loss_percent", value: "0", loosens: "raise_or_off", minimum: "0", maximum: "100", step: "0.1"),
+    Setting(key: "risk.position_notional_cap_percent", value: "0", loosens: "raise_or_off", minimum: "0", maximum: "100",
+      step: "0.1"),
+    Setting(key: "risk.max_daily_loss_percent", value: "0", loosens: "raise_or_off", minimum: "0", maximum: "100",
+      step: "0.1"),
     Setting(key: "risk.max_weekly_loss_usd", value: "0", loosens: "raise_or_off", minimum: "0"),
-    Setting(key: "risk.max_open_positions", value: "20", loosens: "raise", minimum: "1"),
+    Setting(key: "risk.max_open_positions", value: "20", loosens: "raise", minimum: "1", maximum: "20"),
     Setting(key: "risk.stop_out_streak_limit", value: "0", loosens: "raise_or_off", minimum: "0"),
     Setting(key: "risk.min_daily_room_usd", value: "25", loosens: "lower", minimum: "0"),
     Setting(key: "session.premarket_enabled", value: "true", loosens: "raise", kind: "bool", applies: "next_session"),
@@ -48,8 +55,8 @@ enum Rules {
       "description_en": "Words", "description_es": "Palabras", "applies": setting.applies,
       "loosens": setting.loosens, "needs_face_id": true, "requires_retraining": false,
       "minimum": setting.minimum ?? NSNull(), "minimum_inclusive": setting.inclusive,
-      "maximum": setting.key == "risk.max_open_positions" ? "20" : NSNull(),
-      "step": setting.minimum == nil ? NSNull() : "1"]
+      "maximum": setting.maximum ?? NSNull(),
+      "step": setting.minimum == nil ? NSNull() : setting.step]
   }
 
   /// A strategy's setting the bot describes too.
@@ -99,6 +106,14 @@ enum Rules {
 
   static func history(_ versions: [[String: Any]] = []) throws -> Data {
     try JSONSerialization.data(withJSONObject: ["api_version": 1, "versions": versions] as [String: Any])
+  }
+
+  /// The account document the bot wrote at `readAt`, with `limits` in force; nil as an older bot has it.
+  static func account(readAt: String = "2026-11-16T15:00:00.000Z", limits: Any?) throws -> AccountV1 {
+    var object = try JSONSerialization.jsonObject(with: fixture("account-v1.json")) as? [String: Any] ?? [:]
+    object["read_at"] = readAt
+    object["limits_in_force"] = limits
+    return try Wire.decoder().decode(AccountV1.self, from: JSONSerialization.data(withJSONObject: object))
   }
 
   static func read(

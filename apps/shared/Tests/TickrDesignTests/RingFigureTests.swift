@@ -8,8 +8,9 @@ import Testing
   /// The Mac Overview's ring: its side and line, in points.
   static let room = RingFigureLimit.width(side: 132, line: 10)
 
-  private func width(_ text: String) -> CGFloat {
-    let figure = RingFigure(text) { Text(verbatim: text).font($0) }
+  /// `drawn`: what stands in the figure now, as on the way to `text`; nil draws `text` itself.
+  private func width(_ text: String, drawn: String? = nil) -> CGFloat {
+    let figure = RingFigure(text) { Text(verbatim: drawn ?? text).font($0) }
     return NSHostingController(rootView: figure)
       .sizeThatFits(in: CGSize(width: Self.room, height: .greatestFiniteMagnitude)).width
   }
@@ -27,6 +28,12 @@ import Testing
     let own = NSHostingController(rootView: Text(verbatim: "+$636.15").font(Tokens.Typography.ringFigure))
       .sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)).width
     #expect(width("+$636.15") == own)
+  }
+
+  @Test("The size is the end value's alone: a longer or shorter amount still counting there changes nothing",
+    arguments: ["+$1,114,448.19", "+$0.00"])
+  func sizedByTheEndValue(drawn: String) {
+    #expect(width("+$3,536.19", drawn: drawn) == width("+$3,536.19"))
   }
 }
 #endif

@@ -48,19 +48,6 @@ extension StreamHealth {
   }
 }
 
-extension StatusV1 {
-  /// The bot may open a position now: no entry block, no operator pause, and the trading gate open.
-  var entriesAllowed: Bool { entryBlock == nil && !entryStop && tradingGate.open }
-
-  /// Entries are held only by an ordinary state the bot reports without attention (its own trade
-  /// open, outside the regular session, after the last entry time, no session today): a calm
-  /// "not now", grey, never a warning.
-  var entriesCalm: Bool {
-    guard let entryBlock, !entryBlock.attention else { return false }
-    return !entryStop && tradingGate.open
-  }
-}
-
 /// Money and time formatting used across screens.
 enum Format {
   /// Shown where a value is missing.
@@ -138,9 +125,16 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// The content dims while the link is down (`linkDownDimmed`); false where the screen dims its
   /// own parts, so a control that is not a figure (a pane picker) keeps its look.
   private var dimsContent = true
+  /// A pushed screen repeats Home's alarm about the bot too (`repeatsAlarm`).
+  private var alarmsPushed = false
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
-  private var titleWraps: Bool { titleShown && ScreenBarMetrics.titleWraps(pushed: tab == nil, at: typeSize) }
+  @Environment(\.titleInBarRow) private var titleInBarRow
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
+  private var titleWraps: Bool {
+    titleShown && tab == nil && ScreenBarMetrics.titleWraps(title, page: width, at: typeSize, inRow: titleInBarRow)
+  }
 
   init(
     _ title: LocalizedStringResource, tab: AppTab? = nil, back: LocalizedStringResource? = nil,
@@ -168,6 +162,17 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     return screen
   }
 
+  /// The same pushed screen repeating Home's alarm about the bot, as the tabs do: its figures come
+  /// from the bot's status.
+  func repeatsAlarm() -> Self {
+    var screen = self
+    screen.alarmsPushed = true
+    return screen
+  }
+
+  /// Every tab but Home repeats Home's alarm about the bot; a pushed screen only when it asks to.
+  var alarms: Bool { tab.map { $0 != .home } ?? alarmsPushed }
+
   var body: some View {
     let scroll = ScrollView {
       // The reader inside the scroll view: the scroll modifiers below need the view itself.
@@ -176,10 +181,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
           if titleWraps {
             ContentTitle(title)
           }
-          // The link to the bot while it is not fine, the same on every screen (board PSockConn,
-          // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
-          if titleShown { ConnectionPrompt() }
-          if let tab, tab != .home { BotDownPill() }
+          // What the bar says of the link and of the bot (`ScreenBar`), where the bar has no room.
+          if titleShown { PageLinkMessage(alarms: alarms) }
           content
             .linkDownDimmed(enabled: dimsContent)
         }
@@ -191,7 +194,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
         .padding(.horizontal, Tokens.Space.l)
         .padding(.bottom, Tokens.Space.xl)
         // The first-run tour's tip brings its target into view.
-        .tourScroll(reader)
+        .tourScroll(reader, on: tab?.tourScreen)
         // A journal line a ticker tap picked brings itself into view.
         .environment(\.pageScroll, reader)
       }
@@ -200,10 +203,9 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
-    // Home's wordmark has no bar behind it; a title collapses into the system's own.
-    .groundUnderBar(!titleShown)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
-      back: tab == nil ? back ?? L10n.Common.back : nil, leading: leading, actions: actions))
+      back: tab == nil ? back ?? L10n.Common.back : nil, alarms: alarms, leading: leading, actions: actions))
     if let tab {
       scroll.tabRoot(tab)
     } else {
@@ -224,10 +226,64 @@ enum ScreenBarMetrics {
   /// The gap the old title row left above the first card, in points (measured as above).
   static let oldGap: CGFloat = 13
 
-  /// Whether a screen shows its title over the content, where it wraps. The bar keeps a large title
-  /// on one line and cuts a pushed screen's longer name at an accessibility text size; a tab's name
-  /// is one short word.
-  static func titleWraps(pushed: Bool, at size: DynamicTypeSize) -> Bool { pushed && size.isAccessibilitySize }
+  /// How far a page scrolls until its large title has gone into the bar, in points: the height the
+  /// system gives a large title's row.
+  static let titleFold: CGFloat = 52
+
+  /// Whether the bar's centre stays empty, as it `was` before: while a message `says` something in the
+  /// bar, and after it until the page's large title has `folded` into the bar. Given its centre back
+  /// over an unscrolled page, the system shows the small title there with the large one under it.
+  static func keepsCentreEmpty(_ was: Bool, says: Bool, folded: Bool) -> Bool { says || (was && !folded) }
+
+  /// How the system shows a page's title. A page with no title of the system's (`own`) has it inline: Home,
+  /// and every page that shows its name over its content, as all pushed pages do where a large title
+  /// stands in the bar's row (`inRow`, the folded Duo). A large title over an empty centre never came to
+  /// rest there on a page pushed from a scrolled Home, whose bar has slid away: UIKit laid the bar out for
+  /// ever. A tab whose bar keeps its centre `empty` in that row is inline too: no title shows there either
+  /// way, and the bar is never left in the state that did not come to rest.
+  static func titleMode(own: Bool, empty: Bool, inRow: Bool) -> NavigationBarItem.TitleDisplayMode {
+    own || (empty && inRow) ? .inline : .large
+  }
+
+  /// The bar's height may stand this far from whole points when the title has folded.
+  static let foldRounding: CGFloat = 1
+
+  /// Whether a pushed screen shows its title over the content: where it wraps, and always on the folded Duo. The bar keeps a large
+  /// title on one line and cuts one wider than the `page` (nil before it is laid out); at an
+  /// accessibility text size every pushed screen's title wraps. A tab's name is one short word.
+  /// Where the title would stand in the bar's own row (`inRow`, the folded Duo) it is over the content
+  /// too: beside a message about the link or the bot the row has no room for it, and nothing else on
+  /// the page may say its name.
+  static func titleWraps(
+    _ title: LocalizedStringResource, page: CGFloat?, at size: DynamicTypeSize, inRow: Bool = false
+  ) -> Bool {
+    if inRow || size.isAccessibilitySize { return true }
+    guard let page else { return false }
+    let font = UIFont.systemFont(ofSize: TextMeasure.pointSize(.largeTitle, at: size), weight: .bold)
+    return TextMeasure.width(String(localized: title), font: font) > page - Tokens.Space.l - Tokens.Space.l
+  }
+}
+
+/// Whether a page's large title has folded into the bar. The bar gets shorter by the title's row while
+/// the page moves up under it, so how far the page has moved says it only a title's height later, and
+/// not at all where it comes to rest just folded. Held in `@State` only to keep one per screen.
+@MainActor final class TitleFold {
+  private var page: CGFloat?
+  private var tallest: CGFloat = 0
+  private var bar: CGFloat = 0
+  private var past = false
+
+  var folded: Bool { past || tallest - bar >= ScreenBarMetrics.titleFold - ScreenBarMetrics.foldRounding }
+
+  /// The bar ends `bar` points below the top of a page `page` points wide; a turned page starts anew.
+  func measured(bar: CGFloat, page: CGFloat) {
+    tallest = page == self.page ? max(tallest, bar) : bar
+    self.page = page
+    self.bar = bar
+  }
+
+  /// The page has moved up by more than the title's height beside what the bar gave way.
+  func moved(past: Bool) { self.past = past }
 }
 
 /// A screen's top in the system navigation bar (mockup p-refresh, option A). With
@@ -245,19 +301,79 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   var titleInContent = false
   /// The name of the screen under a pushed one ("‹ Home"); nil on a tab.
   let back: LocalizedStringResource?
+  /// The bar repeats Home's alarm about the bot (`LinkMessage`).
+  var alarms = false
   let leading: Leading
   let actions: Actions
   @Environment(AppModel.self) private var model
   @Environment(\.openURL) private var openURL
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.windowButtons) private var windowButtons
+  @Environment(\.titleInBarRow) private var titleInBarRow
+  /// The widths of the page, of what the bar holds at its two ends and of the message, laid out.
+  @State private var page: CGFloat?
+  @State private var backWidth: CGFloat = 0
+  @State private var actionsWidth: CGFloat = 0
+  @State private var message: CGFloat = 0
+  /// The page is scrolled past its large title, and the bar's centre is empty (`keepsCentreEmpty`).
+  @State private var scrolled = false
+  @State private var centreEmpty = false
+  @State private var fold = TitleFold()
+  /// Where the message stood when the Connection sheet opened (`LinkMessagePlace`); nil while it is closed.
+  @State private var held: Bool?
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+  /// The title belongs in the bar: scrolled there, or always so in landscape and on the folded Duo.
+  private var folded: Bool { scrolled || verticalSizeClass == .compact || titleInBarRow }
+
+  /// The message stands in the bar, and the page under it does not move.
+  private var fits: Bool {
+    held ?? LinkMessage.fits(message, beside: [backWidth, actionsWidth], in: page, besides: windowButtons.width, at: typeSize)
+  }
 
   func body(content: Content) -> some View {
+    let says = !brand && fits && LinkMessage.Said.of(model, alarms: alarms) != nil
+    let empty = ScreenBarMetrics.keepsCentreEmpty(centreEmpty, says: says, folded: folded)
+    let opened: @MainActor (Bool) -> Void = { held = $0 ? fits : nil }
     content
-      .navigationBarTitleDisplayMode(brand || titleInContent ? .inline : .large)
+      .environment(\.linkMessagePlace, LinkMessagePlace(inBar: fits, sheetOpen: held != nil, opened: opened))
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { page = $0 }
+      .onScrollGeometryChange(for: Bool.self) {
+        $0.contentOffset.y + $0.contentInsets.top > ScreenBarMetrics.titleFold
+      } action: {
+        fold.moved(past: $1)
+        scrolled = fold.folded
+      }
+      .onGeometryChange(for: [CGFloat].self) { [$0.safeAreaInsets.top, $0.size.width] } action: {
+        fold.measured(bar: $0[0], page: $0[1])
+        scrolled = fold.folded
+      }
+      .onChange(of: empty, initial: true) { centreEmpty = $1 }
+      .background {
+        if !brand {
+          LinkMessage.Room(alarms: alarms)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { message = $0 }
+            .frame(width: 0, height: 0)
+        }
+      }
+      .navigationBarTitleDisplayMode(
+        ScreenBarMetrics.titleMode(own: brand || titleInContent, empty: empty, inRow: titleInBarRow))
       .navigationBarBackButtonHidden(back != nil)
       .toolbar {
-        if let back {
-          ToolbarItem(placement: .topBarLeading) { BackButton(title: back) }
-            .sharedBackgroundVisibility(.hidden)
+        if !brand {
+          // The way back and, in the row's empty place beside it, the link's state or the alarm
+          // about the bot: it comes and goes without moving the page.
+          ToolbarItem(placement: .topBarLeading) {
+            HStack(spacing: Tokens.Space.s) {
+              if let back {
+                BackButton(title: back)
+                  .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { backWidth = $0 }
+              }
+              // Its own size: a bar item is offered almost no width.
+              if fits { LinkMessage(alarms: alarms, opened: opened).fixedSize() }
+            }
+          }
+          .sharedBackgroundVisibility(.hidden)
         }
         if brand {
           // The wordmark, or the link's state in its place while the link is not fine (board
@@ -273,7 +389,9 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
           }
             .sharedBackgroundVisibility(.hidden)
         }
-        if brand || titleInContent {
+        // While the bar speaks of the link its centre stays empty: the title, once it folds into the
+        // bar, would be cut between the message and the actions.
+        if brand || titleInContent || empty {
           ToolbarItem(placement: .principal) { NoBarTitle() }
           .sharedBackgroundVisibility(.hidden)
         }
@@ -287,6 +405,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
           }
             .buttonStyle(.glyph)
             .foregroundStyle(Palette.infoText)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { actionsWidth = $0 }
         }
         .sharedBackgroundVisibility(.hidden)
       }
@@ -445,6 +564,10 @@ extension View {
       .modifier(PushedTourRoom())
   }
 
+  /// Gives a form's cards the side margins a `Screen` gives its own. Left to itself a form measures from
+  /// the display's edge, so on the folded Duo its cards end closer to the clock beside them.
+  func formMargins() -> some View { modifier(FormMargins()) }
+
   /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`". With
   /// `titleInContent` the form shows the title itself (`FormTitle`).
   func formBar(back: LocalizedStringResource, titleInContent: Bool) -> some View {
@@ -453,15 +576,34 @@ extension View {
   }
 }
 
-/// A screen's title over its content, where it wraps (`ScreenBarMetrics.titleWraps`).
+/// A form's side margins (`formMargins()`): the safe area's inset and `Space.l`. A margin set on a form
+/// takes the place of the one the system adds for the safe area, so the inset (the clock's column on the
+/// folded Duo) is part of it. Only the sides are kept: the top changes on every frame while a large
+/// title folds under a scroll, and would run this again each time.
+private struct FormMargins: ViewModifier {
+  @State private var sides = EdgeInsets()
+
+  func body(content: Content) -> some View {
+    content
+      .contentMargins(.leading, sides.leading + Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.trailing, sides.trailing + Tokens.Space.l, for: .scrollContent)
+      .onGeometryChange(for: EdgeInsets.self) { page in
+        EdgeInsets(top: 0, leading: page.safeAreaInsets.leading, bottom: 0, trailing: page.safeAreaInsets.trailing)
+      } action: { sides = $0 }
+  }
+}
+
+/// A screen's title over its content, where it wraps and always on the folded Duo (`ScreenBarMetrics.titleWraps`).
 struct ContentTitle: View {
   let title: LocalizedStringResource
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   init(_ title: LocalizedStringResource) { self.title = title }
 
   var body: some View {
     Text(title)
-      .font(Tokens.Typography.heading)
+      // As large as the bar's own titles on the pages beside it, until the text is an accessibility size.
+      .font(typeSize.isAccessibilitySize ? Tokens.Typography.heading : Tokens.Typography.largeTitle)
       .foregroundStyle(Palette.textPrimary)
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityAddTraits(.isHeader)
@@ -513,7 +655,12 @@ extension View {
       // Only the bar's room and that edge: the bar itself reaches into the home indicator's strip,
       // where nothing drawn in this inset gets a touch.
       .safeAreaBar(edge: .bottom, spacing: 0) {
-        if !barHidden { TickrTabBar(fromEdge: false).hidden() }
+        // The system counts only something drawn as a bar: with nothing but the hidden copy there, the
+        // rows ran sharp under the tab bar down to the screen's edge.
+        if !barHidden {
+          TickrTabBar(fromEdge: false).hidden()
+            .background(Palette.background.opacity(TickrTabBar.roomWash))
+        }
       }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
@@ -535,6 +682,10 @@ extension View {
 extension AppTab {
   /// All tabs, in the order of the tab bar.
   static var ordered: [AppTab] { [.home, .positions, .chart, .activity, .lab] }
+
+  /// The tab bar's tabs: every one while today is shown (`live`); a recorded day has no Positions,
+  /// which are open now.
+  static func shown(live: Bool) -> [AppTab] { live ? ordered : ordered.filter { $0 != .positions } }
 
   /// The tab's name in the tab bar.
   var title: LocalizedStringResource {
@@ -597,6 +748,12 @@ extension AppTab {
 /// bar floats at the design's distance from the screen's edge rather than from the safe area.
 extension EnvironmentValues {
   @Entry var screenBottomInset: CGFloat = 0
+  /// The room the system's window buttons take in the top leading corner of an iPad window, under
+  /// its safe area, in points; zero without them (`RootView`).
+  @Entry var windowButtons: CGSize = .zero
+  /// The system keeps a page's large title in the bar's own row: the folded Duo, whose clock stands
+  /// beside the screens (`ScreenLayout.titleInBarRow`).
+  @Entry var titleInBarRow = false
   /// Where each tab's bar's top edge is while it is on screen, kept by the app's root so that the
   /// command notice (`NoticeOverlay`) floats above the bar.
   @Entry var tabBarTops: Binding<[AppTab: CGFloat]> = .constant([:])
@@ -685,6 +842,9 @@ struct TickrTabBar: View {
   static let selectedWash = 0.08
   /// The pill's identity in `pill`.
   static let pillID = "selected"
+  /// The least opacity of a fill the system draws its soft scroll edge for (`tabRoot`); the eye does
+  /// not see it.
+  static let roomWash = 0.02
   /// At a compact height (an iPhone in landscape, IOS2Landscape board): the capsule's height and
   /// width, its distance from the screen's bottom edge, in points; each glyph beside its name.
   static let compactHeight: CGFloat = 46
@@ -705,8 +865,9 @@ struct TickrTabBar: View {
   private var compact: Bool { verticalSizeClass == .compact }
 
   var body: some View {
+    let tabs = AppTab.shown(live: model.isLive)
     HStack(spacing: 0) {
-      ForEach(AppTab.ordered, id: \.self) { tab in
+      ForEach(tabs, id: \.self) { tab in
         button(tab).frame(maxWidth: .infinity)
       }
     }
@@ -718,6 +879,7 @@ struct TickrTabBar: View {
     // Only the bar animates a switch (the pill springs across, overshooting a little as the
     // system's does); the screens change at once.
     .animation(Tokens.Motion.pill, value: model.selectedTab)
+    .animation(Tokens.Motion.pill, value: tabs)
     // The pill keeps this margin from the bar's edge on every side.
     .padding(Tokens.Space.xxs)
     .frame(minHeight: compact ? Self.compactHeight : Self.height)
@@ -772,71 +934,15 @@ struct TickrTabBar: View {
   }
 }
 
-/// What every screen says about the link to the bot (TickrKit `ConnectionState`), at the top of
-/// its content (`Screen`, the Chart tab; Home has it in its bar): the state as a title
-/// ("Connecting…", "showing 10:42"; board PSockConn, variant D) over the last known data, and the
-/// Connection sheet a tap away; nothing while the link is fine. Commands stay off while it shows (`canCommand`).
-struct ConnectionPrompt: View {
-  @Environment(AppModel.self) private var model
-  @Environment(\.openURL) private var openURL
-
-  var body: some View {
-    ConnectionPresenter(model.connectionMessage, popover: false, tryNow: { await model.tryNow() },
-      signIn: { await model.signOut() }, openSettings: { Self.openSettings(openURL) },
-      face: { ConnectionTitle($0) })
-    .rise()
-  }
-
-  /// Opens this app's page in Settings, the way to Wi-Fi and mobile data.
-  static func openSettings(_ openURL: OpenURLAction) {
-    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-    openURL(url)
-  }
-}
-
-/// Home's headline on every other tab while open positions have no bot watching them (board
-/// PUnattended) or one of them has no stop (board PNoStop): the same pill with a chevron, and a
-/// press opens Home, where they and Start bot are. Nothing otherwise. In landscape, where height is short, it is one line.
-struct BotDownPill: View {
-  @Environment(AppModel.self) private var model
-  @Environment(\.verticalSizeClass) private var verticalSizeClass
-  /// The full-screen chart's one line has no room for the second half.
-  var saysDetail = true
-
-  var body: some View {
-    if model.alarmsEverywhere {
-      let headline = model.headline
-      Button {
-        model.selectedTab = .home
-      } label: {
-        HeadlineBanner(headline.text, detail: saysDetail ? headline.detail : nil, tone: headline.tone,
-          alarm: headline.severity == .alarm, pulse: AnyHashable(headline.pulse),
-          arrangement: verticalSizeClass == .compact ? .inline : .stacked)
-          .leading()
-      }
-      .buttonStyle(.glyph)
-      .accessibilityIdentifier(AccessibilityID.botDown)
-      .rise()
-    }
-  }
-}
-
 /// The command notice floating at the bottom centre of the screen, above the design's tab bar when
 /// one shows and above the home indicator on a pushed screen, with haptics: where the app's other
 /// toasts are (the Mac and iPad command toast, the tour's), clear of the navigation bar, its back
 /// button and the title; VoiceOver reads it out. Every notice leaves by itself after
-/// `Tokens.Hold.noticeSeconds`. A swipe down dismisses it, following the finger (and resisting a push
-/// up); a touch holds it while the finger is on it; a tap dismisses it too.
+/// `Tokens.Hold.noticeSeconds`. A swipe down dismisses it, following the finger; a touch holds it
+/// while the finger is on it; a tap dismisses it too. A swipe that begins on it still scrolls the
+/// list under it (`noticeTouches(_:dismiss:)`).
 struct NoticeOverlay: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// Points of downward travel that dismiss the notice when the finger lifts.
-  static let dismissDistance: CGFloat = 24
-  /// Downward speed, in points per second, that dismisses it even after a short swipe (a flick).
-  static let dismissVelocity: CGFloat = 300
-  /// Points a push up can stretch the notice at most (rubber band).
-  static let stretchLimit: CGFloat = 40
-  /// Points a touch may move and still count as a tap.
-  static let tapSlop: CGFloat = 4
   /// Largest text size of the notice.
   static let largestText = DynamicTypeSize.accessibility1
 
@@ -845,19 +951,23 @@ struct NoticeOverlay: ViewModifier {
   let barTops: [AppTab: CGFloat]
 
   @Environment(AppModel.self) private var model
-  /// Vertical offset of the notice while the finger drags it.
-  @State private var offset: CGFloat = 0
-  /// Whether a finger is on the notice (its timer waits meanwhile).
-  @State private var touching = false
+  @State private var refusals = Container.shared.holdRefusals()
+  /// Where the notices stand and the finger on one (its timer waits meanwhile).
+  @State private var touch = NoticeTouch()
 
   func body(content: Content) -> some View {
     content
+      // Only the notice the finger was on goes.
+      .noticeTouches($touch) { id in
+        if model.notice?.id.uuidString == id { model.notice = nil }
+        if let refusal = refusals.shown, refusal.id.uuidString == id { refusals.dismiss(refusal) }
+      }
       .overlay {
         GeometryReader { proxy in
           // A refused hold's notice (`HoldRefusalNotice`) stands in the same place, over the
           // command notice when both show.
           VStack(spacing: Tokens.Space.s) {
-            HoldRefusalNotice()
+            HoldRefusalNotice($touch)
             notice
           }
           .padding(.bottom, lift(above: proxy.frame(in: .global).maxY) + Tokens.Space.s)
@@ -867,7 +977,7 @@ struct NoticeOverlay: ViewModifier {
       .animation(Tokens.Motion.standard, value: model.notice)
       // VoiceOver reads a new notice out, wherever the focus is.
       .onChange(of: model.notice) { _, new in
-        if let new { AccessibilityNotification.Announcement(new.text).post() }
+        if let new { AccessibilityNotification.Announcement(new.spoken).post() }
       }
       .sensoryFeedback(trigger: model.notice) { _, new in
         switch new?.tone {
@@ -888,55 +998,40 @@ struct NoticeOverlay: ViewModifier {
   @ViewBuilder
   private var notice: some View {
     if let notice = model.notice {
-      Text(verbatim: notice.text)
-        .font(Tokens.Typography.subheadlineStrong)
-        .foregroundStyle(color(notice.tone))
-        .multilineTextAlignment(.center)
-        // A notice floats over the screen for a few seconds, and VoiceOver reads it out: past
-        // `largestText` it grew to a band of three lines over the list it covers.
-        .dynamicTypeSize(...Self.largestText)
-        .padding(.horizontal, Tokens.Space.l)
-        .padding(.vertical, Tokens.Space.m)
-        .glassEffect(.regular, in: Capsule())
-        .padding(.horizontal, Tokens.Space.xl)
-        .offset(y: offset)
-        .gesture(drag)
-        .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
-        .id(notice.id)
-        // Keyed by the notice too: this modifier stands outside the `id` above, so a notice that
-        // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
-        // which woke to a newer notice, left it, and nothing ever took it away.
-        .task(id: NoticeTimer(notice: notice.id, touching: touching)) {
-          guard !touching else { return }
-          try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
-          if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
+      VStack(spacing: Tokens.Space.xxs) {
+        Text(verbatim: notice.text)
+          .font(Tokens.Typography.subheadlineStrong)
+          .foregroundStyle(color(notice.tone))
+        if let detail = notice.detail {
+          Text(verbatim: detail)
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(Palette.textSecondary)
         }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { model.notice = nil }
-        .accessibilityIdentifier(AccessibilityID.notice)
+      }
+      .multilineTextAlignment(.center)
+      .accessibilityElement(children: .combine)
+      // A notice floats over the screen for a few seconds, and VoiceOver reads it out: past
+      // `largestText` it grew to a band of three lines over the list it covers.
+      .dynamicTypeSize(...Self.largestText)
+      .padding(.horizontal, Tokens.Space.l)
+      .padding(.vertical, Tokens.Space.m)
+      .glassEffect(.regular, in: .notice)
+      .floatingNotice($touch, id: notice.id.uuidString)
+      .padding(.horizontal, Tokens.Space.xl)
+      .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
+      .id(notice.id)
+      // Keyed by the notice too: this modifier stands outside the `id` above, so a notice that
+      // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
+      // which woke to a newer notice, left it, and nothing ever took it away.
+      .task(id: NoticeTimer(notice: notice.id.uuidString, touching: touch.held == notice.id.uuidString)) {
+        guard touch.held != notice.id.uuidString else { return }
+        try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
+        if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
+      }
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { model.notice = nil }
+      .accessibilityIdentifier(AccessibilityID.notice)
     }
-  }
-
-  /// Follows the finger 1:1 downward and stretches less and less upward; on release a far enough
-  /// or fast enough swipe down (or a tap) dismisses, anything else springs back.
-  private var drag: some Gesture {
-    DragGesture(minimumDistance: 0)
-      .onChanged { value in
-        touching = true
-        let dy = value.translation.height
-        offset = dy > 0 ? dy : -Self.stretchLimit * -dy / (-dy + Self.stretchLimit)
-      }
-      .onEnded { value in
-        touching = false
-        let dy = value.translation.height
-        let tapped = abs(dy) < Self.tapSlop && abs(value.translation.width) < Self.tapSlop
-        if tapped || dy > Self.dismissDistance || value.velocity.height > Self.dismissVelocity {
-          model.notice = nil
-          offset = 0
-        } else {
-          withAnimation(Tokens.Motion.quick) { offset = 0 }
-        }
-      }
   }
 
   private func color(_ tone: Notice.Tone) -> Color {
@@ -946,12 +1041,6 @@ struct NoticeOverlay: ViewModifier {
     case .failure: return Palette.lossText
     }
   }
-}
-
-/// What restarts a notice's timer: a new notice, or a finger put on or lifted off it.
-private struct NoticeTimer: Hashable {
-  let notice: UUID
-  let touching: Bool
 }
 
 /// A settings row's leading icon, as iOS settings draw them: a white symbol on a small solid tile

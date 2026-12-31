@@ -17,6 +17,7 @@ enum StopChoice {
 /// all. An answer closes the sheet, and the Bot card follows the stop.
 struct StopChoiceSheet: View {
   @Environment(AppModel.self) private var model
+  /// The question as it stands: its symbols follow the open positions (`AppModel.confirming`).
   let question: PendingConfirmation
 
   /// The sheet's width on the Mac, in points: each card's line fits in two.
@@ -46,9 +47,11 @@ struct StopChoiceSheet: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
       ActionCard(Text(StopText.closeAndStop), done: Text(CommandCardText.stopDone),
-        consequence: Text(StopText.closeAndStopDetail(symbols.formatted(.list(type: .and)))),
+        consequence: Text(StopText.closeAndStopDetail(symbols)),
         symbol: BotAction.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
         afterHold: .waitsAtTheFinger) { model.accept(question, mode: .closeAndStop) }
+        // Other positions, another card: a hold begun for the earlier list sells nothing.
+        .id(symbols)
         .accessibilityIdentifier(StopChoice.closeAndStopID)
       ActionCard(Text(StopText.leaveOpen(symbols.count)), done: Text(CommandCardText.stopDone),
         consequence: Text(StopText.leaveOpenDetail(symbols.count)), symbol: BotAction.stopSymbol, tone: .warning, press: .tap,
@@ -78,10 +81,14 @@ extension AppModel {
 
   /// The bot stopped with positions open: the panel in place of the position view.
   var stoppedPositions: StoppedPositions? { StoppedPositions.make(status) }
+
+  /// Overview's one Start stands on the panel that warns about the open positions, so the Bot card
+  /// beside it offers none.
+  var startStandsOnPanel: Bool { isLive && stoppedPositions != nil }
 }
 
 /// The Bot card's foot during a close-and-stop: the four steps in place of Pause and Stop, and
-/// once the bot stopped, Start bot.
+/// once the bot stopped, Start bot (on the panel of the positions still open while there are any).
 struct StopStepsSection: View {
   @Environment(AppModel.self) private var model
   let rows: [StopStepRow]
@@ -91,7 +98,7 @@ struct StopStepsSection: View {
       StopStepsList(rows, event: model.status?.writtenAt)
       // Start waits until the stop has shown that it is done: it lands where the stop was held, and a
       // repeated hold must not start the bot again.
-      if rows.last?.phase == .done, model.stopCard.phase == .ready {
+      if rows.last?.phase == .done, model.stopCard.phase == .ready, !model.startStandsOnPanel {
         OverviewStartButton()
       }
     }
@@ -109,15 +116,16 @@ struct OverviewStartButton: View {
 
   var body: some View {
     let card = model.startCard
+    let line = String(localized: CommandCardText.startLine(open: model.status?.positions.count))
     FollowedCard(.start) {
       ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
-        consequence: Text(model.cardLine(String(localized: CommandCardText.startLine), for: nil)), symbol: BotAction.resumeSymbol,
+        consequence: Text(model.cardLine(line, for: nil)), symbol: BotAction.resumeSymbol,
         tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: card.phase,
         doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
-        busyLine: Text(card.line)) {
+        busyLine: Text(card.line), afterHold: .waitsForAPause) {
         Task { await model.startBot() }
       }
-      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
+      .commandOff(card.phase == .ready && !model.canStartBot, model.linkLost ? .noLink : nil)
       .accessibilityIdentifier(Self.id)
     }
   }

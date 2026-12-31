@@ -290,13 +290,4 @@ import Testing
     #expect(try JSONDecoder().decode(ActivityPosition.self, from: Data(sent.utf8)).stopVerified == true)
     #expect(try JSONDecoder().decode(ActivityPosition.self, from: Data(older.utf8)).stopVerified == nil)
   }
-
-  @Test func textSlotSplitsAtTheMarker() {
-    let slot = TextSlot("Stops confirmed at broker \(TextSlot.marker) ago")
-    #expect(slot.before == "Stops confirmed at broker " && slot.after == " ago")
-    let spanish = TextSlot("Stops confirmados en el bróker hace \(TextSlot.marker)")
-    #expect(spanish.before == "Stops confirmados en el bróker hace " && spanish.after == "")
-    #expect(TextSlot("no marker") == TextSlot("no marker"))
-    #expect(TextSlot("no marker").after == "")
-  }
 }

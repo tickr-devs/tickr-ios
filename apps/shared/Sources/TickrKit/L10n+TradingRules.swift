@@ -8,11 +8,7 @@ public enum TradingRulesText {
   public static var title: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.title", defaultValue: "Trading rules", bundle: L10n.bundle)
   }
-  /// Under the Settings row's name.
-  public static var rowLine: LocalizedStringResource {
-    LocalizedStringResource("kit.tradingRules.rowLine", defaultValue: "limits and hours", bundle: L10n.bundle)
-  }
-  /// After that line while changes wait for the next trading day; argument: how many rules.
+  /// At the end of the Settings row while changes wait for the next trading day; argument: how many rules.
   public static func waiting(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.waiting", defaultValue: "\(count) waiting", bundle: L10n.bundle)
   }
@@ -248,6 +244,11 @@ public enum TradingRulesText {
   /// A change the bot refused or that was not sent; argument: why.
   public static func notChanged(_ cause: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.notChanged", defaultValue: "Not changed. \(cause)", bundle: L10n.bundle)
+  }
+  /// A change pressed without a network: it never left the device, so the bot cannot have made it.
+  public static var notSentOffline: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.notSentOffline",
+      defaultValue: "Not changed: this device has no network. Try again.", bundle: L10n.bundle)
   }
   /// A change whose answer never came and which the rules read since do not show.
   public static var answerLost: LocalizedStringResource {

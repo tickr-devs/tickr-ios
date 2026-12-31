@@ -22,6 +22,8 @@ struct SymbolsView: View {
   @State private var showsRule = false
   /// The sort chips show under the controls.
   @State private var showsSort = false
+  /// Whether the search field is typed in.
+  @FocusState private var typing: Bool
 
   /// Accessibility id of the screen, for the UI tests.
   static let id = "symbols"
@@ -96,6 +98,7 @@ struct SymbolsView: View {
             .accessibilityHidden(true)
         }
         TextField(text: $places.symbolsSearch, prompt: Text(verbatim: Self.noPrompt)) { Text(L10n.Symbols.search) }
+          .focused($typing)
           .accessibilityLabel(Text(L10n.Symbols.search))
           .textInputAutocapitalization(.characters)
           .autocorrectionDisabled()
@@ -105,7 +108,10 @@ struct SymbolsView: View {
     .padding(.horizontal, Tokens.Space.m)
     .frame(minHeight: Tokens.Size.touchTarget)
     .background(Palette.chipFill, in: Capsule())
-    .overlay { Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin) }
+    .overlay { Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin).allowsHitTesting(false) }
+    // A plain field answers in its own line of text only: the whole capsule starts typing.
+    .contentShape(Capsule())
+    .onTapGesture { typing = true }
   }
 
   // MARK: tabs and controls
@@ -280,7 +286,7 @@ struct SymbolsView: View {
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: positions,
-      query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
+      query: SymbolsQuery(filter: filter, search: search, order: shownOrder, live: { model.livePrice($0) }))
   }
 
   /// The line of `symbol`, also when the search or the tab no longer lists it.
@@ -698,6 +704,7 @@ private struct SymbolDetailScreen: View {
   @Environment(AppModel.self) private var model
   /// Today's price line, kept while the same symbol's line is read again.
   @State private var dayLine: SymbolDayLine?
+  /// The symbol whose line was read last, with a line or without; nil while another's is read.
   @State private var shownLineSymbol: String?
   let line: SymbolsLine
 
@@ -740,10 +747,8 @@ private struct SymbolDetailScreen: View {
           }
         }
         .task(id: line) { await readDayLine() }
-        if let dayLine {
-          let plotted = dayLine.plotted
-          DayLine(closes: plotted.closes, previousClose: plotted.previousClose)
-        }
+        let plotted = dayLine?.plotted
+        DayLinePlace(closes: plotted?.closes, previousClose: plotted?.previousClose, loading: shownLineSymbol != line.symbol)
       }
       if row != nil || line.mover != nil {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
@@ -763,8 +768,7 @@ private struct SymbolDetailScreen: View {
           }
           if let row {
             FooterDetail(SymbolsText.stepsToday,
-              summary: String(localized: SymbolsText.stepsPassed(SymbolsBoard.stepsPassed(row), SymbolStage.allCases.count)),
-              endsCard: false) {
+              summary: String(localized: SymbolsText.stepsPassed(SymbolsBoard.stepsPassed(row), SymbolStage.allCases.count))) {
               VStack(alignment: .leading, spacing: 0) {
                 ForEach(SymbolsBoard.path(row)) { step in pathStep(step, row: row) }
               }
@@ -815,7 +819,10 @@ private struct SymbolDetailScreen: View {
   private func readDayLine() async {
     let symbol = line.symbol
     let previous = SymbolDayLine.previousClose(price: SymbolsBoard.price(line), changePct: line.row?.changePct)
-    if shownLineSymbol != symbol { dayLine = nil }
+    if shownLineSymbol != symbol {
+      dayLine = nil
+      shownLineSymbol = nil
+    }
     let read = await model.symbolDayLine(symbol, previousClose: previous)
     guard !Task.isCancelled, line.symbol == symbol else { return }
     dayLine = read

@@ -13,7 +13,7 @@ struct OverviewView: View {
   private enum Order: Int { case header = 0, result, flow, watching, positions, middle, right }
 
   /// Positions of the cards in the screen's `CardGrid`.
-  private enum Slot: Int {
+  enum Slot: Int {
     case header = 0, result, flow, watching, positions, safety, riskRoom, fastMovers, journal
   }
 
@@ -78,8 +78,7 @@ struct OverviewView: View {
       single(.flow),
       // Three columns of their own (p-cardheights): every card as tall as its content, the
       // columns ending where they end; no card stretches to a neighbour's height.
-      CardRow(columns: zip(columnWeights, [[Slot.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]])
-        .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }),
+      columns(columnWeights, [[.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]]),
     ]),
     CardArrangement(minWidth: headerBesideResultMinGridWidth,
       rows: [headerBesideResult(Tokens.Size.dayResultWidth)] + twoColumnRows),
@@ -89,6 +88,25 @@ struct OverviewView: View {
       single(.riskRoom), single(.fastMovers), single(.journal),
     ]),
   ]
+
+  /// The same grid on a recorded day, without the open positions and the bot's commands, which are
+  /// today's alone.
+  static let pastArrangements: [CardArrangement] = [
+    CardArrangement(minWidth: threeColumnsMinWidth - padding * CardArrangement.paddedEdges, rows: [
+      headerBesideResult(Tokens.Size.dayResultWidth), single(.flow),
+      columns(columnWeights, [[.watching, .riskRoom], [.fastMovers], [.journal]]),
+    ]),
+    CardArrangement(minWidth: headerBesideResultMinGridWidth,
+      rows: [headerBesideResult(Tokens.Size.dayResultWidth), single(.flow), pastPair]),
+    CardArrangement(minWidth: twoColumnsMinGridWidth,
+      rows: [single(.header), single(.result), single(.flow), pastPair]),
+    CardArrangement(minWidth: 0, rows: [
+      single(.header), single(.result), single(.flow), single(.watching), single(.riskRoom), single(.fastMovers),
+      single(.journal),
+    ]),
+  ]
+
+  private static let pastPair = columns(twoColumnWeights, [[.watching, .riskRoom], [.fastMovers, .journal]])
 
   /// Below the header and the result on the two-column board (MainNarrow v110, 1024 points).
   private static let twoColumnRows: [CardRow] = [
@@ -116,46 +134,81 @@ struct OverviewView: View {
     CardRow(columns: zip(weights, slots).map { CardColumn(width: .share($0), cards: [$1.rawValue]) })
   }
 
+  /// Columns of cards, each as tall as its own.
+  private static func columns(_ weights: [CGFloat], _ stacks: [[Slot]]) -> CardRow {
+    CardRow(columns: zip(weights, stacks).map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) })
+  }
+
   private static func single(_ slot: Slot) -> CardRow {
     CardRow(columns: [CardColumn(width: .share(1), cards: [slot.rawValue])])
   }
 
+  /// The cards the shown day has nothing for: a recorded day's open positions and commands, and
+  /// each part the bot did not record.
+  private var hidden: Set<Slot> {
+    Self.hidden(live: model.isLive, watched: model.watching?.rows.count, recorded: { model.recorded($0) })
+  }
+
+  /// `hidden` of today (`live`) or of a recorded day whose parts `recorded` tells; `watched` is how
+  /// many symbols it watched closely, nil until that was read.
+  static func hidden(live: Bool, watched: Int?, recorded: (DayPart) -> Bool) -> Set<Slot> {
+    guard !live else { return [] }
+    var slots: Set<Slot> = [.positions, .safety]
+    if !recorded(.screeners) { slots.insert(.flow) }
+    if watched.map({ $0 == 0 }) ?? !recorded(.decisions) { slots.insert(.watching) }
+    if !recorded(.symbols) { slots.insert(.fastMovers) }
+    if !recorded(.events) { slots.insert(.journal) }
+    return slots
+  }
+
+  /// `card`, or while the shown day has nothing for it an empty view that keeps its place in the
+  /// grid's order (the arrangement leaves it out).
+  @ViewBuilder private func card(_ slot: Slot, @ViewBuilder _ card: () -> some View) -> some View {
+    if hidden.contains(slot) { Color.clear } else { card() }
+  }
+
   var body: some View {
+    let arrangements = (model.isLive ? Self.arrangements : Self.pastArrangements)
+      .map { $0.without(Set(hidden.map(\.rawValue))) }
     // The visible width is read in the same layout pass that places the cards (no view state),
     // never a pass behind during a resize.
     GeometryReader { viewport in
       ScrollViewReader { proxy in
         ScrollView {
-          CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
+          CardGrid(arrangements: arrangements, spacing: Tokens.Space.l) {
             Header().rise(step: Order.header.rawValue)
             DayResult().tourTarget(.dayResult).rise(step: Order.result.rawValue)
-            LiveFlowCard().tourTarget(.funnel).rise(step: Order.flow.rawValue)
-            WatchingCard().filling().rise(step: Order.watching.rawValue)
-            PositionsCard().filling().tourTarget(.position).rise(step: Order.positions.rawValue).id(PositionsCard.id)
-              .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: { _ in
-                showSafetyFirstIfAsked(proxy)
-              }
-            SafetyCard().filling().tourTarget(.botControl).rise(step: Order.middle.rawValue).id(SafetyCard.id)
-              // Also when a card above it changes height, which moves it whether or not the page's
-              // content size changes. Its
-              // place among the cards, not on screen: measured in the scroll view's space, the
-              // scroll to the Positions card moved the Safety card, which scrolled again, a layout
-              // pass after each until AppKit aborted the app ("bot.tickr.mac crashed" in the UI
-              // tests, -[NSWindow _postWindowNeedsLayout] raising inside a layout pass).
-              .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: { _ in
-                showSafetyFirstIfAsked(proxy)
-              }
+            card(.flow) { LiveFlowCard().tourTarget(.funnel).rise(step: Order.flow.rawValue) }
+            card(.watching) { WatchingCard().filling().rise(step: Order.watching.rawValue) }
+            card(.positions) {
+              PositionsCard().filling().tourTarget(.position).rise(step: Order.positions.rawValue).id(PositionsCard.id)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: { _ in
+                  showSafetyFirstIfAsked(proxy)
+                }
+            }
+            card(.safety) {
+              SafetyCard().filling().tourTarget(.botControl).rise(step: Order.middle.rawValue).id(SafetyCard.id)
+                // Also when a card above it changes height, which moves it whether or not the page's
+                // content size changes. Its
+                // place among the cards, not on screen: measured in the scroll view's space, the
+                // scroll to the Positions card moved the Safety card, which scrolled again, a layout
+                // pass after each until AppKit aborted the app ("bot.tickr.mac crashed" in the UI
+                // tests, -[NSWindow _postWindowNeedsLayout] raising inside a layout pass).
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: { _ in
+                  showSafetyFirstIfAsked(proxy)
+                }
+            }
             Group {
               RiskRoomCard().filling()
-              FastMoversCard().filling()
-              JournalCard().filling()
+              card(.fastMovers) { FastMoversCard().filling() }
+              card(.journal) { JournalCard().filling() }
             }
             .rise(step: Order.right.rawValue)
           }
           .padding(Self.padding)
           .coordinateSpace(.named(Self.contentSpace))
           // The first-run tour's tip brings its card into view.
-          .tourScroll(proxy)
+          .tourScroll(proxy, on: .home)
           // A journal line an event strip click marked brings itself into view.
           .environment(\.pageScroll, proxy)
           // The cards that change with the board (the day's result, Watching closely) read it
@@ -252,9 +305,18 @@ private struct Header: View {
             }
           }
         }
-        // While the link is down the one connection banner above the screen says so; the
-        // headline would only repeat it in red.
-        if !linkDown { banner }
+        // While the link is down the title bar's status line says so; the headline would only
+        // repeat it in red. The one it replaces keeps its place, so nothing under it moves.
+        if let alarm = model.headlineAlarm {
+          PositionsAlarm(alarm, headline: model.headline).tourTarget(.headline)
+        }
+        if model.headlineAlarm == nil || model.headlineAddsToAlarm {
+          if linkDown {
+            banner(model.headlineBeforeLoss).hidden()
+          } else {
+            banner(model.headline)
+          }
+        }
       }
       Spacer(minLength: 0)
     }
@@ -297,12 +359,13 @@ private struct Header: View {
     }
   }
 
+  /// `headline`: the live day's; a recorded day says which day it is.
   @ViewBuilder
-  private var banner: some View {
-    let content = content
+  private func banner(_ headline: Headline) -> some View {
+    let content = self.content(headline)
     // The gate badge sits with the countdown beside the headline (mockup v108), live only.
     let banner = HeadlineBanner(content.title, detail: content.detail, tone: content.tone, alarm: content.alarm,
-      pulse: model.isLive ? AnyHashable(content.pulse) : nil, facts: model.isLive ? model.headlineFacts : nil)
+      pulse: model.isLive ? AnyHashable(content.pulse) : nil, facts: model.isLive ? model.headlineFacts(headline) : nil)
       .tourMarked()
       .modifier(AlarmPulse(active: content.alarm))
     // A missing broker account: the headline opens Settings, where the account is chosen.
@@ -325,16 +388,13 @@ private struct Header: View {
     let pulse: Headline.Pulse
   }
 
-  private var content: Content {
+  private func content(_ headline: Headline) -> Content {
     if !model.isLive {
       let title = String(localized: L10n.Common.recordedDay(DayText.day(model.shownDay)))
       return Content(
         title: title, detail: String(localized: L10n.Overview.recordedDetail),
         tone: .highlight, alarm: false, pulse: .text(title))
     }
-    // A silent bot with positions is explained once, by the banner above (`PositionsAlarm`).
-    let headline = model.unattendedPositions?.reason == .silent
-      ? model.headline.belowSilentBanner(ageSeconds: model.response?.ageSeconds) : model.headline
     return Content(title: headline.text, detail: headline.detail, tone: headline.tone,
       alarm: headline.severity == .alarm, choosesAccount: headline.choosesAccount, pulse: headline.pulse)
   }
@@ -428,7 +488,7 @@ private struct DayResult: View {
     // A recorded day's own trades of the owner: a plain line under the result, never a cause
     // (the header's badge opens the causes, board DayReasons look B).
     .safeAreaInset(edge: .bottom, spacing: Tokens.Space.m) {
-      if !model.isLive, let clean = model.days.first(where: { $0.day == model.shownDay })?.clean {
+      if let clean = model.shownSummary?.clean {
         OwnTradesLine(clean)
       }
     }
@@ -477,8 +537,8 @@ private struct DayResult: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
-      if model.isLive && !model.positions.isEmpty {
-        Text(L10n.Overview.openCount(model.positions.count))
+      if !model.positionSymbols.isEmpty {
+        Text(L10n.Overview.openCount(model.positionSymbols.count))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
@@ -537,28 +597,38 @@ private struct LiveFlowCard: View {
       // The day's buys and their stops in the title row, before the time (board PFlowStopTitle,
       // variant C); in a narrow card the whole line goes under the title.
       if !model.dayPending && !model.flowPending, let stops = stopLine {
-        FunnelStopTitleLine(stops) { time }
+        // Nothing of the positions and stops of a bot that is silent, as on the iPhone; the line keeps
+        // its place, so nothing under it moves.
+        FunnelStopTitleLine(stops, live: model.isLive, current: model.isCurrent || !model.isLive) { time }
       } else {
         time
       }
     } content: {
       // The screeners' chips scrolling across the top, then the stages (mockup Main: no separate
-      // latest-event line, the journal has every event). A picked day still being read shows a
-      // skeleton in their place, never "nothing recorded yet".
+      // latest-event line, the journal has every event). A day still being read, today's too, shows
+      // a skeleton in their place, never "nothing recorded yet".
       let stale = model.flowStale
       Group {
-        if model.dayPending || model.flowPending {
-          Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
+        if model.dayPending || model.flowAwaited {
+          // As tall as the chips: they come in without moving the buttons below the card.
+          Skeleton(L10n.Common.loading) { FlowChipsOutline() }
         } else {
           if let chips = model.flow?.chips, !chips.isEmpty {
             FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
           }
         }
+        // A silent bot: no counts, no colours, as on the iPhone. The stages keep their height.
+        let silent = model.isLive && model.botSilent
         let marks = self.marks
         let counts = FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
-        Pipeline(stages: stages(counts), marks: marks, counts: counts, moving: model.isLive,
+        // Made of the last counts for a silent bot too: `unknown` shows none and keeps their room.
+        let stages = self.stages(counts).map { silent ? $0.unknown : $0.noted(awaited: model.flowAwaited) }
+        Pipeline(stages: stages, marks: silent ? [] : marks,
+          counts: silent ? FunnelCounts(flow: nil, symbols: nil) : counts,
+          moving: model.isLive && !silent,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
-            status: model.isLive ? model.status : nil, settings: model.settings))
+            status: model.isLive && !silent ? model.status : nil, settings: model.settings,
+            checkHolds: !model.isLive || model.hearing?.holdsLastCheck != false))
       }
       .staleDimmed(stale)
       // A failed /flow read: the strip dates what the stages still show, or says there is none.
@@ -589,9 +659,12 @@ private struct LiveFlowCard: View {
 
   /// Today's symbols, each at its furthest stage.
   private var marks: [FlowMark] {
-    let status = model.isLive ? model.status : nil
-    return FlowBoard.marks(flow: model.flow, skipped: model.skipped, positions: status?.positions ?? [],
-      closing: Set((status?.positions ?? []).map(\.symbol).filter { status?.isClosing($0) ?? false }))
+    FlowBoard.marks(flow: model.flow, skipped: model.skipped, status: model.isLive ? model.status : nil)
+  }
+
+  /// A stage's count, else the status's words for it (`FlowStages.value`).
+  private func value(_ stage: SymbolStage, _ counts: FunnelCounts, words: String?) -> String? {
+    FlowStages.value(count: counts.number(stage), words: words, awaited: model.flowAwaited)
   }
 
   private func stages(_ counts: FunnelCounts) -> [Pipeline.Stage] {
@@ -600,10 +673,15 @@ private struct LiveFlowCard: View {
     // An open position whose stop is not verified outranks the day's count of verified stops.
     // A position the bot is selling is no alarm: its stop is off on purpose.
     let unprotected = status?.leastCovered
-    // The one stage rule of both apps (`StopState.stageTone`): green with no position, else the
-    // worst of the open and the day's stops.
-    let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },
-      day: (model.flow?.stops ?? []).map(\.state))
+    // The one stage rule of both apps (`StatusV1.stopStageTone`): green with no position, else the
+    // worst of the open and the day's stops; amber at best once the status no longer stands.
+    let dayStops = (model.flow?.stops ?? []).map(\.state)
+    let stopTone = status?.stopStageTone(day: dayStops, current: model.standingStatus != nil)
+      ?? StopState.stageTone(open: [], day: dayStops)
+    // The one rule of both apps too: amber in a close or a pause, red while the bot is stopped. A
+    // recorded day keeps the stage's own colour.
+    let riskTone = model.isLive
+      ? Tone.risk(model.response, readFailed: model.fetchError != nil, run: model.botRun) : nil
     let reconcileText = reconcile.agrees == nil ? Palette.textQuaternary : reconcile.tone?.text
     return [
       .init(id: .screeners, name: PipelineStage.screeners.title, value: counts.number(.screeners),
@@ -618,25 +696,25 @@ private struct LiveFlowCard: View {
         drop: counts.note(.bars),
         glyph: .bars, color: PipelineStage.bars.fill, text: PipelineStage.bars.text),
       .init(id: .strategy, name: PipelineStage.strategy.title,
-        value: counts.number(.strategy) ?? status.map { Format.strategy($0.strategy) }, drop: counts.note(.strategy),
+        value: value(.strategy, counts, words: status.map { Format.strategy($0.strategy) }), drop: counts.note(.strategy),
         glyph: .strategy, color: PipelineStage.strategy.fill, text: PipelineStage.strategy.text),
       // The day's count, as in the design; only an entry block that needs the operator outranks
       // it. A calm pause ("not now") shows only when there is no count yet.
       .init(id: .risk, name: PipelineStage.risk.title,
         value: (status?.entryBlock?.attention == true ? String(localized: L10n.Flow.blocked) : nil)
-          ?? counts.number(.risk)
-          ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
-          ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil),
+          ?? value(.risk, counts, words: status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
+            ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil)),
         drop: counts.note(.risk),
-        glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
+        glyph: .risk, color: riskTone?.fill ?? PipelineStage.risk.fill,
+        text: riskTone?.text ?? PipelineStage.risk.text),
       .init(id: .order, name: PipelineStage.order.title,
-        value: counts.number(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
+        value: value(.order, counts, words: status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) }),
         drop: counts.note(.order),
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
       .init(id: .stop, name: PipelineStage.stop.title,
-        value: unprotected.map { $0.stop.state.title } ?? counts.number(.stop)
-          ?? positions.first.map { $0.stop.state.title }
-          ?? status.map { _ in String(localized: L10n.Common.noPosition) },
+        value: unprotected.map { (status?.coverState($0) ?? $0.stop.state).title }
+          ?? value(.stop, counts, words: positions.first.map { $0.stop.state.title }
+            ?? status.map { _ in String(localized: L10n.Common.noPosition) }),
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
       .init(id: .reconcile, name: PipelineStage.reconcile.title, value: reconcile.value, note: reconcile.note,
         glyph: .reconcile, color: reconcile.tone?.fill ?? PipelineStage.reconcile.fill,
@@ -660,12 +738,9 @@ extension LiveFlowCard {
 
   fileprivate var reconcile: FlowStages.Reconcile { model.shownReconcile }
 
-  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy
-  /// and while today's status is not current.
+  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy.
   fileprivate var stopLine: FunnelStops? {
-    // Nothing of the positions and stops of a bot that is silent, as on the iPhone.
-    guard model.isCurrent || !model.isLive else { return nil }
-    return FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
+    FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
   }
 }
 
@@ -730,18 +805,37 @@ private struct Pipeline: View {
   struct Stage: Identifiable {
     let id: StageID
     let name: LocalizedStringResource
-    /// nil = the API does not report this stage yet.
+    /// nil = the API does not report this stage yet, or the bot is silent (`unknown`).
     let value: String?
-    /// Why the value is missing, shown as its tooltip; nil = the API does not report it.
+    /// Why the value is missing (a failed read, a silent bot), shown as its tooltip; nil = the API
+    /// does not report it.
     var note: String?
     /// The small line under the value: how many the stage dropped and how many wait there
     /// ("−7 · 5 wait"), or the day's buys ("8 buys").
     var drop: String?
+    /// The value and the line under it that a silent bot took away, for their room alone (each can
+    /// take two lines): the cards below stay.
+    var keptValue: String?
+    var keptDrop: String?
     /// The stage's line glyph, as on the board.
     let glyph: DesignGlyph
     /// Fill colour of the stage (ring, glow) and the colour of its name.
     let color: Color
     let text: Color
+
+    /// The stage while the bot is silent and nothing about it is known to hold: its name and glyph,
+    /// grey, with no value. The value and the line under it keep their room.
+    var unknown: Stage {
+      Stage(id: id, name: name, value: nil, note: String(localized: L10n.Bot.notAnswering), keptValue: value,
+        keptDrop: drop, glyph: glyph, color: Palette.textQuaternary, text: Palette.textQuaternary)
+    }
+
+    /// The stage with why its value is missing while the day's flow is `awaited` (`FlowStages.note`).
+    func noted(awaited: Bool) -> Stage {
+      var stage = self
+      stage.note = FlowStages.note(note, awaited: awaited)
+      return stage
+    }
   }
 
   let stages: [Stage]
@@ -815,7 +909,9 @@ private struct Pipeline: View {
   static let ringBand = Tokens.Space.xs + Tokens.Size.stage + Tokens.Space.xs
 
   private var leastCellWidth: CGFloat {
-    StageRows.leastCellWidth(names: stages.map { String(localized: $0.name) }, values: stages.compactMap(\.value))
+    // A silent bot's hidden values too: without them the stages could stand in fewer rows.
+    StageRows.leastCellWidth(names: stages.map { String(localized: $0.name) },
+      values: stages.compactMap { $0.value ?? $0.keptValue })
   }
 
   /// A stage as a button: hovering highlights it, a click opens its symbols (or reconcile's detail).
@@ -886,18 +982,24 @@ private struct Pipeline: View {
           .foregroundStyle(Palette.textTertiary)
           .contentTransition(.numericText())
       } else {
-        Text(verbatim: Format.missing)
+        Text(verbatim: stage.keptValue ?? Format.missing)
+          .hidden()
+          .overlay(alignment: .top) {
+            Text(verbatim: Format.missing)
+              .foregroundStyle(Palette.textQuaternary)
+              .plainTip(stage.note ?? String(localized: L10n.Flow.notReported))
+          }
           .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-          .plainTip(stage.note ?? String(localized: L10n.Flow.notReported))
       }
       outLine(stage)
       let here = stage.id.flowStage.map { flowStage in
         FlowMark.problemsFirst(marks.filter { $0.stage == flowStage && !$0.refused })
       } ?? []
       // A stop dot is green unless its own stop is waiting or unconfirmed: one unprotected
-      // position reddens the stage, never the day's other stops.
-      pool(here, color: stage.id.flowStage == .stop ? Palette.profit : stage.color)
+      // position reddens the stage, never the day's other stops. Nor does what holds up buying
+      // now recolour the symbols that passed the risk check.
+      pool(here, color: stage.id.flowStage == .stop ? Palette.profit
+        : stage.id == .risk ? PipelineStage.risk.fill : stage.color)
       Text(L10n.Flow.more(max(here.count - Self.poolCap, 0)))
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
@@ -912,7 +1014,8 @@ private struct Pipeline: View {
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
     let here = SymbolStage(rawValue: stage.id.pipeline.rawValue)
-    let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
+    let line = PartsText(verbatim: stage.drop ?? stage.keptDrop ?? FunnelCounts.sampleNote)
+      .multilineTextAlignment(.center)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
@@ -1010,7 +1113,7 @@ private struct PositionsCard: View {
           if let cancel { CancelEntryButton(row: cancel) }
         }
       }
-      if model.isLive, let stopped = model.stoppedPositions {
+      if let stopped = model.stoppedPositions {
         // Bot stopped with positions open (boards Main, MainNarrow): the stopped bot's last
         // knowledge of them, in place of the live position view, with Start bot.
         StoppedPositionsPanel(stopped) { OverviewStartButton() }
@@ -1019,7 +1122,7 @@ private struct PositionsCard: View {
           .id(WorkingEntryPanel.idPrefix + entry.symbol)
           .transition(.opacity.combined(with: .scale(scale: PositionsCard.switchScale)))
       } else if let row = shown {
-        PositionDetail(row: row, isTourClose: !closeAll)
+        PositionDetail(row: row, status: model.status, isTourClose: !closeAll)
           .id(row.id)
           .transition(.opacity.combined(with: .scale(scale: PositionsCard.switchScale)))
       } else {
@@ -1051,7 +1154,8 @@ private struct PositionsCard: View {
   ) -> some View {
     HStack(spacing: Tokens.Space.s) {
       ForEach(rows) { row in
-        PositionTab(row: row, selected: row.id == shown?.id, showsResult: results) {
+        PositionTab(row: row, status: model.status, current: model.standingStatus != nil,
+          selected: row.id == shown?.id, showsResult: results) {
           selected = row.id
           selectedEntry = nil
         }
@@ -1075,17 +1179,23 @@ private struct PositionsCard: View {
 
 /// A position's tab on the Positions card: its symbol and open result, outlined when shown.
 private struct PositionTab: View {
-  @Environment(AppModel.self) private var model
   let row: PositionRow
+  /// The status the position was read from, never the model's latest: a sold position's tab fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1?
+  /// Whether that status still stands; a silent bot's last one proves no stop.
+  let current: Bool
   let selected: Bool
   /// Whether the open result is written beside the symbol; without it the symbol takes its colour.
   let showsResult: Bool
   let action: () -> Void
 
   var body: some View {
+    let said = status?.stopSaid(row.position, current: current)
     Button(action: action) {
       HStack(spacing: Tokens.Space.xs) {
-        StopDot(model.status?.coverState(row.position) ?? row.position.stop.state)
+        StopDot(said?.state ?? row.position.stop.state)
         if showsResult || row.unrealized == nil {
           SymbolText(row.position.symbol).foregroundStyle(Palette.textPrimary)
         } else if let value = row.unrealized {
@@ -1100,7 +1210,7 @@ private struct PositionTab: View {
     .buttonStyle(.chip(selected: selected))
     // The dot's state in words, as the iPhone's position tab says it; the result too, which the
     // narrow tab may not write.
-    .accessibilityValue(Text(verbatim: [model.status?.coverTitle(row.position) ?? Board.stopStateTitle(row.position.stop.state),
+    .accessibilityValue(Text(verbatim: [said?.title ?? Board.stopStateTitle(row.position.stop.state),
       row.unrealized.map(Money.signedUSD)].compactMap { $0 }.joined(separator: Format.itemSeparator)))
     .tip(Text(verbatim: row.unrealized.map(Money.signedUSD) ?? row.position.symbol))
   }
@@ -1140,6 +1250,10 @@ private struct EntryTab: View {
 private struct PositionDetail: View {
   @Environment(AppModel.self) private var model
   let row: PositionRow
+  /// The status the position was read from, never the model's latest: a sold position's card fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1?
   /// Without Close all in the header this position's Close is what the tour's Close tip lights.
   let isTourClose: Bool
 
@@ -1150,12 +1264,12 @@ private struct PositionDetail: View {
   static let closeWidth: CGFloat = 330
 
   /// The close whose steps stand in place of this position's stop.
-  private var closing: PositionCloseV1? { model.status?.closeSteps(row.position) }
+  private var closing: PositionCloseV1? { status?.closeSteps(row.position) }
   /// Whether the bot has a close of this position, its steps shown or not.
-  private var closeAsked: Bool { model.status?.close(of: row.position.symbol) != nil }
+  private var closeAsked: Bool { status?.close(of: row.position.symbol) != nil }
   /// The broker holds none of this position: it asks whether it was sold by hand.
   private var soldElsewhere: PositionMismatchV1? {
-    model.status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
+    status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
   }
   /// The held answer "I sold it" for this position is on its way or done.
   private var answering: Bool { model.phase(.soldByHand(symbol: row.position.symbol)) != .ready }
@@ -1175,14 +1289,16 @@ private struct PositionDetail: View {
       tiles
       // Close this position, as the library's held card. It keeps its place while its close works or
       // is stuck, so nothing takes it under a press. Once the broker holds none of the position there is
-      // nothing to sell: the held answer that closes the trade from the owner's own sale stands there
+      // nothing to sell: the question whether it was sold by hand stands there with both answers
       // instead, until the answer is "I did not sell it".
       CommandColumns(columns: BotControls.columns) {
         let card = model.closeCard(symbol)
         if !closeAsked, soldElsewhere != nil, card.symbol == symbol {
-          // Once sent, the held answer stays with its progress whatever is clicked above it.
+          // Once sent, the held answer stays with its progress.
           if !keptOpen.wrappedValue || answering {
-            BotCommandCard(action: .soldByHand(symbol: symbol), place: .window)
+            HandSaleChoice(kept: keptOpen, answering: answering) {
+              BotCommandCard(action: .soldByHand(symbol: symbol), place: .window)
+            }
           }
         } else {
           BotCommandCard(action: .flatten(symbol: card.symbol), place: .window, identifier: Self.closePrefix + card.symbol,
@@ -1198,7 +1314,7 @@ private struct PositionDetail: View {
     .animation(Tokens.Motion.standard, value: closing)
     .animation(Tokens.Motion.standard, value: closeAsked)
     .animation(Tokens.Motion.standard, value: soldElsewhere)
-    // The held answer comes and goes with "I did not sell it" and "Ask again".
+    // The question comes and goes with "I did not sell it" and "Ask again".
     .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
   }
 
@@ -1240,7 +1356,8 @@ private struct PositionDetail: View {
   }
 
   /// What protects the position now: its stop, the steps of the close that released it on purpose,
-  /// or, once the broker holds none of it, whether it was sold by hand.
+  /// or, once the broker holds none of it, that heading and both share counts. The question whether it
+  /// was sold by hand stands with the commands (`HandSaleChoice`).
   @ViewBuilder
   private func protection(width: CGFloat) -> some View {
     if let closing {
@@ -1253,7 +1370,7 @@ private struct PositionDetail: View {
           in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
         .transition(.opacity)
     } else if let soldElsewhere {
-      HandSaleQuestion(soldElsewhere, kept: keptOpen, answering: answering)
+      HandSaleQuestion(soldElsewhere, kept: keptOpen)
         .padding(.horizontal, Tokens.Space.m)
         .padding(.vertical, Tokens.Space.s)
         .frame(idealWidth: Self.closeWidth, maxWidth: width)
@@ -1301,7 +1418,7 @@ private struct PositionDetail: View {
     return HStack(alignment: .top, spacing: Tokens.Space.s) {
       tile(Text(L10n.Position.sharesTile),
         value: String(localized: L10n.Position.quantityAt(Format.quantity(row.quantity), Format.price(row.entry))))
-      tile(nowCaption, value: [price, result].joined(separator: Format.itemSeparator), muted: stale)
+      tile(nowCaption, value: price, then: result, muted: stale)
         .plainTip(stale ? row.lastBarAt.map { L10n.Position.staleHelp(Format.marketMinute($0)) }
           ?? L10n.Position.lastBarClose : L10n.Position.now)
       tile(Text(L10n.Position.maxLossTile), value: maxLoss ?? Format.missing)
@@ -1309,16 +1426,29 @@ private struct PositionDetail: View {
     }
   }
 
-  /// A caption over its figure in a sunken tile; a long figure wraps rather than being cut.
-  private func tile(_ caption: Text, value: String, muted: Bool = false) -> some View {
+  /// A caption over its figure in a sunken tile; a long figure wraps rather than being cut. A second
+  /// figure (`then`) stands after a dot, or under the first without the dot when the line is too short.
+  private func tile(_ caption: Text, value: String, then: String? = nil, muted: Bool = false) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       caption
         .font(Tokens.PositionChart.tileCaption)
         .foregroundStyle(Palette.textTertiary)
-      Text(verbatim: value)
-        .font(Tokens.PositionChart.tileValue)
-        .foregroundStyle(muted ? Palette.textQuaternary : Palette.textPrimary)
-        .contentTransition(.numericText())
+      Group {
+        if let then {
+          ViewThatFits(in: .horizontal) {
+            Text(verbatim: [value, then].joined(separator: Format.itemSeparator))
+            VStack(alignment: .leading, spacing: 0) {
+              Text(verbatim: value)
+              Text(verbatim: then)
+            }
+          }
+        } else {
+          Text(verbatim: value)
+        }
+      }
+      .font(Tokens.PositionChart.tileValue)
+      .foregroundStyle(muted ? Palette.textQuaternary : Palette.textPrimary)
+      .contentTransition(.numericText())
     }
     .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1328,16 +1458,23 @@ private struct PositionDetail: View {
   }
 
   /// The stop's glyph, "Protected" once the broker confirmed it (else the stop's state) and its price.
+  /// A silent bot's working stop is amber, with the time of its last check.
   private var stop: some View {
     let state = row.position.stop.state
+    let old = state.isProtected && model.standingStatus == nil
+    let said = old ? status?.stopSaid(row.position, current: false) : nil
     return HStack(spacing: Tokens.Space.s) {
-      StopGlyph(state: state, symbol: row.position.symbol, price: row.position.stop.price, style: .compact)
+      StopGlyph(state: state, symbol: row.position.symbol, price: row.position.stop.price, style: .compact, said: said)
       VStack(alignment: .leading, spacing: 0) {
         Group {
-          if state == .verified { Text(L10n.Position.protected) } else { Text(verbatim: state.title) }
+          if state == .verified && !old {
+            Text(L10n.Position.protected)
+          } else {
+            Text(verbatim: old ? model.stopTitle(row.position) : state.title)
+          }
         }
         .font(Tokens.Typography.caption.weight(.semibold))
-        .foregroundStyle(state.tone.text)
+        .foregroundStyle((said?.state ?? state).tone.text)
         Text(L10n.Position.stopLevel(Format.price(row.stop)))
           .font(Tokens.Typography.captionMono)
           .foregroundStyle(Palette.textTertiary)
@@ -1349,11 +1486,22 @@ private struct PositionDetail: View {
 }
 
 extension AppModel {
-  /// `StopState.title` of a position's stop, or "Closing" while the bot sells the position.
-  func stopTitle(_ position: Position) -> String { Self.stopTitle(position, in: status) }
+  /// `StopState.title` of a position's stop, or "Closing" while the bot sells the position, or when the
+  /// broker's stop was last checked once the bot is silent.
+  func stopTitle(_ position: Position) -> String {
+    Self.stopTitle(position, in: status, current: standingStatus != nil)
+  }
 
-  static func stopTitle(_ position: Position, in status: StatusV1?) -> String {
-    status?.isClosing(position.symbol) == true ? String(localized: CloseStepText.closing) : position.stop.state.title
+  static func stopTitle(_ position: Position, in status: StatusV1?, current: Bool) -> String {
+    if let status, status.isClosing(position.symbol) { return String(localized: CloseStepText.closing) }
+    guard let status, !current, position.stop.state == .verified else { return position.stop.state.title }
+    return String(localized: L10n.Stop.checked(status.freshness.lastBrokerReadAt.map { ClockText.seconds($0.date) }
+      ?? Format.missing))
+  }
+
+  /// The state a position's stop is coloured by (`StatusV1.stopSaid`): amber once the bot is silent.
+  func stopTone(_ position: Position) -> StopState {
+    status?.stopSaid(position, current: standingStatus != nil).state ?? position.stop.state
   }
 }
 
@@ -1384,10 +1532,8 @@ private struct EmptyPositions: View {
         Group {
           if !model.dayKnown {
             Text(L10n.Risk.entriesUnknown)
-          } else if model.isLive {
-            Text(L10n.Position.noPosition)
           } else {
-            Text(L10n.Position.recordedDay)
+            Text(L10n.Position.noPosition)
           }
         }
         .font(Tokens.Typography.title3Strong)
@@ -1397,19 +1543,14 @@ private struct EmptyPositions: View {
             Text(verbatim: ApiText.entryBlock(block))
           } else if model.waitsForSetup {
             Text(L10n.Position.waitingForSetup)
-          } else if model.isLive {
+          } else {
             // Without a status of now, or with a bot that does not run, nobody waits for a setup:
             // what the bot's state is, as the headline says it.
             if model.dayKnown { Text(verbatim: model.headline.text) }
-          } else {
-            Text(L10n.Position.closedThisDay(model.shownTradeCount))
           }
         }
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textTertiary)
-        if !model.isLive {
-          HeaderLink(L10n.Position.openTrades, systemImage: AppSection.tradesSymbol) { model.section = .trades }
-        }
       }
       Spacer()
     }
@@ -1542,18 +1683,16 @@ private struct BotSection: View {
       // says "commands off": no red line repeats it here.
       // A close-and-stop shows its steps in place of the buttons (boards Main, MainNarrow),
       // driven only by the bot's status; a refusal brings the buttons back with its cause.
-      if model.isLive, let rows = model.stopSteps {
+      if let rows = model.stopSteps {
         StopStepsSection(rows: rows)
       } else {
         BotControls()
           .grayscale(linkDown ? 1 : 0)
       }
-      if model.isLive, let refusal = model.stopRefusal {
+      if let refusal = model.stopRefusal {
         Footnote(verbatim: refusal, color: Palette.lossText)
       }
-      if !model.isLive {
-        Footnote(L10n.Safety.offWhileRecorded)
-      } else if model.saysCommandsAreOff {
+      if model.saysCommandsAreOff {
         Footnote(CommandCardText.offWhileUntrusted, color: Palette.lossText)
       }
     }
@@ -1569,7 +1708,12 @@ private struct RiskRoomCard: View {
 
   var body: some View {
     Card(model.isLive ? L10n.RiskRoom.title : L10n.RiskRoom.recordedTitle) {
-      HeaderLink(L10n.RiskRoom.details) { model.section = .risk }
+      if model.isLive {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          RoomWrittenAt()
+          HeaderLink(L10n.RiskRoom.details) { model.section = .risk }
+        }
+      }
     } content: {
       if !model.isLive {
         recorded
@@ -1578,7 +1722,8 @@ private struct RiskRoomCard: View {
         // one line with "Limits ›" opening every sizing limit. The app never computes a room the
         // bot did not report; whether the records agree is the Bot card's first check.
         let reservations = model.status?.openReservationsUsd?.value
-        RiskRoomPanel(room: model.dailyRoom, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
+        RiskRoomPanel(room: model.dailyRoom, current: model.standingStatus != nil, limit: risk.maxDailyLossUsd.value,
+          reserved: reservations, facts: [
           RiskFact(.netResult, RiskRoomText.netResult,
             value: model.todayTotal.map(Money.signedUSD) ?? Format.missing,
             color: model.todayTotal.map(Palette.result) ?? Palette.textQuaternary,
@@ -1600,26 +1745,37 @@ private struct RiskRoomCard: View {
     }
   }
 
-  /// A recorded day: its own net result against the limit and whether its records agreed, then
-  /// its last calculated size. The room left, the reservations and the positions are today's
-  /// (Details), never mixed in here.
+  /// A recorded day: its own result against the limit it traded under, whether its records agreed
+  /// with the broker, then its last calculated size.
   @ViewBuilder private var recorded: some View {
     if model.dayPending {
       Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines, leadingValue: true) }
     } else {
-      VStack(spacing: Tokens.Space.s) {
-        StatLine(L10n.RiskRoom.netResult, value: Money.signedUSD(model.shownResult), color: Palette.result(model.shownResult))
-        StatLine(L10n.RiskRoom.limit, value: model.settings.map { Money.usd($0.risk.maxDailyLossUsd.value) } ?? Format.missing)
-        let records = model.shownReconcile
-        StatLine(L10n.RiskRoom.recordsAgree, value: records.value ?? Format.missing,
-          color: records.agrees.map { $0 ? Palette.profitText : Palette.warningText } ?? Palette.textQuaternary)
-          .plainTip(records.note ?? String(localized: L10n.RiskRoom.recordsAgree))
+      RecordedRiskPanel(result: model.shownResult, limit: model.dayDocument?.maxDailyLossUsd?.value,
+        day: DayText.day(model.shownDay))
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(L10n.RiskRoom.brokerRecords)
+          .font(Tokens.Typography.callout)
+          .foregroundStyle(Palette.textTertiary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        records
       }
       if let size = model.watching?.latestSize {
         EntrySizingSummary(sizing: EntrySizing(size: size, configured: nil, text: .money))
       }
-      Spacer(minLength: 0)
-      Footnote(L10n.RiskRoom.recordedNote)
+    }
+  }
+
+  /// "match", or the day's causes behind "N to check ›"; a dash with the bot's cause when nothing says.
+  @ViewBuilder private var records: some View {
+    let check = model.shownReconcile
+    if let clean = model.shownSummary?.clean, clean.verdict == .notClean {
+      NeedsLookButton(clean)
+    } else {
+      Text(verbatim: check.value ?? Format.missing)
+        .font(Tokens.Typography.calloutMono)
+        .foregroundStyle(check.agrees.map { $0 ? Palette.profitText : Palette.warningText } ?? Palette.textQuaternary)
+        .plainTip(check.note ?? String(localized: L10n.RiskRoom.brokerRecords))
     }
   }
 }

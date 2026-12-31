@@ -103,6 +103,12 @@ public final class HoldGuard {
       pressed = (card, frame, window)
       presses[card] = point ?? touch?.point
     }
+    touchedPlace(frame, of: window, at: now)
+  }
+
+  /// Someone touched the place of a card in `frame`, by a finger or a key: on the place of the last hold
+  /// the pause starts anew. A key does no more than this: no finger is on its card.
+  func touchedPlace(_ frame: CGRect, of window: ObjectIdentifier? = nil, at now: Date) {
     if last?.window == window, last?.frame.intersects(Self.reach(frame)) == true { last?.touched = now }
   }
 
@@ -343,20 +349,22 @@ final class HoldPlace {
   /// press may repeat that hold; it only has to land on the card once it stood there a moment. A
   /// press where that hold had landed may repeat it, and so may a key, which has no place; a short tap
   /// (`Tokens.Hold.shortTapSeconds`) on an answer that takes one does not. Such an answer always has the
-  /// short tap as its way through, so a finger that keeps holding there never gives it.
+  /// short tap as its way through, so a finger that keeps holding there never gives it. Neither does it
+  /// start the bot where Stop was held (`AfterHold.waitsForAPause`): that takes a pause.
   func allows(_ afterHold: ActionCard.AfterHold = .waits, at now: Date = .now) -> Bool {
     let finger = finger(at: now)
     let pressed = finger?.at ?? now
     let point = finger.flatMap { inPage($0.point) }
     let isShortTap = finger != nil && now.timeIntervalSince(pressed) < Tokens.Hold.shortTapSeconds
+    let answers = afterHold == .waitsAtTheFinger || afterHold == .takesShortTap
     let isAnswer = afterHold == .takesShortTap && isShortTap
-      || afterHold != .waits && holds.landedAwayFromHold(finger, of: window)
-    let insisting = afterHold != .takesShortTap || finger == nil
+      || answers && holds.landedAwayFromHold(finger, of: window)
+    let insisting = afterHold != .waitsForAPause && (afterHold != .takesShortTap || finger == nil)
     // Asked for an answer too: when its press goes down, the pause before it can still be told. The
     // press then counts as a touch of the place itself, and its end, asked again, may be a long press.
     let isMeant = aim.takes(point, in: frame, at: pressed)
       && holds.allows(card, in: frame, of: window, placed: placed, since: since, insisting: insisting, at: pressed)
-    let repeats = afterHold != .waits && holds.repeatsHold(on: card, over: window, insisting: insisting, at: now)
+    let repeats = answers && holds.repeatsHold(on: card, over: window, insisting: insisting, at: now)
     if isAnswer {
       return point.map(frame.contains) != false && pressed.timeIntervalSince(since) >= Tokens.Hold.settleSeconds
     }
@@ -387,4 +395,6 @@ final class HoldPlace {
   func vanished(at now: Date = .now) { holds.vanished(card, at: now) }
   func held(at now: Date = .now) { holds.held(card, in: frame, of: window, at: now) }
   func keyed(at now: Date = .now) { holds.keyPressed(on: card, at: now) }
+  /// A key went down on the card or left it (`HoldGuard.touchedPlace`).
+  func keyTouched(at now: Date = .now) { holds.touchedPlace(frame, of: window, at: now) }
 }

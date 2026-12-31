@@ -31,17 +31,53 @@ public struct WholeWords: View {
 
   public var body: some View {
     ZStack(alignment: .topLeading) {
-      // Never drawn: gives the text the width of its longest word.
+      // Never drawn: gives the text the width of its longest word. From the top down, so the first word's
+      // baseline is the text's own, for a row that aligns to it.
       VStack(spacing: 0) {
         ForEach(Array(text.split(separator: " ").enumerated()), id: \.offset) { _, word in
           Text(verbatim: String(word)).fixedSize()
         }
       }
-      .frame(height: 0)
+      .frame(height: 0, alignment: .top)
       .hidden()
       Text(verbatim: text)
         .fixedSize(horizontal: false, vertical: true)
         .frame(minWidth: 0, idealWidth: 0, alignment: .leading)
+    }
+  }
+}
+
+/// A value beside or under its label: at the accessibility text sizes a word or an amount of it wider
+/// than its room is written smaller, never broken; between its words it wraps at every size.
+public struct WholeValue: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
+  let text: String
+
+  public init(_ text: String) { self.text = text }
+
+  public var body: some View {
+    if typeSize.isAccessibilitySize {
+      SizedToFit { WholeWords(text) }
+    } else {
+      Text(verbatim: text)
+    }
+  }
+}
+
+public extension View {
+  /// A big figure kept on its line: at the accessibility text sizes one wider than its room is written
+  /// smaller, never past its edge.
+  func wholeAtLargestText() -> some View { modifier(WholeAtLargestText()) }
+}
+
+private struct WholeAtLargestText: ViewModifier {
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  func body(content: Content) -> some View {
+    if typeSize.isAccessibilitySize {
+      SizedToFit { content.fixedSize() }
+    } else {
+      content.fixedSize()
     }
   }
 }

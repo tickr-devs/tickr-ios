@@ -246,7 +246,7 @@ public struct FullChartSymbolList: View {
             pick(symbol)
           } label: {
             HStack(spacing: Tokens.Space.xs) {
-              Text(verbatim: symbol)
+              SymbolText(symbol)
               if open.contains(symbol) {
                 Circle()
                   .fill(Palette.accent)

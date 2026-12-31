@@ -31,6 +31,8 @@ enum FullChartFit {
   /// The side column opens by itself on a screen at least this long, in points: every iPhone but
   /// a folded Duo and the smallest, where it would take a third of the chart.
   static let sideLength: CGFloat = 700
+  /// More than the tab slides while the phone turns (the upright screen's top safe area), in points.
+  static let turnSlide: CGFloat = 200
 
   /// The heights of the price pane and `panes` study panes that together fill `room`, never more.
   static func heights(room: CGFloat, panes: Int) -> PaneHeights {
@@ -71,13 +73,13 @@ struct FullChartTopLine: View {
       HStack(spacing: Tokens.Space.s) {
         // The link's state stands here, never over the chart, which is fitted to the height.
         ConnectionPrompt()
-        BotDownPill(saysDetail: false)
+        BotDownPill(place: .chartLine)
         // Never "Live" while the link to the bot is down: the price then stands still.
         // Nor while no candle is drawn or the bot is stopped or silent: nothing on screen is live then.
         // An alarm takes its place.
         if chart.replay.isOpen {
           ChartReplayMark(chart: chart, url: url)
-        } else if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand, !app.alarmsEverywhere,
+        } else if chart.isToday, chart.barsAreLive, !app.pricesStand, !app.alarmsEverywhere,
           readContext?.connectionDown != true {
           FullChartLive(event: chart.series?.candles.last?.start, botClockOffset: app.botClockOffset)
         }
@@ -129,7 +131,7 @@ struct ChartQuote: View {
 
   var body: some View {
     if let (price, change) = chart.quoted {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      ChartFigures {
         Text(verbatim: Money.price(price))
           .font(figure)
           .contentTransition(.numericText(value: price))
@@ -138,14 +140,13 @@ struct ChartQuote: View {
             .font(Tokens.Typography.captionMono)
         }
       }
-      .fixedSize()
       .foregroundStyle(Palette.result(change?.fraction ?? 0))
       .accessibilityElement(children: .combine)
       // At the largest text sizes the words take their own line (`RowStack`).
       if saysPeriod { ChartQuotePeriod(chart: chart) }
     } else {
       // The price and change in their own fonts, as skeleton: the same height and place.
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      ChartFigures {
         Text(verbatim: Money.price(SkeletonSample.price))
           .font(figure)
           .skeleton(true, .value)
@@ -153,15 +154,31 @@ struct ChartQuote: View {
           .font(Tokens.Typography.captionMono)
           .skeleton(true)
       }
-      .fixedSize()
       .opacity(chart.nothingToReplay ? 0 : 1)
       if saysPeriod {
-        Text(ChartChange.todayWords)
-          .font(Tokens.Typography.caption)
-          .fixedSize()
+        ChartPeriodWords(words: ChartChange.todayWords)
           .skeleton(true)
           .opacity(chart.nothingToReplay ? 0 : 1)
       }
+    }
+  }
+}
+
+/// The price and its change in one row; at the accessibility text sizes the change goes under the
+/// price where both are wider than the page ("123.45 −12.34%").
+struct ChartFigures<Figures: View>: View {
+  @ViewBuilder let figures: Figures
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let row = HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) { figures }.fixedSize()
+    if typeSize.isAccessibilitySize {
+      ViewThatFits(in: .horizontal) {
+        row
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) { figures }.fixedSize()
+      }
+    } else {
+      row
     }
   }
 }
@@ -172,11 +189,22 @@ struct ChartQuotePeriod: View {
 
   var body: some View {
     if let change = chart.quoted?.change {
-      Text(change.words())
-        .font(Tokens.Typography.caption)
+      ChartPeriodWords(words: change.words())
         .foregroundStyle(Palette.textTertiary)
-        .fixedSize()
     }
+  }
+}
+
+/// A change's period in words: on one line, and wrapped at the accessibility text sizes, where the
+/// longest ("desde el 1 dic 2025") may be wider than the page.
+struct ChartPeriodWords: View {
+  let words: LocalizedStringResource
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    Text(words)
+      .font(Tokens.Typography.caption)
+      .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
   }
 }
 

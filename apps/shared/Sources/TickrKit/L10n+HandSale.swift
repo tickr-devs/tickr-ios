@@ -18,7 +18,7 @@ public enum HandSaleText {
   public static var atBroker: LocalizedStringResource {
     LocalizedStringResource("kit.handSale.atBroker", defaultValue: "At the broker", bundle: L10n.bundle)
   }
-  /// The question over the answer that closes the trade.
+  /// The question over its two answers.
   public static var question: LocalizedStringResource {
     LocalizedStringResource("kit.handSale.question", defaultValue: "Did you sell it by hand?", bundle: L10n.bundle)
   }
@@ -39,9 +39,10 @@ public enum HandSaleText {
   public static var no: LocalizedStringResource {
     LocalizedStringResource("kit.handSale.no", defaultValue: "I did not sell it", bundle: L10n.bundle)
   }
-  /// Beside the answer that keeps it open: what stays so.
-  public static var noTail: LocalizedStringResource {
-    LocalizedStringResource("kit.handSale.noTail", defaultValue: "entries stay paused", bundle: L10n.bundle)
+  /// What that answer does.
+  public static var noLine: LocalizedStringResource {
+    LocalizedStringResource("kit.handSale.noLine",
+      defaultValue: "The position stays open and entries stay paused", bundle: L10n.bundle)
   }
   /// The heading once the answer was "I did not sell it".
   public static var kept: LocalizedStringResource {

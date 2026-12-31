@@ -5,6 +5,8 @@ import TickrKit
 /// "Which version trades" (MacLab board, mockup v159): the active version's name with the Active
 /// badge, the shown day's result big with its trades under it and the day's curve beside it, then
 /// the version's latest replay over past days when the Lab has one. On a card edged in the accent.
+/// A recorded day's is "Traded that day": the versions its own trades name, without the badge and
+/// the replay, which are about the version of now.
 struct ActiveVersionCard: View {
   @Environment(AppModel.self) private var model
 
@@ -15,15 +17,16 @@ struct ActiveVersionCard: View {
   private var name: String { model.status?.strategy.name ?? model.settings?.activeStrategy ?? Format.missing }
 
   var body: some View {
-    Card(L10n.Lab.active, tint: Palette.accent) {
+    Card(model.isLive ? L10n.Lab.active : L10n.Lab.tradedThatDay, tint: Palette.accent) {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          Text(verbatim: LabFigures.versionTitle(name, model.status?.strategy.version))
-            .font(Tokens.Typography.quote)
-            .foregroundStyle(Palette.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-          Badge(L10n.Lab.tagActive, tone: .accent)
-          Spacer(minLength: 0)
+        if model.isLive {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            title(name, model.status?.strategy.version)
+            Badge(L10n.Lab.tagActive, tone: .accent)
+            Spacer(minLength: 0)
+          }
+        } else {
+          ForEach(model.dayDocument?.strategies ?? [], id: \.self) { title($0.name, $0.version) }
         }
         // The curve beside the result, or under it where the card is too narrow for both: the
         // figure is never broken over lines.
@@ -37,7 +40,7 @@ struct ActiveVersionCard: View {
             curve
           }
         }
-        if let test = LabFigures.activeTest(model.labReplay) {
+        if model.isLive, let test = LabFigures.activeTest(model.labReplay) {
           Divider()
           HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
             Text(L10n.Lab.testedOn(test.sessions))
@@ -51,6 +54,13 @@ struct ActiveVersionCard: View {
         }
       }
     }
+  }
+
+  private func title(_ name: String, _ version: String?) -> some View {
+    Text(verbatim: LabFigures.versionTitle(name, version))
+      .font(Tokens.Typography.quote)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   /// The day's result over what it counts.
@@ -68,7 +78,7 @@ struct ActiveVersionCard: View {
         }
       }
       .fixedSize()
-      Text(verbatim: summary)
+      PartsText(verbatim: summary)
         .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
@@ -77,21 +87,32 @@ struct ActiveVersionCard: View {
     }
   }
 
-  private var curve: some View {
-    DrawnSparkline(values: model.cumulativeResults,
-      color: model.shownDayTotal.map(Palette.result) ?? Palette.textQuaternary)
-      .frame(width: Self.curveWidth, height: Self.curveHeight)
-      .accessibilityHidden(true)
+  /// Nothing without a closed trade: the line would be flat and say nothing.
+  @ViewBuilder private var curve: some View {
+    let values = model.cumulativeResults
+    if values.count > 1 {
+      DrawnSparkline(values: values, color: model.shownDayTotal.map(Palette.result) ?? Palette.textQuaternary)
+        .frame(width: Self.curveWidth, height: Self.curveHeight)
+        .accessibilityHidden(true)
+    }
   }
 
-  /// "Today · 3 closed, 2 won, 1 lost", or a recorded day's "Nov 13 · …", then "before broker fees"
-  /// while the result does not count them yet.
   private var summary: String {
     let day = model.isLive ? String(localized: L10n.Common.today) : DayText.day(model.shownDay)
     guard model.dayKnown else { return day }
-    let line = String(localized: L10n.Lab.daySummary(day, model.shownTradeCount, model.shownWins, model.shownLosses))
-    guard model.shownResultBeforeFees else { return line }
-    return [line, String(localized: L10n.Overview.beforeFees)].joined(separator: Format.itemSeparator)
+    return Self.summary(
+      closed: L10n.Lab.daySummary(day, model.shownTradeCount, model.shownWins, model.shownLosses),
+      open: model.isLive ? model.positionSymbols.count : nil, beforeFees: model.shownResultBeforeFees)
+  }
+
+  /// "Today · 3 closed, 2 won, 1 lost · 1 open": the result counts the open positions too. Or a
+  /// recorded day's "Nov 13 · 3 closed, …", which has none (`open` nil). Then "before broker fees"
+  /// while the result does not count them yet.
+  static func summary(closed: LocalizedStringResource, open: Int?, beforeFees: Bool) -> String {
+    var parts = [closed]
+    if let open { parts.append(L10n.Overview.openCount(open)) }
+    if beforeFees { parts.append(L10n.Overview.beforeFees) }
+    return parts.map { String(localized: $0) }.joined(separator: Format.itemSeparator)
   }
 }
 

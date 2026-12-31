@@ -87,6 +87,15 @@ struct WindowFitTests {
     #expect(OverviewView.leastSize.height == 0)
   }
 
+  @Test("A screen runs down through the home indicator's strip, never under an open keyboard")
+  func runsThroughTheStrip() {
+    #expect(ScreenRoomFrame.below(covered: 20, strip: 20) == 20)
+    // A banner of a fractional height leaves the two measures a rounding apart.
+    #expect(ScreenRoomFrame.below(covered: 20.33, strip: 20) == 20)
+    #expect(ScreenRoomFrame.below(covered: 340, strip: 20) == 0)
+    #expect(ScreenRoomFrame.below(covered: 0, strip: 0) == 0)
+  }
+
   @Test("The day's counts are measured with a line that changes only past 99 trades")
   func dayCountsSample() {
     #expect(OverviewView.sampleCount(trades: 0) == 99)
@@ -110,6 +119,26 @@ struct WindowFitTests {
       let cards = arrangement.rows.flatMap { $0.columns.flatMap(\.cards) }.sorted()
       #expect(cards == Array(0..<9))
     }
+  }
+
+  @Test("A recorded day's Overview has every card but the positions and the commands, at the same widths")
+  func overviewOfARecordedDay() {
+    #expect(OverviewView.pastArrangements.map(\.minWidth) == OverviewView.arrangements.map(\.minWidth))
+    for arrangement in OverviewView.pastArrangements {
+      let cards = arrangement.rows.flatMap { $0.columns.flatMap(\.cards) }.sorted()
+      // Without Positions (slot 4) and Safety · bot (slot 5).
+      #expect(cards == [0, 1, 2, 3, 6, 7, 8])
+    }
+  }
+
+  @Test("A card left out takes its empty column and row with it")
+  func arrangementWithoutCards() {
+    let column = { (cards: [Int]) in CardColumn(width: .share(1), cards: cards) }
+    let all = CardArrangement(minWidth: 0, rows: [
+      CardRow(columns: [column([0])]), CardRow(columns: [column([1, 2]), column([3])]),
+    ])
+    #expect(all.without([0, 2, 3]).rows.map { $0.columns.map(\.cards) } == [[[1]]])
+    #expect(all.without([]).rows.map { $0.columns.map(\.cards) } == [[[0]], [[1, 2], [3]]])
   }
 
   @Test("Overview's board follows the grid width; the result is one line where it cannot sit beside the header")

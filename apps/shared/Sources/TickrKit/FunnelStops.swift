@@ -62,7 +62,8 @@ public struct FunnelStops: Hashable, Sendable {
     let settled = held.filter { status?.isClosing($0.symbol) == false }
     let refused = Set((flow?.stops ?? []).filter { $0.closedAt == nil && $0.state == .refused }.map(\.symbol))
     let kinds = settled.map { position -> Kind in
-      position.stop.state == .missing && refused.contains(position.symbol) ? .refused : Kind(position.stop.state)
+      let state = status?.coverState(position) ?? position.stop.state
+      return state == .missing && refused.contains(position.symbol) ? .refused : Kind(state)
     }
     let known = status != nil && settled.count == held.count
     self.init(kinds, bought: bought, known: known)
@@ -77,6 +78,10 @@ public struct FunnelStops: Hashable, Sendable {
     open = known ? kinds.count : nil
     chips = counts.keys.sorted().map { Chip(kind: $0, count: counts[$0] ?? 0) }
   }
+
+  /// The same buys with one position open, once for each kind its stop can be: the lines between
+  /// which its stop's changes and its sale move.
+  public var withOneOpen: [FunnelStops] { Kind.allCases.compactMap { FunnelStops([$0], bought: bought) } }
 
   /// The worst problem, when an open position's stop does not protect it.
   public var problem: Chip? { chips.first { $0.kind.isProblem } }

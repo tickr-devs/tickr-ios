@@ -124,6 +124,27 @@ public extension View {
 /// A figure that counts up from zero as it appears (`Motion.entrance`) and counts on to each new value,
 /// as the design's figures do; at its value at once with Reduce Motion. `format` writes a value.
 public struct CountingText: View {
+  let value: Double
+  let period: AnyHashable?
+  let format: (Double) -> String
+
+  /// `period`: see `CountingFigure`.
+  public init(_ value: Double, period: AnyHashable? = nil, format: @escaping (Double) -> String) {
+    self.value = value
+    self.period = period
+    self.format = format
+  }
+
+  public var body: some View {
+    CountingFigure(value, period: period, format: format) { $0 }
+  }
+}
+
+/// The count of `CountingText` around a layout that picks the figure's size by its room
+/// (`RingFigure`, `SizedToFit`, `ViewThatFits`): `content` places the counted text. Such a layout
+/// makes a new view when it takes another size, and a count kept inside it began again from zero
+/// each time the amount got a digit more or less.
+public struct CountingFigure<Content: View>: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var shown: Double = 0
   /// The period `shown` is of.
@@ -133,15 +154,20 @@ public struct CountingText: View {
   /// at once, never counting through values no day had.
   let period: AnyHashable?
   let format: (Double) -> String
+  let content: (CountedText) -> Content
 
-  public init(_ value: Double, period: AnyHashable? = nil, format: @escaping (Double) -> String) {
+  public init(
+    _ value: Double, period: AnyHashable? = nil, format: @escaping (Double) -> String,
+    @ViewBuilder content: @escaping (CountedText) -> Content
+  ) {
     self.value = value
     self.period = period
     self.format = format
+    self.content = content
   }
 
   public var body: some View {
-    CountedText(value: shown, format: format)
+    content(CountedText(value: shown, format: format))
       .onAppear(perform: count)
       .onChange(of: value, count)
       .onChange(of: period, count)
@@ -164,16 +190,16 @@ public struct CountingText: View {
 }
 
 /// The text of a `CountingText` at one step of its count: SwiftUI animates `value` frame by frame.
-private struct CountedText: View, Animatable {
+public struct CountedText: View, Animatable {
   var value: Double
   let format: (Double) -> String
 
-  nonisolated var animatableData: Double {
+  public nonisolated var animatableData: Double {
     get { value }
     set { value = newValue }
   }
 
-  var body: some View { Text(verbatim: format(value)) }
+  public var body: some View { Text(verbatim: format(value)) }
 }
 
 public extension AnyTransition {

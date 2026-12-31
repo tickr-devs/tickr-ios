@@ -17,7 +17,8 @@ import TickrKit
 
   @Test("The check is amber under calm fences, red on a failure, quiet while unknown, else its own colour")
   func checkTones() {
-    #expect([BrokerCheck.calmFences, .fails, .unknown, .agrees].map(\.tone) == [.warning, .loss, .neutral, nil])
+    #expect([BrokerCheck.agreed, .calmFences, .fails, .unknown, .agrees].map(\.tone)
+      == [.warning, .warning, .loss, .neutral, nil])
   }
 
   @Test("A quote stream that is off is calm; a quiet or lost one is amber")
@@ -57,6 +58,15 @@ import TickrKit
     #expect(StopState.stageTone(open: [.verified], day: [.pending]) == .warning)
     #expect(StopState.stageTone(open: [.pending]) == .warning)
     #expect(StopState.stageTone(open: [.verified, .missing]) == .loss)
+  }
+
+  @Test("The broker-stop stage of a status that no longer stands is amber, never green")
+  @MainActor func stopStageOfAnOldStatus() throws {
+    let data = try Data(contentsOf: CloseOutcomeTests.fixtures.appendingPathComponent("status-response-v1.json"))
+    let status = try #require(try Wire.decoder().decode(StatusResponseV1.self, from: data).status)
+    #expect(status.stopStageTone(day: [.verified], current: true) == .profit)
+    #expect(status.stopStageTone(day: [.verified], current: false) == .warning)
+    #expect(status.stopStageTone(day: [.refused], current: false) == .loss)
   }
 
   @Test("A stop the bot watches itself protects the position and reads calm, never as an alarm")

@@ -15,11 +15,16 @@ public enum StopText {
   public static var closeAndStop: LocalizedStringResource {
     LocalizedStringResource("kit.stop.closeAndStop", defaultValue: "Close and stop", bundle: L10n.bundle)
   }
-  /// What Close and stop does: "Sells ABCD and KLMN at market, then the bot stops".
-  public static func closeAndStopDetail(_ symbols: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.stop.closeAndStopDetail", defaultValue: "Sells \(symbols) at market, then the bot stops",
-      bundle: L10n.bundle)
+  /// What Close and stop does. The bot may still buy between the read that listed `symbols` and
+  /// this command, and sells that too: the words name it, as no list can. A buy that fills after the command
+  /// ends it instead (`stop_new_trade`), so the words stop at "by then".
+  public static func closeAndStopDetail(_ symbols: [String]) -> LocalizedStringResource {
+    let list = symbols.joined(separator: symbolSeparator)
+    return LocalizedStringResource("kit.stop.closeAndStopDetail",
+      defaultValue: "Sells \(list) and anything bought by then at market, then the bot stops", bundle: L10n.bundle)
   }
+  /// Between two symbols of `closeAndStopDetail`, whose own "and" stands before the last part.
+  private static let symbolSeparator = ", "
   /// The second answer, about `count` positions: Spanish has a form of its own for one.
   public static func leaveOpen(_ count: Int) -> LocalizedStringResource { count == 1 ? leaveOneOpen : leaveAllOpen }
   private static var leaveOneOpen: LocalizedStringResource {

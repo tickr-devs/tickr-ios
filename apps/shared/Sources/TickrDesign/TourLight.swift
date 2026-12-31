@@ -1,4 +1,4 @@
-import CoreGraphics
+import SwiftUI
 import TickrKit
 
 // What the tour's light shows from one tip to the next, from its parts (TourHost.swift).
@@ -29,6 +29,19 @@ extension TourLayer {
     frame.map {
       $0.offsetBy(dx: -space.minX, dy: -space.minY).insetBy(dx: -Tokens.Tour.spotPadding, dy: -Tokens.Tour.spotPadding)
     }
+  }
+
+  /// The lit area in a layer at `space` (global coordinates): the target's frame grown by the
+  /// spot's padding, or nil when less than half of the target is on screen (the tip then stands
+  /// in the middle with no arrow). `margins`: the screen around the layer, for one that keeps to the
+  /// safe area.
+  static func spot(_ frame: CGRect?, in space: CGRect, margins: EdgeInsets = EdgeInsets()) -> CGRect? {
+    guard let local = place(frame, in: space) else { return nil }
+    let screen = CGRect(x: -margins.leading, y: -margins.top, width: space.width + margins.leading + margins.trailing,
+      height: space.height + margins.top + margins.bottom)
+    let shown = screen.intersection(local)
+    guard !shown.isNull, shown.height >= local.height / 2, shown.width >= local.width / 2 else { return nil }
+    return local
   }
 
   /// `frame` to whole points: the tail of a scroll's spring moves a target by fractions of a point

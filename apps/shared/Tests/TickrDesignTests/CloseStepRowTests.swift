@@ -16,6 +16,12 @@ import TickrKit
     #expect(CloseProgress.words("Sold 4 of 123,456") == ["Sold", "4", "of", "123,456"])
   }
 
+  @Test("A close whose stop is not confirmed off waits at its first step; nothing after it is done")
+  func waitsAtItsStop() {
+    #expect(CloseProgress.marks(.stopUnconfirmed) == [.failed, .waiting, .waiting])
+    #expect(CloseProgress.marks(.held) == [.done, .failed, .waiting])
+  }
+
   #if canImport(AppKit)
   @Test("One point too narrow for the longest words the steps stack; from there on they stand in a row")
   func stacksBeforeACountBreaks() throws {

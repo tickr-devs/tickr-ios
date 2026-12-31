@@ -19,33 +19,35 @@ struct WatchingSheet: View {
   var body: some View {
     let all = watching?.rows ?? []
     let rows = WatchingList.sorted(all, by: sort)
-    VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      header(all)
-      sortPicker
-      ScrollView {
-        FittedRows(count: rows.count, spacing: Tokens.Space.m) {
-          if all.isEmpty {
-            Text(L10n.Watching.none)
-              .font(Tokens.Typography.callout)
-              .foregroundStyle(Palette.textTertiary)
-          }
-          // The rows rise one after another as the sheet opens; a new order moves them.
-          ForEach(Array(rows.enumerated()), id: \.element.symbol) { index, row in
-            WatchingRow(row: row, current: current)
-              .padding(.bottom, Tokens.Space.m)
-              .overlay(alignment: .bottom) {
-                Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin)
-              }
-              .rise(step: index)
-          }
+    ScrollView {
+      FittedRows(count: rows.count, spacing: Tokens.Space.m) {
+        if all.isEmpty {
+          Text(L10n.Watching.none)
+            .font(Tokens.Typography.callout)
+            .foregroundStyle(Palette.textTertiary)
         }
-        .animation(Tokens.Motion.standard, value: rows.map(\.symbol))
-        .padding(.bottom, Tokens.Space.xl)
+        // The rows rise one after another as the sheet opens; a new order moves them.
+        ForEach(Array(rows.enumerated()), id: \.element.symbol) { index, row in
+          WatchingRow(row: row, current: current)
+            .padding(.bottom, Tokens.Space.m)
+            .overlay(alignment: .bottom) {
+              Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin)
+            }
+            .rise(step: index)
+        }
       }
-      .scrollEdgeHints()
-      .scrollBounceBehavior(.basedOnSize)
+      .animation(Tokens.Motion.standard, value: rows.map(\.symbol))
+      .padding(.horizontal, Tokens.Space.l)
+      .padding(.bottom, Tokens.Space.xl)
     }
-    .padding([.horizontal, .top], Tokens.Space.l)
+    .scrollEdgeHints()
+    .scrollBounceBehavior(.basedOnSize)
+    .sheetHead {
+      VStack(alignment: .leading, spacing: Tokens.Space.m) {
+        header(all)
+        sortPicker
+      }
+    }
     .sheetFitsContent()
     .presentationSurface()
   }

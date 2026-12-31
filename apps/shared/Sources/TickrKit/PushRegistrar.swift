@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import os
 
@@ -6,7 +7,8 @@ import os
 /// the app has reached the bot (an answered status read, or a refusal of this build as too old:
 /// a too-old build keeps its push alerts), or from launch when the launch's connection is the
 /// bot's own address with a kept sign-in (`launched`), and each token of a kind goes once to one
-/// address per run. A registration counts as sent only once the bot took it: a failed one is recorded in the
+/// address per run; a push-to-start token goes once per address across runs too (`startSentKey`).
+/// A registration counts as sent only once the bot took it: a failed one is recorded in the
 /// diagnostics log and sent again when the app next comes to the front (`activated`), never in a
 /// loop. The token is never logged.
 @MainActor
@@ -15,6 +17,12 @@ public final class PushRegistrar {
   static let logCategory = "push-token"
   /// Logged once when this build registers nothing: no APNs environment in its signing profile.
   static let noIdentity = "no-aps-environment"
+  /// Where the last push-to-start registration the bot took is kept across runs, as a SHA-256 of
+  /// the token and the address, never the token. The bot reads a later registration of a known
+  /// push-to-start token as "the activity was swiped away": a launch that sent the same token
+  /// again (each run starts with nothing sent, and iOS launches the app in the background when
+  /// the bot starts an activity) made the bot start a second one. `forget` clears it.
+  static let startSentKey = "push-token.activity-start-sent"
 
   /// One registration sent: a kind's token to one address.
   struct Sent: Hashable {
@@ -36,12 +44,14 @@ public final class PushRegistrar {
   /// Registrations the bot did not take, waiting for the app to come to the front again.
   private var failedSends: Set<Sent> = []
   private let log = Logger(subsystem: ApiText.diagnosticsSubsystem, category: logCategory)
+  private let defaults: UserDefaults
 
   /// This build's APNs environment; nil when it registers nothing.
   public var environment: ApsEnvironment? { identity?.environment }
 
-  public init(identity: PushIdentity?) {
+  public init(identity: PushIdentity?, defaults: UserDefaults = .standard) {
     self.identity = identity
+    self.defaults = defaults
     if identity == nil { log.error("\(Self.noIdentity, privacy: .public)") }
   }
 
@@ -81,6 +91,7 @@ public final class PushRegistrar {
   public func signedIn() {
     sent.removeAll()
     failedSends.removeAll()
+    defaults.removeObject(forKey: Self.startSentKey)
     endpoint = nil
   }
 
@@ -90,6 +101,7 @@ public final class PushRegistrar {
   public func forget(_ kind: PushTokenKind) {
     sent = sent.filter { $0.kind != kind }
     failedSends = failedSends.filter { $0.kind != kind }
+    if kind == .activityStart { defaults.removeObject(forKey: Self.startSentKey) }
   }
 
   /// The app came to the front: registrations that failed go once more.
@@ -109,7 +121,7 @@ public final class PushRegistrar {
     guard let identity, let endpoint else { return nil }
     let due = PushTokenKind.allCases.compactMap { kind in
       tokens[kind].map { Sent(kind: kind, token: $0, endpoint: endpoint) }
-    }.filter { !sent.contains($0) && !sending.contains($0) && !failedSends.contains($0) }
+    }.filter { !sent.contains($0) && !sending.contains($0) && !failedSends.contains($0) && !sentBefore($0) }
     guard !due.isEmpty else { return nil }
     sending.formUnion(due)
     let client = Container.shared.apiClient(endpoint)
@@ -119,6 +131,7 @@ public final class PushRegistrar {
         do {
           _ = try await client.registerPushToken(registration)
           self.sent.insert(item)
+          if item.kind == .activityStart { self.defaults.set(Self.digest(item), forKey: Self.startSentKey) }
         } catch {
           self.failedSends.insert(item)
           log.error("\(registration.kind.rawValue, privacy: .public) \(error.localizedDescription, privacy: .public)")
@@ -126,5 +139,16 @@ public final class PushRegistrar {
         self.sending.remove(item)
       }
     }
+  }
+
+  /// Whether an earlier run already sent `item`, a push-to-start token, to its address.
+  private func sentBefore(_ item: Sent) -> Bool {
+    item.kind == .activityStart && defaults.string(forKey: Self.startSentKey) == Self.digest(item)
+  }
+
+  /// SHA-256 of `item`'s token and address, in base64: what `startSentKey` keeps.
+  private static func digest(_ item: Sent) -> String {
+    let text = "\(item.token) \(item.endpoint.baseURL.absoluteString)"
+    return Data(SHA256.hash(data: Data(text.utf8))).base64EncodedString()
   }
 }

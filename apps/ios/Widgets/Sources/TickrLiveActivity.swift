@@ -136,7 +136,7 @@ struct LiveCompactTrailing: View {
           if state.muted {
             HStack(spacing: Tokens.LiveActivity.compactCaptionGap) {
               Image(systemName: LiveMark.clockSymbol)
-              Text(time, style: .time)
+              Text(verbatim: ClockText.minutes(time))
                 .fixedSize()
             }
           } else {

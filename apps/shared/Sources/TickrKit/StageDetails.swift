@@ -21,8 +21,18 @@ public struct StageSources: Sendable {
   /// stages' own values follow.
   public let status: StatusV1?
   public let settings: SettingsV1?
+  /// A recorded day's verdict, for its broker check: the day's flow has no reconciliation.
+  public let clean: CleanDay?
+  /// The last comparison with the broker still holds (`BotHearing.holdsLastCheck`); true on a
+  /// recorded day, whose checks are complete.
+  public let checkHolds: Bool
 
-  public init(flow: FlowV1?, skipped: SkippedV1?, watching: WatchingV1?, status: StatusV1?, settings: SettingsV1?) {
+  public init(
+    flow: FlowV1?, skipped: SkippedV1?, watching: WatchingV1?, status: StatusV1?, settings: SettingsV1?,
+    clean: CleanDay? = nil, checkHolds: Bool
+  ) {
+    self.checkHolds = checkHolds
+    self.clean = clean
     self.flow = flow
     // Another day's signals or watching rows never describe the shown day.
     self.skipped = skipped.flatMap { skipped in (flow.map { $0.day == skipped.day } ?? true) ? skipped : nil }
@@ -203,7 +213,7 @@ extension StageDetail {
     if let status = sources.status {
       let block = status.entryBlock
       facts.append(fact(L10n.stageEntries, block.map(ApiText.entryBlock) ?? String(localized: L10n.stageEntriesAllowed),
-        block == nil ? .green : block?.attention == true ? .red : .amber))
+        block == nil ? .green : block?.attention == true && !status.entryBlockRaisesNoAlarm ? .red : .amber))
     }
     let rows = SkippedGroup.make(refused).map { group in
       Row(id: group.id, symbol: group.first.symbol,
@@ -213,11 +223,11 @@ extension StageDetail {
     return (facts, [group(L10n.stageRefusedSignals, rows)])
   }
 
-  /// "11:45" for one signal; "11:45–11:49 · 5×" for a run of them.
+  /// When the bot decided: "11:45" for one signal; "11:45–11:49 · 5×" for a run of them.
   static func times(_ group: SkippedGroup) -> String {
-    let first = FlowBoard.newYorkMinute(group.first.at.date)
+    let first = FlowBoard.newYorkMinute(group.first.decidedAt)
     guard group.count > 1 else { return first }
-    return String(localized: L10n.stageRun(first, FlowBoard.newYorkMinute(group.latest.at.date), group.count))
+    return String(localized: L10n.stageRun(first, FlowBoard.newYorkMinute(group.latest.decidedAt), group.count))
   }
 
   /// The risk limits and how much of them is in use: the planned loss per trade, the daily room
@@ -246,7 +256,7 @@ extension StageDetail {
       facts.append(fact(L10n.stageMaxPositions, String(risk.maxOpenPositions)))
     }
     if let size = sources.watching?.latestSize {
-      facts.append(fact(L10n.stageLatestSize, String(localized: L10n.stageSize(size.symbol, size.quantity.text)), .amber))
+      facts.append(fact(L10n.stageLatestSize, String(localized: L10n.stageSize(size.symbol, size.quantity.grouped)), .amber))
     }
     return facts
   }
@@ -260,13 +270,13 @@ extension StageDetail {
     facts.append(fact(L10n.stageOpen, String(status.positions.count)))
     let closed = status.tradesToday.enumerated().map { index, trade in
       Row(id: "\(trade.symbol) \(index)", symbol: trade.symbol,
-        text: String(localized: L10n.stageTrade(trade.quantity.text, trade.entryPrice.text, trade.exitPrice.text,
+        text: String(localized: L10n.stageTrade(trade.quantity.grouped, trade.entryPrice.text, trade.exitPrice.text,
           Board.signed(trade.resultUsd))),
         tone: Board.exitTone(trade.exitReason, result: trade.resultUsd.value))
     }
     let open = status.positions.map { position in
       Row(id: position.symbol, symbol: position.symbol,
-        text: String(localized: L10n.stagePosition(position.quantity.text, position.entryPrice.text)), tone: .teal)
+        text: String(localized: L10n.stagePosition(position.quantity.grouped, position.entryPrice.text)), tone: .teal)
     }
     return (facts, [group(L10n.stageClosedTrades, closed), group(L10n.stageOpenPositions, open)])
   }
@@ -299,40 +309,6 @@ extension StageDetail {
         tone: tone(status.coverState(position)))
     } } ?? []
     return (facts, [group(L10n.stageTradeStops, rows), group(L10n.stageOpenPositions, open)])
-  }
-
-  /// The latest reconciliation: agreement, when it read the broker, the mismatch, and the fences
-  /// (live from the status, else the flow's), each missing part with the bot's cause.
-  static func reconcile(_ sources: StageSources) -> ([Fact], [Group]) {
-    guard let latest = sources.flow?.reconcile else {
-      guard let status = sources.status, case let blocks = status.fences.blocks, !blocks.isEmpty else { return ([], []) }
-      return ([fact(L10n.stageFences, String(blocks.count), .amber)], [fences(blocks, status: status)])
-    }
-    var facts: [Fact] = []
-    switch latest.agreement {
-    case .match?: facts.append(fact(L10n.stageRecords, String(localized: L10n.stageMatch), .green))
-    case .mismatch?: facts.append(fact(L10n.stageRecords, String(localized: L10n.stageMismatch), .red))
-    case nil: facts.append(fact(L10n.stageRecords, latest.agreementCauseText ?? missing))
-    }
-    if let read = latest.readAt { facts.append(fact(L10n.stageReadAt, FlowBoard.newYorkMinute(read.date))) }
-    if let mismatch = latest.mismatch.flatMap(ApiText.mismatch) { facts.append(fact(L10n.stageMismatchDetail, mismatch, .red)) }
-    let fences = (sources.status?.fences ?? latest.fences)?.blocks
-    if let fences {
-      facts.append(fact(L10n.stageFences, String(fences.count), fences.isEmpty ? .green : .amber))
-    } else {
-      facts.append(fact(L10n.stageFences, latest.fencesCauseText ?? missing))
-    }
-    return (facts, [Self.fences(fences ?? [], status: sources.status)])
-  }
-
-  /// Fences as rows: the symbol a fence is about when the live status ties it to one.
-  static func fences(_ fences: [Fence], status: StatusV1?) -> Group {
-    // Two fences may share a kind (one per position): the row's place keeps its id unique.
-    group(L10n.stageFenceList, fences.enumerated().map { index, fence in
-      let symbol = status.flatMap { Board.fenceSymbol(fence, status: $0) }
-      return Row(id: "\(index)\(StageDetail.separator)\(fence.kind)", symbol: symbol,
-        text: ApiText.fenceWithDetail(fence), tone: .amber)
-    })
   }
 
   /// "99" for 99.83: a share in whole percents, rounded down, so 100 means the check passes.

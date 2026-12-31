@@ -34,6 +34,9 @@ public struct Position: Codable, Hashable, Sendable {
   public let entryPrice: DecimalString
   public let openedAt: WireTime
   public internal(set) var stop: Stop
+  /// The bot watched the stop itself, so none is at the broker, though it reads as `missing` now
+  /// (`StatusResponseV1.shown`). Never on the wire.
+  public internal(set) var stopWasWatched = false
   /// How the entry order was sent; see `EntrySend`.
   public let entry: EntrySend
   /// Why the bot has no entry send record for the position; nil when it has one.

@@ -234,6 +234,23 @@ import TickrScreens
     #expect(lines.volume)
   }
 
+  /// Compared symbols' lines take the place of the price's averages and bands; nothing else changes.
+  @Test func comparisonHidesOnlyAveragesAndBands() {
+    var lines = CandleChart.Lines()
+    lines.slowEMA = true
+    lines.movingAverages = true
+    lines.bollinger = true
+    lines.macd = true
+    lines.rsi = true
+    var expected = lines
+    expected.vwap = false
+    expected.fastEMA = false
+    expected.slowEMA = false
+    expected.movingAverages = false
+    expected.bollinger = false
+    #expect(lines.compared == expected && lines.compared.panes == [.macd, .rsi])
+  }
+
   /// A phone's folded and unfolded charts read the same choices: the phone's own set until one is
   /// made, then what was chosen in either layout.
   @Test func linesAreKeptForBothLayouts() throws {
@@ -390,6 +407,23 @@ struct LiveBidStub: APITransport {
     #expect(chart.followsLive)
     chart.selectedDay = nil
     #expect(!chart.followsLive)
+  }
+
+  @Test("The chart says Live only once a candle of today is drawn")
+  func liveAfterTheFirstBar() async throws {
+    let noted = try WireTime("2026-11-16T15:00:02.123Z").date
+    Container.shared.now.register { { noted } }
+    // The app's own model already runs in the test host, on the real clock.
+    let app = AppModel()
+    Container.shared.appModel.register { app }
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.choose(period: .minutes(.m5))
+    chart.selectedDay = Container.shared.appModel().today
+    #expect(chart.followsLive && !chart.barsAreLive, "Live over a chart without candles")
+    try answer(ChartAnswers.okStatus, "chart-v1.json")
+    await chart.reloadBars(Self.address)
+    #expect(chart.drawnCandles != nil && chart.barsAreLive)
   }
 
   @Test("With a live bid the price stands at it and follows the market on every period of today")

@@ -9,7 +9,8 @@ import TickrKit
 /// what it dropped (a tap on a stage opens its symbols, the Risk screen for Risk, or the broker
 /// check's detail), and "Symbols at each stage ›". While Home's ornaments move, ticker dots fall
 /// through the bars (`FunnelDrops`, IOSFunnel board, mockup v159). A status that is stale, failed or from an
-/// earlier session shows faint rings and says so; a recorded day shows that day's flow.
+/// earlier session shows faint rings and says so, but for the Risk of a bot that said it stopped, which
+/// stays red; a recorded day shows that day's flow.
 struct FunnelCard: View {
   let status: StatusV1
   /// The shown day's flow: stage counts and the day's stops; nil until read.
@@ -119,8 +120,9 @@ struct FunnelCard: View {
   @ViewBuilder
   private func bar(_ stage: FunnelStage, in stages: [FunnelStage]) -> some View {
     let row = FunnelBarRow(stage, in: stages).contentShape(Rectangle())
-    if stage.stage == .risk {
-      // The Risk screen's way in on iPhone.
+    if stage.stage == .risk && !recorded {
+      // The Risk screen's way in on iPhone; a recorded day's opens the symbols that got there, as
+      // the room is today's.
       Button { pick(.risk) } label: { row }
         .buttonStyle(.washPress(stage.color))
         .accessibilityHint(Text(L10n.Flow.riskHint))
@@ -162,12 +164,10 @@ struct FunnelCard: View {
 
 extension FunnelCard {
   /// The nine stages as the rings and bars draw them. Nothing live while the status is not
-  /// current: no counts, no colours.
+  /// current: no counts, no colours but a stopped bot's red Risk.
   fileprivate var stages: [FunnelStage] {
     guard current || recorded else {
-      return PipelineStage.allCases.map {
-        FunnelStage(stage: $0, color: Palette.textQuaternary, text: Palette.textQuaternary, count: nil, value: nil)
-      }
+      return Self.notCurrent(risk: Tone.risk(model.response, readFailed: model.fetchError != nil, run: model.botRun))
     }
     let positions = recorded ? [] : status.positions
     // A position the bot is selling counts as looked after: its stop is off on purpose.
@@ -179,26 +179,35 @@ extension FunnelCard {
     let stops: String? = openFirst
       ? (positions.isEmpty ? nil : Self.stops(verified, of: positions.count))
       : Self.stops(dayVerified, of: dayStops.count)
-    let stopTone = StopState.stageTone(open: positions.map(status.coverState), day: dayStops.map(\.state))
+    let stopTone = recorded ? StopState.stageTone(open: [], day: dayStops.map(\.state))
+      : status.stopStageTone(day: dayStops.map(\.state), current: current)
     // With a flow every count comes from it; the status's stand in only when /flow failed, and
     // never for a recorded day.
     let fromStatus = flow == nil && !recorded
-    let allowed = recorded || status.entriesAllowed
-    let blocked = !recorded && !status.entriesAllowed && !status.entriesCalm
-    let riskTone: Tone? = allowed ? nil : blocked ? .loss : .neutral
     return [
       plain(.screeners, counts.count(.screeners)),
       plain(.universe, counts.count(.universe)),
       plain(.quote, counts.count(.quote)),
       plain(.bars, counts.count(.bars)),
       plain(.strategy, counts.count(.strategy), value: fromStatus ? status.strategy.version : nil),
-      plain(.risk, counts.count(.risk), tone: riskTone,
+      plain(.risk, counts.count(.risk), tone: recorded ? nil : status.riskTone,
         value: fromStatus && status.entriesAllowed ? RiskFormat.amount(status.dailyRoomUsd?.value) : nil),
       plain(.order, counts.count(.order) ?? bought),
       FunnelStage(stage: .stop, color: stopTone.fill, text: stopTone.text,
         count: openFirst ? (positions.isEmpty ? nil : verified) : dayVerified, value: stops ?? Format.missing),
       checkStage,
     ]
+  }
+
+  /// The stages of a status that is not current: faint, without a value. A bot that said it stopped
+  /// stays stopped, however old its last status: its Risk (`risk`, see `Tone.risk`) is red, lit by
+  /// the dash that stands for its missing count.
+  static func notCurrent(risk: Tone?) -> [FunnelStage] {
+    PipelineStage.allCases.map { stage in
+      let alarm = stage == .risk && risk == .loss
+      return FunnelStage(stage: stage, color: alarm ? Tone.loss.fill : Palette.textQuaternary,
+        text: alarm ? Tone.loss.text : Palette.textQuaternary, count: nil, value: alarm ? Format.missing : nil)
+    }
   }
 
   /// A stage in its own colour (or `tone`'s), drawn to `count`; `value` stands in for a missing count.
@@ -214,17 +223,20 @@ extension FunnelCard {
   /// check has no count of its own.
   private var checkStage: FunnelStage {
     let fences = liveFences
-    let agreement = flow?.reconcile.agreement
+    // A recorded day's check comes from its own verdict: its flow has no reconciliation.
+    let check = recorded ? BrokerCheck(recorded: sources.clean)
+      : BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: flow?.reconcile.agreement,
+        current: current)
     let value: LocalizedStringResource? = if !fences.isEmpty {
       L10n.FlowStages.fences(fences.count)
     } else {
-      switch agreement {
-      case .match: L10n.FlowStages.match
-      case .mismatch: L10n.FlowStages.mismatch
+      switch check.agrees {
+      case true?: L10n.FlowStages.match
+      case false?: L10n.FlowStages.mismatch
       case nil: nil
       }
     }
-    let tone = BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: agreement).tone
+    let tone = check.tone
     return FunnelStage(stage: .reconcile, color: tone?.fill ?? PipelineStage.reconcile.fill,
       text: tone?.text ?? PipelineStage.reconcile.text, count: nil, value: value.map { String(localized: $0) })
   }

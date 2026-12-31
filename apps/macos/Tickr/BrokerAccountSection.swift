@@ -111,7 +111,9 @@ struct BrokerAccountSection: View {
       }
     }
     .fixedSize(horizontal: false, vertical: true)
-    .contentShape(Rectangle())
+    // On the iPad and the unfolded iPhone a finger picks the row. Every row is as tall, so none grows
+    // when a choice opens.
+    .touchTarget()
     if open, BrokerAccountCard.choosable(account) {
       Button { self.picked = account.handle } label: { face }
         .buttonStyle(.plain)

@@ -22,12 +22,17 @@ extension SystemCard.Health {
 /// The card's summary: "All good", or how many rows need a look (red when one is dangerous).
 public struct SystemPill: View {
   let system: SystemV1
+  /// The bot is silent when it should answer (`StatusResponseV1.silentUnexpectedly`).
+  let silent: Bool
 
-  public init(_ system: SystemV1) { self.system = system }
+  public init(_ system: SystemV1, silent: Bool) {
+    self.system = system
+    self.silent = silent
+  }
 
   public var body: some View {
-    let count = SystemCard.needingALook(system)
-    let danger = SystemCard.all(system).contains(.danger)
+    let count = SystemCard.needingALook(system, silent: silent)
+    let danger = SystemCard.all(system, silent: silent).contains(.danger)
     StatusPill(count == 0 ? SystemText.allGood : SystemText.needALook(count),
       tone: count == 0 ? .profit : danger ? .loss : .warning)
       .contentTransition(.opacity)
@@ -42,11 +47,14 @@ public struct SystemPanel: View {
 
   @Environment(\.dynamicTypeSize) private var typeSize
   let system: SystemV1
+  /// The bot is silent when it should answer (`StatusResponseV1.silentUnexpectedly`).
+  let silent: Bool
   /// The bot's clock now, so ages tick between reads.
   let now: Date
 
-  public init(_ system: SystemV1, now: Date) {
+  public init(_ system: SystemV1, silent: Bool, now: Date) {
     self.system = system
+    self.silent = silent
     self.now = now
   }
 
@@ -62,8 +70,9 @@ public struct SystemPanel: View {
 
   private var linkRow: some View {
     let link = system.brokerLink
-    let health = SystemCard.link(system)
-    return SystemRow(SystemText.link, symbol: Self.linkSymbol, health: health, note: Self.linkNote(link, health)) {
+    let health = SystemCard.link(system, silent: silent)
+    let note = Self.linkNote(link, health, silent: silent)
+    return SystemRow(SystemText.link, symbol: Self.linkSymbol, health: health, note: note) {
       VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
         if let read = link.lastReadAt {
           Text(SystemText.ago(SystemCard.Age(since: read.date, now: now)))
@@ -80,8 +89,9 @@ public struct SystemPanel: View {
 
   /// Under the link only when it needs a look: why it is unknown, or the read age new entries need
   /// (blocked once the read is past it).
-  static func linkNote(_ link: BrokerLinkV1, _ health: SystemCard.Health) -> Text? {
+  static func linkNote(_ link: BrokerLinkV1, _ health: SystemCard.Health, silent: Bool) -> Text? {
     if let cause = link.causeText { return Text(verbatim: cause) }
+    if silent { return Text(SystemText.linkSilent) }
     guard health == .attention else { return nil }
     let seconds = Money.plain(link.maxAgeSeconds.value, fractionDigits: 0)
     return Text(link.state == .stale ? SystemText.linkBlocked(seconds) : SystemText.linkNote(seconds))
@@ -183,27 +193,41 @@ public struct SystemPanelLoading: View {
 /// A row of the card: a tile with the row's symbol in its tone, the title with a note under it,
 /// and the value on the trailing edge; from `stacksRows` the value goes under the title, leading,
 /// so the large title and value never squeeze each other into a few letters a line. Text wraps,
-/// never cut.
+/// never cut. A row that opens something ends with a chevron at every size.
 struct SystemRow<Value: View>: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   let title: LocalizedStringResource
   let symbol: String
   let tone: Tone
   let note: Text?
+  let opens: Bool
   let value: Value
 
+  /// `opens`: a press on the row opens something, so it ends with a chevron.
   init(
     _ title: LocalizedStringResource, symbol: String, health: SystemCard.Health, tone: Tone? = nil, note: Text?,
-    @ViewBuilder value: () -> Value
+    opens: Bool = false, @ViewBuilder value: () -> Value
   ) {
     self.title = title
     self.symbol = symbol
     self.tone = tone ?? health.tone
     self.note = note
+    self.opens = opens
     self.value = value()
   }
 
   var body: some View {
+    // Beside the whole row where the value stands under the title, or the chevron would go there too.
+    HStack(spacing: Tokens.Space.s) {
+      row
+      if opens, typeSize.stacksRows { chevron }
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  private var chevron: some View { Chevron().foregroundStyle(Palette.textQuaternary) }
+
+  private var row: some View {
     // A row of one line stands on its tile's middle; one with more under its title starts at its top.
     HStack(alignment: note == nil && !typeSize.stacksRows ? .center : .top, spacing: Tokens.Space.m) {
       SymbolTile(symbol, ink: tone == .neutral ? Palette.textTertiary : tone.text,
@@ -217,9 +241,17 @@ struct SystemRow<Value: View>: View {
         if typeSize.stacksRows { styled(value, alignment: .leading) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      if !typeSize.stacksRows { styled(value, alignment: .trailing) }
+      if !typeSize.stacksRows {
+        if opens {
+          HStack(spacing: Tokens.Space.s) {
+            styled(value, alignment: .trailing)
+            chevron
+          }
+        } else {
+          styled(value, alignment: .trailing)
+        }
+      }
     }
-    .accessibilityElement(children: .combine)
   }
 
   private func styled(_ value: Value, alignment: TextAlignment) -> some View {

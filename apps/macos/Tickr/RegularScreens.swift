@@ -47,6 +47,7 @@ public struct RegularScreens: View {
   /// Where the Overview's wordmark stands on screen, for the opening to land on.
   let markMoved: (CGPoint) -> Void
   let ownerCheck: (name: String, ask: @MainActor (String) async -> Bool)
+  let rulesOwner: RulesOwner
   /// The iPad's "Demo day" switch, which its connection keeps.
   let demoDay: Binding<Bool>
   /// Whether Settings is open, kept by the app across its layouts like the section.
@@ -61,13 +62,14 @@ public struct RegularScreens: View {
   ///   - opening: whether the launch's wordmark flies, and whether it has landed.
   ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
   ///   - ownerCheck: Face ID or the passcode, as a card names it and the check (`AppModel.protect`).
+  ///   - rulesOwner: the same check before a looser trading rule.
   ///   - demoDay: the "Demo day" switch of the iPad's connection.
   ///   - settingsShown: whether Settings is open over the screens, shared with the iPhone screens'.
   public init(
     endpoint: APIClient.Endpoint, section: Binding<AppSection>, day: Binding<WireDate?>,
     fullChart: Binding<Bool>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
-    ownerCheck: (name: String, ask: @MainActor (String) async -> Bool),
+    ownerCheck: (name: String, ask: @MainActor (String) async -> Bool), rulesOwner: RulesOwner,
     demoDay: Binding<Bool>, settingsShown: Binding<Bool>
   ) {
     self.endpoint = endpoint
@@ -78,6 +80,7 @@ public struct RegularScreens: View {
     self.opening = opening
     self.markMoved = markMoved
     self.ownerCheck = ownerCheck
+    self.rulesOwner = rulesOwner
     self.demoDay = demoDay
     _settingsShown = settingsShown
   }
@@ -135,7 +138,10 @@ public struct RegularScreens: View {
     .onChange(of: model.overviewMarkCentre, initial: true) { _, centre in
       if let centre { markMoved(centre) }
     }
-    .onAppear { model.protect(name: ownerCheck.name, ask: ownerCheck.ask) }
+    .onAppear {
+      model.protect(name: ownerCheck.name, ask: ownerCheck.ask)
+      model.rulesOwner = rulesOwner
+    }
     .onChange(of: endpoint, initial: true) { _, new in model.connect(to: new) }
     // After the connection: a new one starts on today.
     .onChange(of: day, initial: true) { _, new in
@@ -232,11 +238,32 @@ private struct RegularToolbar: ToolbarContent {
     if let settings {
       ToolbarItem(placement: .topBarTrailing) {
         Button(action: settings) {
-          Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: Self.settingsSymbol) }
+          Label { Text(L10n.Toolbar.settings) } icon: { BarSymbol(name: Self.settingsSymbol) }
         }
         .tint(Palette.textTertiary)
       }
     }
+  }
+}
+
+/// A symbol of the iPad's bar at one size of its own. The bar draws a bare symbol larger while no text
+/// stands beside it, so the calendar and the gear shrank whenever the status's age came. It takes only
+/// the image out of a label and passes over its font and frame; the size an image itself carries it keeps.
+struct BarSymbol: View {
+  let name: String
+
+  /// The size the bar gives a symbol that stands alone: the body text's, in points, at the large scale.
+  static let pointSize: CGFloat = 17
+
+  /// The symbol with its size; nil when the system has no symbol of that name.
+  static func image(_ name: String) -> UIImage? {
+    UIImage(
+      systemName: name,
+      withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular, scale: .large))
+  }
+
+  var body: some View {
+    if let image = Self.image(name) { Image(uiImage: image) } else { Image(systemName: name) }
   }
 }
 
@@ -253,7 +280,7 @@ private struct DayCalendarButton: View {
 
   var body: some View {
     Button { open.wrappedValue = true } label: {
-      Label { Text(L10n.Toolbar.pickDayHelp) } icon: { Image(systemName: Self.calendarSymbol) }
+      Label { Text(L10n.Toolbar.pickDayHelp) } icon: { BarSymbol(name: Self.calendarSymbol) }
     }
     .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
     .disabled(model.dayLocked)

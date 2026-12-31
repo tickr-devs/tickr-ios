@@ -53,6 +53,12 @@ final class RouteProtocol: URLProtocol {
     var paths: [String] = []
     /// Paths whose request gets no answer: the connection drops.
     var failing: Set<String> = []
+    /// How those requests, and all of them while the link is `down`, fail.
+    var lostAs = URLError.Code.networkConnectionLost
+    /// Nothing gets an answer: the link is down.
+    var down = false
+    /// The link goes down as the next command is sent.
+    var downAfterSend = false
     /// Bodies of one host only, by host then path; checked before `bodies`.
     var byHost: [String: [String: Data]] = [:]
     /// Paths answered with this HTTP status instead of the usual one (an error body in `bodies`).
@@ -84,7 +90,10 @@ final class RouteProtocol: URLProtocol {
     Self.routes.withLock { $0.paths.append(path) }
     if request.httpMethod == "POST" {
       let key = request.value(forHTTPHeaderField: "Idempotency-Key")
-      Self.routes.withLock { $0.idempotencyKeys.append(key) }
+      Self.routes.withLock {
+        $0.idempotencyKeys.append(key)
+        $0.down = $0.down || $0.downAfterSend
+      }
     }
     let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
     if let symbol = query.first(where: { $0.name == "symbol" })?.value {
@@ -94,10 +103,10 @@ final class RouteProtocol: URLProtocol {
     if let before { Self.routes.withLock { $0.befores.append(before) } }
     let host = url.host()
     let (failing, hostBody) = Self.routes.withLock { routes in
-      (routes.failing.contains(path), host.flatMap { routes.byHost[$0]?[path] })
+      (routes.down || routes.failing.contains(path), host.flatMap { routes.byHost[$0]?[path] })
     }
     if failing {
-      client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+      client?.urlProtocol(self, didFailWithError: URLError(Self.routes.withLock { $0.lostAs }))
       return
     }
     let (body, status) = Self.routes.withLock { routes in
@@ -320,6 +329,121 @@ struct AppModelTests {
     #expect(model.accountError != nil)
   }
 
+  /// The fixture of each route a card of the shown day is read from.
+  static let dayFiles = ["/symbols": "symbols-v1.json", "/skipped": "skipped-v1.json",
+    "/performance": "performance-v1.json", "/events": "day-events-v1.json", "/flow": "flow-v1.json",
+    "/watching": "watching-v1.json", "/movers": "movers-v1.json"]
+
+  @Test("Without a link the cards keep what they show, but never under another day; a refusal clears them")
+  func lostLinkKeepsCards() async throws {
+    let clock = MovingClock(try WireTime("2026-11-16T15:00:00.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    let files = Self.dayFiles.merging(
+      ["/account": "account-response-v1.json", "/lab/replay": "lab-replay-v1.json"]) { day, _ in day }
+    try RouteProtocol.routes.withLock { routes in
+      for (path, name) in files { routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name)) }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    func readAll() async {
+      await model.refreshAccount()
+      await model.refreshFlow()
+      await model.refreshSkipped()
+      await model.refreshPerformance()
+      await model.refreshLabReplay()
+    }
+    func ofTheDay() -> [Bool] {
+      [model.symbols != nil, model.skipped != nil, model.performance != nil, model.events != nil, model.flow != nil,
+        model.watching != nil, model.movers != nil]
+    }
+    func shown() -> [Bool] { ofTheDay() + [model.account != nil, model.labReplay != nil] }
+    await readAll()
+    #expect(shown().allSatisfy { $0 })
+    RouteProtocol.routes.withLock { $0.down = true }
+    await readAll()
+    #expect(shown().allSatisfy { $0 })
+    // The clock passes midnight while the link is down: the day before goes.
+    clock.advance(Self.daySeconds)
+    await readAll()
+    #expect(!ofTheDay().contains(true))
+    clock.advance(-Self.daySeconds)
+    RouteProtocol.routes.withLock { $0.down = false }
+    await readAll()
+    #expect(shown().allSatisfy { $0 })
+    #expect(model.accountError == nil && model.symbolsError == nil && model.performanceError == nil)
+    RouteProtocol.routes.withLock { routes in
+      for path in files.keys { routes.bodies[path] = nil }
+    }
+    await readAll()
+    // The cards with a strip keep this day's reads and say so on it.
+    #expect([model.account == nil, model.labReplay == nil, model.symbols == nil, model.skipped == nil,
+      model.performance == nil, model.events == nil].allSatisfy { $0 })
+    #expect(model.flowStale != nil && model.watchingStale != nil && model.moversStale != nil)
+  }
+
+  /// The longest a test waits for the turn of the day, and how often it looks.
+  static let turnWait = Duration.seconds(20)
+  static let turnPoll = Duration.milliseconds(50)
+
+  @Test("Midnight without a link takes the day before off the cards, with no read to say so")
+  func midnightWithoutLink() async throws {
+    let clock = MovingClock(try WireTime("2026-11-17T04:59:59.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    try RouteProtocol.routes.withLock { routes in
+      for (path, name) in Self.dayFiles {
+        routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name))
+      }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshFlow()
+    await model.refreshSkipped()
+    await model.refreshPerformance()
+    RouteProtocol.routes.withLock { $0.down = true }
+    let turn = model.followDayTurn()
+    defer { turn.cancel() }
+    await Task.yield()
+    #expect(model.symbols != nil && model.events != nil && model.performance != nil)
+    clock.advance(MovingClock.step)
+    let waiting = ContinuousClock()
+    let deadline = waiting.now.advanced(by: Self.turnWait)
+    while model.symbols != nil, waiting.now < deadline { try await Task.sleep(for: Self.turnPoll) }
+    #expect(model.symbols == nil && model.flow == nil && model.watching == nil && model.movers == nil)
+    #expect(model.skipped == nil && model.events == nil && model.performance == nil)
+  }
+
+  @Test("At another address without a link nothing of the bot before stays, its journal neither")
+  func otherAddressForgetsCards() async throws {
+    let noon = try WireTime("2026-11-16T15:00:00.000Z").date
+    Container.shared.now.register { { noon } }
+    try RouteProtocol.routes.withLock { routes in
+      for (path, name) in Self.dayFiles {
+        routes.bodies[path] = try Data(contentsOf: fixturesDir.appendingPathComponent(name))
+      }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshFlow()
+    #expect(model.events != nil)
+    RouteProtocol.routes.withLock { $0.down = true }
+    model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    await model.refreshFlow()
+    #expect(model.events == nil && model.symbols == nil && model.flow == nil)
+  }
+
+  @Test("A read that failed at the address before is no failure at the new one, which is still being read")
+  func otherAddressForgetsFailures() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    RouteProtocol.routes.withLock { $0.down = true }
+    await model.refreshSettings()
+    await model.refreshAccount()
+    await model.refreshFlow()
+    await model.refreshSkipped()
+    await model.refreshPerformance()
+    #expect(model.settingsError != nil && model.accountError != nil && model.symbolsError != nil)
+    #expect(model.skippedError != nil && model.performanceError != nil)
+    model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    #expect(model.settingsError == nil && model.accountError == nil && model.symbolsError == nil)
+    #expect(model.skippedError == nil && model.performanceError == nil)
+  }
+
   @Test("A failed broker-account read clears the list and says why; a bot without the route says nothing")
   func brokerAccountsFailure() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
@@ -434,6 +558,8 @@ struct AppModelTests {
   /// and Retry clears the strip once the read answers.
   @Test("The shown day's flow and watched symbols are read; a failed read keeps each, dated")
   func flowAndWatching() async throws {
+    let noon = try WireTime("2026-11-16T15:00:00.000Z").date
+    Container.shared.now.register { { noon } }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     let flow = try Data(contentsOf: fixturesDir.appendingPathComponent("flow-v1.json"))
     RouteProtocol.routes.withLock {
@@ -523,9 +649,11 @@ struct AppModelTests {
 
   @Test("The alarm above a section: nobody watching comes first, and Overview says a missing stop itself")
   func screenAlarm() async throws {
+    let waitingClose = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.close-stop-unconfirmed.json"))
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    let read = { (state: String, stop: String) in
-      let body = try Self.status(botState: state) { status in
+    #expect(model.headlineBeforeLoss == model.headline, "nothing was read")
+    let read = { (state: String, stop: String, stale: Bool) in
+      let body = try Self.status(botState: state, stale: stale) { status in
         guard var positions = status["positions"] as? [[String: Any]] else { return }
         positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": stop]) { $1 }
         status["positions"] = positions
@@ -533,19 +661,57 @@ struct AppModelTests {
       RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
       await model.refreshStatus()
     }
-    try await read("running", "missing")
+    try await read("running", "missing", false)
     #expect(model.screenAlarm == nil)
     model.section = .risk
     #expect(model.screenAlarm == .missingStop)
-    try await read("running", "verified")
+    try await read("running", "verified", false)
     #expect(model.screenAlarm == nil)
+    #expect(PositionsAlarm(.missingStop, headline: Headline(text: "", severity: .alarm)).tone == .loss)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = waitingClose }
+    await model.refreshStatus()
+    #expect(model.screenAlarm == .missingStop)
+    #expect(PositionsAlarm(.missingStop, headline: model.headline).tone == .warning, "a waiting close is amber")
     let stopped = Unattended(reason: .stopped, count: 1)
-    try await read("stopped", "missing")
+    try await read("stopped", "missing", false)
     #expect(model.screenAlarm == .unattended(stopped))
+    #expect(model.headlineAlarm == nil, "its own panel says it")
     model.section = .overview
     #expect(model.screenAlarm == nil, "its own panel says it")
+    model.symbolsTab = .fastMovers
+    #expect(model.screenAlarm == .unattended(stopped), "the Symbols screen has no such panel")
+    try await read("running", "missing", false)
+    #expect(model.screenAlarm == .missingStop, "nor a headline")
+    model.symbolsTab = nil
+    let unknown = Unattended(reason: .unknown, count: 1)
+    try await read("resting", "verified", false)
+    #expect(model.screenAlarm == nil && model.headlineAlarm == .unattended(unknown), "it stands in the headline's place")
+    #expect(!model.headlineAddsToAlarm)
+    try await read("resting", "missing", false)
+    #expect(model.headlineAlarm == .unattended(unknown) && model.headlineAddsToAlarm, "the missing stop stays said")
+    let answered = try #require(RouteProtocol.routes.withLock { $0.bodies["/status"] })
+    let said = model.headline
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.headline != said && model.headlineBeforeLoss == said)
+    #expect(model.headlineAlarm == .unattended(unknown) && model.headlineAddsToAlarm, "it keeps its place without a link")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answered }
+    await model.refreshStatus()
+    try await read("running", "verified", true)
+    #expect(model.screenAlarm == nil && model.headlineAlarm == .unattended(Unattended(reason: .silent, count: 1)))
+    #expect(!model.headlineAddsToAlarm, "nothing of a silent bot is known to hold")
+    try await read("resting", "verified", false)
     model.section = .risk
-    try await read("running", "missing")
+    #expect(model.screenAlarm == .unattended(unknown))
+    model.section = .overview
+    try await read("stopped", "missing", false)
+    model.selectedDay = try WireDate("2026-11-13")
+    #expect(model.screenAlarm == .unattended(stopped), "a recorded day has no such panel")
+    try await read("resting", "verified", false)
+    #expect(model.screenAlarm == .unattended(unknown) && model.headlineAlarm == nil, "nor the live headline")
+    try await read("running", "missing", false)
+    #expect(model.screenAlarm == .missingStop, "a recorded day's header does not say it")
+    model.section = .risk
     RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
     for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
     #expect(model.screenAlarm == nil, "the connection banner speaks")
@@ -611,6 +777,7 @@ struct AppModelTests {
     await model.refreshStatus()
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     #expect(model.toast?.unknown == true, "a lost answer is unknown, not refused")
+    #expect(model.desk.note(.command(.flattenSymbol("ABCD"))) == String(localized: CommandCardText.checkingSend))
     // Pressed again while unknown: the same key, so the API answers the first send.
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     var keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
@@ -631,6 +798,97 @@ struct AppModelTests {
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
     #expect(keys.count == 3 && Set(keys).count == 2)
+  }
+
+  @Test("Without a network the command was not sent, whether the read before it or the send found that out",
+    arguments: [true, false])
+  func offlineIsNotSent(downBefore: Bool) async throws {
+    let close = OperatorCommand.flattenSymbol("ABCD")
+    RouteProtocol.routes.withLock {
+      $0.failing = ["/commands/flatten"]
+      $0.lostAs = .notConnectedToInternet
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    if downBefore { RouteProtocol.routes.withLock { $0.down = true } }
+    await model.send(close, title: "Close ABCD position")
+    #expect(model.desk.note(.command(close)) == String(localized: CommandCardText.notSentOffline(.mac)))
+    #expect(model.toast?.unknown == false && model.toast?.outcome == .refused)
+    #expect(RouteProtocol.routes.withLock { $0.idempotencyKeys.isEmpty } == downBefore)
+  }
+
+  @Test("Without a network Start was not sent")
+  func offlineStart() async throws {
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: "stopped")
+      $0.failing = ["/commands/start-bot"]
+      $0.lostAs = .notConnectedToInternet
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    await model.startBot()
+    #expect(model.desk.note(.start) == String(localized: CommandCardText.notSentOffline(.mac)))
+  }
+
+  @Test("A send lost with the link rests every command and Start at the first failed read, until a read answers",
+    arguments: [true, false])
+  func lostSendRestsCommands(start: Bool) async throws {
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: "stopped")
+      $0.downAfterSend = true
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    #expect(model.commandsEnabled && model.canStartBot)
+    if start { await model.startBot() } else { await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position") }
+    #expect(model.fetchError == nil, "one failed read shows nothing yet")
+    #expect(!model.commandsEnabled && !model.canStartBot && model.linkRest == .noLink)
+    RouteProtocol.routes.withLock { $0.down = false }
+    await model.refreshStatus()
+    #expect(model.commandsEnabled && model.canStartBot && !model.linkLost)
+  }
+
+  @Test("Start stands on the open positions' panel only while the bot is stopped with some open",
+    arguments: [("stopped", true, true), ("stopped", false, false), ("starting", true, false), ("running", true, false)])
+  func startStandsOnPanel(state: String, open: Bool, stands: Bool) async throws {
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: state) { if !open { $0["positions"] = [Any]() } }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    #expect(model.status?.positions.isEmpty == !open)
+    #expect(model.startStandsOnPanel == stands)
+  }
+
+  @Test("A Start whose answer was lost says its outcome is not known; only a refused one says it was not sent",
+    arguments: [nil, 409, 503])
+  func startNotDone(status: Int?) async throws {
+    let refused = status != nil
+    let refusal = try Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = try? Self.status(botState: "stopped")
+      $0.bodies["/commands/start-bot"] = refusal
+      $0.statuses["/commands/start-bot"] = status
+      if !refused { $0.failing = ["/commands/start-bot"] }
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    await model.startBot()
+    let note = try #require(model.desk.note(.start))
+    #expect((note == String(localized: L10n.Bot.outcomeNotKnown).sentence) == !refused)
+    #expect(note.hasPrefix(String(localized: CommandPress.start.note(String()))) == refused)
+  }
+
+  @Test("A lost send whose next read answered leaves the link up: one failed read later is a hiccup")
+  func answeredReadEndsTheLostSend() async throws {
+    RouteProtocol.routes.withLock { $0.failing = ["/commands/flatten", "/commands/receipt"] }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    #expect(model.commandsEnabled, "the read after it answered")
+    RouteProtocol.routes.withLock { $0.down = true }
+    await model.refreshStatus()
+    #expect(model.commandsEnabled && model.linkRest == nil)
   }
 
   @Test("A lost send's key outlives the other layout's first join: the next press there is no new command")
@@ -811,6 +1069,33 @@ struct AppModelTests {
     #expect(Self.sentCount() == 0)
   }
 
+  @Test("A press whose question already stands leaves it as it is; one of another command, place or answer asks anew")
+  func theSameQuestionStands() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    model.press(.stopBot, in: .window, held: true)
+    let asked = try #require(model.confirming)
+    model.press(.stopBot, in: .window, held: true)
+    #expect(model.confirming?.id == asked.id, "its sheet stays open")
+    model.press(.stopBot, in: .settings, held: true)
+    let elsewhere = try #require(model.confirming)
+    #expect(elsewhere.id != asked.id && elsewhere.place == .settings)
+    model.press(.closeAll, in: .settings)
+    #expect(model.confirming?.action == .closeAll)
+    // Asked with nothing open, then a position is bought: the next press offers the choice.
+    let open = RouteProtocol.routes.withLock { $0.bodies["/status"] }
+    let none = try Self.status(botState: "running") { $0["positions"] = [[String: Any]]() }
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = none }
+    await model.refreshStatus()
+    model.press(.stopBot, in: .window)
+    #expect(model.confirming?.stop == .confirm)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = open }
+    await model.refreshStatus()
+    model.press(.stopBot, in: .window)
+    #expect(model.confirming?.stop == .choose(symbols: ["ABCD", "EFGH"]))
+    #expect(Self.sentCount() == 0)
+  }
+
   @Test("Stop bot with positions open asks to choose; only an answer with a mode sends, once")
   func stopBotWithPositionsAsksToChoose() async throws {
     RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
@@ -831,6 +1116,38 @@ struct AppModelTests {
     await send.value
     #expect(Self.sentCount() == 1)
     #expect(RouteProtocol.routes.withLock { $0.paths }.filter { $0 == "/commands/stop-bot" }.count == 1)
+  }
+
+  @Test("Stop's open choice names the positions open now, and an answer to an earlier list sends nothing")
+  func stopChoiceFollowsThePositions() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    model.press(.stopBot, in: .window)
+    let first = try #require(model.confirming)
+    await model.refreshStatus()
+    #expect(model.confirming == first, "the same positions leave the question as it was")
+    func reads(_ edit: ([[String: Any]]) -> [[String: Any]]) async throws {
+      let body = try Self.status(botState: "running") { status in
+        status["positions"] = edit(status["positions"] as? [[String: Any]] ?? [])
+      }
+      RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+      await model.refreshStatus()
+    }
+    try await reads { open in open + open.map { $0.merging(["symbol": "WXYZ"]) { $1 } } }
+    let now = try #require(model.confirming)
+    #expect(now.stop == .choose(symbols: ["ABCD", "WXYZ"]))
+    #expect(now.id == first.id, "the same sheet stays open")
+    #expect(model.accept(first, mode: .closeAndStop) == nil, "a hold for the earlier list sells nothing")
+    #expect(model.confirming == now)
+    try await reads { _ in [] }
+    #expect(model.confirming == nil, "nothing is left to choose")
+    #expect(Self.sentCount() == 0)
+    try await reads { $0 }
+    model.press(.stopBot, in: .window)
+    let earlier = try #require(model.confirming)
+    try await reads { open in open + open.map { $0.merging(["symbol": "WXYZ"]) { $1 } } }
+    model.withdraw(earlier)
+    #expect(model.confirming == nil, "Cancel closes the question whatever it names by then")
   }
 
   /// A model with a current status and a flatten question open in `place`.
@@ -1209,6 +1526,18 @@ struct AppModelTests {
     #expect(model.journalFocus == nil && !model.journalReveal)
   }
 
+  @Test("The count of blocked entries opens the Lab at it, once; leaving the Lab ends the request")
+  func theBlockedCountOpensTheLab() {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    model.section = .trades
+    model.showRefusals()
+    #expect(model.section == .lab && model.refusalsReveal)
+    model.section = .lab
+    #expect(model.refusalsReveal)
+    model.section = .trades
+    #expect(!model.refusalsReveal)
+  }
+
   @Test("Today's tile pulses for a trade or a position, not for another read of the same day")
   func todayEvent() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
@@ -1254,6 +1583,15 @@ struct AppModelTests {
     let first = try #require(chart.newestBar)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     #expect(chart.newestBar == first)
+  }
+
+  @Test("The chart says LIVE only once a bar was read, and only while the prices are fresh")
+  func liveAfterTheFirstBar() async throws {
+    let chart = ChartModel()
+    #expect(!chart.barsAreLive(true))
+    await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD",
+      day: try WireDate("2026-11-16"))
+    #expect(chart.barsAreLive(true) && !chart.barsAreLive(false))
   }
 
   /// Paths asked of the network since the last `forgetPaths`.

@@ -31,13 +31,13 @@ public enum SystemText {
   // MARK: ages
 
   public static func secondsAgo(_ value: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.secondsAgo", defaultValue: "\(value)\u{00A0}s ago", bundle: bundle)
+    LocalizedStringResource("kit.system.secondsAgo", defaultValue: "\(value)\u{00A0}s\u{00A0}ago", bundle: bundle)
   }
   public static func minutesAgo(_ value: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.minutesAgo", defaultValue: "\(value)\u{00A0}min ago", bundle: bundle)
+    LocalizedStringResource("kit.system.minutesAgo", defaultValue: "\(value)\u{00A0}min\u{00A0}ago", bundle: bundle)
   }
   public static func hoursAgo(_ value: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.hoursAgo", defaultValue: "\(value)\u{00A0}h ago", bundle: bundle)
+    LocalizedStringResource("kit.system.hoursAgo", defaultValue: "\(value)\u{00A0}h\u{00A0}ago", bundle: bundle)
   }
   public static func ago(_ age: SystemCard.Age) -> LocalizedStringResource {
     switch age {
@@ -62,6 +62,8 @@ public enum SystemText {
     LocalizedStringResource("kit.system.linkBlocked",
       defaultValue: "New entries blocked: needs a broker read under \(seconds)\u{00A0}s", bundle: bundle)
   }
+  /// Under the link of a bot that fell silent, in the words of the buttons that rest then.
+  public static var linkSilent: LocalizedStringResource { L10n.buttonSilent }
   public static var streamFresh: LocalizedStringResource {
     LocalizedStringResource("kit.system.streamFresh", defaultValue: "Quotes live", bundle: bundle)
   }

@@ -59,15 +59,13 @@ extension TickrActivityAttributes.ContentState {
   /// The silent bot's line with the time of its last fresh status: "Bot silent since 10:42".
   var silentLine: Text? {
     guard isSilent, let time = statusTime else { return nil }
-    return Text(TextSlot(String(localized: L10n.silentSince(TextSlot.marker))),
-      around: Text(time, style: .time))
+    return Text(L10n.silentSince(ClockText.minutes(time)))
   }
 
   /// The late update's line with the time of the last pushed status: "No update since 14:02".
   var waitingLine: Text? {
     guard waiting, let time = statusTime else { return nil }
-    return Text(TextSlot(String(localized: L10n.waitingSince(TextSlot.marker))),
-      around: Text(time, style: .time))
+    return Text(L10n.waitingSince(ClockText.minutes(time)))
   }
 
   /// The most position rows the card shows: none while the silent footnote takes their line or
@@ -166,7 +164,7 @@ struct LiveDayResult: View {
 /// line's trailing edge: a free timer text takes every point offered, and squeezed it wraps.
 struct LiveAge: View {
   let word: LocalizedStringResource
-  /// The word before the clock time on the dimmed Lock Screen ("Updated 2:34 PM"), where "ago"
+  /// The word before the clock time on the dimmed Lock Screen ("Updated 14:34"), where "ago"
   /// words no longer fit; nil shows the clock mark instead.
   let dimmedWord: LocalizedStringResource?
   let time: Date
@@ -189,7 +187,7 @@ struct LiveAge: View {
         } else {
           Image(systemName: LiveMark.clockSymbol)
         }
-        Text(time, style: .time)
+        Text(verbatim: ClockText.minutes(time))
           .fixedSize()
       } else if let refresh {
         Text(L10n.refreshWord)

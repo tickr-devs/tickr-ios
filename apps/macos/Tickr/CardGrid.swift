@@ -9,6 +9,18 @@ struct CardArrangement {
 }
 
 extension CardArrangement {
+  /// This arrangement without `cards`: a column or a row they leave empty goes with them, and the
+  /// other columns of its row share the width.
+  func without(_ cards: Set<Int>) -> CardArrangement {
+    CardArrangement(minWidth: minWidth, rows: rows.compactMap { row -> CardRow? in
+      let columns = row.columns.compactMap { column -> CardColumn? in
+        let left = column.cards.filter { !cards.contains($0) }
+        return left.isEmpty ? nil : CardColumn(width: column.width, cards: left)
+      }
+      return columns.isEmpty ? nil : CardRow(columns: columns, columnGap: row.columnGap)
+    })
+  }
+
   /// Columns in the design's widest card grids (Overview, Risk & balance).
   static let wideColumns = 3
   /// Edges a screen's padding is on across one axis (leading and trailing, or top and bottom).

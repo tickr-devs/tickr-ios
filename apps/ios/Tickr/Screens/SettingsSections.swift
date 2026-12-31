@@ -35,9 +35,32 @@ struct EnvironmentSection: View {
 
 /// Today's trading day in New York time as a bar from the bot's `/jobs` session (its exchange
 /// calendar: extended hours either side of the regular session, half days included), with a
-/// cursor at now; or why there is no session today. Then the bot's last entry and close-everything
-/// times.
+/// cursor at now; then when the bot's last entry of the day is and when it sells everything, which is
+/// after the regular close when it trades after hours. Or why there is no session today, or that the
+/// bot's jobs could not be read.
 struct SessionSection: View {
+  /// What the card shows under its title.
+  enum Shown: Equatable {
+    case session(SessionTimesV1)
+    /// No session today, and why (a weekend, a closure).
+    case none(cause: String)
+    case failed(String)
+    /// Not read yet, or an answer that says nothing of the session.
+    case unknown
+
+    init(_ times: SessionTimesV1?, cause: String?, error: String?) {
+      if let times {
+        self = .session(times)
+      } else if let cause {
+        self = .none(cause: cause)
+      } else if let error {
+        self = .failed(error)
+      } else {
+        self = .unknown
+      }
+    }
+  }
+
   /// Whether the extended hours' planned stripes drift: an ornament that reads as "the bot is at
   /// work", so only while it is (`OrnamentGate`: running, the live day with a fresh status,
   /// motion allowed).
@@ -50,36 +73,55 @@ struct SessionSection: View {
   static let lastEntrySymbol = "clock.badge.checkmark"
   static let flattenSymbol = "rectangle.portrait.and.arrow.right"
 
-  let session: SessionSettings?
-  /// Today's session from `/jobs`, or why there is none (a weekend, a closure).
-  let times: SessionTimesV1?
-  let cause: String?
+  /// Today's session from `/jobs`, or what stands in its place.
+  let shown: Shown
   /// Whether the planned stripes drift (`stripesMove`).
   let moving: Bool
 
   var body: some View {
-    SettingsCard(L10n.Settings.session, note: L10n.Settings.sessionFooter) {
-      if let times {
-        SessionBar(span: SessionSpan(times), moving: moving)
+    SettingsCard(L10n.Settings.session, note: Self.note(span)) {
+      switch shown {
+      case .session(let times):
+        let span = SessionSpan(times)
+        SessionBar(span: span, moving: moving)
           .padding(.vertical, Tokens.Space.s)
-      } else if let cause {
+        SettingsRow(L10n.Risk.lastEntry, systemImage: Self.lastEntrySymbol, tone: .info) {
+          Text(verbatim: Format.time(span.lastEntry))
+        }
+        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .neutral) {
+          Text(verbatim: Format.time(span.flatten))
+        }
+      case .none(let cause):
         Text(verbatim: cause)
           .font(Tokens.Typography.callout)
           .foregroundStyle(Palette.textTertiary)
+      case .failed(let error):
+        ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
+      case .unknown:
+        Text(verbatim: Format.missing).foregroundStyle(Palette.textTertiary)
       }
-      if let session {
-        SettingsRow(L10n.Risk.lastEntry, systemImage: Self.lastEntrySymbol, tone: .info) {
-          Text(L10n.Risk.beforeClose(session.lastEntryMinutesBeforeClose))
-        }
-        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .neutral) {
-          Text(L10n.Risk.beforeClose(session.flattenMinutesBeforeClose))
-        }
-      }
+    }
+  }
+
+  private var span: SessionSpan? {
+    if case .session(let times) = shown { SessionSpan(times) } else { nil }
+  }
+
+  /// Where the hours come from, and which of the extended ones the bot trades; nothing about them
+  /// while there is no session, or while the bot does not say.
+  static func note(_ span: SessionSpan?) -> LocalizedStringResource {
+    guard let span, let early = span.tradesPreMarket else { return L10n.Settings.sessionFooter }
+    switch (early, span.tradesAfterHours) {
+    case (true, true): return L10n.Settings.sessionFooterAll
+    case (true, false): return L10n.Settings.sessionFooterPreMarket
+    case (false, true): return L10n.Settings.sessionFooterAfterHours
+    case (false, false): return L10n.Settings.sessionFooterRegular
     }
   }
 }
 
-/// The day's extended hours, striped as planned, with the regular session filled and a cursor at
+/// The day's extended hours, filled lighter where the bot trades them and striped where it does not
+/// (or an older bot does not say), with the regular session filled and a cursor at
 /// now on the bot's clock; every time from `span`.
 ///
 /// Its motion, as the design's: the cursor glides to each new minute at an even pace
@@ -122,9 +164,9 @@ private struct SessionBar: View {
           let x = { (date: Date) -> CGFloat in CGFloat(span.share(date)) * width }
           ZStack(alignment: .leading) {
             Capsule().fill(Palette.separator)
-            Hatch(Palette.highlight, moving: moving)
+            extended(traded: span.tradesPreMarket == true)
               .frame(width: x(span.regularOpen))
-            Hatch(Palette.highlight, moving: moving)
+            extended(traded: span.tradesAfterHours)
               .frame(width: width - x(span.regularClose))
               .offset(x: x(span.regularClose))
             Rectangle()
@@ -155,6 +197,15 @@ private struct SessionBar: View {
       .environment(\.timeZone, WireDate.newYork.timeZone)
     }
     .accessibilityElement(children: .combine)
+  }
+
+  /// A stretch outside the regular session.
+  @ViewBuilder private func extended(traded: Bool) -> some View {
+    if traded {
+      Rectangle().fill(Palette.accent.opacity(Tokens.Opacity.glow))
+    } else {
+      Hatch(Palette.highlight, moving: moving)
+    }
   }
 
   /// The times named under the bar: the day's start, the regular open and close, its end.

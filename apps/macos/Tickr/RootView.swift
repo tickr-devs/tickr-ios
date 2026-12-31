@@ -12,6 +12,10 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
 
   public var id: String { rawValue }
 
+  /// The sidebar's sections: every one while today is shown (`live`); a recorded day has no Risk &
+  /// balance, whose room, limits and account are of now.
+  static func shown(live: Bool) -> [AppSection] { live ? allCases : allCases.filter { $0 != .risk } }
+
   public var title: LocalizedStringResource {
     switch self {
     case .overview: return L10n.Section.overview
@@ -21,10 +25,6 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     case .lab: return L10n.Section.lab
     }
   }
-
-  /// SF Symbol of the Overview's button that opens Trades & days (the sidebar draws its own
-  /// `glyph`s).
-  static let tradesSymbol = "text.alignleft"
 
   /// The section a tour tip's screen is on: positions live on the Overview.
   init(_ screen: TourScreen) {
@@ -171,14 +171,23 @@ struct RootView: View {
   private var screen: some View { ScreenColumn() }
 }
 
-/// The shown section's screen under the event strip and the connection banner, with the
-/// positions' alarm and the command toast over it: the Mac window's detail column, and the
-/// iPad's (`RegularScreens`).
+/// The shown section's screen under the event strip and the positions' alarm, with the command
+/// toast over it: the Mac window's detail column, and the iPad's (`RegularScreens`).
 struct ScreenColumn: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(AppModel.self) private var model
   /// The first-run tour: each tip opens the section it shows on.
   @State private var tour = Container.shared.tour()
+  /// Where the command toasts stand and the finger on one (iPad).
+  @State private var toastTouch = NoticeTouch()
+  /// `toastTouch` where fingers touch the toasts; nil on the Mac, which leaves them as they are.
+  private var fingers: Binding<NoticeTouch>? {
+    #if os(iOS)
+    $toastTouch
+    #else
+    nil
+    #endif
+  }
   #if os(macOS)
   @Environment(\.openSettings) private var openSettings
   #endif
@@ -196,9 +205,10 @@ struct ScreenColumn: View {
       // The strip stacked above the screen rather than a top safe-area inset whose content
       // comes and goes, which made the screen's safe area change during layout.
       VStack(spacing: 0) {
-        if section != .overview && !full { EventStrip() }
-        // Over the whole-screen chart the banner would cover its top line and the ×.
-        if full { positionsAlarm.padding(.leading, windowButtonsWidth) }
+        if section != .overview && !full && model.hasEventStrip { EventStrip() }
+        // Stacked too: over the screen it covered a position's result and the bot's buttons, just
+        // when both are needed.
+        positionsAlarm.padding(.leading, full ? windowButtonsWidth : .zero)
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
         // section keeps its last known data, dimmed while the link is down (board PSockConn,
         // variant D).
@@ -223,10 +233,6 @@ struct ScreenColumn: View {
           // two of them (one maybe the chart) laid out and animating together, and stuttered.
           .id(section)
       }
-      if !full {
-        positionsAlarm
-          .frame(maxHeight: .infinity, alignment: .top)
-      }
       // A refused hold's notice over the command toast, at the bottom centre (the iPad's comes
       // with the phone's notices, over every layout).
       VStack(spacing: Tokens.Space.s) {
@@ -235,15 +241,19 @@ struct ScreenColumn: View {
         #endif
         if let toast = model.toast {
           CommandToast(command: toast)
+            .floatingNotice(fingers, id: toast.id)
             .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         }
         if let sold = model.soldNotice {
           SoldToast(notice: sold)
+            .floatingNotice(fingers, id: sold.id.uuidString)
             .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         }
       }
       .padding(.bottom, Tokens.Space.xl)
     }
+    .noticeTouches($toastTouch) { model.dismissToast($0) }
+    .onChange(of: toastTouch.held) { _, held in model.toastTimers.hold(held) }
     // The title bar's hairline over the screen (the sidebar draws its own).
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }
     #if os(iOS)
@@ -254,6 +264,9 @@ struct ScreenColumn: View {
     .animation(Tokens.Motion.standard, value: model.toast)
     .animation(Tokens.Motion.standard, value: model.soldNotice)
     .animation(Tokens.Motion.standard, value: model.screenAlarm)
+    // Overview's own: the headline and the alarm in its place cross-fade while the cards move.
+    .animation(Tokens.Motion.standard, value: model.headlineAlarm)
+    .animation(Tokens.Motion.standard, value: model.headlineAddsToAlarm)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     #if os(macOS)
     // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's
@@ -281,7 +294,9 @@ struct ScreenColumn: View {
   @ViewBuilder private var positionsAlarm: some View {
     if let alarm = model.screenAlarm {
       PositionsAlarm(alarm, headline: model.headline)
-        .padding(Tokens.Space.l)
+        .padding([.top, .horizontal], Tokens.Space.l)
+        // Every screen begins with this room of its own; the chart on the whole screen does not.
+        .padding(.bottom, full ? Tokens.Space.l : .zero)
         .transition(.moving(from: .top, reduceMotion: reduceMotion))
     }
   }
@@ -325,7 +340,7 @@ struct Sidebar: View {
     // No label over the list (mockup v191, page p-machead: "Operator" is gone everywhere).
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        ForEach(AppSection.allCases) { item in
+        ForEach(AppSection.shown(live: model.isLive)) { item in
           Button {
             selection = item
             rowsFocused = true
@@ -355,13 +370,13 @@ struct Sidebar: View {
     .background(Palette.sidebar)
     // The design's hairlines: under the title bar and between the sidebar and the screen.
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }
-    .overlay(alignment: .trailing) { Hairline(axis: .vertical) }
+    .overlay(alignment: .trailing) { Hairline(axis: .vertical).ignoresSafeArea(.container, edges: .bottom) }
   }
 
   #if os(macOS)
   /// Selects the section above or below the selected one; the ends stay where they are.
   private func move(_ direction: MoveCommandDirection) {
-    let sections = AppSection.allCases
+    let sections = AppSection.shown(live: model.isLive)
     guard let index = sections.firstIndex(of: selection) else { return }
     switch direction {
     case .up where index > sections.startIndex: selection = sections[sections.index(before: index)]
@@ -391,7 +406,7 @@ private struct SidebarRail: View {
 
   var body: some View {
     VStack(spacing: Tokens.Space.xs) {
-      ForEach(AppSection.allCases) { item in
+      ForEach(AppSection.shown(live: model.isLive)) { item in
         Button { selection = item } label: {
           ShellIcon(kind: item.glyph, size: Tokens.Size.rowSymbol)
             .foregroundStyle(selection == item ? Palette.textPrimary : Palette.textTertiary)
@@ -420,7 +435,7 @@ private struct SidebarRail: View {
     .frame(maxHeight: .infinity, alignment: .top)
     .background(Palette.sidebar)
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }
-    .overlay(alignment: .trailing) { Hairline(axis: .vertical) }
+    .overlay(alignment: .trailing) { Hairline(axis: .vertical).ignoresSafeArea(.container, edges: .bottom) }
   }
 }
 
@@ -857,21 +872,25 @@ struct ConnectionStatus: View {
   }
 }
 
-/// Open positions with no running bot behind them, or one without a stop: shown above every screen
-/// for as long as the status says so.
+/// Open positions with no running bot behind them, or one without a stop: a row above a section, or
+/// in the place of Overview's headline, for as long as the status says so. Red, but for a close that
+/// waits for the broker about its stop, which is amber as in the headline.
 struct PositionsAlarm: View {
   private let title: Text
   private let detail: Text?
+  let tone: Tone
 
-  /// A missing stop is said in the words of Overview's `headline`.
+  /// A missing stop is said in the words and the tone of Overview's `headline`.
   init(_ alarm: AppModel.ScreenAlarm, headline: Headline) {
     switch alarm {
     case .unattended(let unattended):
       title = Text(Self.title(unattended))
       detail = Text(Self.detail(unattended))
+      tone = .loss
     case .missingStop:
       title = Text(verbatim: headline.text)
       detail = headline.detail.map { Text(verbatim: $0) }
+      tone = headline.tone
     }
   }
 
@@ -882,10 +901,12 @@ struct PositionsAlarm: View {
     HStack(alignment: .top, spacing: Tokens.Space.m) {
       Image(systemName: Self.symbol)
         .font(Tokens.Typography.symbol)
-        .foregroundStyle(Palette.loss)
+        .foregroundStyle(tone.fill)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        // Its own colour: a text without one takes the glass's, which follows what lies behind it.
         title
           .font(Tokens.Typography.callout.weight(.semibold))
+          .foregroundStyle(Palette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
         detail?
           .font(Tokens.Typography.caption)
@@ -896,7 +917,7 @@ struct PositionsAlarm: View {
     }
     .padding(Tokens.Space.m)
     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
-    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.loss.opacity(Tokens.Opacity.border)))
+    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(tone.fill.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
   }
 
@@ -918,19 +939,24 @@ struct PositionsAlarm: View {
 }
 
 /// The result of a command the operator sent, shown at the bottom of the window.
-/// A close that sold everything: what it sold at and made, in the command toast's capsule.
+/// A close that sold everything: what it sold at and made, in the command toast's shape.
 struct SoldToast: View {
   let notice: SoldNotice
 
   var body: some View {
     HStack(spacing: Tokens.Space.m) {
       Image(systemName: Symbols.passed).foregroundStyle(Palette.profitText)
-      Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold))
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+        if let detail = notice.detail {
+          Text(verbatim: detail).font(Tokens.Typography.caption).foregroundStyle(Palette.textTertiary)
+        }
+      }
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .glassEffect(.regular, in: Capsule())
-    .overlay(Capsule().strokeBorder(Palette.profit.opacity(Tokens.Opacity.border)))
+    .glassEffect(.regular, in: .notice)
+    .overlay(RoundedRectangle.notice.strokeBorder(Palette.profit.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
   }
 }
@@ -945,7 +971,7 @@ struct CommandToast: View {
     HStack(spacing: Tokens.Space.m) {
       Image(systemName: symbol).foregroundStyle(color)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(verbatim: headline).font(Tokens.Typography.callout.weight(.semibold))
+        Text(verbatim: headline).font(Tokens.Typography.callout.weight(.semibold)).foregroundStyle(Palette.textPrimary)
         if let detail {
           Text(verbatim: detail).font(Tokens.Typography.caption).foregroundStyle(Palette.textTertiary)
         }
@@ -953,8 +979,8 @@ struct CommandToast: View {
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .glassEffect(.regular, in: Capsule())
-    .overlay(Capsule().strokeBorder(color.opacity(Tokens.Opacity.border)))
+    .glassEffect(.regular, in: .notice)
+    .overlay(RoundedRectangle.notice.strokeBorder(color.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
   }
@@ -969,7 +995,6 @@ struct CommandToast: View {
   }
 
   private var detail: String? {
-    if command.unknown { return String(localized: L10n.Toast.unknownDetail(command.cause ?? ApiText.missing)) }
     if let cause = command.cause { return cause }
     if let warning = command.warning { return String(localized: L10n.Toast.warning(warning)) }
     return command.outcome == nil ? String(localized: L10n.Toast.resultLater) : nil

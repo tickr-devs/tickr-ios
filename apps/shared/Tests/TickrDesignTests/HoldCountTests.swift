@@ -58,6 +58,19 @@ import Testing
     #expect(log.acted == 0 && log.ignored.isEmpty)
   }
 
+  @Test("A card switched off in the middle of a hold lets go of it; one that is on keeps it")
+  func switchedOff() {
+    let log = Log()
+    count(log).start()
+    count(log).switched()
+    #expect(log.holding && log.progress == 1)
+    count(log, enabled: false).switched()
+    #expect(!log.holding && log.progress == 0)
+    // On again under the same finger: the hold is over, and its end sends nothing.
+    count(log).finish()
+    #expect(log.ignored == [false] && log.acted == 0)
+  }
+
   @Test("A hold let go by the app in the middle, or begun while the card was off, was not refused by its place")
   func ignoredForAnotherReason() {
     let log = Log()

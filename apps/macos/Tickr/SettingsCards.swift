@@ -39,20 +39,19 @@ struct SettingsCard<Content: View, Trailing: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(spacing: Tokens.Space.s) {
-        HStack(spacing: Tokens.Space.xs) {
-          CardLabel(title)
-          if let info {
-            // What the card is about, on hover, as the design's ⓘ beside the label.
-            Image(systemName: Self.infoSymbol)
-              .font(Tokens.Typography.annotation)
-              .foregroundStyle(Palette.textQuaternary)
-              .plainTip(info)
-              .accessibilityLabel(Text(info))
-          }
+      // In a narrow sheet the badges take a line under the title: beside it they were left one letter
+      // of width.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Tokens.Space.s) {
+          heading
+          Spacer(minLength: Tokens.Space.s)
+          // Its own width: in a card just wide enough the row offered it an equal share, too little.
+          trailing.fixedSize()
         }
-        Spacer(minLength: Tokens.Space.s)
-        trailing
+        VStack(alignment: .leading, spacing: Tokens.Space.s) {
+          heading
+          trailing
+        }
       }
       content
       if let footnote {
@@ -68,6 +67,20 @@ struct SettingsCard<Content: View, Trailing: View>: View {
     // Every card's padding, so a footer link (`FooterDetail`) reaches the card's edges.
     .padding(Tokens.Space.l)
     .tickrCard(radius: Self.radius)
+  }
+
+  private var heading: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      CardLabel(title)
+      if let info {
+        // What the card is about, on hover, as the design's ⓘ beside the label.
+        Image(systemName: Self.infoSymbol)
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
+          .plainTip(info)
+          .accessibilityLabel(Text(info))
+      }
+    }
   }
 }
 
@@ -150,6 +163,8 @@ struct StatTile: View {
   let value: String
   let label: LocalizedStringResource
   let dot: Color?
+  @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   init(value: String, label: LocalizedStringResource) {
     self.value = value
@@ -165,7 +180,21 @@ struct StatTile: View {
 
   var body: some View {
     Group {
-      if let dot {
+      if let dot, typeSize.isAccessibilitySize {
+        // The words and the figure have no room beside each other: the figure goes under them.
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          PulseDot(dot, pulsing: false)
+          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+            labelWords
+              .font(Tokens.Typography.body)
+              .foregroundStyle(Palette.textSecondary)
+            Text(verbatim: value)
+              .font(Tokens.Typography.bodyMono.weight(.bold))
+              .foregroundStyle(Palette.textPrimary)
+              .wholeAtLargestText()
+          }
+        }
+      } else if let dot {
         HStack(spacing: Tokens.Space.s) {
           PulseDot(dot, pulsing: false)
           Text(label)
@@ -181,7 +210,8 @@ struct StatTile: View {
           Text(verbatim: value)
             .font(Tokens.Typography.metric)
             .foregroundStyle(Palette.textPrimary)
-          Text(label)
+            .wholeAtLargestText()
+          labelWords
             .font(Tokens.Typography.body)
             .foregroundStyle(Palette.textTertiary)
         }
@@ -194,5 +224,18 @@ struct StatTile: View {
     .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
       .strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
     .accessibilityElement(children: .combine)
+  }
+
+  /// The label on a line of its own, under a figure or over one: it wraps only between its words, and at the accessibility text sizes a word
+  /// wider than the tile is written smaller.
+  @ViewBuilder private var labelWords: some View {
+    let words = WholeWords(labelText)
+    if typeSize.isAccessibilitySize { SizedToFit { words } } else { words }
+  }
+
+  private var labelText: String {
+    var label = label
+    label.locale = locale
+    return String(localized: label)
   }
 }

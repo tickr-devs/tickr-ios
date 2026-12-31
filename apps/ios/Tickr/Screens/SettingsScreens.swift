@@ -165,8 +165,9 @@ struct StatusScreen: View {
       if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
       connectionCard.cardRise(step: Order.connection.rawValue)
       if model.isConfigured {
-        SessionSection(session: model.settings?.session, times: model.jobs?.session,
-          cause: model.jobs?.sessionCauseText, moving: SessionSection.stripesMove(reduceMotion: reduceMotion, model: model))
+        SessionSection(
+          shown: SessionSection.Shown(model.jobs?.session, cause: model.jobs?.sessionCauseText, error: model.jobsError),
+          moving: SessionSection.stripesMove(reduceMotion: reduceMotion, model: model))
           .cardRise(step: Order.session.rawValue)
         SettingsCard(nil) { checkRow }.cardRise(step: Order.check.rawValue)
       }
@@ -192,32 +193,31 @@ struct StatusScreen: View {
       // The design's commands under the state (board PCalSettings): Pause new entries (or Resume)
       // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start
       // the bot's held card (preflight first) when stopped. A command on its way stands here until
-      // the bot answers, as in bot control.
-      let runs = model.isFresh || model.desk.busy
+      // the bot answers, as in bot control. While the link is down they keep their places, off, and
+      // say why.
       switch model.botCards {
       case .start: StartBotCard()
       case .stop: stopCard
       case .entriesAndStop:
-        if runs {
-          EntriesCard()
-          stopCard
-        }
+        EntriesCard()
+        stopCard
       case .none: EmptyView()
       }
-      LeftNotes(besides: model.botCards == .entriesAndStop && !runs ? [] : model.shownPresses)
+      LeftNotes(besides: model.shownPresses)
     }
   }
 
-  /// Stop bot opens bot control; once the stop is sent, its progress stands in the button's place.
+  /// Stop bot opens bot control; once the stop is sent, its progress stands in the button's place,
+  /// and while the link is down the same card, off, with the reason on it.
   @ViewBuilder private var stopCard: some View {
     let card = model.stopCard
-    if card.phase == .ready {
+    if card.phase == .ready, model.linkRest == nil {
       FollowedCard(card.press) {
         Button { showControl = true } label: {
           Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
         }
         .buttonStyle(.command(.destructive))
-        .commandOff(!model.canCommand, model.linkRest)
+        .disabled(!model.canCommand)
         .accessibilityIdentifier(AccessibilityID.botControl)
         .fixedSize(horizontal: false, vertical: true)
       }
@@ -369,7 +369,7 @@ struct AdvancedScreen: View {
           SettingsForm(SystemText.title, back: L10n.Settings.advanced) { SystemSection() }
         } label: {
           SettingsRow(SystemText.title, systemImage: Self.systemSymbol, tone: .profit) {
-            if let value = SystemRowValue.make(model.system) { value.text.foregroundStyle(value.color) }
+            if let value = SystemRowValue.make(model.system, silent: model.botSilent) { value.text.foregroundStyle(value.color) }
           }
         }
       }

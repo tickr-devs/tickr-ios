@@ -19,10 +19,11 @@ public struct PositionMarks: Hashable, Sendable {
   public let unrealized: Decimal
   /// (last − entry) / (entry − stop); nil when the stop is unknown or not below the entry.
   public let resultR: Decimal?
-  /// Lowest low − entry per share (zero or less): the most the position has been against us; nil
-  /// without bars, since one bid cannot say how far the price went.
+  /// (lowest low − entry) × quantity, in dollars (zero or less): the most the position has been
+  /// against us; nil without bars, since one bid cannot say how far the price went.
   public let adverse: Decimal?
-  /// Highest high − entry per share (zero or more): the most it has been for us; nil without bars.
+  /// (highest high − entry) × quantity, in dollars (zero or more): the most it has been for us; nil
+  /// without bars.
   public let favorable: Decimal?
   /// The same two in R, when R is defined.
   public let adverseR: Decimal?
@@ -112,8 +113,8 @@ public struct PositionMarks: Hashable, Sendable {
     lastAt = newest.at
     isLive = newest.isLive
     unrealized = (last - entry) * basis.quantity
-    self.adverse = adverse
-    self.favorable = favorable
+    self.adverse = adverse.map { $0 * basis.quantity }
+    self.favorable = favorable.map { $0 * basis.quantity }
     resultR = risk.map { (last - entry) / $0 }
     adverseR = risk.flatMap { risk in adverse.map { $0 / risk } }
     favorableR = risk.flatMap { risk in favorable.map { $0 / risk } }

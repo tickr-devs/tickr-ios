@@ -18,6 +18,18 @@ struct ActivityView: View {
       case .journal: return L10n.Activity.journal
       }
     }
+
+    /// The panes `day` has something for: without its decisions the bot can not say what was not
+    /// taken, and without its events there is no journal. Every pane of today (`day` nil).
+    static func shown(of day: DaySummary?) -> [Pane] {
+      allCases.filter { pane in
+        switch pane {
+        case .trades: return true
+        case .skipped: return day?.has(.decisions) ?? true
+        case .journal: return day?.has(.events) ?? true
+        }
+      }
+    }
   }
 
   /// Order in which the blocks rise in (`rise(step:)`); list rows follow one step apart.
@@ -27,7 +39,12 @@ struct ActivityView: View {
   @State private var activity = Container.shared.activityModel()
   /// The open positions' marks (last price, R), as on Positions.
   @State private var prices = Container.shared.positionsModel()
-  @State private var section: Pane = .trades
+  /// The pane picked last; `section` is the one that shows.
+  @State private var picked: Pane = .trades
+
+  private var shownPanes: [Pane] { Pane.shown(of: activity.summary) }
+  /// The picked pane, or Trades on a day that has nothing for it.
+  private var section: Pane { shownPanes.contains(picked) ? picked : .trades }
 
   var body: some View {
     // The day is picked on Home only (board PHomeHeader); Activity shows the app's shown day.
@@ -68,7 +85,7 @@ struct ActivityView: View {
     // A tap on Home's ticker: today's pane that lists the event, its line marked.
     .onChange(of: model.journalFocus?.id, initial: true) { _, id in
       guard id != nil, let event = model.journalFocus else { return }
-      section = Board.isRefusal(event) ? .skipped : .journal
+      picked = Board.isRefusal(event) ? .skipped : .journal
     }
     .task(id: model.connection.url) {
       guard let url = model.connection.url else { return }
@@ -198,8 +215,10 @@ struct ActivityView: View {
   /// The pane picker and the chosen pane: today's when `status` is given, else the past day's.
   @ViewBuilder
   private func panes(status: StatusV1?) -> some View {
-    paneControl
-      .rise(step: Order.picker.rawValue)
+    if shownPanes.count > 1 {
+      paneControl
+        .rise(step: Order.picker.rawValue)
+    }
     Group {
       switch section {
       case .trades:
@@ -217,7 +236,7 @@ struct ActivityView: View {
               L10n.Activity.noTradesThatDayBody))
         }
       case .skipped:
-        NotTaken(groups: activity.skipped, failure: activity.skippedFailure)
+        NotTaken(groups: activity.skipped, failure: activity.skippedFailure, resting: restingDay)
       case .journal:
         if let read = activity.journalDay == skippedKey.day ? activity.journal : nil {
           let lines = Board.withResults(read, Board.sales(today: status?.tradesToday, recorded: activity.day?.trades))
@@ -261,15 +280,15 @@ extension ActivityView {
   /// The pane control as on the design: three segments on a card, the chosen one raised; when
   /// they do not fit side by side (large text) they wrap onto rows, each title whole.
   fileprivate var paneControl: some View {
-    SegmentSwitch(options: Pane.allCases.map { ($0, Text($0.title)) }, selection: $section,
-      identifier: AccessibilityID.activitySection)
+    SegmentSwitch(options: shownPanes.map { ($0, Text($0.title)) },
+      selection: Binding(get: { section }, set: { picked = $0 }), identifier: AccessibilityID.activitySection)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(L10n.Activity.show))
   }
 }
 
 /// What a day card shows: the net result, the counts and the running total of closed trades.
-private struct DayFigures: Equatable {
+struct DayFigures: Equatable {
   /// The day's trades counted for the chips under the result; `open` only for today.
   struct Tally: Hashable {
     let closed: Int
@@ -335,9 +354,10 @@ private struct DayFigures: Equatable {
   }
 }
 
-private struct DayCard: View {
-  /// Size of the day's result curve, in points.
-  static let curveSize = CGSize(width: 120, height: 50)
+/// A day's result with its counts and its curve, at the top of Activity and over a past day.
+struct DayCard: View {
+  /// Height of the day's result curve, in points.
+  static let curveHeight: CGFloat = 50
   /// Symbols of the day's chips: closed trades, wins, losses, open positions.
   static let closedSymbol = "checkmark"
   static let winsSymbol = "arrow.up"
@@ -351,61 +371,128 @@ private struct DayCard: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    // At accessibility text sizes the curve goes under the figures, so the result keeps the width.
-    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.m))
-      : AnyLayout(HStackLayout(spacing: Tokens.Space.m))
-    layout {
-      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        HStack(spacing: Tokens.Space.s) {
-          // One pulse per real change of the day's tally (a trade closed, a position opened).
-          if live { PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: figures.tally) }
-          Text(verbatim: label)
-        }
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textTertiary)
-        // Counts up from zero as the card appears, redrawn in place at each step: a rolling
-        // digit transition over the count's long spring left the digits between this line and
-        // the chips for most of a second.
-        Group {
-          if let result = figures.result {
-            CountingText(NSDecimalNumber(decimal: result).doubleValue, period: label) { Money.signedUSD(Decimal($0)) }
-              .foregroundStyle(Palette.result(result))
-          } else {
-            Text(verbatim: Format.missing)
-              .foregroundStyle(Palette.textQuaternary)
-          }
-        }
-        .font(Tokens.Typography.titleMonoBold)
-        // As on the design: the day's counts as chips; VoiceOver reads the sentence.
-        ChipFlow {
-          IconMetric(Self.closedSymbol, label: L10n.Activity.hintClosed, value: String(figures.tally.closed),
-            compact: true)
-          IconMetric(Self.winsSymbol, label: L10n.Activity.hintWins,
-            value: String(localized: L10n.Activity.chipWins(figures.tally.wins)), tone: .profit,
-            color: Tone.profit.text, compact: true)
-          IconMetric(Self.lossesSymbol, label: L10n.Activity.hintLosses,
-            value: String(localized: L10n.Activity.chipLosses(figures.tally.losses)), tone: .series,
-            color: Tone.series.text, compact: true)
-          if let open = figures.tally.open, open > 0 {
-            IconMetric(Self.openSymbol, label: L10n.Activity.hintOpen,
-              value: String(localized: L10n.Activity.chipOpen(open)), tone: .accent, color: Tone.accent.text,
-              compact: true)
-          }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(figures.counts))
-      }
-      Spacer(minLength: 0)
+    // One layout that moves the curve, never a choice of whole arrangements: a view made anew for
+    // another arrangement would count the result up from zero again and lose the dot's pulse.
+    DayCardLayout(stacked: typeSize.isAccessibilitySize) {
+      result
       // A day without closed trades has no curve; one point would draw as a lone ring.
       if figures.curve.count > 1 {
         // The day's result colour, as its figure (IOSActivity: green, red, muted at zero).
         DrawnSparkline(values: figures.curve, color: figures.result.map(Palette.result) ?? Palette.textQuaternary)
-          .frame(width: Self.curveSize.width, height: Self.curveSize.height)
+          .frame(height: Self.curveHeight)
       }
     }
+    // Stacked, the figures would leave the card narrower than the page.
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .tickrCard()
+  }
+
+  /// The day, its result and its counts. The day and the counts wrap, so they ask for no width of their
+  /// own: the result alone decides whether the curve fits beside it.
+  private var result: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      HStack(spacing: Tokens.Space.s) {
+        // One pulse per real change of the day's tally (a trade closed, a position opened).
+        if live { PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: figures.tally) }
+        Text(verbatim: label)
+      }
+      .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle(Palette.textTertiary)
+      // Counts up from zero as the card appears, redrawn in place at each step: a rolling
+      // digit transition over the count's long spring left the digits between this line and
+      // the chips for most of a second.
+      Group {
+        if let result = figures.result {
+          CountingFigure(NSDecimalNumber(decimal: result).doubleValue, period: label, format: {
+            Money.signedUSD(Decimal($0))
+          }, content: { counted in
+            // On one line at every text size, never "+" alone over the amount.
+            WholeFigure(Money.signedUSD(result), font: Tokens.Typography.titleMonoBold) { counted }
+          })
+          .foregroundStyle(Palette.result(result))
+        } else {
+          Text(verbatim: Format.missing)
+            .foregroundStyle(Palette.textQuaternary)
+        }
+      }
+      .font(Tokens.Typography.titleMonoBold)
+      // As on the design: the day's counts as chips; VoiceOver reads the sentence.
+      ChipFlow {
+        IconMetric(Self.closedSymbol, label: L10n.Activity.hintClosed, value: String(figures.tally.closed),
+          compact: true)
+        IconMetric(Self.winsSymbol, label: L10n.Activity.hintWins,
+          value: String(localized: L10n.Activity.chipWins(figures.tally.wins)), tone: .profit,
+          color: Tone.profit.text, compact: true)
+        IconMetric(Self.lossesSymbol, label: L10n.Activity.hintLosses,
+          value: String(localized: L10n.Activity.chipLosses(figures.tally.losses)), tone: .series,
+          color: Tone.series.text, compact: true)
+        if let open = figures.tally.open, open > 0 {
+          IconMetric(Self.openSymbol, label: L10n.Activity.hintOpen,
+            value: String(localized: L10n.Activity.chipOpen(open)), tone: .accent, color: Tone.accent.text,
+            compact: true)
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(figures.counts))
+      .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
+
+/// The day card's figures and its curve: the figures' line stays whole, so beside a long result the
+/// curve gives way first, then goes under the figures, as at accessibility text sizes (`stacked`).
+struct DayCardLayout: Layout {
+  /// Width of the curve where the result leaves it room, in points.
+  static let curveWidth: CGFloat = 120
+  /// Width of the curve beside a result too long for its whole width, in points.
+  static let curveNarrow: CGFloat = 60
+  /// Between the figures and the curve, in points.
+  static let gap = Tokens.Space.m
+
+  /// The curve stands under the figures whatever the room.
+  let stacked: Bool
+
+  /// The width of the curve beside figures `figures` points wide in `room` points; nil when it goes
+  /// under them.
+  static func curve(beside figures: CGFloat, room: CGFloat) -> CGFloat? {
+    [curveWidth, curveNarrow].first { figures + gap + $0 <= room }
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let frames = frames(width: proposal.width, subviews: subviews)
+    return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for (subview, frame) in zip(subviews, frames(width: bounds.width, subviews: subviews)) {
+      subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+        proposal: ProposedViewSize(frame.size))
+    }
+  }
+
+  /// The figures' frame, then the curve's when there is one, from the top leading corner.
+  private func frames(width: CGFloat?, subviews: Subviews) -> [CGRect] {
+    guard let figures = subviews.first else { return [] }
+    let least = figures.sizeThatFits(.unspecified).width
+    let whole = subviews.count > 1 && !stacked ? least + Self.gap + Self.curveWidth : least
+    let room = width.map { $0.isFinite ? $0 : whole } ?? whole
+    func size(_ subview: LayoutSubview, _ width: CGFloat) -> CGSize {
+      CGSize(width: width, height: subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+    }
+    guard let line = subviews.dropFirst().first else { return [CGRect(origin: .zero, size: size(figures, room))] }
+    guard !stacked, let curve = Self.curve(beside: least, room: room) else {
+      let top = size(figures, room)
+      return [CGRect(origin: .zero, size: top),
+        CGRect(origin: CGPoint(x: 0, y: top.height + Self.gap), size: size(line, min(Self.curveWidth, room)))]
+    }
+    let sizes = [size(figures, room - Self.gap - curve), size(line, curve)]
+    let height = sizes.map(\.height).max() ?? 0
+    return zip(sizes, [0, room - curve]).map { size, x in
+      CGRect(origin: CGPoint(x: x, y: (height - size.height) / 2), size: size)
+    }
   }
 }
 
@@ -455,7 +542,7 @@ struct TradeLine: Identifiable {
     openedAt = trade.openedAt.date
     closedAt = trade.closedAt.date
     exitReason = trade.exitReason
-    quantity = trade.quantity.text
+    quantity = trade.quantity.grouped
     entryPrice = Money.price(trade.entryPrice.value)
     exitPrice = Money.price(trade.exitPrice.value)
     result = trade.resultUsd.value
@@ -476,7 +563,7 @@ struct TradeLine: Identifiable {
     openedAt = trade.openedAt.date
     closedAt = trade.closedAt.date
     exitReason = trade.exitReason
-    quantity = trade.quantity.text
+    quantity = trade.quantity.grouped
     entryPrice = Money.price(trade.entryPrice.value)
     exitPrice = Money.price(trade.exitPrice.value)
     result = trade.resultUsd.value
@@ -557,8 +644,8 @@ private struct TradesList: View {
   }
 
   /// An open position: symbol, fill time, the OPEN tag and R while current; under it the shares at
-  /// the entry price, the price now, and the stop with its state ("10 @ 12.34 · now 12.53 · stop
-  /// 11.90 · Verified"), plus how many times the entry was sent when it was not once.
+  /// the entry price, the price now, and the stop with its state (`openFacts`), plus how many
+  /// times the entry was sent when it was not once.
   private func openRow(_ position: Position) -> some View {
     let mark = marks[position.symbol]
     let result = mark.flatMap { mark in
@@ -576,7 +663,8 @@ private struct TradesList: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           if !typeSize.stacksRows { result?.fixedSize() }
         }
-        Text(Self.openLine(position, in: model.status, mark: mark))
+        PartsText(Self.openFacts(position, in: model.status, current: model.isFresh, mark: mark))
+          .foregroundStyle(Palette.textSecondary)
           .font(Tokens.Typography.captionMono)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -593,31 +681,31 @@ private struct TradesList: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// "10 @ 12.34 · now 12.53 · stop 11.90 · Verified": the stop in its state's colour, a repeated
-  /// entry send in pink.
-  static func openLine(_ position: Position, in status: StatusV1?, mark: PositionMarks?) -> AttributedString {
-    let state = status?.coverState(position) ?? position.stop.state
-    var text = AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.text,
-      Money.price(position.entryPrice.value))))
-    text.swiftUI.foregroundColor = Palette.textSecondary
+  /// "10 @ 12.34 · now 12.53 · stop 11.90 · verified": the stop in its state's colour, amber with
+  /// the time of its last check while the bot is silent (`current` false), a repeated entry send in pink.
+  static func openFacts(
+    _ position: Position, in status: StatusV1?, current: Bool, mark: PositionMarks?
+  ) -> [AttributedString] {
+    let said = status?.stopSaid(position, current: current)
+    let state = said?.state ?? position.stop.state
+    var facts = [AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.grouped,
+      Money.price(position.entryPrice.value))))]
     if let mark {
       let price = Money.price(mark.last)
-      var now = AttributedString(Format.separator
-        + String(localized: mark.isLive ? L10n.Activity.nowPrice(price) : L10n.Activity.lastPrice(price)))
-      now.swiftUI.foregroundColor = Palette.textSecondary
-      text += now
+      facts.append(AttributedString(
+        String(localized: mark.isLive ? L10n.Activity.nowPrice(price) : L10n.Activity.lastPrice(price))))
     }
-    var stop = AttributedString(Format.separator + String(localized: L10n.Activity.stopDetail(
+    var stop = AttributedString(String(localized: L10n.Activity.stopDetail(
       position.stop.price.map { Money.price($0.value) } ?? Format.missing,
-      status?.coverTitle(position) ?? Board.stopStateTitle(state))))
+      said?.title ?? Board.stopStateTitle(state))))
     stop.swiftUI.foregroundColor = state.tone.text
-    text += stop
+    facts.append(stop)
     if let sends = position.entry.sends, sends != 1 {
-      var sent = AttributedString(Format.separator + String(localized: L10n.Activity.sentTimes(sends)))
+      var sent = AttributedString(String(localized: L10n.Activity.sentTimes(sends)))
       sent.swiftUI.foregroundColor = Tone.loss.text
-      text += sent
+      facts.append(sent)
     }
-    return text
+    return facts
   }
 
   /// A closed trade: symbol, open–close time and the exit reason's tag, then the result before the
@@ -669,8 +757,11 @@ private struct TradesList: View {
 /// many and what they would have made together (the bot's what-if replays, `WhatIfSummary`).
 /// Repeats on one symbol for one reason are one card, which opens in place for the what-if.
 private struct NotTaken: View {
+  @Environment(AppModel.self) private var model
   let groups: [SkippedGroup]?
   let failure: String?
+  /// The last session listed in place of a closed day's status; nil for the status's or a picked day.
+  let resting: WireDate?
   /// Rows a new read brought while the list was on screen: each flashes once.
   @State private var arrived: Set<String> = []
   /// Cards open on their what-if.
@@ -698,8 +789,16 @@ private struct NotTaken: View {
           Text(L10n.Activity.notTakenNone)
         }
       } else {
-        NotTakenHeader(count: groups.count, summary: WhatIfSummary.make(groups))
+        NotTakenHeader(signals: groups.reduce(0) { $0 + $1.count }, setups: groups.count, summary: WhatIfSummary.make(groups))
           .rise(step: ActivityView.Order.list.rawValue)
+        // A card of its own, as every row of the pane; none on a day without a refusal.
+        let signals = groups.flatMap(\.signals)
+        if signals.contains(where: { $0.admission == .refused }) {
+          RefusedTally(signals) { model.showRefusals(resting: resting) }
+            .padding(.horizontal, Tokens.Space.m)
+            .tickrCard()
+            .rise(step: ActivityView.Order.list.rawValue)
+        }
       }
       VStack(spacing: Tokens.Space.s) {
         ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
@@ -723,12 +822,15 @@ private struct NotTaken: View {
 /// "4 not taken" and, when any replay ran, "If taken: +$6.00": dollars only,
 /// since R weighs each setup by its own stop and may differ in sign; each row says its R.
 private struct NotTakenHeader: View {
-  let count: Int
+  /// Every signal not taken, repeats too, as the blocked ones under it are counted.
+  let signals: Int
+  /// The rows below, one a setup, as the what-if replays them.
+  let setups: Int
   let summary: WhatIfSummary?
 
   /// The summary, only when at least one setup was replayed: a sum of nothing is no result.
   private var replayed: WhatIfSummary? {
-    guard let summary, summary.notReplayed < count else { return nil }
+    guard let summary, summary.notReplayed < setups else { return nil }
     return summary
   }
 
@@ -749,7 +851,7 @@ private struct NotTakenHeader: View {
   }
 
   private var countText: some View {
-    Text(L10n.Activity.notTakenCount(count))
+    Text(L10n.Activity.notTakenCount(signals))
       .font(Tokens.Typography.annotationBold)
       .foregroundStyle(Palette.textTertiary)
   }
@@ -771,7 +873,7 @@ private struct NotTakenHeader: View {
 }
 
 /// One card of the Not taken pane, three lines as on the board: the symbol, its time (with the
-/// repeats) and the what-if result in R; what rule refused it; the rule's detail. It opens in
+/// repeats) and the what-if result in R; the cause; whose rule it was and its value. It opens in
 /// place for the what-if levels and result, the prices after and how the replay was made.
 private struct SkippedRow: View {
   let group: SkippedGroup
@@ -779,12 +881,12 @@ private struct SkippedRow: View {
   var arrived = false
   @Binding var isOpen: Bool
 
-  /// "16:27" or, for repeats, "16:27–16:29 ×3"; repeats within one minute (or on one bar)
+  /// When the bot decided: "16:27" or, for repeats, "16:27–16:29 ×3"; repeats within one minute (or on one bar)
   /// read "16:27 ×3", never "16:27–16:27".
   private var when: String {
-    let first = Format.time(group.first.at.date)
+    let first = Format.time(group.first.decidedAt)
     guard group.count > 1 else { return first }
-    let last = Format.time(group.latest.at.date)
+    let last = Format.time(group.latest.decidedAt)
     let span = last == first ? first : first + Format.timeRange + last
     return span + ChartFormat.space + String(localized: L10n.Activity.repeats(group.count))
   }
@@ -967,49 +1069,18 @@ struct AfterLine: View {
   }
 }
 
-/// A refusal in words: what the rule is, then the bot's detail with its times in New York.
+/// A refusal in words: the rule's title, then whose rule it is and its value beside its limit.
+/// A cause this app has no words for reads "Other reason", never the bot's code or its text.
 private struct CauseText: View {
   let cause: RefusalCause
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      Group {
-        if let code = cause.known {
-          Text(L10n.Cause.title(code))
-        } else if cause.hasCode {
-          // A code this app has no words for is never shown; its detail follows.
-          Text(L10n.Cause.other)
-        }
-      }
-      .font(Tokens.Typography.callout)
-      .foregroundStyle(Palette.textSecondary)
-      Group {
-        if cause.titleSaysAll {
-          EmptyView()
-        } else if let cooldown = cause.cooldown {
-          Text(L10n.Cause.cooldownDetail(Format.time(cooldown.loss), Format.time(cooldown.until)))
-        } else if cause.known == nil, !cause.hasCode {
-          // Prose the bot wrote without a code: as written, times made readable.
-          Text(verbatim: cause.detail.isEmpty ? cause.code
-            : cause.code + RefusalCause.separator + cause.readable(time: Format.time))
-        } else if cause.known == nil {
-          if !cause.detail.isEmpty {
-            Text(verbatim: cause.readable(time: Format.time))
-          }
-        } else if let phrase = cause.phrase {
-          // The detail in the person's language, from the refusal's code and values.
-          Text(verbatim: phrase)
-        } else if !cause.detail.isEmpty {
-          Text(verbatim: cause.readable(time: Format.time))
-        }
-        // A refusal that ends at a known time (sent structured) says when entries may resume.
-        if cause.cooldown == nil, let until = cause.until {
-          Text(L10n.Cause.until(Format.time(until)))
-        }
-      }
-      .font(Tokens.Typography.annotation)
-      .foregroundStyle(Palette.textQuaternary)
-      .fixedSize(horizontal: false, vertical: true)
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      Text(cause.known.map(L10n.Cause.title) ?? L10n.Cause.other)
+        .font(Tokens.Typography.callout.weight(.semibold))
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+      RefusedRuleLine(owner: cause.owner, value: cause.value)
     }
   }
 }

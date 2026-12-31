@@ -105,6 +105,7 @@ struct AnotherStrategySheet: View {
       }
     }
     .padding(Tokens.Space.m)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard(radius: Tokens.Radius.card)
   }
 

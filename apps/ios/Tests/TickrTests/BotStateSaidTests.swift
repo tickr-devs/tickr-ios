@@ -43,6 +43,54 @@ import TickrKit
   }
 }
 
+/// The bot sheet's heading agrees with the bot's row behind it.
+@Suite struct BotSheetHeadingTests {
+  private static func text(_ heading: BotSheetHeading) -> String { String(localized: heading.title) }
+
+  @Test("A bot that is heard: its state, and its entries when they are held")
+  func heard() throws {
+    let state = String(localized: BotState.running.title)
+    let running = BotSheetHeading.of(try BotStateSaidTests.status(), run: .running, fresh: true)
+    #expect(Self.text(running) == String(localized: L10n.Control.state(state)))
+    #expect(running.tone == .accent && running.live)
+    let paused = BotSheetHeading.of(try BotStateSaidTests.status(paused: true), run: .running, fresh: true)
+    #expect(Self.text(paused) == String(localized: L10n.Control.statePaused(state)))
+    #expect(paused.tone == .warning && paused.live)
+  }
+
+  @Test("A bot nobody hears from now is not called running, nor its entries paused", arguments: [true, false])
+  func unheard(paused: Bool) throws {
+    let status = try BotStateSaidTests.status(paused: paused)
+    let heading = BotSheetHeading.of(status, run: .silent(start: nil), fresh: false)
+    let row = BotStateSaid.of(status, run: .silent(start: nil), fresh: false)
+    #expect(Self.text(heading) == String(localized: L10n.Control.state(row.title)))
+    #expect(heading.tone == row.tone && !heading.live)
+  }
+
+  @Test("Off by its schedule, or just starting, is said calmly, and the bot is named once")
+  func calm() throws {
+    let status = try BotStateSaidTests.status()
+    let off = BotRun.off(start: .now, end: .now, weekend: false)
+    let until = try #require(off.shortText)
+    let resting = BotSheetHeading.of(status, run: off, fresh: false)
+    #expect(Self.text(resting) == String(localized: L10n.Control.state(until)))
+    #expect(resting.tone == .neutral && !resting.live)
+    let starting = BotSheetHeading.of(status, run: .starting(start: .now), fresh: false)
+    #expect(Self.text(starting) == String(localized: L10n.Control.state(String(localized: BotState.starting.title))))
+    #expect(starting.tone == .neutral && !starting.live)
+  }
+
+  @Test("A stopped bot's last status holds; without any status the state is unknown")
+  func stoppedAndUnknown() throws {
+    let stopped = BotSheetHeading.of(try BotStateSaidTests.status("stopped"), run: nil, fresh: false)
+    #expect(Self.text(stopped) == String(localized: L10n.Control.state(String(localized: BotState.stopped.title))))
+    #expect(stopped.tone == .neutral && !stopped.live)
+    let unknown = BotSheetHeading.of(nil, run: nil, fresh: false)
+    #expect(Self.text(unknown) == String(localized: L10n.Control.unknown))
+    #expect(!unknown.live)
+  }
+}
+
 /// What Settings' menu says of the bot in a word, beside "Status and control".
 @Suite struct SettingsStatusTests {
   private static func word(

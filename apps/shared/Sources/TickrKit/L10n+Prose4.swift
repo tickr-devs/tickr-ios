@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A cause the API writes itself (`<field>_codes`). close_in_progress
+  static var proseReasonCloseInProgress: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.close_in_progress",
+      defaultValue: "A close is in progress; stop the bot again after it completes", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). trades_still_open (values: count)
   static var proseReasonTradesStillOpen: LocalizedStringResource {
     LocalizedStringResource("kit.prose.trades_still_open",

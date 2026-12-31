@@ -122,11 +122,15 @@ struct SignInModelTests {
     ])
     model.email = "owner@example.com"
     model.password = "pw"
+    // The eye hid it while it was typed: the sign-in's own emptying ends that guard too.
+    model.passwordHidden()
     await model.signInWithPassword()
     model.code = "123456"
     await model.verify()
     #expect(model.problem == nil)
     #expect(BotTokens.kept(in: keychain)?.deviceKey == OneKey.name)
+    #expect(model.password.isEmpty && model.keptPassword == nil)
+    #expect(model.passwordChanged(to: "") == .stand)
   }
 
   @Test("Closing the passkey sheet says nothing")
@@ -156,5 +160,76 @@ struct SignInModelTests {
     let expired = SignInModel(device: .iPad, ended: .expired).problem
     #expect(expired.map { String(localized: $0.title(on: .iPad)) } == "Your session expired.")
     #expect(String(localized: SignInProblem.line(.expired)) == "Sign in again.")
+  }
+}
+
+/// The first key in the hidden password field after the eye hid it (`PasswordKeep`), and the
+/// code tiles' keyboard.
+@Suite("Sign-in fields", .container, .serialized)
+@MainActor struct SignInFieldTests {
+  @Test("A character after the kept password goes after it; a delete takes its last character")
+  func keyAfterTheEye() {
+    #expect(PasswordKeep.after(kept: "made-up", typed: "c") == .replace("made-upc"))
+    #expect(PasswordKeep.after(kept: "made-up", typed: "") == .waitForKey)
+    #expect(PasswordKeep.afterTurn(kept: "made-up", typed: "") == .replace("made-u"))
+    #expect(PasswordKeep.afterTurn(kept: "made-up", typed: "c") == .stand)
+    // A one-character password followed by the same character, after the emptying.
+    #expect(PasswordKeep.after(kept: "a", typed: "a") == .replace("aa"))
+  }
+
+  @Test("Plain typing, a paste and an empty kept password stand as typed")
+  func typingStands() {
+    #expect(PasswordKeep.after(kept: "made-up", typed: "made-upc") == .stand)
+    #expect(PasswordKeep.after(kept: "made-up", typed: "pasted secret") == .stand)
+    #expect(PasswordKeep.after(kept: "", typed: "c") == .stand)
+    #expect(PasswordKeep.after(kept: "made-up", typed: "made-up") == .keep)
+  }
+
+  /// What the secure field does on iOS: it writes the text, then `onChange` sees the change.
+  @discardableResult
+  func write(_ typed: String, into model: SignInModel) -> PasswordKeep.Decision {
+    model.password = typed
+    return model.passwordChanged(to: typed)
+  }
+
+  @Test("The model keeps the password only between the eye hiding it and the next key")
+  func modelGuard() {
+    let model = SignInModel(device: .iPhone, ended: nil)
+    model.password = "old"
+    model.passwordHidden()
+    #expect(write("n", into: model) == .replace("oldn"))
+    #expect(model.password == "oldn" && model.keptPassword == nil)
+    #expect(write("oldnx", into: model) == .stand && model.password == "oldnx")
+
+    model.passwordHidden()
+    #expect(write("", into: model) == .waitForKey && model.password.isEmpty)
+    model.turnEnded(after: "oldnx")
+    #expect(model.password == "oldn" && model.keptPassword == nil)
+
+    model.passwordHidden()
+    model.dropKeptPassword()
+    #expect(write("n", into: model) == .stand && model.password == "n")
+
+    model.passwordHidden()
+    model.show(.forgot)
+    #expect(model.keptPassword == nil)
+  }
+
+  @Test("The same character after a one-character password is a key when the field was emptied first")
+  func sameCharacter() {
+    let model = SignInModel(device: .iPhone, ended: nil)
+    model.password = "a"
+    model.passwordHidden()
+    #expect(write("", into: model) == .waitForKey)
+    #expect(write("a", into: model) == .replace("aa"))
+    model.turnEnded(after: "a")
+    #expect(model.password == "aa" && model.keptPassword == nil)
+  }
+
+  @Test("The iPad's code tiles take the docked keyboard; the iPhone's the number pad")
+  func codeKeyboard() {
+    #expect(CodeCells.docksKeyboard(on: .iPad))
+    #expect(!CodeCells.docksKeyboard(on: .iPhone))
+    #expect(!CodeCells.docksKeyboard(on: .mac))
   }
 }

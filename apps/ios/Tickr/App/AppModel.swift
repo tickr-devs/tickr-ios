@@ -24,10 +24,17 @@ struct Notice: Identifiable, Equatable {
 
   let id = UUID()
   let text: String
+  /// A second line under the text, smaller; nil without one.
+  let detail: String?
   let tone: Tone
+  /// What VoiceOver reads out: the text, then the second line.
+  var spoken: String { [text, detail].compactMap(\.self).joined(separator: Self.pause) }
+  /// Between the two: a pause.
+  static let pause = ". "
 
-  init(_ text: LocalizedStringResource, tone: Tone) {
+  init(_ text: LocalizedStringResource, detail: String? = nil, tone: Tone) {
     self.text = String(localized: text)
+    self.detail = detail
     self.tone = tone
   }
 }
@@ -91,6 +98,8 @@ final class AppModel {
   /// The notification settings (GET /alerts) and the owner's changes on their way, read while
   /// Settings is on screen.
   let alertRouting = AlertRouting()
+  /// The bot's trading rules and the owner's change on its way ("Trading rules").
+  let tradingRules = TradingRulesStore()
   /// The bot day whose jobs were read for the headline's countdown (today's session); nil until
   /// they are, so a failed read is tried again at the next status.
   @ObservationIgnored private var jobsReadDay: WireDate?
@@ -108,6 +117,8 @@ final class AppModel {
     didSet {
       guard selectedDay != oldValue else { return }
       dayChanged()
+      // Positions are today's alone: a recorded day has no such tab.
+      if !AppTab.shown(live: isLive).contains(selectedTab) { selectedTab = .home }
     }
   }
   /// The shown day's flow (GET /flow): stage counts and stops, read while Home is on screen.
@@ -144,6 +155,8 @@ final class AppModel {
   /// The close-and-stop the bot reports, followed across reads for its steps' times and its
   /// refusal (`StopWatch`, the bot-control sheet's steps).
   private(set) var stopWatch = StopWatch()
+  /// The sales the notice of a finished close names together.
+  @ObservationIgnored private var soldTogether = SoldTogether()
   /// The working entries followed across reads, for "Cancelled at broker" (`EntryCancelWatch`).
   private(set) var entryWatch = EntryCancelWatch()
   var notice: Notice?
@@ -154,6 +167,9 @@ final class AppModel {
         journalFocus = nil
         journalReveal = false
       }
+      if selectedTab != .lab { refusalsReveal = false }
+      // A tab only today has (a link to the open positions) opens today.
+      if !AppTab.shown(live: isLive).contains(selectedTab) { selectedDay = nil }
     }
   }
   /// The event a tap on Home's ticker opened Activity at: its pane shows it, its line marked.
@@ -161,6 +177,8 @@ final class AppModel {
   /// Whether the tap's request to bring that line into view is not yet met: met once, so the
   /// pane does not scroll back to it each time it reappears.
   private(set) var journalReveal = false
+  /// Whether the Lab was opened at its count of refused entries and has not yet brought it into view.
+  private(set) var refusalsReveal = false
   /// Centre of Home's wordmark on screen (global coordinates), where the opening animation lands;
   /// the sign-in's wordmark while the phone has no sign-in. Observed: the flight re-aims when it
   /// changes (`LaunchHandoff`).
@@ -183,6 +201,7 @@ final class AppModel {
   /// The read of a newly shown day; another day cancels it.
   @ObservationIgnored private var dayRead: Task<Void, Never>?
   @ObservationIgnored private var quotesTask: Task<Void, Never>?
+  @ObservationIgnored private var dayTurnTask: Task<Void, Never>?
   /// The bot's live quotes (GET /quotes), read every `settings.quotes_poll_seconds` while the app
   /// runs: every live price the app shows comes from here.
   @ObservationIgnored @Injected(\.liveQuotes) var quotes
@@ -257,7 +276,7 @@ final class AppModel {
   /// The bot's last answer while it speaks for now: on the live day, over a live link.
   private var standingAnswer: StatusResponseV1? { isLive && readFailure == nil ? response : nil }
 
-  /// Every tab but Home repeats Home's alarm: positions nobody watches, or one without a stop.
+  /// Every tab but Home, and Risk, repeats Home's alarm: positions nobody watches, or one without a stop.
   var alarmsEverywhere: Bool { unattended != nil || standingAnswer?.stopAlarmEverywhere == true }
 
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
@@ -276,6 +295,18 @@ final class AppModel {
   /// "Entries blocked: The bot is stopped." and a FENCE "shutting down" event under
   /// the calm weekend headline).
   var restsBySchedule: Bool { botRun?.calm == true }
+
+  /// The bot is silent when it should answer, so nothing it last read is known to hold now.
+  var botSilent: Bool { response?.silentUnexpectedly(run: botRun) == true }
+
+  /// How far the last status can be trusted now (TickrKit `StatusAge`); nil before the first.
+  var statusAge: StatusAge? {
+    StatusAge.of(response, readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
+  /// What is known of the bot now (TickrKit `BotHearing`); nil before the first status.
+  var hearing: BotHearing? {
+    response?.hearing(readFailed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
 
   /// What every screen says about the link to the bot: last known data under a banner, or an
   /// empty state when nothing was read (TickrKit `ConnectionState`).
@@ -318,10 +349,14 @@ final class AppModel {
   }
 
   /// Commands are offered, and sent, only while the status is fresh and no command is in flight.
-  var canCommand: Bool { isFresh && !sending }
+  var canCommand: Bool { isFresh && !sending && !linkLost }
+
+  /// The bot cannot be reached, by the reads or by a send and a read that both failed.
+  var linkLost: Bool { fetchError != nil || reads.restsCommands }
 
   func start() {
     guard pollTask == nil else { return }
+    dayTurnTask = followDayTurn()
     if let socket = liveSocket {
       // Signed in: the status and the quotes are read when the bot pushes a change of them.
       let client = client
@@ -362,6 +397,8 @@ final class AppModel {
     pollTask = nil
     quotesTask?.cancel()
     quotesTask = nil
+    dayTurnTask?.cancel()
+    dayTurnTask = nil
   }
 
   /// Reads the bot's live quotes once, when its API has them; nothing without an address.
@@ -370,9 +407,11 @@ final class AppModel {
     await quotes.refresh(Container.shared.apiClient(connection.endpoint(for: url)))
   }
 
-  /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`).
+  /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`), and
+  /// on a recorded day, whose rows keep their own prices.
   func livePrice(_ symbol: String) -> LivePrice? {
-    quotes.price(symbol, now: pricesAt, settings: settings)
+    guard isLive else { return nil }
+    return quotes.price(symbol, now: pricesAt, settings: settings)
   }
 
   /// The commands and keys kept for both layouts' models belong to the address read now.
@@ -387,6 +426,7 @@ final class AppModel {
     // Keys and queued commands of the address before mean nothing at this one.
     useServer()
     entryWatch.forget()
+    soldTogether.forget()
     startWatch?.cancel()
     response = nil
     reads = ReadFailures()
@@ -409,6 +449,7 @@ final class AppModel {
     system = nil
     systemError = nil
     alertRouting.clear()
+    tradingRules.clear()
     config = nil
     configError = nil
     flow = nil
@@ -438,6 +479,20 @@ final class AppModel {
     journalReveal = false
   }
 
+  /// "22 blocked by 5 rules": the Lab opens at the count of those refusals, on the day they are of.
+  /// `resting`: the last session Activity lists in place of a closed day's status, which the Lab
+  /// would show instead: asked for by name, it becomes the shown day.
+  func showRefusals(resting: WireDate? = nil) {
+    if let resting { selectedDay = resting }
+    selectedTab = .lab
+    refusalsReveal = true
+  }
+
+  /// The Lab brought the count into view.
+  func refusalsRevealed() {
+    refusalsReveal = false
+  }
+
   /// Another day is shown: what was read of the day before goes at once (the screens show the
   /// new day's loading state, never the old day's figures under the new day), and its flow,
   /// skipped signals, symbols and fast movers are read now.
@@ -452,6 +507,22 @@ final class AppModel {
     moversRead = CardRead()
     dayRead?.cancel()
     dayRead = Task { await refreshFlow() }
+  }
+
+  /// Follows the turn of the day until cancelled.
+  func followDayTurn() -> Task<Void, Never> {
+    Task { [weak self] in
+      await DayTurn.follow { [weak self] in
+        self?.dropOtherDays()
+        return self?.botNow
+      }
+    }
+  }
+
+  /// Midnight passed while today is shown: what was read of the day before goes, as for a picked day.
+  private func dropOtherDays() {
+    let shown: [(any DayDocument)?] = [flow, skipped, watching, symbols, movers]
+    if shown.contains(where: { $0.map { $0.documentDay != shownDay } ?? false }) { dayChanged() }
   }
 
   func refresh() async {
@@ -563,12 +634,14 @@ final class AppModel {
       let read = try await Container.shared.apiClient(connection.endpoint(for: url)).account()
       guard connection.url == url else { return }
       account = read
+      tradingRules.keep(read.account)
       accountError = nil
     } catch is CancellationError {
       return
     } catch {
-      // An old snapshot proves nothing about the broker now.
-      if connection.url == url {
+      // After a refused read an old snapshot would read as the broker's state now; without a link the
+      // screen says it is old.
+      if connection.url == url, !ErrorText.keepsShown(account, after: error) {
         account = nil
         accountError = Self.describe(error) ?? accountError
       }
@@ -741,6 +814,33 @@ final class AppModel {
     await alertRouting.set(all: cells, on: on, client: Container.shared.apiClient(connection.endpoint(for: url)))
   }
 
+  /// Reads the trading rules.
+  func refreshTradingRules() async {
+    guard let url = connection.url else { return }
+    await tradingRules.refresh(Container.shared.apiClient(connection.endpoint(for: url)))
+  }
+
+  /// What the "Trading rules" screens ask for, each sent once to the bot; a looser rule asks for
+  /// Face ID (or the passcode) first.
+  var tradingRulesActions: TradingRulesActions {
+    TradingRulesActions { [weak self] rule, value in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.set(rule, to: value, client: Container.shared.apiClient(connection.endpoint(for: url)),
+        confirm: Self.confirmLooserRule)
+    } cancelWaiting: { [weak self] rule in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.cancelWaiting(rule, client: Container.shared.apiClient(connection.endpoint(for: url)))
+    } putBack: { [weak self] plan in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.putBack(plan, client: Container.shared.apiClient(connection.endpoint(for: url)),
+        confirm: Self.confirmLooserRule)
+    }
+  }
+
+  private static func confirmLooserRule() async -> OwnerCheck {
+    await Biometrics.confirm(String(localized: TradingRulesText.reason))
+  }
+
   func refreshConfig() async {
     guard let url = connection.url else { return }
     do {
@@ -849,10 +949,10 @@ final class AppModel {
     let read = await (flow, skipped, watching, symbols, movers)
     guard stillShown(url, day), !Task.isCancelled else { return }
     showFlow(read.0, day: day)
-    showSkipped(read.1)
-    showWatching(read.2)
-    showSymbols(read.3)
-    showMovers(read.4)
+    showSkipped(read.1, day: day)
+    showWatching(read.2, day: day)
+    showSymbols(read.3, day: day)
+    showMovers(read.4, day: day)
   }
 
   /// One read's document, or why it failed; read off the main actor, shown on it.
@@ -870,37 +970,42 @@ final class AppModel {
     case .success(let document):
       RowMotion.show(document, over: flow) { flow = document }
       flowRead.answered(at: now())
-    case .failure(let error) where ErrorText.isLinkFailure(error):
-      // The link's failure (the socket reconnecting as the app comes back): the header speaks
-      // for it, and the funnel keeps what it shows.
-      break
     case .failure(let error):
       // Counts this day's reads answered stay, dated by the funnel's strip; any others prove
       // nothing about the day now.
-      if !flowRead.keepsShown { flow = nil }
-      flowRead.failed(Self.describe(error))
+      if flow != nil, !flowRead.keeps(flow, of: day, after: error) {
+        flow = nil
+        flowRead = CardRead()
+      }
+      // The link's failure (the socket reconnecting as the app comes back) is no failure of the
+      // funnel's: the header speaks for it.
+      if !ErrorText.isLinkFailure(error) { flowRead.failed(Self.describe(error)) }
     }
     flowAnsweredDay = day
   }
 
   /// The refusals only place refused symbols on the board; without them they stay where they
   /// stopped, so a failed read is not an error of its own.
-  private func showSkipped(_ read: Result<SkippedV1, any Error>) {
+  private func showSkipped(_ read: Result<SkippedV1, any Error>, day: WireDate) {
+    if case .failure(let error) = read, ErrorText.keepsShown(skipped, of: day, after: error) { return }
     let shown = try? read.get()
     RowMotion.show(shown, over: skipped) { skipped = shown }
   }
 
-  /// The latest calculated size of the Risk room; a failed read leaves it unknown (nil), never empty.
-  private func showWatching(_ read: Result<WatchingV1, any Error>) {
+  /// The latest calculated size of the Risk room; a refused read leaves it unknown (nil), never empty.
+  private func showWatching(_ read: Result<WatchingV1, any Error>, day: WireDate) {
+    if case .failure(let error) = read, ErrorText.keepsShown(watching, of: day, after: error) { return }
     watching = try? read.get()
   }
 
   /// The shown day's symbols (the funnel's Quote and Bars, the Symbols screen).
-  private func showSymbols(_ read: Result<SymbolsV1, any Error>) {
+  private func showSymbols(_ read: Result<SymbolsV1, any Error>, day: WireDate) {
     switch read {
     case .success(let document):
       symbols = document
       symbolsError = nil
+    case .failure(let error) where ErrorText.keepsShown(symbols, of: day, after: error):
+      break  // the link's, as for the funnel
     case .failure(let error):
       symbols = nil
       symbolsError = Self.describe(error) ?? symbolsError
@@ -908,16 +1013,17 @@ final class AppModel {
   }
 
   /// The shown day's fast movers (the Fast movers card), likewise.
-  private func showMovers(_ read: Result<MoversV1, any Error>) {
+  private func showMovers(_ read: Result<MoversV1, any Error>, day: WireDate) {
     switch read {
     case .success(let document):
       RowMotion.show(document, over: movers) { movers = document }
       moversRead.answered(at: now())
-    case .failure(let error) where ErrorText.isLinkFailure(error):
-      break  // the link's, as for the funnel
     case .failure(let error):
-      if !moversRead.keepsShown { movers = nil }
-      moversRead.failed(Self.describe(error))
+      if movers != nil, !moversRead.keeps(movers, of: day, after: error) {
+        movers = nil
+        moversRead = CardRead()
+      }
+      if !ErrorText.isLinkFailure(error) { moversRead.failed(Self.describe(error)) }
     }
   }
 
@@ -1036,7 +1142,7 @@ final class AppModel {
   /// dialog or Face ID, or a read that failed, never gets the command. The send carries one
   /// idempotency key per decision; a lost answer keeps it, says the outcome is unknown and is
   /// settled by the API's receipt, never by a send under a new key (backlog A3).
-  func send(_ command: OperatorCommand, confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
+  func send(_ command: OperatorCommand, confirmOwner: (() async -> OwnerCheck)? = nil) async {
     let title = Board.commandTitle(for: command)
     let press = CommandPress.command(command)
     desk.pressed(press)
@@ -1060,13 +1166,14 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return desk.dropped(press)
+      case .declined: return failed(press, L10n.Notice.ownerDeclined(title))
       case .unavailable(let cause):
         failed(press, L10n.Notice.notConfirmed(title, cause))
         return
       }
     }
     guard asked == link, await readStatus(), asked == link, connection.url == url else {
+      if asked == link, readFailure?.cause == .offline { return failedOffline(command, title) }
       return failed(press, L10n.Notice.wentStale(title))
     }
     // Face ID was decided by the status shown at the press; when the read just made says the bot
@@ -1086,18 +1193,27 @@ final class AppModel {
     case .refused(let cause):
       keys.settled(command)
       failed(press, L10n.Notice.failed(title, cause))
-    case .unknown(let cause):
+    case .neverLeft:
+      reads.lostSend()
+      failedOffline(command, title)
+    case .unknown:
       keys.lost(command, key: key, at: sentAt)
-      failed(press, L10n.Notice.outcomeUnknown(title, cause))
+      reads.lostSend()
+      failed(press, CommandCardText.checkingSend, named: title)
     }
     await refresh()
   }
 
   /// A press that was not carried out, or whose outcome is not known: said under its card, and in
-  /// a notice when no screen shows that card.
-  private func failed(_ press: CommandPress, _ text: LocalizedStringResource) {
+  /// a notice when no screen shows that card, with the command's title where `text` lacks it (`named`).
+  private func failed(_ press: CommandPress, _ text: LocalizedStringResource, named title: String? = nil) {
     desk.failed(press, String(localized: text))
-    if !desk.shows(press) { notice = Notice(text, tone: .failure) }
+    if !desk.shows(press) { notice = Notice(title.map { CommandCardText.named($0, text) } ?? text, tone: .failure) }
+  }
+
+  /// `command` pressed without a network on this device.
+  private func failedOffline(_ command: OperatorCommand, _ title: String) {
+    failed(.command(command), keys.offlineLine(command, on: SignInDevice.current.connectionDevice), named: title)
   }
 
   /// A queued command: awaited in recent_commands and followed on its card; said in a notice when
@@ -1154,7 +1270,7 @@ final class AppModel {
   /// Start makes sense when the Mac answers and no current status says the bot is alive (a stale
   /// or missing status proves nothing; the API checks again and launchd never restarts a running job).
   var canStartBot: Bool {
-    guard isConfigured, fetchError == nil, response != nil, !botStarting, !sending else { return false }
+    guard isConfigured, !linkLost, response != nil, !botStarting, !sending else { return false }
     guard desk.phase(.start, sending: false) == .ready else { return false }
     guard let status, response?.stale == false else { return true }
     return status.botState == .stopped
@@ -1163,7 +1279,7 @@ final class AppModel {
   /// Asks the API to start the bot job on its host (POST /commands/start-bot), once, after the
   /// owner's Face ID when `confirmOwner` is given (live trading, `BotControl.needsOwnerToStart`): Start
   /// clears an operator stop and lets the bot trade again.
-  func startBot(confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
+  func startBot(confirmOwner: (() async -> OwnerCheck)? = nil) async {
     let title = String(localized: L10n.Control.startBot)
     desk.pressed(.start)
     guard canStartBot, let url = connection.url else { return failed(.start, L10n.Notice.notCurrent(title)) }
@@ -1176,7 +1292,7 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return desk.dropped(.start)
+      case .declined: return failed(.start, L10n.Notice.ownerDeclined(title))
       case .unavailable(let cause):
         failed(.start, L10n.Notice.notConfirmed(title, cause))
         return
@@ -1197,7 +1313,15 @@ final class AppModel {
           tone: .info)
       }
     } catch {
-      failed(.start, L10n.Notice.failed(title, ErrorText.text(error)))
+      let outcome = CommandSend.outcome(of: error)
+      if outcome.lostTheLink { reads.lostSend() }
+      if outcome == .neverLeft {
+        failed(.start, CommandCardText.notSentOffline(SignInDevice.current.connectionDevice), named: title)
+      } else {
+        // Start has no key and no receipt to find out by whether it arrived.
+        failed(.start, CommandSend.startMayHaveArrived(error)
+          ? L10n.Notice.outcomeNotKnown(title) : L10n.Notice.failed(title, ErrorText.text(error)))
+      }
     }
     await refresh()
   }
@@ -1246,12 +1370,11 @@ final class AppModel {
   }
 
   /// A close that sold everything takes its position off the list; the notice says what it sold
-  /// at and made, once. Returns the symbols it named.
+  /// at and made, once, and names every sale of closes that worked together. Returns their symbols.
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
-    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
-    for trade in trades {
-      notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
-        Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive), tone: .success)
+    let trades = soldTogether.read(previous: previous, fresh: fresh)
+    if let words = SoldWords(trades, pastDay: !isLive) {
+      notice = Notice(words.title, detail: words.detail, tone: .success)
     }
     return Set(trades.map(\.symbol))
   }

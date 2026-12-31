@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 import TickrDesign
 @testable import TickrKit
@@ -33,14 +34,13 @@ struct ChartMarkersTests {
 
   @Test("No position, no levels")
   func noPosition() {
-    #expect(ChartMarkers.levels(position: nil, place: { $0 }).isEmpty)
+    #expect(ChartMarkers.levels(holding: nil, place: { $0 }).isEmpty)
   }
 
   @Test("An open position shows its entry and its stop; an unverified stop is marked so")
   func levels() throws {
     let position = try #require(try fixture(StatusResponseV1.self, "status-response-v1.json").status?.position)
-    let row = PositionRow(position: position, lastBarClose: nil, lastBarAt: nil, closes: [])
-    let levels = ChartMarkers.levels(position: row, place: { $0 })
+    let levels = ChartMarkers.levels(holding: ChartHolding(position, in: nil, current: true), place: { $0 })
     #expect(levels.map(\.kind) == [.entry, position.stop.state == .verified ? .stop : .stopUnverified])
     #expect(levels[0].price == ChartMarkers.double(position.entryPrice.value))
     #expect(levels[0].since == position.openedAt.date)
@@ -60,18 +60,14 @@ struct ChartMarkersTests {
     let pending = try position(quantity: "10", stopState: "pending")
     let fewer = try position(quantity: "4", stopState: "verified")
     let stop = try #require(pending.stop.price).value
-    let levels = ChartMarkers.levels(position: row(pending), place: { $0 })
+    let levels = ChartMarkers.levels(holding: ChartHolding(pending, in: nil, current: true), place: { $0 })
     #expect(levels.map(\.kind) == [.entry, .stopUnverified])
     #expect(String(localized: levels[1].label)
       == String(localized: L10n.Chart.stopLineUnverified(Format.quantity(10), Format.price(stop))))
-    let before = ChartMarkers.levels(position: row(verified), place: { $0 }).map(\.key)
-    let after = ChartMarkers.levels(position: row(fewer), place: { $0 }).map(\.key)
+    let before = ChartMarkers.levels(holding: ChartHolding(verified, in: nil, current: true), place: { $0 }).map(\.key)
+    let after = ChartMarkers.levels(holding: ChartHolding(fewer, in: nil, current: true), place: { $0 }).map(\.key)
     #expect(before.count == after.count)
     for (old, new) in zip(before, after) { #expect(old != new) }
-  }
-
-  private func row(_ position: Position) -> PositionRow {
-    PositionRow(position: position, lastBarClose: nil, lastBarAt: nil, closes: [])
   }
 
   /// The status fixture's position with `quantity` and its stop in `stopState`.
@@ -201,7 +197,45 @@ struct ChartMarkersTests {
     #expect(tags[0].text == String(localized: L10n.Chart.highTag(Money.price(12.80 as Double))))
     // Only the candles on screen count.
     #expect(CandleChart.extremeTags(candles, in: 0..<1).map(\.value) == [12.40, 12.10])
+    // Written as the scale writes them while symbols are compared.
+    #expect(CandleChart.extremeTags(candles, in: candles.indices) { _ in "+4.2%" }.map(\.text)
+      == [String(localized: L10n.Chart.highTag("+4.2%")), String(localized: L10n.Chart.lowTag("+4.2%"))])
     let flat = [Candle(start: start, end: start.addingTimeInterval(60), open: 5, high: 5, low: 5, close: 5, volume: 1)]
     #expect(CandleChart.extremeTags(flat, in: flat.indices).count == 1)
+  }
+
+  @Test("The price's tag follows the bid by itself; other tags stay")
+  @MainActor
+  func priceTagFollowsTheBid() {
+    let price = AxisTag(value: 22.16, text: "22.16", color: .clear, isPrice: true)
+    #expect(price.following(22.26).value == 22.26)
+    #expect(price.following(22.26).text == Money.price(22.26 as Double))
+    #expect(price.following(nil).value == 22.16)
+    #expect(AxisTag(value: 21, text: "21.00", color: .clear).following(22.26).value == 21)
+  }
+
+  @Test("The chart is drawn again once the price's tag nears a label on screen, whatever the scale's span")
+  @MainActor
+  func tagLeavesItsRoom() {
+    // Two cents: 20 points on a minute chart of 40 cents, under a point on a chart of ten dollars.
+    #expect(CandleChart.tagLeft(22.16, now: 22.18, scale: 22...22.4, height: 400))
+    #expect(!CandleChart.tagLeft(22.16, now: 22.18, scale: 20...30, height: 400))
+    // Eight points still have room.
+    #expect(!CandleChart.tagLeft(22.16, now: 22.168, scale: 22...22.4, height: 400))
+    #expect(!CandleChart.tagLeft(22.16, now: 22.18, scale: 22...22, height: 400))
+  }
+
+  @Test("The chart is drawn again as the price's tag comes onto its scale or leaves it, by however little")
+  @MainActor
+  func tagCrossesAnEdge() {
+    let scale = 22...22.4
+    // Four points over the top edge, then over the bottom one, both ways.
+    #expect(CandleChart.tagLeft(22.402, now: 22.398, scale: scale, height: 400))
+    #expect(CandleChart.tagLeft(22.398, now: 22.402, scale: scale, height: 400))
+    #expect(CandleChart.tagLeft(21.998, now: 22.002, scale: scale, height: 400))
+    #expect(CandleChart.tagLeft(22.002, now: 21.998, scale: scale, height: 400))
+    // The same four points off the scale move no tag.
+    #expect(!CandleChart.tagLeft(22.41, now: 22.406, scale: scale, height: 400))
+    #expect(!CandleChart.tagLeft(21.99, now: 21.994, scale: scale, height: 400))
   }
 }

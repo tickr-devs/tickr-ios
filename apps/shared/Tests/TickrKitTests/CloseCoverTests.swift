@@ -96,14 +96,17 @@ struct CloseCoverTests {
   func brokerCheck() {
     let agreements: [Agreement?] = [.match, .mismatch, nil]
     let checks = { (fencesOn: Bool, calm: Bool) in
-      agreements.map { BrokerCheck(fencesOn: fencesOn, calm: calm, agreement: $0) }
+      agreements.map { BrokerCheck(fencesOn: fencesOn, calm: calm, agreement: $0, current: true) }
     }
     #expect(checks(true, true) == [.calmFences, .calmFences, .calmFences])
     #expect(checks(true, false) == [.fails, .fails, .fails])
     // Calm says nothing without fences: a mismatch stays one.
     #expect(checks(false, true) == [.agrees, .fails, .unknown])
     #expect(checks(false, false) == [.agrees, .fails, .unknown])
-    #expect([BrokerCheck.agrees, .calmFences, .fails, .unknown].map(\.agrees) == [true, false, false, nil])
+    #expect([BrokerCheck.agrees, .agreed, .calmFences, .fails, .unknown].map(\.agrees) == [true, true, false, false, nil])
+    // A status that no longer stands: a match is an old one, a mismatch stays one.
+    #expect(agreements.map { BrokerCheck(fencesOn: false, calm: false, agreement: $0, current: false) }
+      == [.agreed, .fails, .unknown])
   }
 
   @Test("A fence that may hold the close keeps the alarm", arguments: [
@@ -183,6 +186,7 @@ struct CloseCoverTests {
     ("cancelling_stop", "unknown", "stop-rejected:t1", false), ("cancelling_stop", "verified", "cancel-unknown:s1", true),
     ("refused", "missing", "exit-refused:t1", false), ("refused", "pending", "exit-refused:t1", true),
     ("not_filled", "verified", "exit-not-filled:t1", true), ("held", "watched", "closing:t1", true),
+    ("stop_unconfirmed", "unknown", "cancel-unknown:s1", true), ("stop_unconfirmed", "missing", "cancel-unknown:s1", false),
   ])
   func stepsNeverHideAMissingStop(step: String, stop: String, fence: String, shown: Bool) throws {
     let response = try served(fences: [fence]) { status in
@@ -214,7 +218,7 @@ struct CloseCoverTests {
   }
 
   /// The sample of a working close with these fences and the entry block the bot serves for them.
-  private func served(
+  func served(
     fences: [String], change: (inout [String: Any]) -> Void = { _ in }
   ) throws -> StatusResponseV1 {
     let data = try fixture("status-response-v1.close-selling.json")
@@ -277,5 +281,98 @@ struct CloseCoverTests {
       == FenceReason.stopsRefused.text(params))
     #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true))
       == String(localized: L10n.fenceStopsRefused))
+  }
+}
+
+extension CloseCoverTests {
+  @Test("What holds up buying is an alarm unless its cause and every fence are a close's or a pause's", arguments: [
+    ("closing", ["closing:t1"], true), ("entry_stop", ["entry-stop"], true),
+    ("stops_refused", ["closing:t1", "stops-refused"], true), ("unprotected", ["unprotected:t1"], true),
+    // The cause is no alarm, but another fence is.
+    ("closing", ["closing:t1", "exit-refused:t2"], false),
+    // The fences are no alarm, but the cause is another one, known as a fence or not.
+    ("daily_ceiling", ["closing:t1"], false), ("bot_stopped", ["entry-stop"], false),
+    ("disk_low", ["closing:t1"], false),
+  ])
+  func entryBlockInAClose(cause: String, fences: [String], calm: Bool) throws {
+    let status = try blocked(cause: cause, fences: fences)
+    #expect(status.entryBlockRaisesNoAlarm == calm)
+    #expect(entriesTone(status) == (calm ? .amber : .red))
+  }
+
+  @Test("A closed gate stays an alarm even when a close or a pause is the cause shown", arguments: [
+    ("closing", "closing:t1"), ("entry_stop", "entry-stop"),
+  ])
+  func closedGateInAClose(cause: String, fence: String) throws {
+    let status = try blocked(cause: cause, fences: [fence], gateOpen: false)
+    #expect(!status.entryBlockRaisesNoAlarm)
+    #expect(entriesTone(status) == .red)
+  }
+
+  private func blocked(cause: String, fences: [String], gateOpen: Bool = true) throws -> StatusV1 {
+    try #require(try served(fences: fences) { status in
+      status["entry_block"] = (status["entry_block"] as? [String: Any])?.merging(["cause": cause]) { _, new in new }
+      status["trading_gate"] = (status["trading_gate"] as? [String: Any])?.merging(["open": gateOpen]) { _, new in new }
+    }.status)
+  }
+
+  /// The colour of the risk stage's "Entries" line.
+  private func entriesTone(_ status: StatusV1) -> StageDetail.Tone? {
+    let sources = StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil, checkHolds: true)
+    return StageDetail.make(.risk, from: sources).facts.first { $0.label == String(localized: L10n.stageEntries) }?.tone
+  }
+}
+
+extension CloseCoverTests {
+  @Test("The headline names a close that waits for the broker about its stop, unless a stop is missing", arguments: [
+    ("unknown", "0", nil, "Nothing is sold yet. Look in the broker app."),
+    ("verified", "4", nil, "Nothing more is sold. Look in the broker app."),
+    ("unknown", "0", "pending", "Nothing is sold yet. Look in the broker app."),
+    ("missing", "0", nil, nil), ("unknown", "0", "missing", nil),
+  ])
+  func aWaitingCloseIsSaid(stop: String, sold: String, other: String?, line: String?) throws {
+    let response = try served(fences: ["cancel-unknown:s1"]) { status in
+      let close: [String: Any] = ["symbol": "ABCD", "step": "stop_unconfirmed", "sold_quantity": sold, "since": NSNull()]
+      status["closes"] = [close]
+      guard let held = (status["positions"] as? [[String: Any]])?.first, let old = held["stop"] as? [String: Any]
+      else { return }
+      func position(_ symbol: String, _ state: String) -> [String: Any] {
+        held.merging(["symbol": symbol, "stop": old.merging(["state": state]) { $1 }]) { $1 }
+      }
+      status["positions"] = [position("ABCD", stop)] + (other.map { [position("EFGH", $0)] } ?? [])
+    }
+    #expect(response.status?.close(of: "ABCD")?.step.stuck == true)
+    #expect(response.status?.isClosing("ABCD") == false)
+    let headline = Headline.make(response: response, readFailed: false)
+    #expect((headline.text == "ABCD: the close is waiting") == (line != nil))
+    #expect(headline.severity == (line == nil ? .alarm : .attention))
+    if let line { #expect(headline.detail == line) }
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    // The live flow, the marks and the checks agree with the headline: nothing red beside its amber.
+    #expect(status.coverState(position) == (position.stop.state == .unknown ? .pending : position.stop.state))
+    #expect(status.coverTitle(position) == Board.stopStateTitle(status.coverState(position)))
+    #expect(status.awaitsTheBroker(position) == (position.stop.state == .unknown))
+    #expect((FunnelStops(status: status, flow: nil, bought: 1)?.problem?.kind == .waiting) == (line != nil && stop == "unknown"))
+    #expect((status.stopsCheck?.mark == .failed) == (line == nil || other != nil))
+  }
+  @Test("The bot's own sample of a close whose stop is not confirmed off reads and speaks as that")
+  func theBotsSampleWaits() throws {
+    let response = try Wire.decoder().decode(StatusResponseV1.self,
+      from: fixture("status-response-v1.close-stop-unconfirmed.json"))
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    #expect(status.closeSteps(position)?.step == .stopUnconfirmed)
+    #expect(status.coverState(position) == .pending)
+    #expect(status.coverTitle(position) == Board.stopStateTitle(.pending))
+    // Every screen says it, in the amber of this headline.
+    #expect(response.stopAlarmEverywhere)
+    // Its row on Home and its stop's event are amber as well.
+    #expect(status.awaitsTheBroker(position) && !status.awaitsItsStop(position))
+    #expect(Board.events(status).first { $0.tag == Board.stopTag(position.stop.state) }?.tone == .amber)
+    let flow = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.json"))
+    #expect(FlowBoard.marks(flow: flow, skipped: nil, status: status).first { $0.id == "ABCD" }?.tone == .pending)
+    let headline = Headline.make(response: response, readFailed: false)
+    #expect(headline.text == "ABCD: the close is waiting" && headline.severity == .attention)
   }
 }

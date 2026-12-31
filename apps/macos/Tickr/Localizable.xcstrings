@@ -602,13 +602,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "not sent: Face ID or the passcode did not confirm the owner"
+            "value" : "not sent: the owner was not confirmed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no enviado: Face ID o el código no confirmaron al propietario"
+            "value" : "no enviado: no se confirmó al propietario"
           }
         }
       }
@@ -1102,23 +1102,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pausa tras una pérdida"
-          }
-        }
-      }
-    },
-    "cause.cooldownDetail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "loss at %1$@ · no entry before %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pérdida a las %1$@ · sin entradas antes de %2$@"
           }
         }
       }
@@ -3522,13 +3505,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop %@ ✓"
+            "value" : "stop %@ ✓"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop %@ ✓"
+            "value" : "stop %@ ✓"
           }
         }
       }
@@ -3539,13 +3522,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop %@ ?"
+            "value" : "stop %@ ?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stop %@ ?"
+            "value" : "stop %@ ?"
           }
         }
       }
@@ -4436,7 +4419,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ninguno"
+            "value" : "ninguna"
           }
         }
       }
@@ -5414,13 +5397,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ago"
+            "value" : "%@ ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %@"
+            "value" : "hace %@"
           }
         }
       }
@@ -6789,6 +6772,23 @@
         }
       }
     },
+    "lab.tradedThatDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traded that day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operó ese día"
+          }
+        }
+      }
+    },
     "lab.verdictEnter" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7672,13 +7672,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read-only view from the bot's records. Commands are off."
+            "value" : "View only"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vista de solo lectura de los registros del bot. Los comandos están desactivados."
+            "value" : "Solo lectura"
           }
         }
       }
@@ -7713,47 +7713,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Precio desde la entrada con líneas de entrada y stop"
-          }
-        }
-      }
-    },
-    "position.closedThisDay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld trade closed this day. Details are in Trades & days."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld trades closed this day. Details are in Trades & days."
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld operación cerrada este día. Los detalles están en Operaciones y días."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld operaciones cerradas este día. Los detalles están en Operaciones y días."
-                }
-              }
-            }
           }
         }
       }
@@ -7911,23 +7870,6 @@
         }
       }
     },
-    "position.openTrades" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Trades & days"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Operaciones y días"
-          }
-        }
-      }
-    },
     "position.picker" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7975,23 +7917,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ a %@"
-          }
-        }
-      }
-    },
-    "position.recordedDay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recorded day"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Día registrado"
           }
         }
       }
@@ -8965,6 +8890,23 @@
         }
       }
     },
+    "risk.jobsReading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the jobs…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo los trabajos…"
+          }
+        }
+      }
+    },
     "risk.jobsUnavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9029,23 +8971,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "config/bot.toml · solo lectura"
-          }
-        }
-      }
-    },
-    "risk.liveOnly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live: today's limits and the broker now. %@ is a recorded day."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En vivo: los límites de hoy y el bróker ahora. %@ es un día registrado."
           }
         }
       }
@@ -9169,23 +9094,6 @@
         }
       }
     },
-    "risk.minutesBeforeClose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min before close"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min antes del cierre"
-          }
-        }
-      }
-    },
     "risk.mismatch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9254,6 +9162,23 @@
         }
       }
     },
+    "risk.nextReadSilent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next read unknown: the bot isn’t answering"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima lectura desconocida: el bot no responde"
+          }
+        }
+      }
+    },
     "risk.nextReadUnknown" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9300,7 +9225,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ninguno"
+            "value" : "Ninguna"
           }
         }
       }
@@ -9847,6 +9772,23 @@
         }
       }
     },
+    "riskRoom.brokerRecords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Broker and records"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bróker y registros"
+          }
+        }
+      }
+    },
     "riskRoom.details" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9860,40 +9802,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detalles"
-          }
-        }
-      }
-    },
-    "riskRoom.limit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "daily loss limit"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "límite de pérdida diaria"
-          }
-        }
-      }
-    },
-    "riskRoom.netResult" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "day result"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "resultado del día"
           }
         }
       }
@@ -9915,53 +9823,19 @@
         }
       }
     },
-    "riskRoom.recordedNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Room left, reservations and positions are live: Details shows today."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El margen restante, las reservas y las posiciones son en vivo: Detalles muestra hoy."
-          }
-        }
-      }
-    },
     "riskRoom.recordedTitle" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Risk room"
+            "value" : "Risk that day"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Margen de riesgo"
-          }
-        }
-      }
-    },
-    "riskRoom.recordsAgree" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "records agree"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "los registros coinciden"
+            "value" : "Riesgo de ese día"
           }
         }
       }
@@ -10166,23 +10040,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sin bloqueos"
-          }
-        }
-      }
-    },
-    "safety.offWhileRecorded" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commands are off while a recorded day is shown."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los comandos están desactivados mientras se muestra un día registrado."
           }
         }
       }
@@ -10511,23 +10368,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respaldo verificado"
-          }
-        }
-      }
-    },
-    "settings.beforeClose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min before close"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min antes del cierre"
           }
         }
       }
@@ -11297,6 +11137,23 @@
         }
       }
     },
+    "settings.linkNotCurrent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reached, status not current"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado, estado no actual"
+          }
+        }
+      }
+    },
     "settings.look" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11664,6 +11521,23 @@
         }
       }
     },
+    "settings.notTradedAfterHours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After-hours are not traded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El posmercado no se opera"
+          }
+        }
+      }
+    },
     "settings.notTradedHint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11677,6 +11551,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La preapertura y el horario extendido aún no se operan"
+          }
+        }
+      }
+    },
+    "settings.notTradedPreMarket" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pre-market is not traded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El premercado no se opera"
           }
         }
       }
@@ -13699,6 +13590,23 @@
         }
       }
     },
+    "stop.checked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisado %@"
+          }
+        }
+      }
+    },
     "stop.missing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14331,23 +14239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: aún sin confirmar"
-          }
-        }
-      }
-    },
-    "toast.unknownDetail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Checking whether it was queued; pressing it again cannot queue it twice."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Comprobando si quedó en cola; pulsarlo de nuevo no lo pondrá en cola dos veces."
           }
         }
       }
@@ -15162,13 +15053,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ @ %2$@ → %3$@ · stop %4$@ ✓ · 1 R %5$@"
+            "value" : "%1$@ @ %2$@ → %3$@ · stop %4$@ ✓ · 1 R %5$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ @ %2$@ → %3$@ · stop %4$@ ✓ · 1 R %5$@"
+            "value" : "%1$@ @ %2$@ → %3$@ · stop %4$@ ✓ · 1 R %5$@"
           }
         }
       }
@@ -16164,7 +16055,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Del día"
+            "value" : "Operaciones del día"
           }
         }
       }

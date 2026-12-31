@@ -29,6 +29,34 @@ struct MarkPlateLayoutTests {
     #expect(try #require(centres[1]) == CGPoint(x: 300, y: 150 + offset + size.height / 2))
   }
 
+  @Test("A plate stays near its mark on a line that leaves no clear place beside it, never far along the line")
+  func alongALine() throws {
+    // A steep stretch covers everything within reach of the mark; past x 200 the line is flat and clear.
+    let line = stride(from: 0, to: 400, by: 10).map { x in
+      x < 200 ? CGRect(x: x, y: 60, width: 10, height: 180) : CGRect(x: x, y: 150, width: 10, height: 1)
+    }
+    let mark = CGPoint(x: 100, y: 150)
+    func distance(_ obstacles: MarkPlateLayout.Obstacles) throws -> CGFloat {
+      let centres = MarkPlateLayout.place([.init(id: 0, anchor: mark, size: size, side: .above)],
+        avoiding: obstacles, in: frame, offset: offset, gap: gap)
+      return reach(try #require(centres[0]), from: mark)
+    }
+    #expect(try distance(.init(line: line)) <= MarkPlateLayout.reach)
+    // The same pieces taken for candles let it go one piece's width further.
+    #expect(try distance(.init(candles: line)) > MarkPlateLayout.reach)
+  }
+
+  @Test("A line of closes is kept clear of between its closes too, from the lower to the higher")
+  func piecesOfALine() {
+    let start = Date(timeIntervalSinceReferenceDate: 0)
+    let closes = [10.0, 12, 11].enumerated().map { (time: start.addingTimeInterval(Double($0.offset) * 60), price: $0.element) }
+    let pieces = ChartMarkPlates.pieces(of: closes)
+    #expect(pieces.map(\.low) == [10, 11])
+    #expect(pieces.map(\.high) == [12, 12])
+    #expect(pieces.map(\.start) == closes.dropLast().map(\.time))
+    #expect(pieces.map(\.end) == closes.dropFirst().map(\.time))
+  }
+
   @Test("A plate keeps clear of a line's label already drawn")
   func reservedLabel() throws {
     // A stop line's label right under a decision's mark: the plate takes the space above it.
@@ -191,6 +219,18 @@ struct MarkPlateLayoutTests {
     #expect(centre.x - size.width / 2 >= 100 + offset)
   }
 
+  @Test("Where every candle fills the height, a plate covers one near its mark, never one far along the row")
+  func amongTallCandles() throws {
+    // A candle every 10 points from top to bottom, those far to the right a little lower: the least
+    // covered places lie there.
+    let candles = stride(from: CGFloat(0), to: 400, by: 10).map { x in
+      CGRect(x: x, y: x < 180 ? 0 : 140, width: 6, height: 300)
+    }
+    let mark = CGPoint(x: 103, y: 150)
+    let centre = try #require(place([.init(id: 0, anchor: mark, size: size, side: .above)], candles: candles)[0])
+    #expect(reach(centre, from: mark) <= MarkPlateLayout.reach + candles[0].width / size.height)
+  }
+
   @Test("A plate slides sideways off a candle beside its mark before moving further away")
   func slides() throws {
     // Candles to the left of the exit's mark, above and below it, cover both centred places.
@@ -258,5 +298,94 @@ struct MarkPlateLayoutTests {
         return shared.isNull || shared.width * shared.height == 0
       })
     }
+  }
+
+  @Test("A price line's label starts after the marks it would hide, and stays where the plot ends first")
+  func lineLabelPastMarks() {
+    let frame = CGRect(x: 0, y: 0, width: 200, height: 100)
+    let label = CGRect(x: 0, y: 40, width: 80, height: 16)
+    let near = CGRect(x: 10, y: 40, width: 16, height: 16), next = CGRect(x: 60, y: 44, width: 16, height: 16)
+    let above = CGRect(x: 10, y: 0, width: 16, height: 16)
+    #expect(MarkPlateLayout.moved(label, past: [above], in: frame, gap: 2) == label)
+    #expect(MarkPlateLayout.moved(label, past: [near], in: frame, gap: 2).minX == 28)
+    #expect(MarkPlateLayout.moved(label, past: [near, next], in: frame, gap: 2).minX == 78)
+    let last = CGRect(x: 130, y: 40, width: 16, height: 16)
+    #expect(MarkPlateLayout.moved(label, past: [near, next, last], in: frame, gap: 2) == label)
+  }
+
+  @Test("A price line's label moved past a mark keeps its gap to a button or a price, or does not move")
+  func lineLabelPastMarksClear() {
+    let frame = CGRect(x: 0, y: 0, width: 200, height: 100)
+    let label = CGRect(x: 0, y: 40, width: 80, height: 16)
+    let mark = CGRect(x: 10, y: 40, width: 16, height: 16)
+    let moved = label.offsetBy(dx: 28, dy: 0)
+    func placed(clearOf left: CGFloat, y: CGFloat = 40) -> CGRect {
+      let kept = CGRect(x: left, y: y, width: 30, height: 16)
+      return MarkPlateLayout.moved(label, past: [mark], clearOf: [kept], in: frame, gap: 2)
+    }
+    #expect(placed(clearOf: 100) == label)
+    #expect(placed(clearOf: 109) == label)
+    #expect(placed(clearOf: 110) == moved)
+    #expect(placed(clearOf: 100, y: 0) == moved)
+  }
+
+  @Test("A mark's plate goes around the label of the line that begins at its mark")
+  func lineLabelKept() throws {
+    let start = CGPoint(x: 100, y: 150)
+    let label = try #require(MarkPlateLayout.lineLabels([.init(line: start.y, start: start.x, size: size)], in: frame)[0])
+    #expect(label == CGRect(x: start.x, y: start.y - size.height, width: size.width, height: size.height))
+    let centre = try #require(MarkPlateLayout.place(
+      [.init(id: 0, anchor: start, size: size, side: .above)], avoiding: .init(), in: frame, offset: offset, gap: gap,
+      reserved: [label])[0])
+    #expect(clear(centre, of: label))
+  }
+
+  @Test("Lines a few cents apart keep their labels apart, inside the plot")
+  func lineLabelsApart() throws {
+    let labels = MarkPlateLayout.lineLabels([
+      .init(line: 150, start: 380, size: size), .init(line: 153, start: 380, size: size),
+      .init(line: nil, start: 380, size: size),
+    ], in: frame)
+    let entry = try #require(labels[0])
+    let stop = try #require(labels[1])
+    #expect(!entry.insetBy(dx: gap / 2, dy: gap / 2).intersects(stop.insetBy(dx: gap / 2, dy: gap / 2)))
+    #expect(frame.contains(entry) && frame.contains(stop))
+    #expect(labels[2] == nil)
+  }
+
+  @Test("A line without a beginning has its label at the plot's left edge, centred on it")
+  func lineLabelAtTheEdge() throws {
+    let label = try #require(MarkPlateLayout.lineLabels([.init(line: 150, start: nil, size: size)], in: frame)[0])
+    #expect(label == CGRect(x: frame.minX, y: 150 - size.height / 2, width: size.width, height: size.height))
+  }
+
+  @Test("A line that begins past the plot's right end has no label, and leaves its room to the others")
+  func lineLabelNotOnScreen() throws {
+    let labels = MarkPlateLayout.lineLabels([
+      .init(line: 150, start: frame.maxX, size: size), .init(line: 150, start: frame.maxX + size.width, size: size),
+      .init(line: 150, start: 100, size: size),
+    ], in: frame)
+    #expect(labels[0] == nil && labels[1] == nil)
+    #expect(labels[2] == CGRect(x: 100, y: 150 - size.height, width: size.width, height: size.height))
+  }
+
+  @Test("A label stays inside the plot when its line begins before the left end or close to the right one")
+  func lineLabelInsideThePlot() throws {
+    let labels = MarkPlateLayout.lineLabels([
+      .init(line: 100, start: frame.minX - size.width, size: size),
+      .init(line: 200, start: frame.maxX - size.width / 2, size: size),
+    ], in: frame)
+    #expect(try #require(labels[0]).minX == frame.minX)
+    #expect(try #require(labels[1]).maxX == frame.maxX)
+  }
+
+  @Test("A label that would run under the button over the plot ends before it; one clear of it stays")
+  func lineLabelBesideTheButton() throws {
+    let button = CGRect(x: 360, y: 260, width: 30, height: 30)
+    let labels = MarkPlateLayout.lineLabels([
+      .init(line: 280, start: 320, size: size), .init(line: 100, start: 320, size: size),
+    ], in: frame, before: button, gap: gap)
+    #expect(try #require(labels[0]).maxX == button.minX - gap)
+    #expect(try #require(labels[1]).maxX == frame.maxX)
   }
 }

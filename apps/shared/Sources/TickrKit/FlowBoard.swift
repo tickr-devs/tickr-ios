@@ -43,12 +43,9 @@ public enum FlowBoard {
   /// The marks of a day: every symbol in the flow's chips and stages once, at its furthest
   /// stage. A chip the universe left out sits in the universe tray; a symbol whose ENTER risk
   /// refused (and that never passed risk later) sits in the risk tray. Sorted by symbol, so the
-  /// board is stable between reads. `positions`, the status's open positions, are newer than
-  /// the flow's stops: an open position's own stop state colours its mark. A position in `closing`
-  /// (the bot sells it, its stop off on purpose) is amber, under way.
-  public static func marks(
-    flow: FlowV1?, skipped: SkippedV1?, positions: [Position] = [], closing: Set<String> = []
-  ) -> [FlowMark] {
+  /// board is stable between reads. `status` is newer than the flow's stops: the state an open
+  /// position counts with there (`StatusV1.coverState`) colours its mark.
+  public static func marks(flow: FlowV1?, skipped: SkippedV1?, status: StatusV1? = nil) -> [FlowMark] {
     guard let flow else { return [] }
     var furthest: [String: FlowStage] = [:]
     for chip in flow.chips { furthest[chip.symbol] = .screeners }
@@ -63,7 +60,7 @@ public enum FlowBoard {
       refusedByRisk[signal.symbol] = note(signal)
     }
     let stops = Dictionary(flow.stops.map { ($0.symbol, $0.state) }, uniquingKeysWith: { _, last in last })
-    let open = Dictionary(positions.map { ($0.symbol, closing.contains($0.symbol) ? StopState.pending : $0.stop.state) },
+    let open = Dictionary(status.map { status in status.positions.map { ($0.symbol, status.coverState($0)) } } ?? [],
       uniquingKeysWith: { first, _ in first })
     return furthest.keys.sorted().map { symbol in
       let stage = furthest[symbol] ?? .screeners

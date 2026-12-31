@@ -6,6 +6,8 @@ import TickrKit
 /// ways in; an emailed code; the second step; a recovery code; the reset email; the reset sent.
 struct SignInCard: View {
   @Environment(SignInModel.self) private var model
+  /// The field being typed in: a tap anywhere in a field's box puts the cursor there.
+  @FocusState private var typing: SignInFieldID?
 
   /// SF Symbols of the card's commands and fields.
   static let passkeySymbol = "person.badge.key"
@@ -31,6 +33,22 @@ struct SignInCard: View {
       }
     }
     .task { await model.readMethods() }
+    .onChange(of: typing) { _, field in
+      model.focusedField = field
+      // The eye's swap passes through nil on its way back to the password: only another field
+      // ends the guard.
+      if let field, field != .password { model.dropKeptPassword() }
+    }
+    #if os(iOS)
+    // The model's answer to the first key after the eye is written after the field's own update,
+    // so the field shows it too (a change made inside the field's setter does not reach it).
+    .onChange(of: model.password) { _, typed in
+      guard let kept = model.keptPassword else { return }
+      if model.passwordChanged(to: typed) == .waitForKey {
+        Task { model.turnEnded(after: kept) }
+      }
+    }
+    #endif
   }
 
   private var title: LocalizedStringResource {
@@ -52,11 +70,12 @@ struct SignInCard: View {
       await model.signInWithPasskey()
     }
     OrDivider()
-    SignInField(symbol: Self.emailSymbol, tone: .info) {
+    SignInField(symbol: Self.emailSymbol, tone: .info, field: .email, typing: $typing) {
       TextField(text: $model.email) { Text(L10n.SignIn.email) }
         .signInEmail()
+        .focused($typing, equals: .email)
     }
-    SignInField(symbol: Self.passwordSymbol, tone: .highlight) {
+    SignInField(symbol: Self.passwordSymbol, tone: .highlight, field: .password, typing: $typing) {
       Group {
         if model.showsPassword {
           TextField(text: $model.password) { Text(L10n.SignIn.password) }
@@ -65,8 +84,9 @@ struct SignInCard: View {
         }
       }
       .textContentType(.password)
+      .focused($typing, equals: .password)
       .onSubmit { Task { await model.signInWithPassword() } }
-      Button { model.showsPassword.toggle() } label: {
+      Button { showOrHidePassword() } label: {
         Image(systemName: model.showsPassword ? Self.hiddenSymbol : Self.shownSymbol)
           .foregroundStyle(Palette.textTertiary)
           .frame(minWidth: SignInLayout.control, minHeight: SignInLayout.control)
@@ -92,7 +112,7 @@ struct SignInCard: View {
 
   @ViewBuilder private var emailedCode: some View {
     @Bindable var model = model
-    CodeCells(code: $model.code) { Task { await model.confirmCode() } }
+    CodeCells(code: $model.code, typing: $typing) { Task { await model.confirmCode() } }
     CodeFacts()
     command(L10n.SignIn.signIn, symbol: Self.signInSymbol, tier: .primary, action: .confirmCode) {
       await model.confirmCode()
@@ -106,7 +126,7 @@ struct SignInCard: View {
 
   @ViewBuilder private var secondStep: some View {
     @Bindable var model = model
-    CodeCells(code: $model.code) { Task { await model.verify() } }
+    CodeCells(code: $model.code, typing: $typing) { Task { await model.verify() } }
     command(L10n.SignIn.verify, symbol: Self.signInSymbol, tier: .primary, action: .verify) {
       await model.verify()
     }
@@ -127,9 +147,10 @@ struct SignInCard: View {
 
   @ViewBuilder private var recovery: some View {
     @Bindable var model = model
-    SignInField(symbol: Self.recoverySymbol, tone: .warning) {
+    SignInField(symbol: Self.recoverySymbol, tone: .warning, field: .recovery, typing: $typing) {
       TextField(text: $model.recoveryCode) { Text(L10n.SignIn.recoveryCard) }
         .textContentType(.oneTimeCode)
+        .focused($typing, equals: .recovery)
         .font(Tokens.Typography.bodyMono)
         .onSubmit { Task { await model.verify() } }
     }
@@ -146,9 +167,10 @@ struct SignInCard: View {
 
   @ViewBuilder private var forgot: some View {
     @Bindable var model = model
-    SignInField(symbol: Self.emailSymbol, tone: .info) {
+    SignInField(symbol: Self.emailSymbol, tone: .info, field: .email, typing: $typing) {
       TextField(text: $model.email) { Text(L10n.SignIn.email) }
         .signInEmail()
+        .focused($typing, equals: .email)
         .onSubmit { Task { await model.sendReset() } }
     }
     command(L10n.SignIn.sendReset, symbol: Self.emailSymbol, tier: .primary, action: .reset) {
@@ -192,6 +214,22 @@ struct SignInCard: View {
     offered ? nil : L10n.SignIn.notYet
   }
 
+  /// Shows or hides the password. The two fields are different views, so the one that comes in
+  /// takes the cursor back when the password was being typed, once it is on screen.
+  private func showOrHidePassword() {
+    let wasTyping = typing == .password
+    model.showsPassword.toggle()
+    guard wasTyping, !model.showsPassword else {
+      model.dropKeptPassword()
+      if wasTyping { Task { typing = .password } }
+      return
+    }
+    #if os(iOS)
+    model.passwordHidden()
+    #endif
+    Task { typing = .password }
+  }
+
   /// The footer rows reach the card's edges, as every card's footer links do.
   private func footer(@ViewBuilder _ rows: () -> some View) -> some View {
     VStack(spacing: .zero) { rows() }
@@ -217,15 +255,31 @@ struct OrDivider: View {
   }
 }
 
-/// A field row: a tile with the field's symbol in its tone, then the field.
+/// The card's text fields, for its focus.
+enum SignInFieldID: Hashable {
+  case email, password, recovery
+  /// The code tiles' field (`CodeCells`).
+  case code
+}
+
+/// A field row: a tile with the field's symbol in its tone, then the field. A plain field answers
+/// taps in its own line of text only, so with `field` and `typing` given, the whole box starts typing
+/// (the symbol tile and the padding too); a button inside the box keeps its own tap.
 struct SignInField<Content: View>: View {
   let symbol: String
   let tone: Tone
+  let field: SignInFieldID?
+  let typing: FocusState<SignInFieldID?>.Binding?
   let content: Content
 
-  init(symbol: String, tone: Tone, @ViewBuilder content: () -> Content) {
+  init(
+    symbol: String, tone: Tone, field: SignInFieldID? = nil, typing: FocusState<SignInFieldID?>.Binding? = nil,
+    @ViewBuilder content: () -> Content
+  ) {
     self.symbol = symbol
     self.tone = tone
+    self.field = field
+    self.typing = typing
     self.content = content()
   }
 
@@ -241,7 +295,19 @@ struct SignInField<Content: View>: View {
     .padding(.horizontal, Tokens.Space.m)
     .frame(minHeight: SignInLayout.control)
     .background(Palette.surfaceSunken, in: shape)
-    .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
+    .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin).allowsHitTesting(false))
+    .contentShape(shape)
+    .onTapGesture {
+      if let field { typing?.wrappedValue = field }
+    }
+    .scrollID(field)
+  }
+}
+
+extension View {
+  /// The scroll id of a field's box, so the column can bring it into view; none without a field.
+  @ViewBuilder fileprivate func scrollID(_ field: SignInFieldID?) -> some View {
+    if let field { id(field) } else { self }
   }
 }
 

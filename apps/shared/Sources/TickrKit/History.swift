@@ -264,6 +264,11 @@ public struct DayV1: Codable, Hashable, Sendable {
   public let barSymbols: [String]
   /// As `DaySummary.resultNetUsd`. Added after version 1 shipped.
   public let resultNetUsd: DecimalString?
+  /// The daily loss limit the day's latest closed trade was opened under; nil when no trade closed,
+  /// it was not recorded, or from an older bot. Added after version 1 shipped.
+  public let maxDailyLossUsd: DecimalString?
+  /// Whether the bot sent `max_daily_loss_usd`, so it round-trips.
+  let limitSent: Bool
   public let apiVersion: Int
 
   /// The result as shown: after fees once known, else the gross from the order rows.
@@ -274,6 +279,7 @@ public struct DayV1: Codable, Hashable, Sendable {
     case resultGrossUsd = "result_gross_usd"
     case barSymbols = "bar_symbols"
     case resultNetUsd = "result_net_usd"
+    case maxDailyLossUsd = "max_daily_loss_usd"
     case apiVersion = "api_version"
   }
 
@@ -287,6 +293,8 @@ public struct DayV1: Codable, Hashable, Sendable {
     barSymbols = try c.decode([String].self, forKey: .barSymbols)
     // Added after version 1 shipped: an older day document has no such key.
     resultNetUsd = try c.decodeIfPresent(DecimalString.self, forKey: .resultNetUsd)
+    limitSent = c.contains(.maxDailyLossUsd)
+    maxDailyLossUsd = try c.decodeIfPresent(DecimalString.self, forKey: .maxDailyLossUsd)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -297,6 +305,7 @@ public struct DayV1: Codable, Hashable, Sendable {
     try c.encode(resultGrossUsd, forKey: .resultGrossUsd)
     try c.encode(barSymbols, forKey: .barSymbols)
     try c.encodeNullable(resultNetUsd, forKey: .resultNetUsd)
+    if limitSent { try c.encodeNullable(maxDailyLossUsd, forKey: .maxDailyLossUsd) }
     try c.encode(apiVersion, forKey: .apiVersion)
   }
 }

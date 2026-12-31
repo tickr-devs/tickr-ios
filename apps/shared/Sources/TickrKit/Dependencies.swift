@@ -171,6 +171,12 @@ extension Container {
     }
   }
 
+  /// Where the chart's drawings are kept on this device (`DrawingStore`). Tests give one of their own.
+  @MainActor
+  public var drawingStore: Factory<DrawingStore> {
+    self { DrawingStore() }
+  }
+
   /// The current moment. Tests pin it.
   public var now: Factory<@Sendable () -> Date> {
     self { { Date() } }

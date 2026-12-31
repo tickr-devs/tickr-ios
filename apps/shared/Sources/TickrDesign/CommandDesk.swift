@@ -93,9 +93,10 @@ public final class CommandDesk {
     let phase = phase(press, sending: sending == .flattenSymbol(symbol))
     guard phase == .ready, close != nil else {
       let all = self.phase(.command(.emergency), sending: sending == .emergency)
-      return CloseCard(symbol: symbol, phase: phase, line: line(press), rests: all == .loading)
+      let line = follow.step(press) == .selling ? sellingLine(symbol, response) : line(press)
+      return CloseCard(symbol: symbol, phase: phase, line: line, rests: all == .loading)
     }
-    return CloseCard(symbol: symbol, phase: .loading, line: CommandCardText.selling, rests: false)
+    return CloseCard(symbol: symbol, phase: .loading, line: sellingLine(symbol, response), rests: false)
   }
 
   /// Whether Close all rests: every open position is already being closed, by the bot's own status
@@ -211,9 +212,6 @@ public final class CommandDesk {
     room = notes[press].map { (press, $0) }
     notes = [:]
   }
-
-  /// `press` was let go before anything was sent (the owner's check was declined).
-  public func dropped(_ press: CommandPress) { leaveRoom(press) }
 
   private func leaveRoom(_ press: CommandPress) {
     if room?.press == press { room = nil }

@@ -25,6 +25,12 @@ public struct CardRead: Equatable, Sendable {
   /// day this read itself answered, which the strip then dates ("Showing 13:02").
   public var keepsShown: Bool { readAt != nil }
 
+  /// Whether `shown` stays after a read of `day` failed with `error`: only a document of that day, and
+  /// then without a link (the header speaks for it) or when this card's own reads showed it.
+  public func keeps(_ shown: (some DayDocument)?, of day: WireDate, after error: Error) -> Bool {
+    shown?.documentDay == day && (keepsShown || ErrorText.isLinkFailure(error))
+  }
+
   /// What the card's strip says, or nil while its reads answer. `hasData`: the card still shows
   /// something it read.
   public func stale(_ card: CardStale.Card, hasData: Bool) -> CardStale? {

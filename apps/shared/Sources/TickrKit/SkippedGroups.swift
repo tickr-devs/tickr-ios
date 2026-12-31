@@ -195,6 +195,12 @@ public struct RefusalCause: Hashable, Sendable {
   }
 }
 
+extension SkippedSignalV1 {
+  /// When the bot decided: `at` is the start of the one-minute bar it decided on, and the decision
+  /// comes when that bar closes. This is the time a row shows, beside trades that show their fills'.
+  public var decidedAt: Date { at.date.addingTimeInterval(PositionMarks.barSeconds) }
+}
+
 /// Signals not taken in a row on one symbol for the same reason, listed as one row: a pause
 /// after a loss refuses the same symbol every minute, and twenty identical rows say less than one.
 public struct SkippedGroup: Hashable, Sendable, Identifiable {

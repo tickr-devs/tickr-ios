@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 import TickrDesign
 @testable import TickrKit
@@ -56,7 +57,7 @@ struct PositionRowTests {
     let read = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
     let position = try #require(read.status?.positions.first)
     let row = PositionRow(position: position, lastBarClose: nil, lastBarAt: Date(), closes: [])
-    return String(localized: OpenLine.text(row, stopTitle: AppModel.stopTitle(position, in: read.status)))
+    return String(localized: OpenLine.text(row, stopTitle: AppModel.stopTitle(position, in: read.status, current: true)))
   }
 
   @Test("A position the bot is selling reads Closing in place of its missing stop; a stuck close names the stop", arguments: [
@@ -67,9 +68,34 @@ struct PositionRowTests {
   func stopTitle(sample: String, closing: Bool) throws {
     let status = try #require(try fixture(StatusResponseV1.self, sample).status)
     let position = try #require(status.positions.first)
-    #expect(AppModel.stopTitle(position, in: status)
+    #expect(AppModel.stopTitle(position, in: status, current: true)
       == (closing ? String(localized: CloseStepText.closing) : position.stop.state.title))
-    #expect(AppModel.stopTitle(position, in: nil) == position.stop.state.title)
+    #expect(AppModel.stopTitle(position, in: nil, current: true) == position.stop.state.title)
+  }
+
+  @Test("A silent bot's stop at the broker reads when it was last checked, never confirmed")
+  @MainActor
+  func silentBotsStop() throws {
+    let status = try #require(try fixture(StatusResponseV1.self, "status-response-v1.json").status)
+    let position = try #require(status.positions.first { $0.stop.state == .verified })
+    let read = try #require(status.freshness.lastBrokerReadAt?.date)
+    let title = AppModel.stopTitle(position, in: status, current: false)
+    #expect(title == String(localized: L10n.Stop.checked(ClockText.seconds(read))))
+    #expect(title != AppModel.stopTitle(position, in: status, current: true))
+  }
+
+  @Test("A silent bot's open line has only its stop in amber")
+  @MainActor
+  func silentBotsLine() throws {
+    let status = try #require(try fixture(StatusResponseV1.self, "status-response-v1.json").status)
+    let position = try #require(status.positions.first { $0.stop.price != nil })
+    let row = PositionRow(position: position, lastBarClose: nil, lastBarAt: Date(), closes: [])
+    let line = OpenLine.oldText(row, stopTitle: "")
+    let amber = line.runs.filter { $0.swiftUI.foregroundColor == Palette.warningText }
+      .map { String(line[$0.range].characters) }
+    let stop = try #require(row.stop)
+    #expect(amber == [String(localized: L10n.Risk.slotStop(Format.price(stop)))])
+    #expect(String(line.characters) == String(localized: OpenLine.text(row, stopTitle: "")))
   }
 }
 

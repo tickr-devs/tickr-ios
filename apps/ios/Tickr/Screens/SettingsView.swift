@@ -9,6 +9,7 @@ import TickrScreens
 struct SettingsView: View {
   /// Symbols of the rows' icons.
   static let statusSymbol = "power"
+  static let rulesSymbol = "chart.xyaxis.line"
   static let modeSymbol = "shield.fill" // symbol: the environment (Sandbox, Production), not a stop
   static let notificationsSymbol = "bell.fill"
   static let historySymbol = "cylinder.split.1x2.fill"
@@ -23,6 +24,7 @@ struct SettingsView: View {
   /// Accessibility ids of the rows, for the UI tests.
   static let accountID = "settings.account"
   static let statusID = "settings.status"
+  static let rulesID = "settings.tradingRules"
   static let modeID = "settings.mode"
   static let notificationsID = "settings.notifications"
   static let historyID = "settings.history"
@@ -56,9 +58,10 @@ struct SettingsView: View {
         botCard.cardRise(step: Order.bot.rawValue)
         appCard.cardRise(step: Order.app.rawValue)
       }
-      .tourScroll(reader, scrollView: true)
+      .tourScroll(reader, on: .settings, scrollView: true)
     }
     .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
+    .task(id: model.connection.url) { if !prewarming { await model.refreshTradingRules() } }
     .task { if !prewarming { await notifications.refresh() } }
   }
 
@@ -85,6 +88,13 @@ struct SettingsView: View {
     SettingsCard(L10n.Settings.bot) {
       row(L10n.Settings.statusControl, Self.statusSymbol, status.tone, id: Self.statusID, value: Text(verbatim: status.word),
         color: status.tone == .neutral ? Palette.textTertiary : status.tone.text) { StatusScreen() }
+      // Only a bot that serves its settings has the row (an older bot and the demo day do not).
+      if model.tradingRules.served, model.tradingRules.rules != nil || model.tradingRules.readError != nil {
+        let waiting = model.tradingRules.rules?.waitingCount ?? 0
+        row(TradingRulesText.title, Self.rulesSymbol, .accent, id: Self.rulesID,
+          value: waiting > 0 ? Text(TradingRulesText.waiting(waiting)) : nil,
+          color: Palette.warningText) { TradingRulesScreen().pushedScreen() }
+      }
       let mode = self.mode
       row(L10n.Settings.mode, Self.modeSymbol, .info, id: Self.modeID, value: mode?.text,
         usual: Self.usualMode, color: mode?.color ?? Palette.textTertiary) { TradingModeScreen() }
@@ -114,11 +124,7 @@ struct SettingsView: View {
         dismiss()
         tour.replay()
       } label: {
-        SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
-          Image(systemName: Symbols.next)
-            .font(Tokens.Typography.chevron)
-            .foregroundStyle(Palette.textQuaternary)
-        }
+        ReplayTourRow()
       }
       .foregroundStyle(Palette.textPrimary)
       row(L10n.Settings.about, Self.aboutSymbol, .accent, id: Self.aboutID,
@@ -166,7 +172,20 @@ struct SettingsView: View {
   /// A configuration the bot cannot load comes first, then what the System screen would show.
   private var advanced: (text: Text, color: Color)? {
     if model.config?.valid == false { return (Text(L10n.Settings.configInvalid), Palette.lossText) }
-    return SystemRowValue.make(model.system)
+    return SystemRowValue.make(model.system, silent: model.botSilent)
+  }
+}
+
+/// "Show the tour again": a button in a list of links, so it draws the chevron they have. The chevron
+/// stands beside the whole row, not in it as its value: the largest text sizes put a value under the
+/// name, while the links' own chevrons stay at the end.
+struct ReplayTourRow: View {
+  var body: some View {
+    HStack(spacing: Tokens.Space.s) {
+      SettingsRow(TourWords.replay, systemImage: SettingsView.helpSymbol, tone: .highlight) { EmptyView() }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      Chevron().foregroundStyle(Palette.textQuaternary)
+    }
   }
 }
 
@@ -189,11 +208,11 @@ struct KeptValue: View {
 
 /// The System screen in a word, for the rows that lead to it.
 enum SystemRowValue {
-  static func make(_ system: SystemV1?) -> (text: Text, color: Color)? {
+  static func make(_ system: SystemV1?, silent: Bool) -> (text: Text, color: Color)? {
     guard let system else { return nil }
-    let count = SystemCard.needingALook(system)
+    let count = SystemCard.needingALook(system, silent: silent)
     guard count > 0 else { return (Text(SystemText.allGood), Palette.textTertiary) }
-    let danger = SystemCard.all(system).contains(.danger)
+    let danger = SystemCard.all(system, silent: silent).contains(.danger)
     return (Text(SystemText.needALook(count)), danger ? Palette.lossText : Palette.warningText)
   }
 }
@@ -262,10 +281,10 @@ struct BotLink: Equatable {
 /// the way back, with no tab bar. While one shows, the bot's jobs, system, accounts and
 /// configuration are read (`AppModel.readsSettings`).
 struct SettingsForm<Content: View>: View {
-  @Environment(AppModel.self) private var model
-  @Environment(\.prewarming) private var prewarming
   @Environment(\.dynamicTypeSize) private var typeSize
-  @State private var counted = false
+  @Environment(\.titleInBarRow) private var titleInBarRow
+  /// The page's width, once it is laid out.
+  @State private var width: CGFloat?
   let title: LocalizedStringResource
   let back: LocalizedStringResource
   let content: Content
@@ -277,21 +296,37 @@ struct SettingsForm<Content: View>: View {
   }
 
   var body: some View {
-    let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
+    let titleWraps = ScreenBarMetrics.titleWraps(title, page: width, at: typeSize, inRow: titleInBarRow)
     Form {
       if titleWraps { FormTitle(title) }
+      FormLinkMessage()
       content
     }
+    .formMargins()
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .pushedScreen(title)
     .pushedScreen()
     .formBar(back: back, titleInContent: titleWraps)
-    // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
-    .onAppear { count(!prewarming) }
-    .onDisappear { count(false) }
+    .modifier(ReadsSettings())
+  }
+}
+
+/// Counts the screen among Settings' own, so what they show is read while it is open
+/// (`AppModel.followSettings`).
+struct ReadsSettings: ViewModifier {
+  @Environment(AppModel.self) private var model
+  @Environment(\.prewarming) private var prewarming
+  @State private var counted = false
+
+  func body(content: Content) -> some View {
+    content
+      // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
+      .onAppear { count(!prewarming) }
+      .onDisappear { count(false) }
   }
 
   private func count(_ on: Bool) {
@@ -310,11 +345,16 @@ struct BotStateSaid: Equatable {
 
   /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
   static func of(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid {
+    if let unheard = unheard(status, run: run, fresh: fresh) { return unheard }
     let title = String(localized: status.botState.title).sentence
-    guard status.botState != .stopped else { return BotStateSaid(title: title, tone: .neutral) }
-    if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
-    guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }
     guard status.botState == .running else { return BotStateSaid(title: title, tone: .neutral) }
     return BotStateSaid(title: title, tone: status.entriesHold != nil ? .warning : .profit)
+  }
+
+  /// What is said of a bot nobody hears from now; nil while its last status holds.
+  static func unheard(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid? {
+    guard status.botState != .stopped else { return nil }
+    if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
+    return fresh ? nil : BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning)
   }
 }

@@ -14,11 +14,12 @@ extension StatusResponseV1 {
     return shown
   }
 
-  /// `position` with a `watched` stop written as `missing`.
+  /// `position` with a `watched` stop written as `missing`, which it keeps in `stopWasWatched`.
   static func unwatched(_ position: Position) -> Position {
     guard position.stop.state == .watched else { return position }
     var position = position
     position.stop.state = .missing
+    position.stopWasWatched = true
     return position
   }
 }

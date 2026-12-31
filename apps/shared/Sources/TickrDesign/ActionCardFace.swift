@@ -21,11 +21,14 @@ struct ActionCardFace: View {
     ZStack(alignment: .leading) {
       if small {
         // As wide held and done as at rest: it neither grows under the finger nor takes the header's
-        // title's room.
-        ForEach([false, true], id: \.self) { held in
-          words(.ready, holding: held, line: content.line(in: .ready, holding: held)).hidden()
+        // title's room. Off without a link it cannot be pressed and hugs its title: the header says
+        // so beside it.
+        if !cutOff {
+          ForEach([false, true], id: \.self) { held in
+            words(.ready, holding: held, line: content.line(in: .ready, holding: held)).hidden()
+          }
+          words(.done, line: nil).hidden()
         }
-        words(.done, line: nil).hidden()
       } else {
         ForEach(ActionCard.Phase.allCases, id: \.self) { other in
           words(other, line: content.line(in: other, holding: false)).hidden()
@@ -41,6 +44,9 @@ struct ActionCardFace: View {
 
   /// A small button in a header.
   private var small: Bool { content.compact != nil }
+
+  /// Off because no running bot answers.
+  private var cutOff: Bool { phase == .ready && !enabled && rest?.cutOff == true }
 
   private func words(_ phase: ActionCard.Phase, holding: Bool = false, line: ButtonLine?) -> some View {
     ButtonWords(look: .glass(content.tone), tone: tone, small: small, enabled: enabled,
@@ -78,7 +84,7 @@ struct ActionCardFace: View {
 // MARK: - what a command's place tells its button
 
 extension EnvironmentValues {
-  /// Set by `SharedLineCards`: the cards inside leave their line to the group's one line.
+  /// The screen writes the line of the cards inside itself, beside a card or once for a group.
   @Entry var commandLineShared = false
   /// Set by `FollowedCard`: why the last press was not carried out, and the words of the one before,
   /// whose room the button keeps until the new press ended (`CommandDesk.keptNote`).
@@ -109,26 +115,5 @@ extension Text {
       .fixedSize(horizontal: false, vertical: true)
       .contentTransition(.opacity)
       .frame(idealWidth: Tokens.Buttons.lineIdeal, maxWidth: .infinity)
-  }
-}
-
-/// Commands that share one line under them, for a pair with the same consequence (Pause entries and
-/// Stop the bot both leave the positions' stops at the broker). What each waits for, and why its last
-/// press was not carried out, stand in its own button.
-public struct SharedLineCards<Cards: View>: View {
-  @State private var missed: MissedPress?
-  let line: LocalizedStringResource
-  let cards: Cards
-
-  public init(_ line: LocalizedStringResource, @ViewBuilder cards: () -> Cards) {
-    self.line = line
-    self.cards = cards()
-  }
-
-  public var body: some View {
-    VStack(spacing: Tokens.Buttons.lineGap) {
-      cards.environment(\.commandLineShared, true).environment(\.sharedMiss, $missed)
-      CommandLine(text: Text(line), misses: [.movedTap, .movedHold], missed: $missed)
-    }
   }
 }

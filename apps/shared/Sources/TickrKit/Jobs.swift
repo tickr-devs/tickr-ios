@@ -29,6 +29,13 @@ public struct ReconcileJobV1: Codable, Hashable, Sendable {
     try c.encodeNullable(lastAt, forKey: .lastAt)
     try c.encodeNullable(nextAt, forKey: .nextAt)
   }
+
+  /// The next run to count down to; nil once it passed, and while the bot is not `heard`: a time it once
+  /// planned says nothing of a silent bot.
+  public func upcoming(now: Date, heard: Bool) -> Date? {
+    guard heard, let next = nextAt?.date, next > now else { return nil }
+    return next
+  }
 }
 
 /// The nightly fetch of market data for the Lab's replay: when it last finished, the last day it
@@ -131,13 +138,17 @@ public struct SessionTimesV1: Codable, Hashable, Sendable {
   public let lastEntryAt: WireTime
   public let flattenAt: WireTime
   public let regularClose: WireTime
-  /// The calendar's pre-market open and extended close (shown, not traded). Added after version 1
+  /// The calendar's pre-market open and extended close, traded or not. Added after version 1
   /// shipped: nil from an older bot, whose extended hours are then unknown (docs/api.md).
   public let premarketOpen: WireTime?
   public let extendedClose: WireTime?
+  /// The first entry of the day's first window the bot trades: before `regularOpen` when it trades
+  /// the pre-market. Nil from an older bot, which does not say.
+  public let firstEntryAt: WireTime?
 
   enum CodingKeys: String, CodingKey {
     case day
+    case firstEntryAt = "first_entry_at"
     case regularOpen = "regular_open"
     case lastEntryAt = "last_entry_at"
     case flattenAt = "flatten_at"
@@ -279,4 +290,14 @@ public struct JobsV1: Codable, Hashable, Sendable {
 
   /// Why today has no session the bot trades, in the person's language (the bot's words for an unknown code).
   public var sessionCauseText: String? { ApiText.prose(sessionCauseCodes, text: sessionCause) }
+}
+
+extension JobsV1 {
+  /// Whether `botState` is not known to be the bot's state now: the status these jobs were read with
+  /// was old, the bot fell silent since (`response`), or the newest status read failed (`readFailed`).
+  /// Judged by the state the jobs carry: they and `response` are read at different moments. A bot they
+  /// say stopped stays stopped without a connection.
+  public func botUnheard(_ response: StatusResponseV1?, readFailed: Bool) -> Bool {
+    statusStale || response?.silent == true || readFailed && botState != .stopped
+  }
 }

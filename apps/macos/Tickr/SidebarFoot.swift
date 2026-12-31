@@ -81,9 +81,10 @@ struct SidebarFoot: View {
     .plainTip(model.status?.runId.map { String(localized: L10n.Root.run($0)) } ?? String())
   }
 
-  /// When the running bot started; nil while it is not running or the time is unknown.
+  /// When the running bot started; nil while it is not running, is not known to run now, or the
+  /// time is unknown.
   private var startedAt: Date? {
-    guard let response = model.response, let status = response.status, !response.stale,
+    guard let response = model.response, let status = response.status, !response.stale, !model.botUnheard,
       status.botState == .running else { return nil }
     return model.jobs?.botStartedAt?.date
   }

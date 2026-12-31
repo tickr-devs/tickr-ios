@@ -36,11 +36,25 @@ struct SettingsStatesTests {
   @Test("The bot's line says reconnecting while the app is at it by itself, as the status line does")
   func linkWords() {
     #expect(StatusSettings.words(.connected).tone == .profit)
+    let silent = StatusSettings.words(.connected, silent: true)
+    #expect(silent.text.key == L10n.Settings.linkNotCurrent.key && silent.tone == .warning)
     #expect(StatusSettings.words(.connecting).tone == .neutral)
     let reconnecting = StatusSettings.words(.reconnecting)
     #expect(reconnecting.text.key == "kit.connection.status.reconnecting" && reconnecting.tone == .warning)
     let lost = StatusSettings.words(.unreachable)
     #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
+  }
+
+  @Test("The Bot pill says of a bot that stopped or is stopping just that, also with its entries paused",
+    arguments: [BotState.stopped, .stopping])
+  func stoppedBotPill(state: BotState) throws {
+    let paused = try status { $0["entry_stop"] = true }
+    #expect(BotPill.title(paused) == String(localized: L10n.Common.entriesPaused) && BotPill.hold(paused) == .paused)
+    let stopped = try status { object in
+      object["entry_stop"] = true
+      object["bot_state"] = state.rawValue
+    }
+    #expect(BotPill.title(stopped) == state.title && BotPill.hold(stopped) == nil)
   }
 
   @Test("New entries are off with the gate closed, paused by the entry-stop, else allowed")
@@ -101,6 +115,30 @@ struct SettingsStatesTests {
     #expect(BrokerVerdict(matches: true, stands: false) == .unknown)
     #expect(BrokerVerdict(matches: false, stands: true) == .mismatch)
     #expect(BrokerVerdict(matches: false, stands: false) == .mismatch)
+  }
+
+  @Test("The broker check names the next read only for a bot that answers, and never says that a silent one is off")
+  func nextBrokerRead() {
+    let time = Date(timeIntervalSince1970: 0)
+    func read(
+      _ planned: Date?, answered: Bool = true, heard: Bool = false, silent: Bool = false, readFailed: Bool = false,
+      jobsFailed: Bool = false
+    ) -> NextBrokerRead {
+      NextBrokerRead(planned: planned, answered: answered, heard: heard, silent: silent, readFailed: readFailed,
+        jobsFailed: jobsFailed)
+    }
+    #expect(read(time, heard: true) == .at(time))
+    #expect(read(time, heard: true, jobsFailed: true) == .at(time))
+    #expect(read(nil, heard: true) == .none)
+    #expect(read(nil, heard: true, jobsFailed: true) == .unread)
+    #expect(read(time, silent: true) == .silent)
+    #expect(read(nil, silent: true, jobsFailed: true) == .silent)
+    #expect(read(time, readFailed: true) == .unread)
+    #expect(read(time) == .none, "off by its schedule")
+    #expect(read(nil, answered: false) == .reading, "nothing read yet")
+    #expect(read(nil, answered: false, heard: true) == .reading, "the status came before the jobs")
+    #expect(read(nil, answered: false, heard: true, jobsFailed: true) == .unread)
+    #expect(NextBrokerRead.silent.time == nil)
   }
 
   @Test("Resume entries is offered while they are paused or stopped after refused stops, else Pause")

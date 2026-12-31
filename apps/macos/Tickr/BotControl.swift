@@ -192,8 +192,8 @@ enum CommandPlace: Sendable, Hashable {
   case window, settings, menuBar
 }
 
-/// A bot command waiting for the operator's yes (`AppModel.confirming`). Each press asks anew:
-/// two presses of the same command are two questions, never one carried over.
+/// A bot command waiting for the operator's yes (`AppModel.confirming`). A press while its own
+/// question stands leaves that one open; once it is closed, the next press is a new question.
 struct PendingConfirmation: Identifiable, Equatable {
   let id = UUID()
   let action: BotAction
@@ -219,20 +219,9 @@ struct BotControls: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      if Self.sharesLine(model.botCards, entries: model.shownPauseAction, model.status) {
-        SharedLineCards(CommandCardText.stopLine) { cards }
-      } else {
-        cards
-      }
+      cards
       LeftNotes(besides: shown)
     }
-  }
-
-  /// Whether one line stands for both cards: with no position open Pause and Stop leave the stops at
-  /// the broker alike. Read from the status, as Stop's own line is, so a recorded day says the same.
-  static func sharesLine(_ cards: CommandDesk.Cards, entries: BotAction, _ status: StatusV1?) -> Bool {
-    cards == .entriesAndStop && entries == .pauseEntries && status?.botState == .running
-      && status?.positions.isEmpty == true
   }
 
   private var stopped: Bool { model.isLive && model.status?.botState == .stopped }
@@ -250,15 +239,20 @@ struct BotControls: View {
       // A stopped bot has nothing to pause: Start stands there. A recorded day keeps the two
       // cards, off.
       switch model.botCards {
-      case .start: OverviewStartButton()
+      case .start: start
       case .stop: BotCommandCard(action: .stopBot, place: place)
       // Stopped, and the link is down: Start waits for it, off.
-      case .none where stopped: OverviewStartButton()
+      case .none where stopped: start
       case .entriesAndStop, .none:
         BotCommandCard(action: model.shownPauseAction, place: place)
         if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: place) }
       }
     }
+  }
+
+  /// Start the bot; on Overview not while the panel of the open positions beside it has it.
+  @ViewBuilder private var start: some View {
+    if place != .window || !model.startStandsOnPanel { OverviewStartButton() }
   }
 
   /// A confirmation's message: what the command does, and that it goes to the bot. On the demo
@@ -302,7 +296,7 @@ struct BotCommandCard: View {
     FollowedCard(sent) {
       ActionCard(Text(words.title), done: Text(words.done), consequence: line, symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
-        doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
+        doneLine: doneLine.map { Text($0) }, doneLineOnceSent: action == .stopBot, busy: Text(sent.busyTitle),
         busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent)), compact: compact.map { Text($0) }) {
         model.press(action, in: place, held: true)
       }
@@ -343,16 +337,17 @@ struct BotCommandCard: View {
   private var words: (title: LocalizedStringResource, done: LocalizedStringResource, line: LocalizedStringResource) {
     switch action {
     case .pauseEntries:
-      return (CommandCardText.pauseTitle, CommandCardText.pauseDone, CommandCardText.pauseLine)
+      return (CommandCardText.pauseTitle, CommandCardText.pauseDone,
+        CommandCardText.pauseLine(open: model.status?.positions.count))
     case .resumeEntries:
       return (CommandCardText.resumeTitle, CommandCardText.resumeDone, CommandCardText.resumeLine)
     case .stopBot:
       return (CommandCardText.stopTitle, CommandCardText.stopDone,
-        CommandCardText.stopLine(open: model.status?.positions.count ?? 0))
+        CommandCardText.stopLine(open: model.status?.positions.count))
     case .flatten(let symbol):
       let position = model.positions.first { $0.position.symbol == symbol }?.position
       return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol),
-        CommandCardText.closeLine(position?.quantity.text ?? Format.missing, stop: position?.stop.state))
+        CommandCardText.closeLine(position?.quantity.grouped ?? Format.missing, stop: position?.stop.state))
     case .closeAll:
       let rows = model.positions
       return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,
@@ -482,7 +477,7 @@ extension AppModel {
 
   /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
   var linkRest: CommandRest? {
-    isLive ? CommandRest.link(response, failed: fetchError != nil, offBySchedule: restsBySchedule) : .pastDay
+    isLive ? CommandRest.link(response, failed: linkLost, offBySchedule: restsBySchedule) : .pastDay
   }
 
   /// The presses of `botCards`.

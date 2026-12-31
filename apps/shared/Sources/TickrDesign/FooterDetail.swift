@@ -69,6 +69,15 @@ public struct CardSheet<Rows: View>: View {
   let close: @MainActor @Sendable () -> Void
   let rows: Rows
   var popover = false
+  private var foot: Foot?
+  /// Where the rows over a foot are scrolled.
+  @State private var place = ScrollPosition(edge: .top)
+
+  /// The sheet's one button, and what its rows show last.
+  private struct Foot {
+    let button: AnyView
+    let shows: AnyHashable
+  }
 
   public init(
     title: LocalizedStringResource, subtitle: LocalizedStringResource?, close: @escaping @MainActor @Sendable () -> Void,
@@ -95,6 +104,14 @@ public struct CardSheet<Rows: View>: View {
     return sheet
   }
 
+  /// The same with `button` as a bar at its foot: rows taller than the screen scroll under it. When
+  /// `shows` changes the rows' end comes into view over the button, as in a `FootedPage`.
+  func footed(shows: some Hashable, @ViewBuilder button: () -> some View) -> Self {
+    var sheet = self
+    sheet.foot = Foot(button: AnyView(button()), shows: AnyHashable(shows))
+    return sheet
+  }
+
   public var body: some View {
     #if os(iOS)
     // A sheet is a window of its own: its long-press hints need their own host.
@@ -106,6 +123,8 @@ public struct CardSheet<Rows: View>: View {
       content
         .frame(width: Tokens.Size.popover)
         .frame(maxHeight: Tokens.Size.allRowsHeight)
+        // The ground of the head, as in a choice panel.
+        .background(Palette.surface)
     } else {
       content
         .frame(minWidth: Tokens.Size.allRowsWidth, minHeight: Tokens.Size.allRowsHeight)
@@ -114,28 +133,41 @@ public struct CardSheet<Rows: View>: View {
     #endif
   }
 
-  private var content: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      header
-        .padding(.horizontal, Tokens.Space.l)
-      // The side inset is the rows' own, inside the scroll view: a footer link among them reaches
-      // the sheet's sides as it reaches a card's. A scroll view narrower than the sheet cut the
-      // link's tint and hairline off at the text. The gap under the header is inside it too, for a
-      // button's shadow.
-      ScrollView {
-        VStack(alignment: .leading, spacing: Tokens.Space.s) { rows }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.horizontal, Tokens.Space.l)
-          .padding(.top, Tokens.Space.m)
-          .padding(.bottom, Tokens.Space.xl)
-      }
-      .scrollBounceBehavior(.basedOnSize)
-      // No scroll bar (#676): the edge fades and the down chevron say there is more.
-      .scrollEdgeHints()
+  @ViewBuilder private var content: some View {
+    if let foot {
+      scrolling.scrollPosition($place).sheetFoot(bottom: Tokens.Space.xl) { foot.button }
+        .modifier(Headed(head: header))
+        .onChange(of: foot.shows) { withAnimation(Tokens.Motion.standard) { place.scrollTo(edge: .bottom) } }
+    } else {
+      scrolling.modifier(Headed(head: header))
     }
-    .padding(.top, Tokens.Space.l)
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(ListCap.sheetID)
+  }
+
+  /// The sheet's title over its rows.
+  private struct Headed<Head: View>: ViewModifier {
+    let head: Head
+
+    func body(content: Content) -> some View {
+      content
+        .sheetHead { head }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(ListCap.sheetID)
+    }
+  }
+
+  private var scrolling: some View {
+    // The side inset is the rows' own, inside the scroll view: a footer link among them reaches
+    // the sheet's sides as it reaches a card's. A scroll view narrower than the sheet cut the
+    // link's tint and hairline off at the text.
+    ScrollView {
+      VStack(alignment: .leading, spacing: Tokens.Space.s) { rows }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Tokens.Space.l)
+        .padding(.bottom, foot == nil ? Tokens.Space.xl : .zero)
+    }
+    .scrollBounceBehavior(.basedOnSize)
+    // No scroll bar (#676).
+    .scrollEdgeHints()
   }
 
   /// The title and the line under it, then a round X.
@@ -208,7 +240,7 @@ public struct RowExpander<Label: View, Content: View>: View {
           label.frame(maxWidth: .infinity, alignment: .leading)
           ExpandChevron(open: open)
         }
-        .contentShape(.rect)
+        .touchTarget()
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(open ? .isSelected : [])

@@ -61,6 +61,9 @@ stopsymbol  (apps/macos, apps/ios) A stop's symbols (every SF Symbol with "shiel
 breath   A skeleton stands still under its running bar (loader E): no
          sweeping shimmer band over the blocks anywhere, TickrDesign included (no identifier
          holding "shimmer").
+clock    A clock time is written by `ClockText` (New York, 24-hour): no `Text(_, style: .time)` or
+         `.date`, which follow the device, and no `Text(_, format:)` with any style but a
+         number's (`.number`, `.percent`, `.currency`), named styles too: SwiftUI puts the device's time zone over the style's own.
 truncation  No text is ever cut (docs/design-system.md "Text is never
          cut"): no `.lineLimit`, `.truncationMode`, `.minimumScaleFactor` or
          `.allowsTightening`. A text that does not fit wraps or its layout adapts; one that must
@@ -499,6 +502,20 @@ def truncation_violations(path: Path) -> list[tuple[int, str]]:
     for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         code, in_block = check_swift_literals.strip(raw, in_block)
         if TRUNCATION.search(code):
+            found.append((number, code.strip()))
+    return found
+
+
+# A date drawn by `Text` itself: in the device's time zone, whatever its format style names.
+DEVICE_CLOCK = re.compile(r"\bstyle:\s*\.(?:time|date)\b|\bText\([^\"]*\bformat:(?!\s*\.(?:number|percent|currency)\b)")
+
+
+def clock_violations(path: Path) -> list[tuple[int, str]]:
+    """A clock time or a date in the device's time zone, in code (comments ignored)."""
+    found, in_block = [], False
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        code, in_block = check_swift_literals.strip(raw, in_block)
+        if DEVICE_CLOCK.search(code):
             found.append((number, code.strip()))
     return found
 
@@ -1008,8 +1025,8 @@ SCENE = re.compile(
 APP_TYPE = re.compile(r":\s*App\s*\{")
 NO_INDICATORS = ".withoutScrollIndicators()"
 # In place of the indicators: a scroll view that may scroll vertically
-# shows TickrDesign's `scrollEdgeHints()` (edge fade and chevron); a form or a list, which a scroll
-# position cannot move, `scrollEdgeFades()` (the fade only).
+# has TickrDesign's `scrollEdgeHints()` (the system's soft edge); a form or a list,
+# `scrollEdgeFades()`.
 VERTICAL_SCROLL = re.compile(r"\bScrollView\s*(?:\((?!\s*\.horizontal\b)|\{)")
 EDGE_HINTS = ".scrollEdgeHints("
 FORM_SCROLL = re.compile(r"\b(?:Form|List)\s*[({]")
@@ -1038,13 +1055,10 @@ def scrollbar_violations(path: Path) -> list[tuple[int, str]]:
         found.extend(plain)
     return found
 
-# A sheet's height (the bot actions opened at half height, scrolled, and the
-# chevron sat on Cancel): every sheet is as tall as its content through TickrDesign's
+# A sheet's height (the bot actions opened at half height and scrolled): every sheet is as tall as its content through TickrDesign's
 # `sheetFitsContent()`; an app never picks a detent of its own.
 OWN_DETENT = re.compile(r"\.presentationDetents\s*\(")
-# A sheet's or popover's ground: `presentationSurface()` sets the background and the same fill
-# for the scroll chevron's strip of every scroll view in it (a popover on the surface with the
-# screens' ground in its strip showed a band across its bottom).
+# A sheet's or popover's ground: `presentationSurface()` sets the background.
 OWN_BACKGROUND = re.compile(r"\.presentationBackground\s*\(")
 
 
@@ -1068,6 +1082,8 @@ RULES = {
       "docs/design-system.md Loading)"),
     "truncation": (truncation_violations,
       "text may be cut or shrunk; let it wrap or give it room (docs/design-system.md)"),
+    "clock": (clock_violations,
+      "a time in the device's time zone; use Text(verbatim: ClockText.minutes(date))"),
     "loop": (loop_violations,
       "motion on its own clock; move only on a real data change, "
       "or mark it `// decorative: <why>`"),

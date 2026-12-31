@@ -117,10 +117,11 @@ struct SettingsPages: View {
             pane
               .padding([.horizontal, .bottom], Tokens.Space.l)
               .padding(.top, Tokens.Space.xxs)
-              .tourScroll(reader)
+              .tourScroll(reader, on: .settings)
           }
         }
-        .scrollEdgeHints(position: $scroll)
+        .scrollPosition($scroll)
+        .scrollEdgeHints()
         .scrollBounceBehavior(.basedOnSize)
         .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
       }
@@ -231,9 +232,11 @@ struct StatusSettings: View {
       : Text(verbatim: model.address.host() ?? model.address.absoluteString)
   }
 
-  /// The link's words and tone: the app at it by itself is not a lost bot.
-  static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone) {
+  /// The link's words and tone: the app at it by itself is not a lost bot, and an answer that carries
+  /// no current status (`silent`) is not a bot in order.
+  static func words(_ link: LinkAnswer, silent: Bool = false) -> (text: LocalizedStringResource, tone: Tone) {
     switch link {
+    case .connected where silent: (L10n.Settings.linkNotCurrent, .warning)
     case .connected: (L10n.Settings.linkConnected, .profit)
     case .connecting: (LinkAnswer.connectingWords, .neutral)
     case .reconnecting: (LinkAnswer.reconnectingWords, .warning)
@@ -246,7 +249,9 @@ struct StatusSettings: View {
   private var linkLine: some View {
     let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
       message: model.connectionMessage)
-    let (words, tone) = Self.words(link)
+    // Off by its schedule the bot is expected to be silent.
+    let silent = model.botRun?.calm != true && (model.status == nil || model.response?.silent == true)
+    let (words, tone) = Self.words(link, silent: silent)
     return HStack(spacing: Tokens.Space.s) {
       address
         .font(Tokens.Typography.calloutMono)
@@ -254,7 +259,7 @@ struct StatusSettings: View {
         .textSelection(.enabled)
       Spacer(minLength: Tokens.Space.s)
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(tone.fill, event: link)
+        PulseDot(tone.fill, event: words.key)
         if let error = model.fetchError {
           ReadFailureNote(words, detail: error, tone: tone, defersToConnection: false)
         } else {
@@ -307,7 +312,7 @@ private struct AppSettings: View {
             .frame(maxWidth: .infinity, alignment: .leading)
           Chevron().foregroundStyle(Palette.textQuaternary)
         }
-        .contentShape(Rectangle())
+        .touchTarget()
       }
       .buttonStyle(.plain)
     }
@@ -418,7 +423,44 @@ private struct DemoDaySection: View {
 
 // MARK: - Trading
 
+/// The bot's trading rules, changed here, with their history (mockup PRules, variant A); a bot that
+/// does not serve its settings (an older one, the demo day) shows the values it names, read-only.
 private struct TradingSettings: View {
+  @Environment(AppModel.self) private var model
+  @State private var showsHistory = false
+
+  var body: some View {
+    let store = model.tradingRules
+    // A real container, not a group: the read below then runs once, whichever page it holds.
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      if !store.served {
+        TradingValues()
+      } else if showsHistory {
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          Button { showsHistory = false } label: { BackCapsule(TradingRulesText.title) }
+            .buttonStyle(.backCapsule)
+          Text(TradingRulesText.history)
+            .font(Tokens.Typography.heading)
+            .foregroundStyle(Palette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+          TradingRulesHistoryView(store, reachable: reachable, owner: model.rulesOwner.look, actions: model.tradingRulesActions)
+        }
+      } else {
+        TradingRulesView(store, hours: model.jobs?.session, account: model.account?.account,
+          reachable: reachable, owner: model.rulesOwner.look, actions: model.tradingRulesActions) {
+          showsHistory = true
+        }
+      }
+    }
+    // Read again when the link comes back: the rules may have changed meanwhile.
+    .task(id: reachable ? model.endpoint : nil) { await model.refreshTradingRules() }
+  }
+
+  private var reachable: Bool { model.fetchError == nil }
+}
+
+/// The values the bot names, to read only.
+private struct TradingValues: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
@@ -438,8 +480,11 @@ private struct TradingSettings: View {
           SettingsRow(L10n.Settings.maxQuoteAge, value: Format.seconds(settings.risk.maxQuoteAgeSeconds.value))
         }
         SettingsCard(L10n.Settings.session) {
-          SettingsRow(L10n.Settings.lastEntry, value: Self.beforeClose(settings.session.lastEntryMinutesBeforeClose))
-          SettingsRow(L10n.Settings.flatten, value: Self.beforeClose(settings.session.flattenMinutesBeforeClose))
+          // Today's own times: the last session the bot trades in may end after the regular close.
+          if let session = model.jobs?.session {
+            SettingsRow(L10n.Settings.lastEntry, value: Self.time(session.lastEntryAt))
+            SettingsRow(L10n.Settings.flatten, value: Self.time(session.flattenAt))
+          }
           SettingsRow(L10n.Settings.halfDays) {
             Text(settings.session.halfDaysEnabled ? L10n.Settings.traded : L10n.Settings.notTraded)
           }
@@ -465,7 +510,7 @@ private struct TradingSettings: View {
     }
   }
 
-  private static func beforeClose(_ minutes: Int) -> String { String(localized: L10n.Settings.beforeClose(minutes)) }
+  private static func time(_ time: WireTime) -> String { String(localized: L10n.Risk.clock(Format.marketMinute(time.date))) }
 }
 
 // MARK: - Notifications
@@ -638,14 +683,33 @@ private struct StorageSettings: View {
     // the Trades screen's.
     SettingsCard(L10n.Settings.history, footnote: model.historyError.map { _ in Text(L10n.ReadFailed.history) },
       footnoteColor: Palette.lossText) {
-      HStack(spacing: Tokens.Space.s) {
-        StatTile(value: "\(model.days.count)", label: L10n.Settings.recordedDays)
-        StatTile(value: model.days.last.map { DayText.day($0.day) } ?? Format.missing,
-          label: L10n.Settings.firstRecordedDay)
-        StatTile(value: "\(model.days.filter(\.hasBars).count)", label: L10n.Settings.daysWithBars)
-      }
+      RecordedDays(days: model.daysRead ? model.days : nil)
     }
     BackupSection()
+  }
+}
+
+/// How many days are recorded, since when, and how many have candles: three across, fewer where a sheet is
+/// too narrow for a word of theirs (an unfolded iPhone), and one under the other at the accessibility text
+/// sizes, where a tile needs the whole row for its words.
+struct RecordedDays: View {
+  /// nil until the list was read: dashes, never a zero for "not known".
+  let days: [DaySummary]?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// How many stand side by side where they fit.
+  static let across = 3
+
+  var body: some View {
+    SlotGrid(most: typeSize.isAccessibilitySize ? 1 : Self.across, least: .zero, spacing: Tokens.Space.s) {
+      StatTile(value: count(days), label: L10n.Settings.recordedDays)
+      StatTile(value: days?.last.map { DayText.day($0.day) } ?? Format.missing, label: L10n.Settings.firstRecordedDay)
+      StatTile(value: count(days?.filter(\.hasBars)), label: L10n.Settings.daysWithBars)
+    }
+  }
+
+  private func count(_ days: [DaySummary]?) -> String {
+    days.map { "\($0.count)" } ?? Format.missing
   }
 }
 
@@ -656,17 +720,32 @@ private struct AdvancedSettings: View {
 
   var body: some View {
     SettingsCard(L10n.Settings.botStatusInApp) {
-      HStack(spacing: Tokens.Space.s) {
-        StatTile(dot: Palette.accent, label: L10n.Settings.statusRefresh,
-          value: model.settings.map { String(localized: L10n.Settings.every(Format.seconds($0.pollSeconds.value))) }
-            ?? Format.missing)
-        StatTile(dot: Palette.warning, label: L10n.Settings.staleAfter,
-          value: model.settings.map { Format.seconds($0.statusStaleSeconds.value) } ?? Format.missing)
-      }
+      StatusTimes(settings: model.settings)
     }
     JobsSection()
     ConfigCard()
       .task(id: model.endpoint) { await model.refreshConfig() }
+  }
+}
+
+/// How often this app reads the bot's status and when it calls one old: side by side, or one under the other
+/// where a sheet is too narrow for each to keep its line (an unfolded iPhone in Spanish), so no word breaks.
+/// At the accessibility text sizes always one under the other.
+struct StatusTimes: View {
+  let settings: SettingsV1?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// How many stand side by side where they fit.
+  static let across = 2
+
+  var body: some View {
+    CommandColumns(columns: typeSize.isAccessibilitySize ? 1 : Self.across) {
+      StatTile(dot: Palette.accent, label: L10n.Settings.statusRefresh,
+        value: settings.map { String(localized: L10n.Settings.every(Format.seconds($0.pollSeconds.value))) }
+          ?? Format.missing)
+      StatTile(dot: Palette.warning, label: L10n.Settings.staleAfter,
+        value: settings.map { Format.seconds($0.statusStaleSeconds.value) } ?? Format.missing)
+    }
   }
 }
 
@@ -689,7 +768,7 @@ private struct BotServiceCard: View {
     }
   }
 
-  private var stale: Bool { model.response?.silent == true }
+  private var stale: Bool { model.botUnheard }
   private var running: Bool { model.status?.botState == .running && !stale }
 
   private var tone: Tone {
@@ -754,17 +833,8 @@ private struct ConfigCard: View {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines) }
       }
     } trailing: {
-      HStack(spacing: Tokens.Space.xs) {
-        if let config = model.config {
-          // Valid or not: a state with its word, as on both apps' Settings boards ("✓ VALID").
-          StatusPill(config.valid ? L10n.Settings.configValid : L10n.Settings.configInvalid,
-            systemImage: config.valid ? Symbols.passed : Symbols.failed, tone: config.valid ? .profit : .loss)
-          if config.changedSinceStart {
-            Badge(L10n.Settings.configChanged, tone: .warning).hint(L10n.Settings.configChangedHint)
-          } else {
-            Badge(L10n.Settings.configSame, tone: .neutral)
-          }
-        }
+      if let config = model.config {
+        ConfigBadges(valid: config.valid, changedSinceStart: config.changedSinceStart)
       }
     }
   }
@@ -839,10 +909,6 @@ struct SessionSection: View {
 struct JobsSection: View {
   @Environment(AppModel.self) private var model
 
-  /// Widths of the name and "when" columns, in points (the design's 86 and 130, the name widened
-  /// for the longer translated names).
-  static let nameWidth: CGFloat = 180
-  static let whenWidth: CGFloat = 112
   /// Days in a week; launchd numbers them 0 (or 7) Sunday, 1 Monday … 6 Saturday.
   static let week = 7
   /// Shortest run of days written as a range ("Mon–Fri") rather than a list.
@@ -853,10 +919,11 @@ struct JobsSection: View {
   var body: some View {
     SettingsCard(L10n.Settings.jobs) {
       if let jobs = model.jobs {
-        ForEach(jobs.launchd, id: \.name) { job in launchd(job, jobs: jobs) }
-        reconcile(jobs.reconcile)
-        backup(jobs.backup)
-        api
+        // One arrangement for the whole list, so its columns stay in line.
+        ViewThatFits(in: .horizontal) {
+          rows(jobs)
+          rows(jobs).environment(\.jobRowsStacked, true)
+        }
       } else if let error = model.jobsError {
         ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
@@ -869,6 +936,15 @@ struct JobsSection: View {
     }
   }
 
+  private func rows(_ jobs: JobsV1) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      ForEach(jobs.launchd, id: \.name) { job in launchd(job, jobs: jobs) }
+      reconcile(jobs.reconcile)
+      backup(jobs.backup)
+      api
+    }
+  }
+
   /// Whether the session strip's planned stripes drift: an ornament that reads as "the bot is at
   /// work", so only while it is (`OrnamentGate`: running, live and fresh status, motion allowed).
   static func stripesMove(reduceMotion: Bool, model: AppModel) -> Bool {
@@ -877,41 +953,23 @@ struct JobsSection: View {
 
   /// One job: dot (its tone, and whether it pulses), name, when, state, times.
   private func row(
-    _ dot: (tone: Tone, live: Bool), name: Text, when: Text, state: Text,
+    _ dot: (tone: Tone, live: Bool), name: Text, when: Text, state: Text?,
     @ViewBuilder meta: () -> some View
   ) -> some View {
-    let (tone, live) = dot
-    return HStack(spacing: Tokens.Space.s) {
-      // One pulse when the job's state changes (its tone or whether it runs), never per read.
-      PulseDot(tone.fill, event: JobDot(tone: tone, live: live))
-      name
-        .font(Tokens.Typography.bodyMono)
-        .foregroundStyle(Palette.textPrimary)
-        .frame(width: Self.nameWidth, alignment: .leading)
-      when
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textSecondary)
-        .frame(width: Self.whenWidth, alignment: .leading)
-      state
-        .font(Tokens.Typography.body)
-        .foregroundStyle(Palette.textTertiary)
-      Spacer(minLength: Tokens.Space.s)
-      meta()
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textQuaternary)
-    }
-    .accessibilityElement(children: .combine)
+    JobRow(dot: JobDot(tone: dot.tone, live: dot.live), name: name, when: when, state: state, meta: meta())
   }
 
   /// A launchd job; the bot's own job carries the bot's state, as its status reports it. A stale
-  /// status proves nothing about the bot now, so it says so instead of repeating the last state.
+  /// status, or one the app can no longer read, proves nothing about the bot now, so it says so
+  /// instead of repeating the last state.
   @ViewBuilder private func launchd(_ job: LaunchdJobV1, jobs: JobsV1) -> some View {
     let when = Text(verbatim: job.localTime + Format.itemSeparator + Self.days(job.weekdays))
-    let name = Text(verbatim: Self.title(job.name))
+    let name = Text(Self.title(job.name))
     if LaunchdJob(rawValue: job.name) == .bot {
-      let running = jobs.botState == .running && !jobs.statusStale
-      let tone: Tone = jobs.statusStale ? .warning : running ? .accent : .neutral
-      let state = jobs.statusStale ? String(localized: L10n.Settings.notReported)
+      let unheard = jobs.botUnheard(model.response, readFailed: model.fetchError != nil)
+      let running = jobs.botState == .running && !unheard
+      let tone: Tone = unheard ? .warning : running ? .accent : .neutral
+      let state = unheard ? String(localized: L10n.Settings.notReported)
         : jobs.botState?.title.localizedLowercase ?? String(localized: L10n.Settings.notRunning)
       row((tone, running), name: name, when: when, state: Text(verbatim: state)) {
         if running, let started = jobs.botStartedAt {
@@ -919,7 +977,7 @@ struct JobsSection: View {
         }
       }
     } else {
-      row((.info, false), name: name, when: when, state: Text(verbatim: "")) { EmptyView() }
+      row((.info, false), name: name, when: when, state: nil) { EmptyView() }
     }
   }
 
@@ -931,13 +989,13 @@ struct JobsSection: View {
 
   /// A launchd job's name in the person's language; a job this app does not know reads as
   /// "Other job", never as its launchd name.
-  static func title(_ name: String) -> String {
-    guard let job = LaunchdJob(rawValue: name) else { return String(localized: L10n.Settings.jobOther) }
+  static func title(_ name: String) -> LocalizedStringResource {
+    guard let job = LaunchdJob(rawValue: name) else { return L10n.Settings.jobOther }
     switch job {
-    case .preflight: return String(localized: L10n.Settings.jobPreflight)
-    case .bot: return String(localized: L10n.Settings.jobBot)
-    case .watchdog: return String(localized: L10n.Settings.jobWatchdog)
-    case .nightlyFetch: return String(localized: L10n.Settings.jobNightlyFetch)
+    case .preflight: return L10n.Settings.jobPreflight
+    case .bot: return L10n.Settings.jobBot
+    case .watchdog: return L10n.Settings.jobWatchdog
+    case .nightlyFetch: return L10n.Settings.jobNightlyFetch
     }
   }
 
@@ -947,13 +1005,13 @@ struct JobsSection: View {
     case nightlyFetch = "nightly-fetch"
   }
 
-  /// The next reconcile counting down while the bot runs, else when it last ran (New York time).
+  /// The next reconcile counting down while the bot answers, else when it last ran (New York time).
   private func reconcile(_ job: ReconcileJobV1) -> some View {
-    let running = job.nextAt.map { $0.date > model.botNow } ?? false
-    return row((.info, running), name: Text(L10n.Settings.reconcile),
+    let next = job.upcoming(now: model.botNow, heard: model.standingStatus != nil)
+    return row((.info, next != nil), name: Text(L10n.Settings.reconcile),
       when: Text(L10n.Settings.every(Format.seconds(job.intervalSeconds.value))),
       state: Text(L10n.Settings.whileBotRuns)) {
-      if let next = job.nextAt?.date, next > model.botNow {
+      if let next {
         TimerPhrase(L10n.Settings.nextIn,
           timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
       } else if let last = job.lastAt {
@@ -1005,9 +1063,84 @@ struct JobsSection: View {
   }
 }
 
-/// Today's session as the design's strip: pre-market and post-market striped and dashed, marked
-/// "not traded" (the bot trades the regular session only), the regular session in the accent with the
-/// minutes after the flatten time in amber, the open, last entry, flatten and close times above
+private extension EnvironmentValues {
+  /// The scheduled jobs' rows take two lines each: the sheet is too narrow for their columns.
+  @Entry var jobRowsStacked = false
+}
+
+/// The columns of the scheduled jobs' list.
+private enum JobColumns {
+  /// Width of the name, in points (the design's 86, widened for the longer translated names).
+  static let name: CGFloat = 180
+  /// Width of when a job runs, in points (the design's 130).
+  static let when: CGFloat = 112
+}
+
+/// One scheduled job: its dot, name, when it runs, its state and last or next time. In columns on one
+/// line, or where the list has no room for them (`jobRowsStacked`) the state and the time on a line
+/// under the name.
+private struct JobRow<Meta: View>: View {
+
+  @Environment(\.jobRowsStacked) private var stacked
+  let dot: JobDot
+  let name: Text
+  let when: Text
+  /// nil for a job that reports none.
+  let state: Text?
+  let meta: Meta
+
+  var body: some View {
+    HStack(alignment: stacked ? .firstTextBaseline : .center, spacing: Tokens.Space.s) {
+      // One pulse when the job's state changes (its tone or whether it runs), never per read.
+      PulseDot(dot.tone.fill, event: dot)
+      if stacked { lines } else { columns }
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder private var columns: some View {
+    nameText.frame(width: JobColumns.name, alignment: .leading)
+    whenText.frame(width: JobColumns.when, alignment: .leading)
+    stateText
+    Spacer(minLength: Tokens.Space.s)
+    metaText
+  }
+
+  private var lines: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        nameText
+        Spacer(minLength: Tokens.Space.s)
+        whenText
+      }
+      if state != nil {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          stateText
+          Spacer(minLength: Tokens.Space.s)
+          metaText.multilineTextAlignment(.trailing)
+        }
+      }
+    }
+  }
+
+  private var nameText: some View {
+    name.font(Tokens.Typography.bodyMono).foregroundStyle(Palette.textPrimary)
+  }
+  private var whenText: some View {
+    when.font(Tokens.Typography.annotation).foregroundStyle(Palette.textSecondary)
+  }
+  private var stateText: some View {
+    state.font(Tokens.Typography.body).foregroundStyle(Palette.textTertiary)
+  }
+  private var metaText: some View {
+    meta.font(Tokens.Typography.annotation).foregroundStyle(Palette.textQuaternary)
+  }
+}
+
+/// Today's session as the design's strip: the regular session in the accent; pre-market and
+/// post-market in the same colour where the bot trades them, else striped and dashed, marked "not
+/// traded" (without the mark from an older bot, which does not say); the minutes from the flatten
+/// time to the end of the bot's day in amber, the open, last entry, flatten and close times above
 /// and below, and a line at now with a dot on it, both inside the bar, clear of the labels.
 ///
 /// Its motion, as the design's: the now line glides to each new minute (`Motion.nowGlide`), and
@@ -1041,14 +1174,28 @@ struct SessionStrip: View {
       }
       bar
       StripMarks(places: [
-        .init(share: 0, inset: Tokens.Space.s), .init(share: span.share(flatten), trailing: true),
+        .init(share: span.share(flatten), trailing: true),
+        .init(share: span.tradesPreMarket == false ? 0 : span.share(span.regularClose), inset: Tokens.Space.s),
       ], above: false) {
-        mark(L10n.Settings.notTraded, color: Palette.textQuaternary)
-          .hint(L10n.Settings.notTradedHint)
         mark(L10n.Settings.markFlatten(Format.marketMinute(flatten)), color: Palette.warningText)
+        if let hint = Self.untradedHint(span) {
+          mark(L10n.Settings.notTraded, color: Palette.textQuaternary)
+            .hint(hint)
+        }
       }
     }
     .accessibilityElement(children: .combine)
+  }
+
+  /// Which of the extended hours the bot does not trade; nil when it trades both, or does not say.
+  static func untradedHint(_ span: SessionSpan) -> LocalizedStringResource? {
+    guard let early = span.tradesPreMarket else { return nil }
+    switch (early, span.tradesAfterHours) {
+    case (true, true): return nil
+    case (true, false): return L10n.Settings.notTradedAfterHours
+    case (false, true): return L10n.Settings.notTradedPreMarket
+    case (false, false): return L10n.Settings.notTradedHint
+    }
   }
 
   private var bar: some View {
@@ -1060,13 +1207,11 @@ struct SessionStrip: View {
       let close = x(span.regularClose)
       let flatten = x(span.flatten)
       ZStack(alignment: .topLeading) {
-        planned.frame(width: open)
-        Rectangle().fill(Palette.accent.opacity(Tokens.Opacity.glow))
-          .overlay(Rectangle().strokeBorder(Palette.accent, lineWidth: Tokens.Stroke.thin))
-          .frame(width: close - open).offset(x: open)
+        extended(traded: span.tradesPreMarket == true).frame(width: open)
+        traded.frame(width: close - open).offset(x: open)
+        extended(traded: span.tradesAfterHours).frame(width: width - close).offset(x: close)
         Rectangle().fill(Palette.warning.opacity(Tokens.Opacity.faint))
-          .frame(width: close - flatten).offset(x: flatten)
-        planned.frame(width: width - close).offset(x: close)
+          .frame(width: x(span.tradingEnd) - flatten).offset(x: flatten)
         if span.contains(minute) {
           Rectangle().fill(Palette.textPrimary)
             .frame(width: Tokens.Stroke.bold)
@@ -1095,6 +1240,16 @@ struct SessionStrip: View {
       .font(Tokens.Typography.annotation)
       .foregroundStyle(color)
       .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// A stretch the bot trades in.
+  private var traded: some View {
+    Rectangle().fill(Palette.accent.opacity(Tokens.Opacity.glow))
+      .overlay(Rectangle().strokeBorder(Palette.accent, lineWidth: Tokens.Stroke.thin))
+  }
+
+  @ViewBuilder private func extended(traded trades: Bool) -> some View {
+    if trades { traded } else { planned }
   }
 
   /// A planned stretch: the highlight's stripes inside its dashed outline, as the design's.

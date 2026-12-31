@@ -1,9 +1,11 @@
 import Foundation
 import Observation
+import TickrDesign
 import TickrKit
 
 /// The Lab's reads: the shown day's refused signals and, for a recorded day, its record, read
-/// when the tab opens and on refresh; and the replay, read while the Lab is open.
+/// when the tab opens and on refresh (today's refusals also while the Lab shows them); and the
+/// replay, read while the Lab is open.
 @MainActor
 @Observable
 final class LabModel {
@@ -98,7 +100,9 @@ final class LabModel {
     do {
       let read = try await client(url).skipped(day: day)
       guard read.day == day, day == refusalsDay else { return }
-      refusals = RefusalCount.make(read.signals)
+      // The first read takes the skeleton's place; a later one moves the card's rows and counts.
+      let counts = RefusalCount.make(read.signals)
+      if refusals == nil { refusals = counts } else { RowMotion.run { refusals = counts } }
       refusalsFailure = nil
     } catch is CancellationError {
       return
@@ -107,7 +111,7 @@ final class LabModel {
     }
   }
 
-  /// Read the replay of the bot at `url`; a failed read clears it, so an old result never reads as
+  /// Read the replay of the bot at `url`; a refused read clears it, so an old result never reads as
   /// current.
   func refreshReplay(_ url: URL) async {
     resetReplay(for: url)
@@ -123,7 +127,7 @@ final class LabModel {
     } catch is CancellationError {
       return
     } catch {
-      guard url == replaySource else { return }
+      guard url == replaySource, !ErrorText.keepsShown(replay, after: error) else { return }
       replay = nil
       replayFailure = AppModel.describe(error) ?? replayFailure
     }

@@ -135,7 +135,8 @@ struct AccountSettings: View {
   }
 }
 
-/// A command with its line beside it instead of under it.
+/// A command with its line beside it, or under it where the page leaves the line too little room (a
+/// long translation on the unfolded iPhone).
 struct LineBeside<Card: View>: View {
   let line: Text
   let tone: Color
@@ -148,10 +149,8 @@ struct LineBeside<Card: View>: View {
   }
 
   var body: some View {
-    HStack(spacing: Tokens.Space.m) {
-      card
-        .commandLineBeside()
-        .fixedSize()
+    LineBesidePlace {
+      card.commandLineBeside()
       line
         .font(Tokens.Typography.callout)
         .foregroundStyle(tone)
@@ -162,20 +161,71 @@ struct LineBeside<Card: View>: View {
   }
 }
 
+/// Places a command and its line (`LineBeside`): side by side, centred on each other, while the line
+/// gets `Tokens.Buttons.lineBesideLeast`; else the line under the command from the same edge. A
+/// layout rather than two views to choose from, so a hold goes on when the place changes. The
+/// command is as wide as its words, never wider than the page.
+struct LineBesidePlace: Layout {
+  /// The share of a row's spare height above the lower of its two views: centred.
+  static let middle: CGFloat = 0.5
+
+  /// The command and its line in one width, from the leading top corner.
+  private struct Frames {
+    let command: CGRect
+    let line: CGRect
+
+    var size: CGSize { command.union(line).size }
+  }
+
+  /// Whether the line stands beside a command `command` points wide on a page of `width`.
+  static func beside(command: CGFloat, width: CGFloat) -> Bool {
+    width - command - Tokens.Space.m >= Tokens.Buttons.lineBesideLeast
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    frames(proposal.width, subviews)?.size ?? .zero
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    // The proposal as it was sized by: no width there means none here, or a short line would be sized
+    // beside the command and placed under it.
+    guard let frames = frames(proposal.width, subviews) else { return }
+    for (view, frame) in zip(subviews, [frames.command, frames.line]) {
+      view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+        proposal: ProposedViewSize(frame.size))
+    }
+  }
+
+  /// nil without its two views. `width` nil: as wide as both ask for.
+  private func frames(_ width: CGFloat?, _ subviews: Subviews) -> Frames? {
+    guard let command = subviews.first, let line = subviews.dropFirst().first else { return nil }
+    let width = width ?? .infinity
+    let commandWidth = min(command.sizeThatFits(.unspecified).width, width)
+    let commandSize = CGSize(width: commandWidth,
+      height: command.sizeThatFits(ProposedViewSize(width: commandWidth, height: nil)).height)
+    guard Self.beside(command: commandWidth, width: width) else {
+      let lineSize = line.sizeThatFits(ProposedViewSize(width: width, height: nil))
+      return Frames(command: CGRect(origin: .zero, size: commandSize),
+        line: CGRect(origin: CGPoint(x: 0, y: commandSize.height + Tokens.Buttons.lineGap), size: lineSize))
+    }
+    let left = commandWidth + Tokens.Space.m
+    let lineSize = line.sizeThatFits(ProposedViewSize(width: width - left, height: nil))
+    let height = max(commandSize.height, lineSize.height)
+    return Frames(command: CGRect(origin: CGPoint(x: 0, y: (height - commandSize.height) * Self.middle), size: commandSize),
+      line: CGRect(origin: CGPoint(x: left, y: (height - lineSize.height) * Self.middle), size: lineSize))
+  }
+}
+
 /// The symbol at the head of a row that opens something, on a tile of its colour.
 struct SettingsTile: View {
   let systemImage: String
 
-  /// Side of the tile, in points.
+  /// Side of the tile at the default text size, in points; it grows with the text.
   static let side: CGFloat = 32
 
   var body: some View {
-    Image(systemName: systemImage)
-      .foregroundStyle(Palette.infoText)
-      .frame(width: Self.side, height: Self.side)
-      .background(Palette.info.opacity(Tokens.Opacity.glow),
-        in: RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous))
-      .accessibilityHidden(true)
+    SymbolTile(systemImage, font: Tokens.Typography.body, ink: Palette.infoText,
+      fill: Palette.info.opacity(Tokens.Opacity.glow), side: Self.side, style: .body)
   }
 }
 

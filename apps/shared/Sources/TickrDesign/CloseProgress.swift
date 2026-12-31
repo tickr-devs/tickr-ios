@@ -6,7 +6,8 @@ import TickrKit
 /// the close works, then three steps with a bar each, "Stop off", "Selling N" ("Sold 4 of 10" once
 /// part has filled) and "Sold". A stuck close (refused, not filled, held outside the session) turns
 /// red or amber, says what happened and that the stop protects the position again: its first step
-/// then reads "Stop back on" (or "Stop stays" when the stop was never taken off), done.
+/// then reads "Stop back on" (or "Stop stays" when the stop was never taken off), done. A close whose
+/// stop the broker never confirmed off waits at that first step, amber.
 ///
 /// The steps only follow the bot's status: nothing here guesses a step from time passing.
 public struct CloseProgress: View {
@@ -18,6 +19,8 @@ public struct CloseProgress: View {
   static let failedSymbol = "xmark.circle.fill"
   /// The heading's SF Symbol once the close waits for the regular session.
   static let heldSymbol = "pause.circle.fill"
+  /// The steps at which a stuck close waits rather than failed: amber, with `heldSymbol`.
+  private static let waiting: Set<CloseStep> = [.held, .stopUnconfirmed]
 
   @ScaledMetric(relativeTo: .subheadline) private var glyphSide = Self.glyphSide
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -39,6 +42,7 @@ public struct CloseProgress: View {
     case .cancellingStop: return [.current, .waiting, .waiting]
     case .selling: return [.done, .current, .waiting]
     case .refused, .notFilled, .held: return [.done, .failed, .waiting]
+    case .stopUnconfirmed: return [.failed, .waiting, .waiting]
     }
   }
 
@@ -46,7 +50,7 @@ public struct CloseProgress: View {
     switch close.step {
     case .cancellingStop, .selling: return .warning
     case .refused, .notFilled: return .loss
-    case .held: return .warning
+    case .held, .stopUnconfirmed: return .warning
     }
   }
 
@@ -56,6 +60,7 @@ public struct CloseProgress: View {
     case .refused: return CloseStepText.refused
     case .notFilled: return CloseStepText.notFilled
     case .held: return CloseStepText.held
+    case .stopUnconfirmed: return CloseStepText.waits
     }
   }
 
@@ -65,6 +70,7 @@ public struct CloseProgress: View {
     case .refused: return CloseStepText.refusedLine
     case .notFilled: return CloseStepText.notFilledLine
     case .held: return CloseStepText.heldLine
+    case .stopUnconfirmed: return CloseStepText.waitsLine(partSold: close.partSold)
     }
   }
 
@@ -74,6 +80,7 @@ public struct CloseProgress: View {
     case .cancellingStop, .selling: return CloseStepText.stopOff
     case .refused, .notFilled: return CloseStepText.stopBack
     case .held: return CloseStepText.stopKept
+    case .stopUnconfirmed: return CloseStepText.stopUnconfirmed
     }
   }
 
@@ -85,6 +92,7 @@ public struct CloseProgress: View {
     case .refused: return CloseStepText.refusedStep
     case .notFilled: return CloseStepText.notFilledStep
     case .held: return CloseStepText.heldStep
+    case .stopUnconfirmed: return CloseStepText.waitsStep
     }
   }
 
@@ -142,7 +150,7 @@ public struct CloseProgress: View {
   @ViewBuilder
   private var glyph: some View {
     if close.step.stuck {
-      Image(systemName: close.step == .held ? Self.heldSymbol : Self.failedSymbol)
+      Image(systemName: Self.waiting.contains(close.step) ? Self.heldSymbol : Self.failedSymbol)
         .font(Tokens.Typography.subheadlineStrong)
         .foregroundStyle(tone.text)
         .frame(width: glyphSide, height: glyphSide)

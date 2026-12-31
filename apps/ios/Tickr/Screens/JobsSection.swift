@@ -38,12 +38,13 @@ struct JobsSection: View {
     }
   }
 
-  /// The bot's state as its status reports it; a stale status proves nothing about the bot now, so
-  /// it says so instead of repeating the last state.
+  /// The bot's state as its status reports it; a stale status, or one the app can no longer read,
+  /// proves nothing about the bot now, so it says so instead of repeating the last state.
   private func service(_ jobs: JobsV1) -> some View {
-    let running = jobs.botState == .running && !jobs.statusStale
-    let tone: Tone = jobs.statusStale ? .warning : running ? .accent : .neutral
-    let title = jobs.statusStale ? L10n.Settings.notReported : jobs.botState?.title ?? L10n.Settings.notRunning
+    let unheard = jobs.botUnheard(model.response, readFailed: model.fetchError != nil)
+    let running = jobs.botState == .running && !unheard
+    let tone: Tone = unheard ? .warning : running ? .accent : .neutral
+    let title = unheard ? L10n.Settings.notReported : jobs.botState?.title ?? L10n.Settings.notRunning
     return SettingsRow(L10n.Settings.botService, systemImage: Self.serviceSymbol, tone: tone) {
       StatusPill(title, tone: tone, live: running, event: running)
     }
@@ -67,11 +68,11 @@ struct JobsSection: View {
     case nightlyFetch = "nightly-fetch"
   }
 
-  /// The next reconcile counting down while the bot runs, else when it last ran.
+  /// The next reconcile counting down while the bot answers, else when it last ran.
   private func reconcile(_ job: ReconcileJobV1) -> some View {
     SettingsRow(L10n.Settings.reconcile, systemImage: Self.reconcileSymbol, tone: .info) {
       Group {
-        if let next = job.nextAt?.date, next > model.botNow {
+        if let next = job.upcoming(now: model.botNow, heard: model.isFresh) {
           TimerPhrase(L10n.Settings.nextIn,
             timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
         } else if let last = job.lastAt {

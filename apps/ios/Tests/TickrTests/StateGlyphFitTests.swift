@@ -1,5 +1,6 @@
 import SwiftUI
 import Testing
+@testable import Tickr
 @testable import TickrDesign
 import TickrKit
 import UIKit
@@ -36,6 +37,17 @@ import UIKit
       let circle = size(Image(systemName: symbol).modifier(IconCircle(compact: compact)), text: text)
       let drawn = size(Image(systemName: symbol).font(font), text: text)
       #expect(drawn.width < circle.width && drawn.height < circle.height, "compact \(compact)")
+    }
+  }
+
+  @Test("A trade mark's arrow stays in its circle", arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility5])
+  func inMarker(text: DynamicTypeSize) {
+    let side = CandleChart.markerSide
+    for symbol in ["arrowtriangle.up.fill", "arrowtriangle.down.fill"] {
+      let face = TradeMarkerFace(image: Image(systemName: symbol), colour: .clear)
+      let drawn = size(face.arrow, text: text)
+      #expect(size(face, text: text) == CGSize(width: side, height: side), "\(symbol)")
+      #expect(drawn.width < side && drawn.height < side, "\(symbol)")
     }
   }
 }

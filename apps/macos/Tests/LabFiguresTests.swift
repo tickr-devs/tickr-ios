@@ -62,4 +62,16 @@ struct LabFiguresTests {
     #expect(LabFigures.verdict(try Self.replay(["day": "2026-11-13"])) == nil)
     #expect(LabFigures.verdict(try Self.replay(["compare": NSNull()])) == nil)
   }
+
+  @Test("The active version's line counts the open positions on the live day only, then the fees not in yet")
+  @MainActor func daySummary() {
+    func line(open: Int?, beforeFees: Bool = false) -> String {
+      ActiveVersionCard.summary(closed: L10n.Lab.daySummary("Today", 3, 2, 1), open: open, beforeFees: beforeFees)
+    }
+    #expect(line(open: 1) == "Today · 3 closed, 2 won, 1 lost · 1 open")
+    #expect(line(open: 0) == "Today · 3 closed, 2 won, 1 lost · 0 open")
+    #expect(line(open: nil) == "Today · 3 closed, 2 won, 1 lost")
+    #expect(line(open: 1, beforeFees: true) == "Today · 3 closed, 2 won, 1 lost · 1 open · before broker fees")
+    #expect(line(open: nil, beforeFees: true) == "Today · 3 closed, 2 won, 1 lost · before broker fees")
+  }
 }

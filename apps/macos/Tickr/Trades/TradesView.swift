@@ -120,9 +120,7 @@ struct TradesView: View {
         .padding(.vertical, beside ? Self.verticalPadding : 0)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeights[part] = $0 }
     }
-    // A still area has no strip for the chevron: the strip takes height, and in an area exactly as
-    // tall as its content that alone leaves more below, so it would never go again.
-    .scrollEdgeHints(strip: beside)
+    .scrollEdgeHints()
     .scrollDisabled(!beside)
     .frame(height: beside ? screenSize.height : columnHeights[part] ?? 0)
   }
@@ -159,7 +157,7 @@ struct TradesView: View {
 
   /// Positions of the two parts in a `CardGrid` of this screen: the first (the days column, the
   /// selected trade) and the second (the day's detail, Not taken).
-  private enum Part: Int { case side = 0, day }
+  enum Part: Int, CaseIterable { case side = 0, day }
 
   /// The calendar and the 30-day performance: beside the day as in the design, or
   /// after it in a narrow window, so the day's trades are on the first screen.
@@ -234,14 +232,38 @@ struct TradesView: View {
 
   /// As on the board, the selected trade beside the signals that did not become one, each at its
   /// own height; one above the other in a narrow window.
-  private var selectedAndNotTaken: some View {
-    CardGrid(arrangements: Self.detailArrangements, spacing: Tokens.Space.l) {
-      TradeDetailCard(trade: model.shownTrades.first { $0.id == selection })
-        .rise(step: Order.detail.rawValue)
-      NotTakenCard(showOnChart: showOnChart)
-        .rise(step: Order.notTaken.rawValue)
+  /// A recorded day leaves out what it has nothing for (`hidden`).
+  @ViewBuilder private var selectedAndNotTaken: some View {
+    let hidden = Self.hidden(live: model.isLive, trades: model.shownTrades.count, decisions: model.recorded(.decisions))
+    if hidden.count < Part.allCases.count {
+      CardGrid(arrangements: Self.detailArrangements.map { $0.without(Set(hidden.map(\.rawValue))) },
+        spacing: Tokens.Space.l) {
+        // An empty view keeps a left-out card's place in the grid's order.
+        if hidden.contains(.side) {
+          Color.clear
+        } else {
+          TradeDetailCard(trade: model.shownTrades.first { $0.id == selection })
+            .rise(step: Order.detail.rawValue)
+        }
+        if hidden.contains(.day) {
+          Color.clear
+        } else {
+          NotTakenCard(showOnChart: showOnChart)
+            .rise(step: Order.notTaken.rawValue)
+        }
+      }
+      .filling()
     }
-    .filling()
+  }
+
+  /// The cards under the trades that a recorded day has nothing for: the selected trade (`side`)
+  /// on a day without trades, the signals not taken (`day`) without the day's decisions.
+  static func hidden(live: Bool, trades: Int, decisions: Bool) -> Set<Part> {
+    guard !live else { return [] }
+    var parts: Set<Part> = []
+    if trades == 0 { parts.insert(.side) }
+    if !decisions { parts.insert(.day) }
+    return parts
   }
 
   /// Opens the Chart on `symbol` (the shown day stays).
@@ -290,8 +312,12 @@ private struct DaysColumn: View {
   var body: some View {
     if model.days.isEmpty {
       Card(L10n.Trades.days) {
-        EmptyState(model.historyError == nil ? L10n.Trades.noDays : L10n.Trades.daysUnavailable,
-          symbol: model.historyError == nil ? EmptyState.nothingSymbol : EmptyState.unavailableSymbol)
+        if model.daysRead || model.historyError != nil {
+          EmptyState(model.historyError == nil ? L10n.Trades.noDays : L10n.Trades.daysUnavailable,
+            symbol: model.historyError == nil ? EmptyState.nothingSymbol : EmptyState.unavailableSymbol)
+        } else {
+          Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.manyRows) }
+        }
       }
     } else {
       MonthCalendar()
@@ -386,6 +412,9 @@ private struct TradesTable: View {
   #if os(iOS)
   /// The card's width for the table, in points: the table scrolls sideways only below its least.
   @State private var cardWidth = CGFloat.infinity
+  /// The height of the table's header and rows as iPadOS lays them out, in points; nil before the
+  /// first layout.
+  @State private var contentHeight: CGFloat?
   #endif
   @Binding var selection: DayTrade.ID?
   /// The row under the pointer, tinted as one.
@@ -420,14 +449,13 @@ private struct TradesTable: View {
   }
 
   /// AppKit's table layout around the columns, in points (measured with Accessibility on macOS
-  /// 27): the inset at each edge of the table and the gap between two cells.
+  /// 27): the inset at each edge of the table (the gap between two cells is `TradeCellSize.spacing`).
   static let edgeInset: CGFloat = 16
-  static let cellSpacing: CGFloat = 17
 
   /// Width the table needs for every column at its least width, in points: below it the columns
   /// are cut.
   static let leastWidth: CGFloat = Column.leastWidths.reduce(0, +)
-    + cellSpacing * CGFloat(Column.leastWidths.count - 1) + edgeInset * CardArrangement.paddedEdges
+    + TradeCellSize.spacing * CGFloat(Column.leastWidths.count - 1) + edgeInset * CardArrangement.paddedEdges
 
   #if os(iOS)
   /// How much larger iOS draws the table's text (callout, at the screen's Dynamic Type size) than
@@ -439,6 +467,15 @@ private struct TradesTable: View {
   static let macCalloutSize: CGFloat = 12
   #endif
 
+  /// `typeGrowth` of the text on screen; 1 on the Mac, whose text the columns were measured in.
+  private var growth: CGFloat {
+    #if os(iOS)
+    Self.typeGrowth(typeSize)
+    #else
+    1
+    #endif
+  }
+
   /// Height of the "no trades" message in place of the table, in points.
   static let emptyHeight: CGFloat = 280
   /// Accessibility id of that message, for the UI tests.
@@ -447,16 +484,23 @@ private struct TradesTable: View {
   /// 2026-11-16, 3 and 9 rows): the first row starts `headerHeight` under the table's top (the
   /// 28-point header and the gap under it), rows are `rowHeight` apart, and `bottomInset` stays
   /// under the last row. The fewest rows the table is tall for. With 32 and 28 the table was 10
-  /// points plus one per row too short and scrolled inside its card.
+  /// points plus one per row too short and scrolled inside its card. On iPadOS they serve only
+  /// until the table's first layout (`tableHeight`).
   static let headerHeight: CGFloat = 33
   static let rowHeight: CGFloat = 29
   static let bottomInset: CGFloat = 10
   static let fewestRows = 2
 
   /// The table's height: every row of the day, so the screen scrolls as one and no row is cut
-  /// inside a box. Set from the trade count, because the screen scrolls and a table has no height
-  /// of its own; a fixed height left empty striped rows under a day of two trades.
+  /// inside a box. The screen scrolls and a table has no height of its own; a fixed height left
+  /// empty striped rows under a day of two trades. On the Mac it is worked out from the trade
+  /// count. On iPadOS it is the height the table's content reports (`contentHeight`), one row for
+  /// one trade; the count stands in for it until the first layout.
   private var tableHeight: CGFloat {
+    #if os(iOS)
+    // The rows of iPadOS are taller than the Mac's and grow with the text size.
+    if let contentHeight { return contentHeight }
+    #endif
     let count = CGFloat(max(rows.count, Self.fewestRows))
     return Self.headerHeight + count * Self.rowHeight + Self.bottomInset
   }
@@ -491,7 +535,7 @@ private struct TradesTable: View {
         // where the card is narrower than the columns need (an iPad in portrait), the table
         // scrolls sideways at an exact size rather than cut a column. A table left to size itself
         // inside the sideways scroll view drew nothing on an iPad (2026-11-26).
-        let least = Self.leastWidth * Self.typeGrowth(typeSize)
+        let least = Self.leastWidth * growth
         Group {
           if cardWidth >= least {
             table
@@ -528,6 +572,7 @@ private struct TradesTable: View {
 
   private var table: some View {
     let rows = rows
+    let growth = growth
     // Worked out once per render, in one pass over the rows (not a search per cell).
     let steps = RowEntrance.steps(rows.map(\.id), first: RowEntrance.tradesRows, risen: risen)
     return Table(rows, selection: $selection) {
@@ -544,13 +589,13 @@ private struct TradesTable: View {
           }
         }
       }
-      .width(min: Column.timeMin, ideal: Column.time)
+      .width(min: Column.timeMin * growth, ideal: Column.time * growth)
       TableColumn(Self.header(L10n.Trades.symbol)) { row in
         cell(row, step: steps[row.id]) {
           SymbolText(row.symbol).font(Tokens.Typography.calloutMono.weight(.semibold))
         }
       }
-      .width(min: Column.symbolMin, ideal: Column.symbol)
+      .width(min: Column.symbolMin * growth, ideal: Column.symbol * growth)
       TableColumn(Self.header(L10n.Trades.exit)) { row in
         cell(row, step: steps[row.id]) {
           switch row {
@@ -576,7 +621,7 @@ private struct TradesTable: View {
           }
         }
       }
-      .width(min: Column.reasonMin, ideal: Column.reason)
+      .width(min: Column.reasonMin * growth, ideal: Column.reason * growth)
       TableColumn(Self.header(L10n.Trades.result)) { row in
         cell(row, step: steps[row.id]) {
           switch row {
@@ -590,13 +635,15 @@ private struct TradesTable: View {
           }
         }
       }
-      .width(min: Column.moneyMin, ideal: Column.money)
+      .width(min: Column.moneyMin * growth, ideal: Column.money * growth)
     }
     .withoutScrollIndicators()
     // The rows stand on the card: the table's own background is another colour (black on a dark
     // iPad).
     .scrollContentBackground(.hidden)
     #if os(macOS)
+    // Plain rows, as the design's: the system's stripes are its own grey, not the palette's.
+    .alternatingRowBackgrounds(.disabled)
     // A double-click opens the trade's chart; a click selects it.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu) { ids in
       if let row = row(ids) { showOnChart(row.symbol) }
@@ -607,6 +654,14 @@ private struct TradesTable: View {
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)
     // iPadOS fills the selected row with the tint: at full strength it hid the row's own colours.
     .tint(Palette.info.opacity(Tokens.Opacity.selectedRow))
+    // The table shows every row, so a drag on it moves the page, not the table.
+    .scrollDisabled(true)
+    // As tall as every row: in the Mac's row height a trade was cut or left out with no sign of it.
+    .onScrollGeometryChange(for: CGFloat.self) {
+      $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom
+    } action: { _, height in
+      if height > 0 { contentHeight = height.rounded(.up) }
+    }
     #endif
   }
 
@@ -621,24 +676,18 @@ private struct TradesTable: View {
 
   /// One cell of `row`: one of the first rows rises in its turn (`step`, see `RowEntrance`) after
   /// the card as the table appears, any other shows at once; and the whole row takes a light tint
-  /// under the pointer, as the design's rows. Each cell's tint reaches half the gap to the next, so
-  /// the row tints as one.
+  /// under the pointer, as the design's rows (`TradeCell`).
   private func cell(_ row: TradeRow, step: Int?, @ViewBuilder _ content: () -> some View) -> some View {
     // The selected row has its own, stronger fill.
     let lit = hovered == row.id && selection != row.id
-    return content()
-      #if os(iOS)
-      // iPadOS writes a selected row's plain text in white, for a full tint; here the tint is a
-      // light wash (see `table`).
-      .foregroundStyle(Palette.textPrimary)
-      #endif
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background {
-        Rectangle().fill(Palette.info.opacity(lit ? Tokens.Opacity.wash : 0))
-          .padding(-Self.cellOutset)
-          .allowsHitTesting(false)
-      }
-      .animation(Tokens.Motion.quick, value: lit)
+    return TradeCell(lit: lit) {
+      content()
+        #if os(iOS)
+        // iPadOS writes a selected row's plain text in white, for a full tint; here the tint is a
+        // light wash (see `table`).
+        .foregroundStyle(Palette.textPrimary)
+        #endif
+    }
       .onHover { inside in
         if inside { hovered = row.id } else if hovered == row.id { hovered = nil }
       }
@@ -646,10 +695,6 @@ private struct TradesTable: View {
         risen.insert(row.id)
       })
   }
-
-  /// How far a hovered row's tint reaches past each cell, in points: half the table's cell gaps.
-  static let cellOutset = EdgeInsets(
-    top: Tokens.Space.xs, leading: Tokens.Space.xs / 2, bottom: Tokens.Space.xs, trailing: Tokens.Space.xs / 2)
 
   /// A column's title as the design's table heads read: mono label type, uppercase.
   private static func header(_ title: LocalizedStringResource) -> Text {
@@ -661,6 +706,43 @@ private struct TradesTable: View {
   private func row(_ ids: Set<TradeRow.ID>) -> TradeRow? {
     guard let id = ids.first else { return nil }
     return rows.first { $0.id == id }
+  }
+}
+
+/// The room around the cells of the day's trades table, in points.
+enum TradeCellSize {
+  /// AppKit's gap between two cells (measured with Accessibility on macOS 27).
+  static let spacing: CGFloat = 17
+  /// How far a cell's tint reaches past it.
+  static let outset = EdgeInsets(
+    top: Tokens.Space.xs, leading: spacing / 2, bottom: Tokens.Space.xs, trailing: spacing / 2)
+}
+
+/// One cell of the day's trades table, tinted while its row is `lit`. A row has no background of
+/// its own, so its cells' tints meet: each is as tall as the row's badge, whatever it holds, and
+/// reaches half the gap to the next cell and the row's edges above and below.
+struct TradeCell<Content: View>: View {
+  let lit: Bool
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    // Not a ZStack: that takes only the size of its children of the highest layout priority, and a
+    // symbol's text (`SymbolText`) has one, so its cell would be as low as the text.
+    HStack(spacing: 0) {
+      // Gives every cell the height of the tallest, at any text size, and no width.
+      Badge(L10n.Trades.open, tone: Tone.openPosition)
+        .fixedSize()
+        .frame(width: 0)
+        .hidden()
+      content
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background {
+      Rectangle().fill(Palette.info.opacity(lit ? Tokens.Opacity.wash : 0))
+        .padding(-TradeCellSize.outset)
+        .allowsHitTesting(false)
+    }
+    .animation(Tokens.Motion.quick, value: lit)
   }
 }
 
@@ -713,14 +795,16 @@ enum TradeRow: Identifiable {
 }
 
 /// An open position's size, entry and stop in the trades table: "10 @ 12.34 · stop 11.90 ✓",
-/// the tick only once the broker confirmed the stop (MacTrades v134); its state in words when
-/// it has no stop price.
+/// the tick only once the broker confirmed the stop (MacTrades v134), a clock and an amber stop once
+/// the bot is silent; its state in words when it has no stop price.
 struct OpenLine: View {
   @Environment(AppModel.self) private var model
   let row: PositionRow
 
   /// Symbol after a confirmed stop.
   static let confirmedSymbol = "checkmark"
+  /// Symbol after a stop a silent bot last saw working.
+  static let oldSymbol = "clock"
 
   /// The line's words: "stop" with its price, or the state alone, which already names the stop.
   static func text(_ row: PositionRow, stopTitle: String) -> LocalizedStringResource {
@@ -732,13 +816,31 @@ struct OpenLine: View {
     return L10n.Trades.openLine(quantity, entry, Format.price(stop))
   }
 
+  /// The line of a silent bot's position: only its stop is amber, the size and the entry still hold.
+  static func oldText(_ row: PositionRow, stopTitle: String) -> AttributedString {
+    let stop = row.stop.map { String(localized: L10n.Risk.slotStop(Format.price($0))) } ?? stopTitle
+    var line = AttributedString(String(localized: L10n.Trades.openLineNoPrice(Format.quantity(row.quantity),
+      Format.price(row.entry), stop)))
+    line.swiftUI.foregroundColor = Palette.textSecondary
+    if let range = line.range(of: stop, options: .backwards) {
+      line[range].swiftUI.foregroundColor = Palette.warningText
+    }
+    return line
+  }
+
   var body: some View {
-    let state = model.status?.coverState(row.position) ?? row.position.stop.state
+    let state = model.stopTone(row.position)
+    let old = row.position.stop.state.isProtected && !state.isProtected && model.standingStatus == nil
     let title = model.stopTitle(row.position)
     HStack(spacing: Tokens.Space.xxs) {
-      Text(Self.text(row, stopTitle: title))
-      if state.isProtected {
-        Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
+      if old {
+        Text(Self.oldText(row, stopTitle: title))
+        Image(systemName: Self.oldSymbol).accessibilityHidden(true)
+      } else {
+        Text(Self.text(row, stopTitle: title))
+        if state.isProtected {
+          Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
+        }
       }
     }
     .font(Tokens.Typography.captionMono)
@@ -1119,8 +1221,9 @@ private struct NotTakenCard: View {
     }, content: {
       if let signals = model.skipped?.signals, !signals.isEmpty {
         let groups = SkippedGroup.make(signals)
+        RefusedTally(signals) { model.showRefusals() }
         // The latest runs (newest first), then "Show all N ›": refusals add up all day.
-        // Two-line rows, capped at three as on the board (MacTrades v139), however tall the card.
+        // Capped at three as on the board (MacTrades v139), however tall the card.
         CappedList(groups, id: \.id, title: L10n.Trades.notTaken, limit: Self.rows, fills: false) { index, group in
           VStack(alignment: .leading, spacing: Tokens.Space.s) {
             if index > 0 { Divider() }
@@ -1142,57 +1245,60 @@ private struct NotTakenCard: View {
   }
 }
 
-/// One run of skipped signals in two lines (MacTrades v139): the symbol, the rule that refused it
-/// and what it would have made, then when (with the repeats) and the rule's detail. A click opens
-/// the what-if levels and the price after under it; the context menu opens the Chart on its symbol.
+/// One run of skipped signals: the symbol, when (with the repeats) and what it would have made;
+/// the cause; then whose rule it was and its value. A click opens the what-if levels and the price
+/// after under it; the context menu opens the Chart on its symbol.
 private struct SkippedRow: View {
   let group: SkippedGroup
   let showOnChart: (String) -> Void
   @State private var open = false
 
-  /// Width of the symbol column, in points: a five-letter symbol in 13-point mono.
-  static let symbolWidth: CGFloat = 56
-
-  /// "16:27" or, for repeats, "16:27–16:29 · ×3"; repeats within one minute (or on one bar)
+  /// When the bot decided: "16:27" or, for repeats, "16:27–16:29 · ×3"; repeats within one minute (or on one bar)
   /// read "16:27 · ×3", never "16:27–16:27".
   private var when: String {
-    let first = Format.marketMinute(group.first.at.date)
+    let first = Format.marketMinute(group.first.decidedAt)
     guard group.count > 1 else { return first }
-    let last = Format.marketMinute(group.latest.at.date)
+    let last = Format.marketMinute(group.latest.decidedAt)
     guard last != first else { return String(localized: L10n.Trades.repeatAt(first, group.count)) }
     return String(localized: L10n.Trades.repeatRange(first, last, group.count))
+  }
+
+  /// The cause; "Other reason" for one this app has no words for, never the bot's code or its text.
+  private var title: LocalizedStringResource {
+    guard group.latest.admission == .refused else { return L10n.Trades.notEvaluated }
+    return group.cause?.known.map(L10n.Cause.title) ?? L10n.Cause.other
   }
 
   var body: some View {
     let signal = group.latest
     // The what-if is the setup's first signal: a repeat would not have been a second trade.
     let setup = group.first
-    let cause = group.cause.map(CauseWords.init)
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       Button { withAnimation(Tokens.Motion.standard) { open.toggle() } } label: {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
-          SymbolText(signal.symbol)
-            .font(Tokens.Typography.calloutMono.weight(.semibold))
-            .frame(width: Self.symbolWidth, alignment: .leading)
-          VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-            Text(cause?.title ?? (signal.admission == .refused ? L10n.Cause.other : L10n.Trades.notEvaluated))
-              .font(Tokens.Typography.callout.weight(.semibold))
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            SymbolText(signal.symbol)
+              .font(Tokens.Typography.calloutMono.weight(.semibold))
               .foregroundStyle(Palette.textPrimary)
-            Text(verbatim: ([when] + [cause?.detail].compactMap { $0 }).joined(separator: Format.itemSeparator))
+            Text(verbatim: when)
               .font(Tokens.Typography.captionMono)
               .foregroundStyle(Palette.textTertiary)
-              .plainTip(cause?.help ?? when)
-          }
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          HStack(spacing: Tokens.Space.xs) {
+              .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Tokens.Space.s)
             Text(verbatim: setup.whatIf.resultR.map { Risk.text($0.value) } ?? Format.missing)
               .font(Tokens.Typography.captionMono.bold())
               .foregroundStyle(setup.whatIf.resultR.map { Palette.result($0.value) } ?? Palette.textQuaternary)
+              .fixedSize()
             ExpandChevron(open: open)
           }
-          .fixedSize()
+          Text(title)
+            .font(Tokens.Typography.callout.weight(.semibold))
+            .foregroundStyle(Palette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+          RefusedRuleLine(owner: group.cause?.owner, value: group.cause?.value)
         }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
@@ -1215,46 +1321,8 @@ private struct SkippedRow: View {
         .font(Tokens.Typography.captionMono)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.leading, Self.symbolWidth + Tokens.Space.m)
         .transition(.opacity)
       }
-    }
-  }
-}
-
-/// A refusal in words: the rule's title, and the bot's detail with its times in New York.
-private struct CauseWords {
-  /// The rule; nil for prose the bot wrote without a code (its detail says it all).
-  let title: LocalizedStringResource?
-  /// The rule's detail in the person's language where the app has a sentence for it, else as the
-  /// bot wrote it with its times made readable; nil when there is none.
-  let detail: String?
-  /// The detail as the bot wrote it, times made readable: the tooltip of a sentence the app wrote.
-  var help: String?
-
-  init(_ cause: RefusalCause) {
-    let readable = cause.readable(time: Format.marketMinute)
-    if let code = cause.known {
-      title = L10n.Cause.title(code)
-    } else if cause.hasCode {
-      // A code this app has no words for is never shown; its detail follows.
-      title = L10n.Cause.other
-    } else {
-      title = nil
-    }
-    if cause.titleSaysAll {
-      detail = nil
-    } else if let cooldown = cause.cooldown {
-      detail = String(localized: L10n.Cause.cooldownDetail(Format.marketMinute(cooldown.loss),
-        Format.marketMinute(cooldown.until)))
-    } else if !cause.hasCode {
-      // Prose the bot wrote without a code: as written, times made readable.
-      detail = cause.detail.isEmpty ? cause.code : cause.code + RefusalCause.separator + readable
-    } else if cause.known != nil, let phrase = cause.phrase {
-      detail = phrase
-      help = readable
-    } else {
-      detail = cause.detail.isEmpty ? nil : readable
     }
   }
 }

@@ -51,6 +51,8 @@ public struct ChoiceSheet<ID: Hashable>: View {
   let close: @MainActor () -> Void
   let choose: @MainActor (ID) -> Void
   @State private var query = ""
+  /// Whether the search field is typed in.
+  @FocusState private var typing: Bool
 
   public init(
     title: LocalizedStringResource, groups: [ChoiceGroup<ID>], selected: ID?, popover: Bool,
@@ -79,32 +81,31 @@ public struct ChoiceSheet<ID: Hashable>: View {
   }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      ChoiceHeader(title: title, close: close)
-      if searches { searchField }
-      ScrollViewReader { proxy in
-        ScrollView {
-          VStack(alignment: .leading, spacing: Tokens.Space.m) {
-            ChoiceList(groups: shown, selected: selected, choose: choose)
-            if shown.isEmpty {
-              Text(ChoiceWords.noMatch)
-                .font(Tokens.Typography.caption)
-                .foregroundStyle(Palette.textTertiary)
-            }
+    ScrollViewReader { proxy in
+      ScrollView {
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          ChoiceList(groups: shown, selected: selected, choose: choose)
+          if shown.isEmpty {
+            Text(ChoiceWords.noMatch)
+              .font(Tokens.Typography.caption)
+              .foregroundStyle(Palette.textTertiary)
           }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.bottom, Tokens.Space.l)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollEdgeHints()
-        // The chevron's strip on the panel's surface.
-        .scrollStripFill(Palette.surface)
-        .onAppear {
-          if let selected { proxy.scrollTo(selected, anchor: .center) }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding([.horizontal, .bottom], Tokens.Space.l)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .scrollEdgeHints()
+      .sheetHead {
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          ChoiceHeader(title: title, close: close)
+          if searches { searchField }
         }
       }
+      .onAppear {
+        if let selected { proxy.scrollTo(selected, anchor: .center) }
+      }
     }
-    .padding([.horizontal, .top], Tokens.Space.l)
     .frame(width: popover ? Tokens.Size.popover : nil)
     .frame(maxHeight: popover ? ChoiceLook.popoverHeight : nil)
     .background(Palette.surface)
@@ -126,6 +127,7 @@ public struct ChoiceSheet<ID: Hashable>: View {
             .accessibilityHidden(true)
         }
         TextField(text: $query, prompt: Text(verbatim: ChoiceLook.noPrompt)) { Text(ChoiceWords.search) }
+          .focused($typing)
           .accessibilityLabel(Text(ChoiceWords.search))
           .autocorrectionDisabled()
           .textFieldStyle(.plain)
@@ -135,7 +137,10 @@ public struct ChoiceSheet<ID: Hashable>: View {
     .padding(.horizontal, Tokens.Space.m)
     .frame(minHeight: Tokens.Size.touchTarget)
     .background(Palette.chipFill, in: Capsule())
-    .overlay { Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin) }
+    .overlay { Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin).allowsHitTesting(false) }
+    // A plain field answers in its own line of text only: the whole capsule starts typing.
+    .contentShape(Capsule())
+    .onTapGesture { typing = true }
   }
 }
 

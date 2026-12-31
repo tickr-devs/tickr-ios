@@ -52,8 +52,7 @@ public struct DaySwitch<Face: View>: View {
       .buttonStyle(.plain)
       .accessibilityLabel(Text(DayWords.label(day)))
       .sheet(isPresented: $open) {
-        let shown = $open
-        CardSheet(title: DayWords.title, subtitle: nil, close: { shown.wrappedValue = false }, rows: { picker })
+        picker
           .onAppear { places.calendarIs(up: true, in: .phone) }
           .onDisappear { places.calendarIs(up: false, in: .phone) }
       }
@@ -65,8 +64,10 @@ public struct DaySwitch<Face: View>: View {
 
   /// The trading day calendar (p-daypick); a pick closes the sheet.
   private var picker: some View {
-    TradingDayPicker(days: days, today: today, shown: shown, next: next,
-      marked: places.calendarDay, mark: { places.markCalendar($0) }, pick: { picked in
+    let isOpen = $open
+    return TradingDayPicker(days: days, today: today, shown: shown, next: next,
+      marked: places.calendarDay, place: .sheet(DayWords.title, close: { isOpen.wrappedValue = false }),
+      mark: { places.markCalendar($0) }, pick: { picked in
         open = false
         pick(picked)
       })
