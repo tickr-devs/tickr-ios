@@ -168,17 +168,19 @@ struct StatusStub: APITransport {
   }
 
   // The long value stands in the first row of both panels, so both lay their rows out the same way,
-  // and only the second row's lines can differ.
+  // and only the second row's lines can differ. A row's identity is its ticker, so no panel repeats one.
 
   @Test("A five-letter ticker takes one line, as a one-letter one does", arguments: DynamicTypeSize.allCases)
   func ticker(text: DynamicTypeSize) throws {
-    let long = Holding(), short = Holding(symbol: "F")
-    #expect(try Self.height([long, long], text) == Self.height([long, short], text))
+    let first = Holding(), long = Holding(symbol: "WXYZV"), short = Holding(symbol: "F")
+    #expect(try Self.height([first, long], text) == Self.height([first, short], text))
   }
 
   @Test("A stop above a thousand dollars takes one line, as a short one does", arguments: DynamicTypeSize.allCases)
   func price(text: DynamicTypeSize) throws {
-    let long = Holding(quantity: "5", stop: "1234.50"), short = Holding(quantity: "5", stop: "9.50")
-    #expect(try Self.height([long, long], text) == Self.height([long, short], text))
+    let first = Holding(quantity: "5", stop: "1234.50")
+    let long = Holding(symbol: "WXYZV", quantity: "5", stop: "1234.50")
+    let short = Holding(symbol: "WXYZV", quantity: "5", stop: "9.50")
+    #expect(try Self.height([first, long], text) == Self.height([first, short], text))
   }
 }
