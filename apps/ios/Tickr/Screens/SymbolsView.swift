@@ -7,8 +7,8 @@ import TickrKit
 // stage or the Fast movers card's "Show all" pushes it on that tab; "‹ Home" goes back. The funnel
 // tabs scroll sideways; a menu sorts the rows. A tap on a row pushes the symbol's detail. The rows
 // are the full list, never capped; texts wrap, never cut. On an iPhone's side the date and the
-// search move into the bar, the caption stands beside the switch and a row takes one line, so the
-// list gets most of the screen.
+// search move into the bar (a date the bar has no room for stands under the caption), the caption
+// stands beside the switch and a row takes one line, so the list gets most of the screen.
 
 struct SymbolsView: View {
   @Environment(AppModel.self) private var model
@@ -63,17 +63,14 @@ struct SymbolsView: View {
       if sideways { searchField.frame(width: Self.barSearch) }
     } content: {
       if !sideways {
-        Text(verbatim: context)
-          .font(Tokens.Typography.captionMono)
-          .foregroundStyle(Palette.textQuaternary)
-          .fixedSize(horizontal: false, vertical: true)
+        ContextLine(text: context)
         searchField
       }
       tabs
       controls
       list
     }
-    .navigationSubtitle(Text(verbatim: sideways ? context : ""))
+    .sideSubtitle(sideways ? context : "")
     .accessibilityIdentifier(Self.id)
     .refreshable {
       await model.pull(AppModel.LiveOwner.flow)
@@ -191,9 +188,9 @@ struct SymbolsView: View {
     SymbolsBoard.count(item, symbols: model.symbols, movers: model.movers).map(String.init) ?? Format.missing
   }
 
-  /// The All / Passed / Dropped here switch with counts and the stage's caption under it, or the
-  /// fast movers' caption with an "i" that opens their rule under it (mockup IOSSymbols); then
-  /// the sort button, whose chips open under them.
+  /// The All / Passed / Dropped here switch with counts and the stage's caption under it (beside
+  /// it on an iPhone's side), or the fast movers' caption with an "i" that opens their rule under it
+  /// (mockup IOSSymbols); then the sort button, whose chips open under them.
   private var controls: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       HStack(alignment: .center, spacing: Tokens.Space.s) {
@@ -203,11 +200,11 @@ struct SymbolsView: View {
             .accessibilityLabel(Text(L10n.Symbols.show))
             .frame(maxWidth: sideways ? Self.sideSwitch : nil)
           if sideways {
-            caption
+            sideCaption
             Spacer(minLength: 0)
           }
         } else {
-          caption
+          if sideways { sideCaption } else { caption }
           if fastRule != nil { ruleButton }
           Spacer(minLength: 0)
         }
@@ -235,6 +232,15 @@ struct SymbolsView: View {
       .font(Tokens.Typography.annotation)
       .foregroundStyle(Palette.textTertiary)
       .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// On an iPhone's side: the caption, and under it the date where the bar does not show it. Beside the
+  /// switch it moves nothing on the page when it comes and goes.
+  private var sideCaption: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      caption
+      SideContext(text: context)
+    }
   }
 
   /// The "i" beside the fast movers' caption: shows or hides their rule.
@@ -399,6 +405,28 @@ private struct SelectedSymbol: Identifiable, Hashable {
 
 // MARK: - rows
 
+/// The day and the time of the latest discovery pass, or why there is none; wraps, never cut.
+private struct ContextLine: View {
+  let text: String
+
+  var body: some View {
+    Text(verbatim: text)
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textQuaternary)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// The same on an iPhone's side, only where the bar does not show it whole.
+private struct SideContext: View {
+  @Environment(\.subtitleInBar) private var inBar
+  let text: String
+
+  var body: some View {
+    if !inBar { ContextLine(text: text) }
+  }
+}
+
 /// One row (mockup IOSSymbols): the symbol, its badge, then the price, change and time on the
 /// right; the stage track with the stage name in the outcome's colour and why in short; on the
 /// Fast movers tab the bar's signals that fired. On an iPhone's side the track stands between the
@@ -545,9 +573,10 @@ private struct SymbolListRow: View {
   }
 }
 
-/// The Symbols list while its rows load (mockup v102): two-line skeleton rows in `SymbolListRow`'s
-/// shape — the symbol and its badge, the price, the change and the time in the row's own column
-/// widths; the stage track, the stage and why under them; the chevron's room.
+/// The Symbols list while its rows load (mockup v102): skeleton rows in `SymbolListRow`'s shape — the
+/// symbol and its badge, the price, the change and the time in the row's own column widths; the stage
+/// track, the stage and why under them; the chevron's room. On an iPhone's side one line, as the row:
+/// the symbol, the track, the stage and why, then the figures.
 @MainActor
 private enum SymbolsSkeleton {
   /// Skeleton rows in the list, as the board's.

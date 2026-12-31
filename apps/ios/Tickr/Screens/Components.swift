@@ -127,6 +127,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   private var dimsContent = true
   /// A pushed screen repeats Home's alarm about the bot too (`repeatsAlarm`).
   private var alarmsPushed = false
+  /// The line under the title in the bar of a screen on its side (`sideSubtitle`).
+  private var subtitle: String?
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.titleInBarRow) private var titleInBarRow
@@ -170,6 +172,15 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     return screen
   }
 
+  /// The same screen with `text` under its title in the bar while the iPhone is on its side; empty for
+  /// none. The bar cuts a longer text and drops it with its title, so the content shows it wherever the
+  /// environment's `subtitleInBar` is false.
+  func sideSubtitle(_ text: String) -> Self {
+    var screen = self
+    screen.subtitle = text
+    return screen
+  }
+
   /// Every tab but Home repeats Home's alarm about the bot; a pushed screen only when it asks to.
   var alarms: Bool { tab.map { $0 != .home } ?? alarmsPushed }
 
@@ -205,12 +216,27 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .background(TickrBackground())
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
-      back: tab == nil ? back ?? L10n.Common.back : nil, alarms: alarms, leading: leading, actions: actions))
+      back: tab == nil ? back ?? L10n.Common.back : nil, alarms: alarms, subtitle: subtitle,
+      leading: leading, actions: actions))
     if let tab {
       scroll.tabRoot(tab)
     } else {
       scroll.pushedScreen(title)
     }
+  }
+}
+
+extension EnvironmentValues {
+  /// The screen's `sideSubtitle` stands whole in its bar; else the content shows it.
+  @Entry var subtitleInBar = false
+}
+
+/// The bar's line under the title; no change at all for a screen that never has one (nil).
+private struct BarSubtitle: ViewModifier {
+  let text: String?
+
+  func body(content: Content) -> some View {
+    if let text { content.navigationSubtitle(Text(verbatim: text)) } else { content }
   }
 }
 
@@ -247,6 +273,22 @@ enum ScreenBarMetrics {
 
   /// The bar's height may stand this far from whole points when the title has folded.
   static let foldRounding: CGFloat = 1
+
+  /// Whether `subtitle` stands whole under a title in the middle of a bar with `room` points between its
+  /// margins (nil before it is laid out), beside what the bar's `ends` hold.
+  static func subtitleFits(_ subtitle: String, beside ends: [CGFloat], room: CGFloat?) -> Bool {
+    guard let room else { return true }
+    let font = UIFont.systemFont(ofSize: TextMeasure.pointSize(.caption1, at: .large))
+    let end = (ends.max() ?? 0) + Tokens.Space.s
+    return TextMeasure.width(subtitle, font: font) <= room - end - end
+  }
+
+  /// What a bar has between its margins on a page `page` points wide inside the screen's safe area,
+  /// with `insets` points of the screen beside it: the bar keeps a margin of its own where the screen
+  /// has no insets.
+  static func barRoom(page: CGFloat, insets: CGFloat) -> CGFloat {
+    min(page, page + insets - Tokens.Space.l - Tokens.Space.l)
+  }
 
   /// Whether a pushed screen shows its title over the content: where it wraps, and always on the folded Duo. The bar keeps a large
   /// title on one line and cuts one wider than the `page` (nil before it is laid out); at an
@@ -303,6 +345,8 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   let back: LocalizedStringResource?
   /// The bar repeats Home's alarm about the bot (`LinkMessage`).
   var alarms = false
+  /// The line under the title while the iPhone is on its side; nil for a screen that has none.
+  var subtitle: String?
   let leading: Leading
   let actions: Actions
   @Environment(AppModel.self) private var model
@@ -310,8 +354,9 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.windowButtons) private var windowButtons
   @Environment(\.titleInBarRow) private var titleInBarRow
-  /// The widths of the page, of what the bar holds at its two ends and of the message, laid out.
+  /// The widths of the page, of the bar between its margins, of what the bar holds at its two ends and of the message, laid out.
   @State private var page: CGFloat?
+  @State private var room: CGFloat?
   @State private var backWidth: CGFloat = 0
   @State private var actionsWidth: CGFloat = 0
   @State private var message: CGFloat = 0
@@ -331,11 +376,24 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
     held ?? LinkMessage.fits(message, beside: [backWidth, actionsWidth], in: page, besides: windowButtons.width, at: typeSize)
   }
 
+  /// The subtitle where the bar shows it whole; nil where its centre is empty or too narrow.
+  private func barSubtitle(centreEmpty: Bool) -> String? {
+    guard let subtitle, !subtitle.isEmpty, verticalSizeClass == .compact, !brand, !titleInContent, !centreEmpty,
+      ScreenBarMetrics.subtitleFits(subtitle, beside: [backWidth, actionsWidth], room: room) else { return nil }
+    return subtitle
+  }
+
   func body(content: Content) -> some View {
     let says = !brand && fits && LinkMessage.Said.of(model, alarms: alarms) != nil
     let empty = ScreenBarMetrics.keepsCentreEmpty(centreEmpty, says: says, folded: folded)
     let opened: @MainActor (Bool) -> Void = { held = $0 ? fits : nil }
+    let line = barSubtitle(centreEmpty: empty)
     content
+      .modifier(BarSubtitle(text: subtitle == nil ? nil : line ?? ""))
+      .environment(\.subtitleInBar, line != nil)
+      .onGeometryChange(for: CGFloat.self) {
+        ScreenBarMetrics.barRoom(page: $0.size.width, insets: $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing)
+      } action: { room = $0 }
       .environment(\.linkMessagePlace, LinkMessagePlace(inBar: fits, sheetOpen: held != nil, opened: opened))
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { page = $0 }
       .onScrollGeometryChange(for: Bool.self) {
