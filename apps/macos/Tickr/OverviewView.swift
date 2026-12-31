@@ -437,6 +437,7 @@ private struct DayResult: View {
   @Environment(AppModel.self) private var model
   @Environment(\.overviewLayout) private var layout
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.figuresStand) private var stands
   @State private var counted: Decimal = 0
   /// The day `counted` is of: another day's result lands at once, never counting through values
   /// no day had.
@@ -578,7 +579,7 @@ private struct DayResult: View {
     let first = countedDay == nil
     let sameDay = first || countedDay == model.shownDay
     countedDay = model.shownDay
-    let motion = first ? Tokens.Motion.fill : Tokens.Motion.live
+    let motion = FigureCount.motion(first: first, stands: stands, entrance: Tokens.Motion.fill)
     withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal ?? 0 }
   }
 }
