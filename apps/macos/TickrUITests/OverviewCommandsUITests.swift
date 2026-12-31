@@ -249,13 +249,12 @@ final class OverviewCommandsUITests: XCTestCase {
     let rest = said(by: closeAll)
     closeAll.click(forDuration: Self.closeAllHold, thenDragTo: closeAll)
     let deadline = Date.now.addingTimeInterval(Self.timeout)
-    while said(by: closeAll) == rest, Date.now < deadline {
+    // The button says it is busy first, which no line repeats: only the outcome ends the wait.
+    while !saysOutcome(card, closeAll, rest), Date.now < deadline {
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "outcome")], timeout: Self.settlePoll)
     }
-    let outcome = said(by: closeAll)
-    XCTAssertNotEqual(outcome, rest, "\(Self.closeAll) held to its end was not sent\n\(app.debugDescription)")
-    let line = card.staticTexts.matching(NSPredicate(format: "value == %@", outcome)).firstMatch
-    XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "no line says \(outcome)\n\(app.debugDescription)")
+    XCTAssertTrue(saysOutcome(card, closeAll, rest),
+      "\(Self.closeAll) held to its end was not sent, or the card does not say how it ended\n\(app.debugDescription)")
     XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
       "the toast repeats what the card in view says\n\(app.debugDescription)")
   }
@@ -298,6 +297,14 @@ final class OverviewCommandsUITests: XCTestCase {
   /// What VoiceOver reads after the button's title: what the command does, or how the last press ended.
   @MainActor
   private func said(by button: XCUIElement) -> String { button.value as? String ?? "" }
+
+  /// The `button` no longer says `rest`, and a line of the `card` says the same as the button.
+  @MainActor
+  private func saysOutcome(_ card: XCUIElement, _ button: XCUIElement, _ rest: String) -> Bool {
+    let now = said(by: button)
+    guard !now.isEmpty, now != rest else { return false }
+    return card.staticTexts.matching(NSPredicate(format: "value == %@", now)).firstMatch.exists
+  }
 
   /// No outcome of a command shows within `noToast` seconds: not in the toast, nor on the `button`,
   /// which still says `rest`.

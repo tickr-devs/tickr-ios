@@ -211,12 +211,12 @@ final class TickrUITests: XCTestCase {
     // Close is a held action card (button library): its hold is the confirmation, so a click is
     // too short to send and asks nothing either.
     // A sent command's outcome would stand on the button itself, which is in view.
-    let rest = flatten.value as? String
-    XCTAssertNotNil(rest, "Close says nothing\n\(app.debugDescription)")
+    let rest = flatten.value as? String ?? ""
+    XCTAssertFalse(rest.isEmpty, "Close says nothing\n\(app.debugDescription)")
     flatten.click()
     XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
       "Close was sent on a click, without its hold")
-    XCTAssertEqual(flatten.value as? String, rest, "Close was sent on a click, without its hold")
+    XCTAssertEqual(flatten.value as? String ?? "", rest, "Close was sent on a click, without its hold")
     XCTAssertFalse(app.sheets.firstMatch.exists, "Close asked on a click\n\(app.debugDescription)")
   }
 
