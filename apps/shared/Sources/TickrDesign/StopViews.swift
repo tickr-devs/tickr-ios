@@ -223,6 +223,7 @@ public struct StoppedPositionsPanel<Start: View>: View {
     Text(verbatim: row.stop.map { Money.dollar + Money.price($0) } ?? Money.missing)
       .font(Tokens.Typography.calloutMono)
       .foregroundStyle(tone.text)
+      .fixedSize()
   }
 }
 
