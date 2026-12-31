@@ -18,7 +18,7 @@ import Testing
   private let device = LiveSwitchTests()
 
   private func answer() throws -> ScriptedTransport.Answer {
-    .http(200, String(data: try fixture("devices-places-v1"), encoding: .utf8) ?? "")
+    .http(200, String(data: try fixture("devices-places-v1.json"), encoding: .utf8) ?? "")
   }
 
   @Test func theCheckIsSignedForAndThePlacesShown() async throws {
