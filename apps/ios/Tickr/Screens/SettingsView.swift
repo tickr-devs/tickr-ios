@@ -224,7 +224,8 @@ struct ReplayTourRow: View {
 
   var body: some View {
     HStack(spacing: Tokens.Space.s) {
-      SettingsRow(seen ? TourWords.replay : TourWords.take, systemImage: SettingsView.helpSymbol, tone: .highlight) { EmptyView() }
+      SettingsRow(seen ? TourWords.replay : TourWords.take, systemImage: SettingsView.helpSymbol,
+        tone: .highlight) { EmptyView() }
         .frame(maxWidth: .infinity, alignment: .leading)
       Chevron().foregroundStyle(Palette.textQuaternary)
     }
