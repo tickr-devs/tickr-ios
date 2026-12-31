@@ -141,7 +141,7 @@ public actor AccountSignIn {
 
   // MARK: The bot
 
-  /// Once signed in: this device's tokens from the bot under `name` for the grant, with the
+  /// Once signed in: this device's tokens from the account's own bot under `name` for the grant, with the
   /// account's email for "Signed in as" and the new key it proved to the bot (`DeviceKey.stored`),
   /// if it can keep one, and likewise its new Face ID or Touch ID key (`StepUpProof`). The grant
   /// is dropped afterwards in every case, the bot's refusal included.
@@ -151,9 +151,9 @@ public actor AccountSignIn {
     let stepUp = await StepUpProof.make(grant: grant.grant, keys: stepUpKeys, attester: attester, wait: proofWait)
     let key = keys.make()
     let sender: any APITransport = key.map { ProvenTransport(base: transport, key: $0, now: now) } ?? transport
-    let answer = try await APIClient(baseURL: BotAddress.url, transport: sender)
+    let answer = try await APIClient(baseURL: grant.bot ?? BotAddress.url, transport: sender)
       .signIn(grant: grant.grant, name: DeviceName.of(name), stepUp: stepUp)
-    return SignedIn(session: answer, email: grant.email, key: key?.stored, stepUp: stepUp?.key)
+    return SignedIn(session: answer, email: grant.email, key: key?.stored, stepUp: stepUp?.key, bot: grant.bot)
   }
 
   /// Drop what this attempt holds (a pending password step, a grant). The service keeps no
@@ -219,6 +219,25 @@ public actor AccountSignIn {
   struct GrantAnswer: Decodable {
     let grant: String
     let email: String
+    /// The account's own bot (`BotAddress.origin`), the only one that takes the grant; nil from a
+    /// service that names none.
+    let bot: URL?
+
+    enum CodingKeys: String, CodingKey {
+      case grant, email, bot
+    }
+
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      grant = try c.decode(String.self, forKey: .grant)
+      email = try c.decode(String.self, forKey: .email)
+      bot = try c.decodeIfPresent(String.self, forKey: .bot).map { text in
+        guard let origin = BotAddress.origin(text) else {
+          throw DecodingError.dataCorruptedError(forKey: .bot, in: c, debugDescription: CodingKeys.bot.rawValue)
+        }
+        return origin
+      }
+    }
   }
 
   struct Refused: Decodable { let error: String }

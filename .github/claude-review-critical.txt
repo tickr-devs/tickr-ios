@@ -34,6 +34,7 @@ apps/shared/Sources/TickrKit/AppForeground.swift
 apps/shared/Sources/TickrKit/CommandSend.swift
 apps/shared/Sources/TickrKit/LiveIntent.swift
 apps/shared/Sources/TickrKit/LiveCard.swift
+apps/shared/Sources/TickrKit/LiveSocket*
 apps/shared/Sources/TickrKit/LiveLimitChange.swift
 apps/shared/Sources/TickrKit/LiveSwitch.swift
 apps/shared/Sources/TickrKit/LiveTrading.swift
