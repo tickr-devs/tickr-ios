@@ -99,12 +99,24 @@ struct SignInModelTests {
 
   @Test("A way the service lists but this build has no route for stays disabled")
   func methodsFromTheService() async {
-    let listed = #"{"methods":["passkey","password","email_code","password_reset","second_step_passkey"]}"#
-    let model = model([Self.methods: [(200, listed)]])
+    let listed = #"{"methods":["password","email_code","password_reset","second_step_passkey"]}"#
+    let model = model([Self.methods: [(200, listed), (404, "{}")]])
     model.email = "owner@example.com"
     await model.readMethods()
-    #expect(model.methods == .unconfirmed && !model.canEmailCode && !model.canReset)
-    #expect(!model.offersPasskeyStep && !model.offersRecoveryStep)
+    // Read: the passkey is off, so the answer was taken; the listed ways without a route stay off.
+    #expect(!model.canUsePasskey && model.methods.password)
+    #expect(!model.canEmailCode && !model.canReset && !model.offersPasskeyStep && !model.offersRecoveryStep)
+    await model.readMethods()  // a 404 keeps the ways as they were
+    #expect(!model.canUsePasskey && model.methods.password)
+    await model.readMethods()  // no answer left: unreachable, the ways stay
+    #expect(!model.canUsePasskey && model.methods.password)
+  }
+
+  @Test("Before the service answers, passkey and password are on")
+  func methodsUnread() async {
+    let model = model([:])
+    await model.readMethods()
+    #expect(model.methods == .unconfirmed && model.canUsePasskey && model.methods.password)
   }
 
   @Test("Passkey or password not listed: that way is disabled and sends nothing")

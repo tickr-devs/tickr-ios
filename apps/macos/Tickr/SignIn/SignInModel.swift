@@ -19,9 +19,9 @@ enum SignInLimits {
 /// The sign-in screens' state and steps (mockup v174): a passkey, email and password, or an
 /// emailed code; then a second step when the account asks for one; then the bot's tokens for this
 /// device (`AccountSignIn.botSession`, kept by `BotSession`), and `SignInState` turns the app to
-/// its screens. A way the sign-in service does not list (`SignInMethods`: an emailed code, a
-/// password reset, a passkey or recovery code as the second step) stays on the card, disabled, and
-/// sends nothing. Each way in starts a new sign-in; going back drops the one half done.
+/// its screens. A way the sign-in service does not list, or lists but this build has no route
+/// for (`SignInMethods`: today an emailed code, a password reset, a passkey or recovery code as the
+/// second step), stays on the card, disabled, says "Not available yet" and sends nothing. Each way in starts a new sign-in; going back drops the one half done.
 @MainActor
 @Observable
 final class SignInModel {
@@ -94,8 +94,8 @@ final class SignInModel {
 
   // MARK: Ways in
 
-  /// Which ways in the service serves now. Unread (unreachable, an older service), the screen
-  /// keeps `SignInMethods.unconfirmed`.
+  /// Which ways in this app can take now: those the service lists that this build has a route
+  /// for. Unread (unreachable, an older service), the screen keeps `SignInMethods.unconfirmed`.
   func readMethods() async {
     let account = Container.shared.accountSignIn(device.client)
     if let served = try? await account.methods() { methods = served }
