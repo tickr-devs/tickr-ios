@@ -40,8 +40,8 @@ public struct ChoiceGroup<ID: Hashable> {
 /// The apps' own list of choices (p-nomenus), never a system menu or picker: a title with a round
 /// X, then the options in groups, each a row with a ring that is filled with a check on the chosen
 /// one. A list longer than `ChoiceLook.searchFrom` options gets a search field. A tap on a row
-/// chooses it and closes. Presented with `choiceSheet(isPresented:…)`: a bottom sheet on the
-/// iPhone, a popover from its chip on the iPad and the Mac.
+/// chooses it and closes. Presented with `choiceSheet(isPresented:…)`: a bottom sheet on an
+/// upright iPhone, else a popover from its chip (`ChoicePresentation`).
 public struct ChoiceSheet<ID: Hashable>: View {
   let title: LocalizedStringResource
   let groups: [ChoiceGroup<ID>]
@@ -268,7 +268,7 @@ public struct ChoiceList<ID: Hashable>: View {
 enum ChoiceLook {
   /// Lists with more options than this get a search field.
   static let searchFrom = 12
-  /// Tallest the popover gets before its list scrolls, in points (the iPad's and the Mac's).
+  /// Tallest the popover gets before its list scrolls, in points; on an iPhone's side the screen is lower.
   static let popoverHeight: CGFloat = 560
   /// Side of a row's ring, in points.
   static let mark: CGFloat = 20
@@ -278,11 +278,19 @@ enum ChoiceLook {
   /// The field's own prompt: none, as the wrapping prompt is drawn under it (without one the
   /// field would draw its label there too).
   static let noPrompt = ""
+
+  /// Whether a panel opens as a bottom sheet rather than a popover: on an upright iPhone (`narrow`),
+  /// and at an accessibility text size, where a popover's fixed width leaves a few words a line. On
+  /// a `short` screen, an iPhone on its side, a sheet takes the whole height and hides what the
+  /// panel changes, so there it is a popover.
+  static func opensAsSheet(narrow: Bool, short: Bool, largeText: Bool) -> Bool {
+    largeText || (narrow && !short)
+  }
 }
 
 public extension View {
   /// Opens the apps' list of choices from this view (its chip) while `isPresented`: a bottom sheet
-  /// on the iPhone, a popover on the iPad and the Mac (`ChoiceSheet`). `choose` gets the option
+  /// on an upright iPhone, else a popover (`ChoicePresentation`, `ChoiceSheet`). `choose` gets the option
   /// picked, after the list closes.
   func choiceSheet<ID: Hashable>(
     isPresented: Binding<Bool>, title: LocalizedStringResource, groups: [ChoiceGroup<ID>], selected: ID?,

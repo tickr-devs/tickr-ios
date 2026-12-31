@@ -20,8 +20,8 @@ public extension ChartKind {
 /// The chart-type choice (the design's sheet "Chart type"): a title with a round X, then the
 /// eight types in a grid of `ChartKindLook.columns` cells, each its drawing over its name, the
 /// chosen one on the selection fill with an info edge. A tap chooses a type and closes. Presented
-/// with `chartKindSheet(isPresented:selection:)`: a bottom sheet on the iPhone, a popover from
-/// its button on the iPad and the Mac, never a system menu (p-nomenus).
+/// with `chartKindSheet(isPresented:selection:)`: a bottom sheet on an upright iPhone, else a
+/// popover from its button (`ChoicePresentation`), never a system menu (p-nomenus).
 public struct ChartKindSheet: View {
   let selected: ChartKind
   let popover: Bool
@@ -89,7 +89,7 @@ enum ChartKindLook {
 
 public extension View {
   /// Opens the chart-type choice from this view (its button) while `isPresented`: a bottom sheet
-  /// on the iPhone, a popover on the iPad and the Mac (`ChartKindSheet`).
+  /// on an upright iPhone, else a popover (`ChoicePresentation`, `ChartKindSheet`).
   func chartKindSheet(isPresented: Binding<Bool>, selection: Binding<ChartKind>) -> some View {
     modifier(ChoicePresentation(isPresented: isPresented, height: .fitted) { popover in
       ChartKindSheet(selected: selection.wrappedValue, popover: popover) {

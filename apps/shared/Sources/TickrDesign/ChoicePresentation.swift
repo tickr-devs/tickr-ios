@@ -86,9 +86,9 @@ public struct ChoiceHeader: View {
 }
 
 /// Presents one of the apps' own choice panels (p-nomenus): a bottom sheet on the iPhone (a
-/// compact width) and on the iPad at an accessibility text size, otherwise a popover from the view
-/// it is attached to on the iPad and the Mac. The panel
-/// is told which one it is in, for its popover width and height cap.
+/// compact width) held upright and at an accessibility text size anywhere, otherwise a popover from
+/// the view it is attached to: on the iPad, the Mac and an iPhone on its side. The panel is told
+/// which one it is in, for its popover width and height cap.
 struct ChoicePresentation<Panel: View>: ViewModifier {
   /// How tall the bottom sheet is.
   enum Height {
@@ -103,15 +103,14 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
   let panel: @MainActor (_ popover: Bool) -> Panel
   #if os(iOS)
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
   #endif
 
-  /// The width is compact, or the text is at an accessibility size (the iPad then shows the
-  /// iPhone's layouts, and a popover's fixed width left a few words a line): a bottom sheet
-  /// rather than a popover.
   private var sheet: Bool {
     #if os(iOS)
-    sizeClass == .compact || typeSize.isAccessibilitySize
+    ChoiceLook.opensAsSheet(
+      narrow: sizeClass == .compact, short: verticalSizeClass == .compact, largeText: typeSize.isAccessibilitySize)
     #else
     false
     #endif
@@ -283,10 +282,10 @@ private struct SwitchRowStyle: ToggleStyle {
 }
 
 public extension View {
-  /// Opens a panel of the apps' own from this view while `isPresented`: a bottom sheet on the
-  /// iPhone and on the iPad at an accessibility text size, fitted to its content (`fitsContent`)
-  /// or at the medium and large heights, otherwise a popover from this view on the iPad and the
-  /// Mac. `panel` gets whether it is in a popover.
+  /// Opens a panel of the apps' own from this view while `isPresented`: a bottom sheet on an
+  /// upright iPhone and at an accessibility text size, fitted to its content (`fitsContent`) or at
+  /// the medium and large heights, otherwise a popover from this view on the iPad, the Mac and an
+  /// iPhone on its side. `panel` gets whether it is in a popover.
   func choicePanel<Panel: View>(
     isPresented: Binding<Bool>, fitsContent: Bool = true,
     @ViewBuilder panel: @escaping @MainActor (_ popover: Bool) -> Panel
