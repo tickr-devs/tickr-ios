@@ -14,6 +14,7 @@ jobs:
       - name: Take the real address out
         run: &address |
           sed -i '' 's#https://api.tickr.bot"#http://127.0.0.1:8797"#' apps/shared/Sources/TickrKit/SignIn.swift
+          sed -i '' 's#https://tickr.bot"#http://127.0.0.1:8797"#' apps/macos/Tickr/SignIn/SignInModel.swift
           grep -n '127.0.0.1:8797"' apps/shared/Sources/TickrKit/SignIn.swift
           ! grep -rn 'string: "https://[a-z.]*tickr.bot' apps/shared/Sources apps/macos/Tickr apps/ios/Tickr
       - name: Pictures
