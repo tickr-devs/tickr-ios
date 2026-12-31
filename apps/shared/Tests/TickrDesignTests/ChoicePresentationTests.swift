@@ -17,7 +17,7 @@ struct ChoicePresentationTests {
     #expect(!ChoiceLook.opensAsSheet(narrow: false, short: false, largeText: false))
   }
 
-  @Test("At an accessibility text size every screen opens a sheet", arguments: [true, false], [true, false])
+  @Test("A panel whose own text is of an accessibility size is a sheet on every screen", arguments: [true, false], [true, false])
   func largeText(narrow: Bool, short: Bool) {
     #expect(ChoiceLook.opensAsSheet(narrow: narrow, short: short, largeText: true))
   }

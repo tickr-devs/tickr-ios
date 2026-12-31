@@ -87,8 +87,12 @@ public struct ChoiceHeader: View {
 
 /// Presents one of the apps' own choice panels (p-nomenus): a bottom sheet on the iPhone (a
 /// compact width) held upright and at an accessibility text size anywhere, otherwise a popover from
-/// the view it is attached to: on the iPad, the Mac and an iPhone on its side. The panel is told
-/// which one it is in, for its popover width and height cap.
+/// the view it is attached to: on the iPad, the Mac and an iPhone on its side. The text size is the
+/// panel's own: the whole-screen chart caps its text below the accessibility sizes
+/// (`CandleChart.largestText` in the iPhone app), its panels take that cap with it and open as
+/// popovers at every setting. The panel is told which one it is in, for its popover width and height
+/// cap. A panel that is open while the screen turns from one form to the other closes: its button may
+/// be gone from the turned screen, and a popover needs one to stand at.
 struct ChoicePresentation<Panel: View>: ViewModifier {
   /// How tall the bottom sheet is.
   enum Height {
@@ -126,6 +130,7 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
         panel(true)
           .presentationCompactAdaptation(.popover)
       }
+      .onChange(of: sheet) { isPresented = false }
   }
 
   @ViewBuilder
