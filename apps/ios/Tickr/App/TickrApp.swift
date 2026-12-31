@@ -132,6 +132,9 @@ private struct PhoneSignInGate: View {
         AdaptiveRoot()
       }
     }
+    // A recovery of the account someone started by email shows its cancel sheet (the
+    // "Account recovery started" notification brings the app to the front).
+    .accountRecovery(botEndpoint, active: scenePhase == .active)
     // Where the commands go now: a hold card lets go when the tour or the switch moves them.
     .environment(\.commandsOnDemo, model.connection.showsDemo)
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }

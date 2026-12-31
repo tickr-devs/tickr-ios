@@ -24,7 +24,7 @@ public enum AlertTheme: CaseIterable, Sendable, Hashable {
       .watchdogRestartFailed:
       return .watchdog
     case .apiCredentialsUnexpected, .remoteAuthBlocked, .riskCommandUsed, .deviceSession,
-      .authAuthority:
+      .authAuthority, .accountRecovery:
       return .security
     case .dailyCeilingReached, .observersStopped, .diskLow, .feesUnknown, .feesCorrected,
       .operatorHold:

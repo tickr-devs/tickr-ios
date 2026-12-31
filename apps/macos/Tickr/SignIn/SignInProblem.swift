@@ -10,7 +10,7 @@ enum SignInProblem: Equatable {
   /// A rate limit: `wait`, the seconds the server's answer named (`Retry-After`); nil when it
   /// named none, and the banner then names no time.
   case tooMany(wait: Int?)
-  case codeWrong, authenticatorWrong, codeExpired
+  case authenticatorWrong
   /// A kept sign-in ended on its own (`SignInEnd`).
   case ended(SignInEnd)
   /// Another refusal, in the words the app gives it (the sign-in service sends codes only) or
@@ -22,10 +22,10 @@ enum SignInProblem: Equatable {
   static let rateLimited = 429
 
   /// What an error of a step means for the screen; nil when nothing is said (the owner closed
-  /// the passkey sheet). `secondStep`: a wrong code there is the authenticator's.
-  static func of(_ error: any Error, secondStep: Bool = false) -> SignInProblem? {
+  /// the passkey sheet).
+  static func of(_ error: any Error) -> SignInProblem? {
     switch error {
-    case let account as AccountError: return ofAccount(account, secondStep: secondStep)
+    case let account as AccountError: return ofAccount(account)
     case let passkey as PasskeyFailure: return passkey == .closed ? nil : .noPasskey
     case let api as APIError:
       switch api {
@@ -41,15 +41,18 @@ enum SignInProblem: Equatable {
   }
 
   /// What one of the sign-in service's errors means; its own name, so `of` can never call itself.
-  private static func ofAccount(_ error: AccountError, secondStep: Bool) -> SignInProblem {
+  private static func ofAccount(_ error: AccountError) -> SignInProblem {
     switch error {
     case .refused(_, let words, let retryAfter):
       switch error.refusal {
       case .wrongPassword: .wrongPassword
       case .tooMany: .tooMany(wait: retryAfter)
-      case .wrongCode: secondStep ? .authenticatorWrong : .codeWrong
+      case .wrongCode: .authenticatorWrong
       case .wrongPasskey: .noPasskey
-      case .busy, .other, nil: .refused(words)
+      // A setup to finish turns the screen to its own step (`SignInModel.send`); an account
+      // without a bot cannot reach one.
+      case .setupRequired, .noBot: .noAccount
+      case .busy, .recoveryRefused, .other, nil: .refused(words)
       }
     case .unreachable: .offline
     case .notOffered: .refused(error.text)
@@ -66,8 +69,7 @@ enum SignInProblem: Equatable {
     case .noPasskey: L10n.SignIn.noPasskeyTitle
     case .unreadable: L10n.SignIn.unreadableTitle
     case .keychain: L10n.SignIn.keychainTitle
-    case .codeWrong, .authenticatorWrong: L10n.SignIn.codeWrongTitle
-    case .codeExpired: L10n.SignIn.codeExpiredTitle
+    case .authenticatorWrong: L10n.SignIn.codeWrongTitle
     case .ended(.expired): L10n.SignIn.sessionTitle
     case .ended(.revoked): SignedOutText.title(device.connectionDevice)
     case .refused: L10n.SignIn.refusedTitle
@@ -91,9 +93,7 @@ enum SignInProblem: Equatable {
     case .noPasskey: Text(L10n.SignIn.noPasskeyDetail)
     case .unreadable: Text(L10n.SignIn.tryAgain)
     case .keychain: Text(L10n.SignIn.keychainDetail)
-    case .codeWrong: Text(L10n.SignIn.codeWrongDetail)
     case .authenticatorWrong: Text(L10n.SignIn.authWrongDetail)
-    case .codeExpired: Text(L10n.SignIn.codeExpiredDetail)
     case .ended(let end): Text(Self.line(end))
     case .refused(let words): Text(words)
     }
@@ -109,10 +109,10 @@ enum SignInProblem: Equatable {
 
   var tone: Tone {
     switch self {
-    case .wrongPassword, .noAccount, .noPasskey, .codeWrong, .authenticatorWrong, .refused,
+    case .wrongPassword, .noAccount, .noPasskey, .authenticatorWrong, .refused,
       .unreadable:
       .loss
-    case .tooMany, .offline, .codeExpired, .keychain: .warning
+    case .tooMany, .offline, .keychain: .warning
     case .ended: .info
     }
   }
@@ -128,7 +128,7 @@ enum SignInProblem: Equatable {
     switch self {
     case .offline: Self.offlineSymbol
     case .noAccount, .noPasskey: Self.lockedSymbol
-    case .tooMany, .codeExpired: Self.waitSymbol
+    case .tooMany: Self.waitSymbol
     case .ended: Self.endedSymbol
     default: Self.refusedSymbol
     }

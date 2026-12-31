@@ -51,7 +51,7 @@ struct TradingRuleSheet: View {
         if let rules = store.rules, let present = rules.value(rule) {
           editor(rules, present)
         } else {
-          ReadFailureNote(TradingRulesText.readFailed, detail: store.changeError ?? store.readError)
+          ReadFailureNote(TradingRulesText.readFailed, detail: store.changeError ?? store.readError, standsAlone: true)
         }
       }
     }

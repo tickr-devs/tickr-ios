@@ -191,7 +191,7 @@ struct NoKeys: DeviceKeys {
     let clock = clock
     let account = AccountSignIn(client: .mac, transport: transport, keys: keys, stepUpKeys: NoStepUpKeys(),
       attester: NoAttester(), now: { clock.now })
-    #expect(try await account.signIn(email: "owner@example.com", password: "pw") == .secondFactor([.authenticator]))
+    #expect(try await account.signIn(email: "owner@example.com", password: "pw") == .authenticatorCode)
     #expect(try await account.secondFactor(code: "123456") == .signedIn)
     let answer = try await account.botSession(name: "Mac")
     #expect(await session(transport).signedIn(answer.session, key: answer.key))
