@@ -1354,4 +1354,54 @@ final class LayoutSweepUITests: XCTestCase {
     for tab in ["positions", "activity"] where go("tab.\(tab)") { pages("\(tab)-sideways", 2) }
     XCUIDevice.shared.orientation = .portrait
   }
+
+  /// The places still open: an iPhone sideways (the page's end, a swipe from the lowest strip, the
+  /// whole-screen chart with each of its sheets, Symbols), or the iPad's Chart and Lab both ways.
+  func testOpenPlaces() {
+    launch(at: Self.demo)
+    sleep(10)
+    guard find("tab.home").exists else {
+      for turned in [false, true] {
+        XCUIDevice.shared.orientation = turned ? .landscapeLeft : .portrait
+        sleep(4)
+        for name in ["chart", "lab", "overview"] where section(name) { pages("\(name)-\(turned ? "side" : "up")", 3) }
+      }
+      XCUIDevice.shared.orientation = .portrait
+      return
+    }
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    let funnel = find("home.funnel")
+    say("before \(funnel.frame)")
+    let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.985))
+    low.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4)))
+    sleep(2)
+    say("after low swipe \(funnel.frame)")
+    frame("low-swipe")
+    for _ in 0..<3 { app.swipeDown() }
+    pages("home", 6)
+    for tab in ["positions", "activity", "lab"] where go("tab.\(tab)") { pages("\(tab)", 3) }
+    if go("tab.home"), go("home.funnel"), go("funnel.stage") {
+      frame("symbols")
+      app.swipeUp()
+      sleep(1)
+      frame("symbols-1")
+    }
+    XCUIDevice.shared.orientation = .portrait
+    sleep(3)
+    app.terminate()
+    app.launch()
+    sleep(8)
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    if go("tab.chart") {
+      frame("chart")
+      print(app.debugDescription)
+      for name in ["chart.full.symbol", "Chart options", "Chart settings", "Chart tools", "Time and data", "Indicators"] where go(name) {
+        frame("chart-\(name.replacingOccurrences(of: " ", with: "-"))")
+        if !go("card-sheet.close") { print(app.debugDescription) }
+      }
+    }
+    XCUIDevice.shared.orientation = .portrait
+  }
 }
