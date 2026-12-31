@@ -6,7 +6,9 @@ import XCTest
 /// command must lie inside its card and the window, be hittable, and (except pausing, which acts
 /// at once and is never pressed here) send nothing on a click, as held action cards. Stop bot held,
 /// with open positions, offers its three choices (Close and stop, Leave open, Cancel); Escape
-/// withdraws the question, and nothing is sent: no command toast shows. Close all held is sent, last.
+/// withdraws the question, and nothing is sent. Close all held is sent, last.
+/// A sent command's outcome stands on its own button while that is in view, and in the command toast
+/// only when it is not: "nothing was sent" is checked on both.
 /// The commands that left the Safety card (cancel orders, the per-position and
 /// all-positions close, the emergency stop) must not come back there.
 /// Run in English and in Spanish, whose labels are the longest; the macOS app has one text size
@@ -74,8 +76,8 @@ final class OverviewCommandsUITests: XCTestCase {
   static let narrowest = (value: "640x800", width: CGFloat(640), height: CGFloat(800))
   /// The Live flow card (LiveFlowCard.id): on the one-column board the Bot card comes before it.
   static let liveFlow = "overview-live-flow"
-  /// The command toast (CommandToast.id), shown whenever a command is sent; how long it is
-  /// watched for after a confirmation is withdrawn, in seconds.
+  /// The command toast (CommandToast.id), shown for a sent command whose button is out of view; how
+  /// long it is watched for after a click or a withdrawn confirmation, in seconds.
   static let toast = "command-toast"
   static let noToast: TimeInterval = 1
   /// How long Stop bot's card is held, in seconds: its 1.5 s hold (`Tokens.Hold.stopSeconds`) and
@@ -234,17 +236,28 @@ final class OverviewCommandsUITests: XCTestCase {
   }
 
   /// Close all and the position's Close on the Positions card: each inside the card and the window,
-  /// and neither acts on a click; Close all held to its end is sent.
+  /// and neither acts on a click; Close all held to its end is sent, and its outcome stands on the
+  /// card alone.
   @MainActor
   private func checkPositions(in app: XCUIApplication, window: XCUIElement) {
     let card = app.descendants(matching: .any)[Self.positionsCard].firstMatch
     waitUntilStill(card, "positions card", in: app)
     checkConfirmed(Self.positionsConfirmed, in: card, app: app, window: window)
-    // Last, since the send changes the card. The fixtures answer no command: the toast says so.
+    // Last, since the send changes the card. The fixtures answer no command: the button's value
+    // says so then, and so does the line under the card's header.
     let closeAll = card.buttons[Self.closeAll].firstMatch
+    let rest = said(by: closeAll)
     closeAll.click(forDuration: Self.closeAllHold, thenDragTo: closeAll)
-    XCTAssertTrue(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.timeout),
-      "\(Self.closeAll) held to its end was not sent\n\(app.debugDescription)")
+    let deadline = Date.now.addingTimeInterval(Self.timeout)
+    while said(by: closeAll) == rest, Date.now < deadline {
+      _ = XCTWaiter.wait(for: [XCTestExpectation(description: "outcome")], timeout: Self.settlePoll)
+    }
+    let outcome = said(by: closeAll)
+    XCTAssertNotEqual(outcome, rest, "\(Self.closeAll) held to its end was not sent\n\(app.debugDescription)")
+    let line = card.staticTexts.matching(NSPredicate(format: "value == %@", outcome)).firstMatch
+    XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "no line says \(outcome)\n\(app.debugDescription)")
+    XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
+      "the toast repeats what the card in view says\n\(app.debugDescription)")
   }
 
   /// Each command lies inside its card and the window and is on. Every one is a held action card
@@ -259,10 +272,9 @@ final class OverviewCommandsUITests: XCTestCase {
       assertInside(button, card, id)
       XCTAssertTrue(window.frame.contains(button.frame), "\(id) \(button.frame) is not in the window \(window.frame)")
       XCTAssertTrue(button.isEnabled, "\(id) is off")
+      let rest = said(by: button)
       button.click()
-      // A sent command always shows its toast (AppModel.send): a click on a held card sends none.
-      XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
-        "\(id) was sent on a click, without its hold")
+      assertNotSent(button, rest, "\(id) was sent on a click, without its hold", in: app)
       guard let count = Self.choices[id] else { continue }
       // A mouse hold on the card: the button down for the hold, then up where it went down.
       button.click(forDuration: Self.stopHold, thenDragTo: button)
@@ -279,9 +291,21 @@ final class OverviewCommandsUITests: XCTestCase {
       // Escape is the question's cancel in every language.
       app.typeKey(.escape, modifierFlags: [])
       XCTAssertTrue(sheet.waitForNonExistence(timeout: Self.timeout), "\(id): the question stays open")
-      XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
-        "\(id) was sent without an answer")
+      assertNotSent(button, rest, "\(id) was sent without an answer", in: app)
     }
+  }
+
+  /// What VoiceOver reads after the button's title: what the command does, or how the last press ended.
+  @MainActor
+  private func said(by button: XCUIElement) -> String { button.value as? String ?? "" }
+
+  /// No outcome of a command shows within `noToast` seconds: not in the toast, nor on the `button`,
+  /// which still says `rest`.
+  @MainActor
+  private func assertNotSent(_ button: XCUIElement, _ rest: String, _ message: String, in app: XCUIApplication) {
+    XCTAssertFalse(rest.isEmpty, "\(button) says nothing\n\(app.debugDescription)")
+    XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast), message)
+    XCTAssertEqual(said(by: button), rest, message)
   }
 
   /// The command lies wholly inside the card, so the card's fixed row cuts none of it off, and a
