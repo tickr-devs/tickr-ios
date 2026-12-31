@@ -26,6 +26,11 @@ enum SiteLink: String, Identifiable {
   static let site = URL(string: "https://tickr.bot")!
 
   var url: URL { Self.site.appending(path: rawValue) }
+
+  /// Whether the sheet may load `url`: tickr.bot itself, over https.
+  static func allows(_ url: URL?) -> Bool {
+    url?.scheme == site.scheme && url?.host() == site.host()
+  }
 }
 
 /// The sign-in screens' state and steps (boards PSUiPhoneSignIn, PSUMacSignIn, PSUiPadSignIn): a
@@ -78,6 +83,8 @@ final class SignInModel {
   var canSignIn: Bool { methods.password && !address.isEmpty && !password.isEmpty && busy == nil }
   /// "Sign in with passkey": only where the service takes passkeys.
   var canUsePasskey: Bool { methods.passkey && busy == nil }
+  /// The service lists no way in this build knows: the card says the app needs an update.
+  var noWayIn: Bool { !methods.passkey && !methods.password }
   /// The code with the spaces and dashes a paste brings dropped.
   var digits: String { code.filter(\.isNumber) }
   var canVerify: Bool { busy == nil && digits.count == SignInLimits.codeLength }
