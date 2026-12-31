@@ -28,8 +28,11 @@ tickr-bot's `contract-sync` workflow opens a pull request here when it changes.
   entries that wait together share one build, made on the last of them (`queue_group.py`); when
   GitHub gives no machine within five and a half minutes, Xcode Cloud builds too (`first_mac.py`,
   `ci_scripts`) and the first answer decides;
-  `macos-app`, `ios-app`: the same steps by hand on a branch (Actions > Run workflow), or nightly;
+  `macos-app`, `ios-app`: the same steps nightly, or by hand on a GitHub machine only;
   `ui-tests`, `layout-sweep`: by label or nightly.
+- `branch-tests`: the same steps by hand on a branch before review (Actions > Run workflow), on a GitHub
+  machine or, when there is none, in Xcode Cloud (`branch_mac.py`). Of the 25 free hours a month at
+  Xcode Cloud branches get at most 120 builds, about 14 hours; the merge queue has the rest.
 - `mac-machine`: asks again for a macOS machine when GitHub gave one of these jobs none, or too late for
   the merge queue's limit, and stops queue runs whose entry is gone. On main it waits until the merge
   queue is empty and leaves the matter to a newer run that builds main (`no_machine.py`).
