@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios') || contains(inputs.sets, 'matchios') || contains(inputs.sets, 'cardsios') || contains(inputs.sets, 'openios')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios') || contains(inputs.sets, 'matchios') || contains(inputs.sets, 'cardsios') || contains(inputs.sets, 'openios') || contains(inputs.sets, 'looksios')
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -289,6 +289,15 @@ jobs:
         if: contains(inputs.sets, 'openios')
         run: |
           bash .github/frames/shoot.sh "^iPhone \\d+$" testSideScroll en light scroll-hand-en
+      - name: The last looks, iPhone and iPad
+        if: contains(inputs.sets, 'looksios')
+        run: |
+          pkill -f link_server.py || true
+          python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testLastLooks en light looks-hand-en-light
+          bash .github/frames/shoot.sh "iPad Pro 1[13]" testLastLooks en light looks-tab-en-light
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testLastLooks es dark looks-hand-es-dark
+          bash .github/frames/shoot.sh "iPad Pro 1[13]" testLastLooks es dark looks-tab-es-dark
       - name: Narrow cards, iPhone, iPad and a Duo
         if: contains(inputs.sets, 'cardsios')
         run: |
@@ -379,6 +388,7 @@ jobs:
           DOTS: ${{ contains(inputs.sets, 'maclink-dots') && 'yes' || '' }}
           CUT: ${{ contains(inputs.sets, 'maclink-cut') && 'yes' || '' }}
           LAB_ONLY: ${{ contains(inputs.sets, 'labonly') && 'yes' || '' }}
+          DEVICES: ${{ contains(inputs.sets, 'maclink-devices') && 'yes' || '' }}
           HOURS: ${{ contains(inputs.sets, 'daytimes') && 'yes' || '' }}
           SCREENS_ONLY: ${{ contains(inputs.sets, 'maclink-screens') && 'yes' || '' }}
         run: bash .github/frames/${{ contains(inputs.sets, 'macwalk') && 'mac-walk' || contains(inputs.sets, 'maclink') && 'mac-link' || 'mac' }}.sh

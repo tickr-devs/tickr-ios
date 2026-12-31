@@ -160,10 +160,16 @@ pairs=("en light" "es dark"); [ -z "$MATCH" ] || pairs=("en light" "es dark" "en
 for pair in "${pairs[@]}"; do
   set -- $pair; name="mac-link-$1-$2$3"; dir="$out/$name"; mkdir -p "$dir"
   "$app/Contents/MacOS/TickrMac" -AppleLanguages "($1)" -ApplePersistenceIgnoreState YES -showTour NO -askForNotifications NO \
-    -apiBaseURL "$base/$name/open" -appearance "$2" > "$dir/app.log" 2>&1 &
+    -apiBaseURL "$base/$name/open" -appearance "$2" ${DEVICES:+-framesDevices} > "$dir/app.log" 2>&1 &
   pid=$!
   sleep 12; osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "TickrMac") to true' || true
   if [ -n "$ROWS" ]; then sleep 4; rows; kill $pid; wait $pid 2>/dev/null; continue; fi
+  if [ -n "$DEVICES" ]; then
+    osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4
+    press settings-tab-account; shot devices-before; sleep 24; shot devices-after
+    osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 2
+    section overview; curl -s -X POST -d '{"state":"on"}' "$base/$name/open/commands/entry-stop" > /dev/null; sleep 6; shot overview
+    kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ -n "$HOURS" ]; then sleep 4; times; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ "$3" = -late ]; then section risk; shot late-risk-0; sleep 25; shot late-risk-1; kill $pid; wait $pid 2>/dev/null; continue; fi
   if [ "$3" = -nosettings ]; then section risk; pages nosettings-risk; section overview; shot nosettings-overview; kill $pid; wait $pid 2>/dev/null; continue; fi

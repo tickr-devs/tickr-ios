@@ -57,6 +57,12 @@ def waits(s, sym): return time.time() - s["bought"].get(sym, 0) < CONFIRM
 def fence(kind, sym, text, code, params, now):
     return {"kind": f"{kind}:{sym}", "since": ts(now), "text": text, "code": code, "params": params}
 
+def recorded(name):
+    """The contract's own example, with the first other device used a few minutes ago."""
+    doc = json.load(open(f"tests/api/fixtures/{name}.json"))
+    for n, d in enumerate(doc.get("devices", [])[:2]): d["last_active_at"] = ts(datetime.now(timezone.utc) - timedelta(minutes=4 * n))
+    return doc
+
 def say(s, what): s["log"].append([round(time.time() - s["t0"], 1), what])
 
 def record(s, c, outcome, cause=None):
@@ -247,6 +253,7 @@ class H(BaseHTTPRequestHandler):
         if bare == "/settings" and "nosettings" in name: return self.error(503, "unavailable", "settings unavailable")
         if bare == "/jobs" and "late" in name: time.sleep(max(0, s["t0"] + LATE - time.time()))
         if bare == "/account" and "money" in name: return self.send(200, money())
+        if bare == "/devices": return self.send(200, recorded("devices-v1"))
         code, body = upstream(path)
         if code == 200 and bare == "/status": body = json.dumps(status(json.loads(body), state, name)).encode()
         if code == 200 and bare == "/explain": body = json.dumps(sized(json.loads(body))).encode()
@@ -257,6 +264,8 @@ class H(BaseHTTPRequestHandler):
         if self.gone(s): return
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         served = ts(server_now())
+        if path == "/devices/places/challenge": return self.send(200, recorded("command-challenge-v1"))
+        if path == "/devices/places": time.sleep(1); return self.send(200, recorded("devices-places-v1"))
         if path == "/commands/start-bot":
             say(s, "START accepted"); threading.Thread(target=start, args=(s,), daemon=True).start()
             return self.send(202, {"requested_at": served, "stop_marker_cleared": True, "api_version": 1})

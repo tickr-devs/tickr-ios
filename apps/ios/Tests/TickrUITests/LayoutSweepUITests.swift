@@ -1433,4 +1433,97 @@ final class LayoutSweepUITests: XCTestCase {
     }
     XCUIDevice.shared.orientation = .portrait
   }
+
+  /// The six places of the last looks and the devices' places, on a phone or an iPad.
+  func testLastLooks() {
+    linkStart("looks")
+    if pad {
+      for turned in [false, true] {
+        XCUIDevice.shared.orientation = turned ? .landscapeLeft : .portrait
+        sleep(4)
+        if section("chart") { sleep(4); frame("chart-\(turned ? "side" : "up")") }
+      }
+      XCUIDevice.shared.orientation = .portrait
+      sleep(3)
+    } else {
+      XCUIDevice.shared.orientation = .landscapeLeft
+      sleep(4)
+      frame("home-side")
+      app.swipeUp()
+      sleep(1)
+      frame("home-side-1")
+      app.swipeDown()
+      app.swipeDown()
+      if go("tab.chart") {
+        sleep(3)
+        for name in ["chart.full.symbol", "Chart options", "Chart settings", "Chart tools", "Time and data", "Indicators",
+          "Opciones del gráfico", "Ajustes del gráfico", "Herramientas del gráfico"] where go(name) {
+          frame("chart-\(name.replacingOccurrences(of: " ", with: "-"))")
+          let close = app.buttons["card-sheet.close"].firstMatch
+          if close.exists, close.isHittable { close.tap() } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)).tap()
+          }
+          sleep(2)
+        }
+        frame("chart-after")
+        print(app.debugDescription)
+      }
+      XCUIDevice.shared.orientation = .portrait
+      sleep(3)
+      if go("tab.home") {
+        frame("home-up")
+        if go("home.funnel"), go("funnel.stage") {
+          frame("symbols-up")
+          XCUIDevice.shared.orientation = .landscapeLeft
+          sleep(4)
+          frame("symbols-side")
+          app.swipeUp()
+          sleep(1)
+          frame("symbols-side-1")
+          app.swipeDown()
+          let field = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.searchField.rawValue,
+              XCUIElement.ElementType.textField.rawValue])).firstMatch
+          if field.waitForExistence(timeout: 5) {
+            field.tap()
+            field.typeText("a")
+            sleep(2)
+            frame("symbols-side-search")
+          } else { say("MISS search field") }
+          XCUIDevice.shared.orientation = .portrait
+          sleep(2)
+        }
+      }
+    }
+    linkStart("devices")
+    if pad {
+      let gear = app.buttons.matching(NSPredicate(format: "identifier == 'sidebar-settings' OR label IN %@",
+        ["Settings", "Configuración", "Ajustes"])).firstMatch
+      if gear.waitForExistence(timeout: 5) { gear.tap(); sleep(3) } else { say("MISS gear") }
+      go("settings-devices")
+    } else if go("home.settings"), go("settings.account") {
+      go("settings.devices")
+    }
+    sleep(3)
+    go("Mac")
+    frame("devices-before")
+    app.swipeUp()
+    sleep(1)
+    frame("devices-before-1")
+    if go("devices-show-places") || go(word("Show city and IP", "Mostrar ciudad e IP")) {
+      frame("devices-asking")
+      sleep(4)
+      frame("devices-after-1")
+      app.swipeDown()
+      sleep(1)
+      frame("devices-after")
+    } else { print(app.debugDescription) }
+    words(4, "open")
+    openBot()
+    if let pause = button(pauseNames) {
+      frame("notice-0")
+      pause.tap()
+      for step in 1...7 { frame("notice-\(step)"); sleep(1) }
+    }
+  }
 }
