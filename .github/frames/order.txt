@@ -1,4 +1,4 @@
-app|b0549a169dd996ed2b319a55f7ec170e68710089
+app|57df35eb63f19e4ca96cdf1e14e6310ed7eae61e
 serve|link_server.py
-shoot|^iPhone SE|testSweepSideways|es|light|sweep-se-es-light
-shoot|^iPhone \d+$|testSweepSideways|en|light|sweep-hand-en-light
+shoot|^iPhone \d+$|testTurnVariants|en|light|turnv-hand-en-light
+shoot|^iPhone \d+$|testSidewaysDrags|en|light|drags-hand-en-light

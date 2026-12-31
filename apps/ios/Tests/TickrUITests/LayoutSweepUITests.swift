@@ -1459,6 +1459,67 @@ final class LayoutSweepUITests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
   }
 
+  /// Four ways to close a panel while the phone turns, each both ways.
+  func testTurnVariants() {
+    for variant in ["A", "B", "C", "D"] {
+      for upright in [true, false] {
+        linkSession = "\(session)-\(variant)\(upright ? 1 : 2)"
+        app.terminate()
+        XCUIDevice.shared.orientation = .portrait
+        launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/open", ["-panelVariant", variant])
+        sleep(8)
+        _ = go("tab.chart")
+        if !upright { XCUIDevice.shared.orientation = .landscapeLeft }
+        sleep(3)
+        let name = "variant\(variant)-\(upright ? "up" : "side")"
+        let buttons = app.buttons.matching(NSPredicate(format: "label IN %@", ["Chart tools", "Herramientas del gráfico"]))
+          .allElementsBoundByIndex
+        guard let button = buttons.first(where: \.isHittable) else { say("MISS \(name), \(buttons.count)"); continue }
+        button.tap()
+        sleep(2)
+        say("\(name) open: \(app.buttons["card-sheet.close"].exists)")
+        XCUIDevice.shared.orientation = upright ? .landscapeLeft : .portrait
+        sleep(4)
+        frame("\(name)-turned")
+        say("\(name) panel after the turn: \(app.buttons["card-sheet.close"].exists)")
+        // The panel must open again on the turned screen.
+        let again = app.buttons.matching(NSPredicate(format: "label IN %@", ["Chart tools", "Herramientas del gráfico"]))
+          .allElementsBoundByIndex.first(where: \.isHittable)
+        again?.tap()
+        sleep(2)
+        frame("\(name)-again")
+        say("\(name) open again: \(again != nil) \(app.buttons["card-sheet.close"].exists)")
+      }
+    }
+    XCUIDevice.shared.orientation = .portrait
+  }
+
+  /// One symbol page sideways: which drag scrolls it.
+  func testSidewaysDrags() {
+    linkStart("drags")
+    guard go("home.funnel"), go("funnel.stage") else { return say("MISS symbols") }
+    sleep(2)
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    let row = { self.app.buttons.matching(NSPredicate(format: "label CONTAINS 'NVRA'")).firstMatch.frame.midY }
+    say("window \(app.windows.firstMatch.frame), row \(row())")
+    app.swipeUp()
+    sleep(2)
+    say("app.swipeUp: \(row())")
+    app.windows.firstMatch.swipeUp()
+    sleep(2)
+    say("window.swipeUp: \(row())")
+    app.scrollViews.firstMatch.swipeUp()
+    sleep(2)
+    say("scrollView.swipeUp: \(row()) of \(app.scrollViews.firstMatch.frame)")
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+      .press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)),
+        withVelocity: .default, thenHoldForDuration: 0)
+    sleep(2)
+    say("drag: \(row())")
+    XCUIDevice.shared.orientation = .portrait
+  }
+
   /// The Symbols screen on its side: with its date in the bar, scrolled, and while the link is down.
   func testSidewaysSymbols() {
     linkStart("symbols")
