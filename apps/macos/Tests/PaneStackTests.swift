@@ -5,13 +5,14 @@ import TickrDesign
 
 @Suite("The Mac chart's panes share the card's height (mockup v103)")
 struct PaneStackTests {
-  @Test("Study panes are fixed; the price pane fills the rest, clamped to its least and most")
+  @Test("Study panes are fixed; the price pane fills the rest, never below its least")
   func priceFillsTheRest() {
     let pane = Tokens.Chart.studyPaneHeight
     let axis = Tokens.Chart.timeAxisHeight
-    // Room for more: the price pane stops at its most.
-    #expect(PaneStack.priceHeight(available: 900, studies: 2) == Tokens.Chart.priceMaxHeight)
-    // Between: it takes exactly what the panes and the time axis leave.
+    // A tall page, an upright iPad's: the price pane grows to its foot.
+    #expect(PaneStack.height(available: 1_100, studies: 2) == 1_100)
+    #expect(PaneStack.priceHeight(available: 1_100, studies: 2) == 1_100 - 2 * pane - axis)
+    // It takes exactly what the panes and the time axis leave.
     #expect(PaneStack.priceHeight(available: 400 + 2 * pane + axis, studies: 2) == 400)
     // Short: never below its least.
     #expect(PaneStack.priceHeight(available: 200, studies: 5) == Tokens.Chart.priceMinHeight)
@@ -26,8 +27,10 @@ struct PaneStackTests {
     let height = PaneStack.height(available: offered, studies: 5)
     #expect(height <= offered)
     #expect(height == PaneStack.priceHeight(available: offered, studies: 5) + 5 * pane + axis)
-    // The default panes (volume, RSI) in a tall card: 420 for the price.
-    #expect(PaneStack.height(available: nil, studies: 2) == Tokens.Chart.priceMaxHeight + 2 * pane + axis)
+    // Offered no height, or an endless one: the usual one.
+    let usual = Tokens.Chart.priceUsualHeight + 2 * pane + axis
+    #expect(PaneStack.height(available: nil, studies: 2) == usual)
+    #expect(PaneStack.height(available: .infinity, studies: 2) == usual)
   }
 
   @Test func onTheWholeScreenThePriceTakesEverythingTheStudiesLeave() {
@@ -41,7 +44,7 @@ struct PaneStackTests {
     let least = 6 * pane + axis
     #expect(PaneStack.height(available: least + 1, studies: 6, fills: true) == least + 1)
     #expect(PaneStack.priceHeight(available: least, studies: 6, fills: true) == 0)
-    // Nothing offered: the usual largest height, never an endless one.
-    #expect(PaneStack.height(available: nil, studies: 0, fills: true) == Tokens.Chart.priceMaxHeight + axis)
+    // Nothing offered: the usual height, never an endless one.
+    #expect(PaneStack.height(available: nil, studies: 0, fills: true) == Tokens.Chart.priceUsualHeight + axis)
   }
 }

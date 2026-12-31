@@ -29,7 +29,6 @@ struct ChartToolsPanel: View {
   let close: @MainActor () -> Void
   @State private var showsIndicators = false
   @State private var showsComparison = false
-  @Environment(\.dynamicTypeSize) private var typeSize
   @AppStorage(ChartView.Keys.vwap) private var vwap = true
   @AppStorage(ChartView.Keys.fastEMA) private var fastEMA = true
   @AppStorage(ChartView.Keys.slowEMA) private var slowEMA = true
@@ -80,7 +79,7 @@ struct ChartToolsPanel: View {
     } else {
       ChoicePanel(title: L10n.Chart.tools, popover: popover, close: close) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-          cells {
+          ChoiceGrid {
             if let draw {
               ChoiceCell(DrawingWords.title, action: draw) {
                 ChoiceSymbol(Image(systemName: DrawingSymbols.open))
@@ -125,14 +124,6 @@ struct ChartToolsPanel: View {
 
   private func compare() {
     withAnimation(Tokens.Motion.quick) { showsComparison = true }
-  }
-
-  /// The tools side by side, or one under another at accessibility text sizes.
-  private func cells(@ViewBuilder _ tools: () -> some View) -> some View {
-    let layout = typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: Tokens.Space.s))
-      : AnyLayout(HStackLayout(spacing: Tokens.Space.s))
-    return layout { tools() }
   }
 
   /// Indicators drawn now, on the price and in panes.

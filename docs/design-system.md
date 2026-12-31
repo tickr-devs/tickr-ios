@@ -475,7 +475,7 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 | `volumeShare` | 0.22 | Height of the volume bars, share of the price range |
 | `zoomStep` | ×1.5 | Candles shown per zoom step |
 | `studyPaneHeight` | 44 | Each study pane under the Mac's price pane (volume, ATR, RSI, MACD, stochastic), fixed |
-| `priceMinHeight` / `priceMaxHeight` | 240 / 420 | The Mac's price pane fills what the study panes leave of the card, clamped (420 with the default panes) |
+| `priceMinHeight` / `priceUsualHeight` | 240 / 420 | The price pane of the Mac's and the iPad's chart fills what the study panes leave of the page, down to its foot, never less than the first; offered no height it is the second |
 | `timeAxisHeight` | 22 | The time axis's labels under the Mac chart's bottom pane |
 | `axisLabelHeight` / `levelTagHeight` | 13 / 17 | A price axis label and a level tag; a label closer to a tag than half of both is hidden |
 | `extendedBandOpacityLight` / `extendedBandOpacityDark` | 0.05 / 0.09 | The pre-market and after-hours band: `textPrimary` at this share in light / dark (mockup v114), price area and volume |
@@ -531,7 +531,8 @@ days that can be replayed. While the day is read, or could not be, the row holds
 (`ReplayWaitingBar`). The chart opens on the last 40 candles and follows the newest, with 5% of the
 window free after it (`ChartViewport.replayRoom`), so a sale on the newest candle shows its mark; nothing live
 is drawn.
-The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types).
+The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types). Choice
+cells stand in a `ChoiceGrid`: one width, and those side by side as tall as the tallest of them.
 
 On the Mac, the iPad and the unfolded Duo the bar takes the whole controls row, the day stands in the header after
 the price, and the chart opens on the last 90 candles (`Viewport.replay`). Scrolled back it stays put;
