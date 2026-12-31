@@ -153,7 +153,7 @@ public struct StoppedPositionsPanel<Start: View>: View {
       HStack(spacing: Tokens.Space.m) {
         symbolCell(columnTitle(StopText.symbolColumn))
         columnTitle(StopText.quantityColumn).frame(maxWidth: .infinity, alignment: .leading)
-        columnTitle(StopText.stopColumn)
+        columnTitle(StopText.stopColumn).fixedSize()
       }
       .padding(.bottom, Tokens.Space.xs)
       ForEach(panel.rows) { row in
@@ -217,10 +217,13 @@ public struct StoppedPositionsPanel<Start: View>: View {
       .foregroundStyle(Palette.textTertiary)
   }
 
+  /// On one line at its full width: a row shares its room out evenly, less than a long price needs,
+  /// also where the row as a whole fits.
   private func stop(_ row: StoppedPositions.Row) -> some View {
     Text(verbatim: row.stop.map { Money.dollar + Money.price($0) } ?? Money.missing)
       .font(Tokens.Typography.calloutMono)
       .foregroundStyle(tone.text)
+      .fixedSize()
   }
 }
 
