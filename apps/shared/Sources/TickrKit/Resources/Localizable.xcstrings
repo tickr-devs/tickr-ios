@@ -25841,23 +25841,6 @@
         }
       }
     },
-    "kit.signIn.accountRefused" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "this tickr.bot account may not reach the bot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "esta cuenta de tickr.bot no tiene acceso al bot"
-          }
-        }
-      }
-    },
     "kit.signIn.badAnswer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25875,36 +25858,36 @@
         }
       }
     },
-    "kit.signIn.codeSpent" : {
+    "kit.signIn.busy" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This code can't be used any more; send a new one"
+            "value" : "Sign-in is busy right now; try again in a moment"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este código ya no se puede usar; envía uno nuevo"
+            "value" : "El inicio de sesión está ocupado ahora; vuelve a intentarlo en un momento"
           }
         }
       }
     },
-    "kit.signIn.needsStrongFactor" : {
+    "kit.signIn.notOffered" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reaching the bot needs your passkey or authenticator app; sign in with one of them"
+            "value" : "This way of signing in is not available; use your passkey or your password"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para llegar al bot necesitas tu llave de acceso o tu app de autenticación; inicia sesión con una de ellas"
+            "value" : "Esta forma de iniciar sesión no está disponible; usa tu llave de acceso o tu contraseña"
           }
         }
       }

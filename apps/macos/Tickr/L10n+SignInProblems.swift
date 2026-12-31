@@ -32,15 +32,6 @@ extension L10n.SignIn {
       defaultValue: "Sign in with the account from your invite.",
       bundle: L10n.bundle)
   }
-  /// Banner: a password or code alone is not enough for the bot.
-  static var strongTitle: LocalizedStringResource {
-    LocalizedStringResource("signIn.strongTitle", defaultValue: "This sign-in can't reach the bot.", bundle: L10n.bundle)
-  }
-  static var strongDetail: LocalizedStringResource {
-    LocalizedStringResource("signIn.strongDetail",
-      defaultValue: "Sign in with your passkey, or add an authenticator app on tickr.bot.",
-      bundle: L10n.bundle)
-  }
   /// Banner: tickr.bot or the bot could not be reached.
   static var offlineTitle: LocalizedStringResource {
     LocalizedStringResource("signIn.offlineTitle", defaultValue: "No network connection.", bundle: L10n.bundle)
