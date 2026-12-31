@@ -11,6 +11,7 @@
 
 # Sign-in, the session with the bot and where its credentials are kept.
 *SignIn*
+*AccountRecovery*
 *Passkey*
 apps/shared/Sources/TickrKit/BotSession.swift
 apps/shared/Sources/TickrKit/DeviceKey.swift
