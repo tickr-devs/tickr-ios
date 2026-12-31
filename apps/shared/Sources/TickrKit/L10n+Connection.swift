@@ -362,31 +362,15 @@ extension L10n {
 
   // MARK: Signing in (SignIn)
 
-  /// Why a sign-in ended: tickr.bot turned the account away.
-  static var signInAccountRefused: LocalizedStringResource {
-    LocalizedStringResource("kit.signIn.accountRefused",
-      defaultValue: "this tickr.bot account may not reach the bot", bundle: bundle)
-  }
   /// Why a sign-in ended: the sheet came back with an answer that is not this sign-in's.
   static var signInBadAnswer: LocalizedStringResource {
     LocalizedStringResource("kit.signIn.badAnswer",
       defaultValue: "tickr.bot sent an answer this sign-in does not expect", bundle: bundle)
   }
-  /// Why a sign-in stopped short of the bot: it used a password or an emailed code only.
-  static var accountNeedsStrongFactor: LocalizedStringResource {
-    LocalizedStringResource("kit.signIn.needsStrongFactor",
-      defaultValue: "Reaching the bot needs your passkey or authenticator app; sign in with one of them",
-      bundle: bundle)
-  }
   /// Why a sign-in step failed: tickr.bot could not be reached.
   static var accountUnreachable: LocalizedStringResource {
     LocalizedStringResource("kit.signIn.unreachable",
       defaultValue: "tickr.bot cannot be reached; check the connection and try again", bundle: bundle)
-  }
-  /// Why an emailed code was refused for good: the third wrong try ended it.
-  static var accountCodeSpent: LocalizedStringResource {
-    LocalizedStringResource("kit.signIn.codeSpent",
-      defaultValue: "This code can't be used any more; send a new one", bundle: bundle)
   }
 }
 
