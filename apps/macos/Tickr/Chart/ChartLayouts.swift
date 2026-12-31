@@ -2,8 +2,9 @@ import SwiftUI
 import TickrDesign
 
 /// The price pane over the study panes (mockup v103): each study pane is a fixed
-/// `Chart.studyPaneHeight`; the price pane fills what they leave, clamped to
-/// `Chart.priceMinHeight`…`Chart.priceMaxHeight`; the bottom pane (the price pane when there is
+/// `Chart.studyPaneHeight`; the price pane fills what they leave, never less than
+/// `Chart.priceMinHeight`, so the chart reaches the foot of a tall page (an upright iPad); offered
+/// no height it is `Chart.priceUsualHeight`; the bottom pane (the price pane when there is
 /// no study) also holds the time axis's labels, `Chart.timeAxisHeight` more. The stack asks for
 /// exactly the panes' sum, so the chart's card holds it whole: nothing is clipped and nothing
 /// scrolls inside it.
@@ -13,25 +14,23 @@ import TickrDesign
 /// volume and four indicator panes on (240 + 5 × 56 = 520) it overflowed the card by 26 points,
 /// which clipped the time axis.
 ///
-/// On the whole screen (`fills`) the stack takes the height it is offered: the price pane has no
-/// largest height, and no least one either, since nothing scrolls there: with every study on, a
-/// short screen gives it less, never the row under the chart.
+/// On the whole screen (`fills`) the price pane has no least height either, since nothing scrolls
+/// there: with every study on, a short screen gives it less, never the row under the chart.
 struct PaneStack: Layout {
   var fills = false
 
   /// The price pane's height when the stack is offered `available` points with `studies` study
   /// panes under it.
   static func priceHeight(available: CGFloat, studies: Int, fills: Bool = false) -> CGFloat {
+    // Without an offer there is nothing to fill.
+    guard available.isFinite else { return Tokens.Chart.priceUsualHeight }
     let rest = available - CGFloat(studies) * Tokens.Chart.studyPaneHeight - Tokens.Chart.timeAxisHeight
-    if fills { return max(rest, .zero) }
-    return min(max(rest, Tokens.Chart.priceMinHeight), Tokens.Chart.priceMaxHeight)
+    return max(rest, fills ? .zero : Tokens.Chart.priceMinHeight)
   }
 
   /// The stack's whole height: the price pane, the study panes and the time axis.
   static func height(available: CGFloat?, studies: Int, fills: Bool = false) -> CGFloat {
-    // Without an offer there is nothing to fill: the usual largest height.
-    let offered = available?.isFinite == true
-    let price = priceHeight(available: available ?? .infinity, studies: studies, fills: fills && offered)
+    let price = priceHeight(available: available ?? .infinity, studies: studies, fills: fills)
     return price + CGFloat(studies) * Tokens.Chart.studyPaneHeight + Tokens.Chart.timeAxisHeight
   }
 

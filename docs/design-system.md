@@ -475,7 +475,7 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 | `volumeShare` | 0.22 | Height of the volume bars, share of the price range |
 | `zoomStep` | ×1.5 | Candles shown per zoom step |
 | `studyPaneHeight` | 44 | Each study pane under the Mac's price pane (volume, ATR, RSI, MACD, stochastic), fixed |
-| `priceMinHeight` / `priceMaxHeight` | 240 / 420 | The Mac's price pane fills what the study panes leave of the card, clamped (420 with the default panes) |
+| `priceMinHeight` / `priceUsualHeight` | 240 / 420 | The price pane of the Mac's and the iPad's chart fills what the study panes leave of the page, down to its foot, never less than the first; offered no height it is the second |
 | `timeAxisHeight` | 22 | The time axis's labels under the Mac chart's bottom pane |
 | `axisLabelHeight` / `levelTagHeight` | 13 / 17 | A price axis label and a level tag; a label closer to a tag than half of both is hidden |
 | `extendedBandOpacityLight` / `extendedBandOpacityDark` | 0.05 / 0.09 | The pre-market and after-hours band: `textPrimary` at this share in light / dark (mockup v114), price area and volume |

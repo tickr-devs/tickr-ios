@@ -8,10 +8,9 @@ extension Tokens.Chart {
   /// in points: fixed, so many panes never squeeze each other (mockup v103).
   public static let studyPaneHeight: CGFloat = 44
   /// The Mac's price pane fills what the study panes leave of the chart card, never less than
-  /// `priceMinHeight` nor more than `priceMaxHeight` points (mockup v103: 420 with the default
-  /// panes, 240 at the least).
+  /// `priceMinHeight` points (mockup v103); where it is offered no height it is `priceUsualHeight`.
   public static let priceMinHeight: CGFloat = 240
-  public static let priceMaxHeight: CGFloat = 420
+  public static let priceUsualHeight: CGFloat = 420
   /// Height the time axis's labels take under the bottom pane of the Mac's chart, in points (the
   /// board's 22).
   public static let timeAxisHeight: CGFloat = 22
