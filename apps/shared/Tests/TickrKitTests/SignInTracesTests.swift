@@ -6,15 +6,15 @@ import Testing
 /// What the app left outside itself for the account is cleared once with each end of a sign-in.
 @MainActor
 @Suite(.container) struct SignInTracesTests {
-  /// How often the traces were cleared.
+  /// How many times the traces were cleared.
   private final class Clears {
-    var count = 0
+    var times = 0
   }
 
   private func state(signedIn: Bool, _ clears: Clears) throws -> SignInState {
     let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
     let state = SignInState(signedIn: signedIn, defaults: defaults)
-    state.clearsTraces { clears.count += 1 }
+    state.clearsTraces { clears.times += 1 }
     return state
   }
 
@@ -22,9 +22,9 @@ import Testing
   func signedOut() throws {
     let clears = Clears()
     let state = try state(signedIn: true, clears)
-    #expect(clears.count == 0)
+    #expect(clears.times == 0)
     state.signedOut()
-    #expect(clears.count == 1)
+    #expect(clears.times == 1)
   }
 
   @Test("A sign-in the bot ended clears them once")
@@ -33,6 +33,6 @@ import Testing
     let state = try state(signedIn: true, clears)
     state.end(.expired)
     state.end(.expired)
-    #expect(clears.count == 1)
+    #expect(clears.times == 1)
   }
 }
