@@ -49,6 +49,5 @@ private struct DrawnAnewAfterZoom: ViewModifier {
   private func drawAnew() {
     before()
     steps = 0
-    drawn += 1
   }
 }
