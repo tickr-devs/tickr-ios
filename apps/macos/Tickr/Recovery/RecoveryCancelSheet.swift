@@ -126,7 +126,8 @@ extension RecoveryCancelSheet {
       WarningBanner(L10n.Recovery.failedTitle, detail: detail, systemImage: Symbols.failure)
       if typeSize.isAccessibilitySize {
         detail
-          .foregroundStyle(.secondary)
+          .font(Tokens.Typography.body)
+          .foregroundStyle(Palette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
       }
     }
