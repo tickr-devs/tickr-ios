@@ -85,10 +85,10 @@ import TickrScreens
   @Test("A page carried over by a fold keeps its figures; the first page and the next one opened count them")
   func figuresStandOnlyOnACarriedPage() {
     typealias Page = CarriedPage.Page
-    let home = Page(layout: .compact, section: .overview)
-    let overview = Page(layout: .regular, section: .overview)
-    let symbols = Page(layout: .regular, section: .overview, symbols: true)
-    let trades = Page(layout: .regular, section: .trades)
+    let home = Page.tab(.home)
+    let overview = Page.section(.overview)
+    let symbols = Page.symbols(.regular)
+    let trades = Page.section(.trades)
     var pages = CarriedPage()
     #expect(!pages.stands(home), "the launch")
     pages.opens(home)
@@ -109,6 +109,23 @@ import TickrScreens
     #expect(!pages.stands(trades))
     pages.opens(overview)
     #expect(!pages.stands(overview), "opened again by hand")
+    pages.opens(.tab(.positions))
+    #expect(pages.stands(.tab(.positions)), "folded on another tab of the same section")
+    pages.opens(home)
+    #expect(!pages.stands(home), "Home opened after that fold")
+  }
+
+  @Test("A Symbols screen counts as the page only where it is on screen: over Home and over the Overview")
+  func aSymbolsScreenLeftOpenIsNotThePageBehindIt() {
+    typealias Page = CarriedPage.Page
+    for open in [false, true] {
+      #expect(Page(.regular, tab: .home, section: .trades, symbolsOpen: open) == .section(.trades))
+      #expect(Page(.compact, tab: .activity, section: .overview, symbolsOpen: open) == .tab(.activity))
+      #expect(Page(.compact, tab: .positions, section: .overview, symbolsOpen: open) == .tab(.positions))
+    }
+    #expect(Page(.regular, tab: .activity, section: .overview, symbolsOpen: true) == .symbols(.regular))
+    #expect(Page(.compact, tab: .home, section: .trades, symbolsOpen: true) == .symbols(.compact))
+    #expect(Page(.compact, tab: .home, section: .trades, symbolsOpen: false) == .tab(.home))
   }
 
   @Test func aSectionSurvivesARoundTripThroughTheOtherLayout() {
