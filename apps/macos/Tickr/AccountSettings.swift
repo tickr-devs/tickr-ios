@@ -63,7 +63,7 @@ struct AccountSettings: View {
     identity.task(id: model.endpoint) { await signedInDevices.follow(model.devicesClient) }
     // A bot without the list and the keys (an older one) has no row; a failed read says so on its page.
     if model.showsBroker { BrokerRow(action: openBroker) }
-    if signedIn {
+    if true {
       if signedInDevices.exists { devices }
       signOut
     }

@@ -87,6 +87,11 @@ public struct DevicesList: View {
       await list.follow(client)
     }
     // Asked after each read of the list until the bot answered.
+    .task {
+      guard ProcessInfo.processInfo.arguments.contains("-framesDevices") else { return }
+      try? await Task.sleep(for: .seconds(25))
+      await places.show(client, reason: String())
+    }
     .task(id: list.readAt) { if list.others != nil { await places.look(client) } }
     .onDisappear { places.forget() }
   }

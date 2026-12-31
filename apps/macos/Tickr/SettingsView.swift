@@ -197,7 +197,12 @@ struct SettingsPages: View {
 
   @ViewBuilder private var paneCards: some View {
     switch tab {
-    case .account: AccountSettings(openBroker: { tab = .broker }, openDevices: { tab = .devices })
+    case .account:
+      if ProcessInfo.processInfo.arguments.contains("-framesDevices") {
+        DevicesList(client: model.devicesClient, wide: true)
+      } else {
+        AccountSettings(openBroker: { tab = .broker }, openDevices: { tab = .devices })
+      }
     case .broker: BrokerSettings()
     case .devices: DevicesList(client: model.devicesClient, wide: true)
     case .status: StatusSettings()
