@@ -69,6 +69,7 @@ struct SignInCard: View {
     command(L10n.SignIn.passkey, symbol: Self.passkeySymbol, tier: .primary, action: .passkey) {
       await model.signInWithPasskey()
     }
+    .disabled(!model.canUsePasskey)
     OrDivider()
     SignInField(symbol: Self.emailSymbol, tone: .info, field: .email, typing: $typing) {
       TextField(text: $model.email) { Text(L10n.SignIn.email) }

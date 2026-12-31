@@ -3,7 +3,7 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Signing in with the owner's tickr.bot account on the app's own screens, at the bot's own
+/// Signing in with the owner's account on the app's own screens, at the bot's own
 /// sign-in service (tickr-auth, `/auth/v1` on the bot's address; the bot repo's docs/auth.md).
 /// The ways in: a passkey, or email and password followed by an authenticator app's code (a
 /// password alone never signs in). Each finished way in returns a one-minute grant for the bot,
@@ -84,6 +84,7 @@ public actor AccountSignIn {
   /// Sign in with the passkey the system's sheet returned for `passkeyChallenge`.
   public func signIn(passkey: PasskeyAssertion) async throws(AccountError) -> AccountStep {
     let grant: GrantAnswer = try await send(Self.passkeySignInPath, [Self.credentialKey: passkey.credential])
+    guard !grant.grant.isEmpty else { throw .unreadable }
     signedIn = grant
     return .signedIn
   }
@@ -98,12 +99,14 @@ public actor AccountSignIn {
     return .secondFactor([.authenticator])
   }
 
-  /// No emailed codes at this service: shown disabled on the screen until `methods()` lists it.
+  /// No emailed codes at this service: this build has no route for it, so the screen keeps it disabled
+  /// (`SignInMethods.built`).
   public func requestCode(email: String) async throws(AccountError) -> AccountStep {
     throw .notOffered
   }
 
-  /// No emailed codes at this service: shown disabled on the screen until `methods()` lists it.
+  /// No emailed codes at this service: this build has no route for it, so the screen keeps it disabled
+  /// (`SignInMethods.built`).
   public func confirmCode(_ code: String) async throws(AccountError) -> AccountStep {
     throw .notOffered
   }
@@ -112,22 +115,26 @@ public actor AccountSignIn {
   public func secondFactor(code: String) async throws(AccountError) -> AccountStep {
     guard let pending else { throw .notOffered }
     let grant: GrantAnswer = try await send(Self.totpSignInPath, [Self.pendingKey: pending, Self.codeKey: code])
+    guard !grant.grant.isEmpty else { throw .unreadable }
     signedIn = grant
     self.pending = nil
     return .signedIn
   }
 
-  /// No passkey as a second step at this service: shown disabled on the screen until `methods()` lists it.
+  /// No passkey as a second step at this service: this build has no route for it, so the screen keeps it disabled
+  /// (`SignInMethods.built`).
   public func secondFactorPasskeyChallenge() async throws(AccountError) -> PasskeyChallenge {
     throw .notOffered
   }
 
-  /// No passkey as a second step at this service: shown disabled on the screen until `methods()` lists it.
+  /// No passkey as a second step at this service: this build has no route for it, so the screen keeps it disabled
+  /// (`SignInMethods.built`).
   public func secondFactor(passkey: PasskeyAssertion) async throws(AccountError) -> AccountStep {
     throw .notOffered
   }
 
-  /// No password reset by email at this service: shown disabled on the screen until `methods()` lists it.
+  /// No password reset by email at this service: this build has no route for it, so the screen keeps it disabled
+  /// (`SignInMethods.built`).
   public func requestPasswordReset(email: String) async throws(AccountError) {
     throw .notOffered
   }
@@ -139,7 +146,7 @@ public actor AccountSignIn {
   /// if it can keep one, and likewise its new Face ID or Touch ID key (`StepUpProof`). The grant
   /// is dropped afterwards in every case, the bot's refusal included.
   public func botSession(name: String) async throws -> SignedIn {
-    defer { signOutOfSite() }
+    defer { forget() }
     guard let grant = signedIn else { throw AccountError.notOffered }
     let stepUp = await StepUpProof.make(grant: grant.grant, keys: stepUpKeys, attester: attester, wait: proofWait)
     let key = keys.make()
@@ -151,7 +158,7 @@ public actor AccountSignIn {
 
   /// Drop what this attempt holds (a pending password step, a grant). The service keeps no
   /// session for the app, so nothing is sent. Also for a sign-in left half way.
-  public func signOutOfSite() {
+  public func forget() {
     pending = nil
     signedIn = nil
   }
@@ -219,8 +226,9 @@ public actor AccountSignIn {
   struct MethodsAnswer: Decodable { let methods: [String] }
 }
 
-/// The ways in the sign-in service serves now, by the names it lists at `POST methods`. A name
-/// it does not list is a way it does not have yet: the screen keeps that option, disabled.
+/// The ways in this app can take now: the names the sign-in service lists at `POST methods` that
+/// this build also has a route for (`built`). Any other way stays on the screen, disabled: one the
+/// service does not list yet, or one it lists that comes to the app with a later build.
 public struct SignInMethods: Equatable, Sendable {
   /// The service's names (the bot repo's docs/auth.md, "Routes").
   public static let passkeyName = "passkey"
@@ -234,10 +242,14 @@ public struct SignInMethods: Equatable, Sendable {
   /// gets the service's own answer); every other option stays disabled.
   public static let unconfirmed = SignInMethods(names: [passkeyName, passwordName])
 
+  /// The ways this build has routes for (`AccountSignIn`).
+  public static let built: Set<String> = [passkeyName, passwordName]
+
   public let names: Set<String>
 
-  public init(names: Set<String>) {
-    self.names = names
+  /// `listed`: the service's names; only those this build has stay.
+  public init(names listed: Set<String>) {
+    names = listed.intersection(Self.built)
   }
 
   public var passkey: Bool { names.contains(Self.passkeyName) }
@@ -270,12 +282,6 @@ public enum AccountError: Error, Equatable, Sendable {
   /// The service refused: its code (`Refusal`), the words shown for it in the person's language
   /// and `retryAfter`, the seconds of its `Retry-After` header when it sent one.
   case refused(code: String?, message: String, retryAfter: Int? = nil)
-  /// The emailed code can no longer be confirmed (the third wrong try ended it): send a new one.
-  case codeSpent
-  /// The sign-in used a password or a code only: the bot needs a passkey or an authenticator.
-  case needsPasskeyOrAuthenticator
-  /// This account may not reach the bot.
-  case notAllowed
   /// A step this service does not offer (emailed codes, password reset, a passkey or recovery
   /// code as the second step).
   case notOffered
@@ -290,9 +296,6 @@ extension AccountError {
   public var text: String {
     switch self {
     case .refused(_, let words, _): words
-    case .codeSpent: String(localized: L10n.accountCodeSpent)
-    case .needsPasskeyOrAuthenticator: String(localized: L10n.accountNeedsStrongFactor)
-    case .notAllowed: String(localized: L10n.signInAccountRefused)
     case .notOffered: String(localized: L10n.accountNotOffered)
     case .unreachable: String(localized: L10n.accountUnreachable)
     case .unreadable: String(localized: L10n.signInBadAnswer)

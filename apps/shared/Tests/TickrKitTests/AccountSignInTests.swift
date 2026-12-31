@@ -125,10 +125,28 @@ import Testing
     #expect(transport.sent[1].url?.absoluteString == "https://api.tickr.bot/auth/v1/passkey/sign-in")
   }
 
-  @Test func signingOutOfTheSiteSendsNothing() async {
+  @Test func forgettingAnAttemptSendsNothing() async {
     let (account, transport) = make([])
-    await account.signOutOfSite()
+    await account.forget()
     #expect(transport.sent.isEmpty)
+  }
+
+  @Test func anEmptyGrantIsUnreadable() async throws {
+    let empty = #"{"grant":"","expires_in":60,"email":"owner@example.com"}"#
+    let (account, _) = make([.http(200, Self.challenge), .http(200, empty), .http(200, Self.pending), .http(200, empty)])
+    _ = try await account.passkeyChallenge()
+    let assertion = PasskeyAssertion(credentialID: Data([1]), clientDataJSON: Data("c".utf8),
+      authenticatorData: Data("a".utf8), signature: Data("s".utf8), userID: nil)
+    await #expect(throws: AccountError.unreadable) { try await account.signIn(passkey: assertion) }
+    _ = try await account.signIn(email: "owner@example.com", password: "pw")
+    await #expect(throws: AccountError.unreadable) { try await account.secondFactor(code: "123456") }
+  }
+
+  @Test func onlyTheWaysThisBuildHasCount() {
+    let all = SignInMethods(names: ["passkey", "password", "email_code", "password_reset", "second_step_passkey",
+      "second_step_recovery_code"])
+    #expect(all == .unconfirmed)
+    #expect(!SignInMethods(names: ["passkey"]).password)
   }
 
   @Test func base64URLRoundTripsWithoutPadding() {

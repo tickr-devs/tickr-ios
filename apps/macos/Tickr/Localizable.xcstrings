@@ -13352,40 +13352,6 @@
         }
       }
     },
-    "signIn.strongDetail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in with your passkey, or add an authenticator app on tickr.bot."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión con tu llave de acceso o añade una app de autenticación en tickr.bot."
-          }
-        }
-      }
-    },
-    "signIn.strongTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This sign-in can't reach the bot."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este inicio de sesión no puede acceder al bot."
-          }
-        }
-      }
-    },
     "signIn.title" : {
       "extractionState" : "manual",
       "localizations" : {

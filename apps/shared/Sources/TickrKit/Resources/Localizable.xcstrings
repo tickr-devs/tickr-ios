@@ -25682,23 +25682,6 @@
         }
       }
     },
-    "kit.signIn.accountRefused" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "this tickr.bot account may not reach the bot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "esta cuenta de tickr.bot no tiene acceso al bot"
-          }
-        }
-      }
-    },
     "kit.signIn.badAnswer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25729,40 +25712,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El inicio de sesión está ocupado ahora; vuelve a intentarlo en un momento"
-          }
-        }
-      }
-    },
-    "kit.signIn.codeSpent" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This code can't be used any more; send a new one"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este código ya no se puede usar; envía uno nuevo"
-          }
-        }
-      }
-    },
-    "kit.signIn.needsStrongFactor" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reaching the bot needs your passkey or authenticator app; sign in with one of them"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para llegar al bot necesitas tu llave de acceso o tu app de autenticación; inicia sesión con una de ellas"
           }
         }
       }

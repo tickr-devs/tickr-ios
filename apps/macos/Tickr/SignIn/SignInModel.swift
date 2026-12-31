@@ -2,14 +2,15 @@ import Foundation
 import Observation
 import TickrKit
 
-/// The numbers of tickr.bot's sign-in the screen shows (the web app's settings, docs in the web
-/// repo's app sign-in notes): the emailed code's digits, lifetime and tries.
+/// The numbers of a code step the screen shows. The authenticator code has six digits (RFC 6238
+/// as the sign-in service uses it); the emailed code's lifetime and tries
+/// are the screen's own until the service sends codes (its `[email]` section names them then).
 enum SignInLimits {
   /// Digits of an emailed code and of an authenticator code.
   static let codeLength = 6
-  /// Seconds an emailed code lasts (tickr.bot's `ACCOUNT_LOGIN_BY_CODE_TIMEOUT`).
+  /// Seconds the screen counts an emailed code down from.
   static let codeLifetime: TimeInterval = 900
-  /// Wrong codes tickr.bot takes before the code is spent (`ACCOUNT_LOGIN_BY_CODE_MAX_ATTEMPTS`).
+  /// Wrong emailed codes the screen takes before it asks for a new one.
   static let codeAttempts = 3
   /// Seconds between the code pill's countdown ticks.
   static let tick: Duration = .seconds(1)
@@ -50,7 +51,7 @@ final class SignInModel {
   private(set) var attemptsLeft = SignInLimits.codeAttempts
   /// The second steps the account offers.
   private(set) var factors: [SecondFactor] = []
-  /// The ways in the sign-in service serves now; the others are drawn disabled.
+  /// The ways in this app can take now (`SignInMethods`); the others are drawn disabled.
   private(set) var methods = SignInMethods.unconfirmed
 
   @ObservationIgnored private var account: AccountSignIn?
@@ -63,9 +64,12 @@ final class SignInModel {
     problem = ended.map(SignInProblem.ended)
   }
 
-  /// The email as tickr.bot takes it.
+  /// The email as the sign-in service takes it.
   private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
-  var canSignIn: Bool { !address.isEmpty && !password.isEmpty && busy == nil }
+  /// "Sign in" with email and password: only where the service takes passwords.
+  var canSignIn: Bool { methods.password && !address.isEmpty && !password.isEmpty && busy == nil }
+  /// "Sign in with passkey": only where the service takes passkeys.
+  var canUsePasskey: Bool { methods.passkey && busy == nil }
   var canRequestCode: Bool { !address.isEmpty && busy == nil }
   /// "Email me a sign-in code" and "Resend code": only where the service sends codes.
   var canEmailCode: Bool { methods.emailCode && canRequestCode }
@@ -98,6 +102,7 @@ final class SignInModel {
   }
 
   func signInWithPasskey() async {
+    guard canUsePasskey else { return }
     await run(.passkey) { account in
       let challenge = try await account.passkeyChallenge()
       let assertion = try await self.passkeys.assertion(for: challenge)
@@ -178,7 +183,7 @@ final class SignInModel {
   }
 
   /// The back capsule: the recovery step goes back to the second step, every other step to the
-  /// sign-in, dropping a half-done tickr.bot sign-in.
+  /// sign-in, dropping a half-done one.
   func back() {
     if step == .recovery {
       show(.twoStep)
@@ -192,7 +197,7 @@ final class SignInModel {
   private func dropAccount() {
     guard let account else { return }
     self.account = nil
-    Task { await account.signOutOfSite() }
+    Task { await account.forget() }
   }
 
   // MARK: The hidden password
@@ -235,7 +240,7 @@ final class SignInModel {
 
   // MARK: Steps
 
-  /// A first step: a new tickr.bot sign-in.
+  /// A first step: a new sign-in.
   private func run(_ action: Action, _ first: @escaping (AccountSignIn) async throws -> AccountStep) async {
     guard busy == nil else { return }
     dropAccount()
@@ -285,7 +290,8 @@ final class SignInModel {
     }
   }
 
-  /// tickr.bot signed in: the bot's tokens for this device, kept; tickr.bot's session is gone.
+  /// The service signed in: the bot's tokens for this device for its grant, kept; the grant is
+  /// dropped (`AccountSignIn.botSession`).
   private func finish(on account: AccountSignIn) async throws {
     self.account = nil
     let answer = try await account.botSession(name: device.botName)

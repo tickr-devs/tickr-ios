@@ -97,16 +97,39 @@ struct SignInModelTests {
     #expect(model.problem == nil && model.step == .main && model.busy == nil)
   }
 
-  @Test("The ways in follow what the sign-in service lists, and stay as they were when it cannot be read")
+  @Test("A way the service lists but this build has no route for stays disabled")
   func methodsFromTheService() async {
-    let model = model([Self.methods: [(200, #"{"methods":["passkey","password","email_code"]}"#)]])
+    let listed = #"{"methods":["passkey","password","email_code","password_reset","second_step_passkey"]}"#
+    let model = model([Self.methods: [(200, listed)]])
     model.email = "owner@example.com"
-    #expect(model.methods == .unconfirmed && !model.canEmailCode)
     await model.readMethods()
-    #expect(model.methods.emailCode && model.canEmailCode && !model.canReset)
+    #expect(model.methods == .unconfirmed && !model.canEmailCode && !model.canReset)
     #expect(!model.offersPasskeyStep && !model.offersRecoveryStep)
-    await model.readMethods()  // no answer left: unreachable
-    #expect(model.methods.emailCode)
+  }
+
+  @Test("Passkey or password not listed: that way is disabled and sends nothing")
+  func passkeyOrPasswordOff() async {
+    let model = model([Self.methods: [(200, #"{"methods":["passkey"]}"#), (200, #"{"methods":["password"]}"#)]])
+    model.email = "owner@example.com"
+    model.password = "pw"
+    #expect(model.canSignIn && model.canUsePasskey)
+    await model.readMethods()
+    #expect(!model.canSignIn && model.canUsePasskey)
+    await model.signInWithPassword()
+    #expect(model.problem == nil && model.busy == nil)
+    await model.readMethods()
+    #expect(model.canSignIn && !model.canUsePasskey)
+    await model.signInWithPasskey()  // no challenge answer scripted: a send would show .offline
+    #expect(model.problem == nil && model.busy == nil)
+  }
+
+  @Test("A second step this app cannot take says so")
+  func noSecondStep() async {
+    let model = model([Self.login: [(200, #"{"pending":"p-1","second_step":"webauthn","expires_in":300}"#)]])
+    model.email = "owner@example.com"
+    model.password = "pw"
+    await model.signInWithPassword()
+    #expect(model.problem == .unreadable && model.step == .main)
   }
 
   @Test("A sign-in keeps the key the bot bound it to")
@@ -146,6 +169,16 @@ struct SignInModelTests {
     let named = AccountError.refused(code: "rate_limited", message: "", retryAfter: Self.fifteenMinutes)
     #expect(SignInProblem.of(named) == .tooMany(wait: Self.fifteenMinutes))
     #expect(SignInProblem.of(AccountError.refused(code: "rate_limited", message: "")) == .tooMany(wait: nil))
+  }
+
+  @Test("The service's codes map to their banners")
+  func refusalCodes() {
+    #expect(SignInProblem.of(AccountError.refused(code: "passkey_refused", message: "")) == .noPasskey)
+    let busy = AccountError.refused(code: "busy", message: "busy words")
+    #expect(SignInProblem.of(busy) == .refused("busy words"))
+    #expect(SignInProblem.of(AccountError.refused(code: "code_refused", message: ""), secondStep: true)
+      == .authenticatorWrong)
+    #expect(SignInProblem.of(AccountError.notOffered) == .refused(AccountError.notOffered.text))
   }
 
   /// A Retry-After of 15 minutes, in seconds.
