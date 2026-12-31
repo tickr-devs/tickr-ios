@@ -53,6 +53,13 @@ extension Container {
     self { AppUpdates(build: .main) }.singleton
   }
 
+  /// A recovery of the account started by email, and its cancel from this device: one per app run,
+  /// read whenever the app comes to the front signed in.
+  @MainActor
+  public var accountRecoveryCancel: Factory<AccountRecoveryCancel> {
+    self { AccountRecoveryCancel { Container.shared.accountSignIn(SignInDevice.current.client) } }.singleton
+  }
+
   /// The system's passkey sheet for the sign-in (`SystemPasskeySheet`); tests answer it.
   @MainActor
   var passkeySheet: Factory<any PasskeySheet> {

@@ -22,6 +22,9 @@ public actor AccountSignIn {
   static let passwordSignInPath = "password/sign-in"
   static let totpSignInPath = "totp/sign-in"
   static let methodsPath = "methods"
+  /// The cancel of a recovery, with the one-use token the bot gave after the step-up.
+  static let recoveryCancelPath = "recovery/cancel"
+  static let cancelKey = "cancel"
   /// Header and body keys of the service.
   static let contentTypeHeader = "Content-Type"
   static let acceptHeader = "accept"
@@ -68,6 +71,12 @@ public actor AccountSignIn {
   }
 
   // MARK: Ways in
+
+  /// Cancels the account's pending recovery with `token` (`APIClient.recoveryCancel`). Throws
+  /// `.recoveryRefused` when no recovery is pending any more for it: cancelled, replaced or over.
+  public func cancelRecovery(token: String) async throws(AccountError) {
+    let _: RecoveryCancelled = try await send(Self.recoveryCancelPath, [Self.cancelKey: token])
+  }
 
   /// The ways in the service lists (`POST methods`) that this build has a route for
   /// (`SignInMethods`); the screen shows only these.
@@ -214,6 +223,8 @@ public actor AccountSignIn {
   struct Refused: Decodable { let error: String }
 
   struct MethodsAnswer: Decodable { let methods: [String] }
+  /// The answer to a recovery cancel: `{"status": "cancelled"}`.
+  struct RecoveryCancelled: Decodable { let status: String }
 }
 
 /// The ways in this app can take now: the names the sign-in service lists at `POST methods` that
@@ -288,7 +299,7 @@ extension AccountError {
 extension AccountError {
   /// The refusals the sign-in screen tells apart, by the service's codes.
   public enum Refusal: Equatable, Sendable {
-    case wrongPassword, tooMany, wrongCode, wrongPasskey, busy, setupRequired, noBot, other
+    case wrongPassword, tooMany, wrongCode, wrongPasskey, busy, setupRequired, noBot, recoveryRefused, other
 
     /// The service's codes (`{"error": code}`).
     static let wrongPasswordCode = "password_refused"
@@ -300,6 +311,8 @@ extension AccountError {
     static let setupRequiredCode = "setup_required"
     /// The account has no bot of its own.
     static let noBotCode = "no_bot"
+    /// The recovery a cancel names is no longer pending.
+    static let recoveryRefusedCode = "recovery_refused"
 
     init(_ code: String?) {
       switch code {
@@ -310,6 +323,7 @@ extension AccountError {
       case Self.busyCode: self = .busy
       case Self.setupRequiredCode: self = .setupRequired
       case Self.noBotCode: self = .noBot
+      case Self.recoveryRefusedCode: self = .recoveryRefused
       default: self = .other
       }
     }
