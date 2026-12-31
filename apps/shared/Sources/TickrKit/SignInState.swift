@@ -27,12 +27,18 @@ public final class SignInState {
   /// Counts this run's sign-ins (`SignedInAccount.signIn`).
   @ObservationIgnored private var signIn = 0
   @ObservationIgnored private let defaults: UserDefaults
+  /// Clears what the app left outside itself for the account (the Lock Screen's live card,
+  /// delivered notifications); set by the app's delegate at launch, nil in tests and previews.
+  @ObservationIgnored private var clearTraces: (@MainActor () -> Void)?
 
   public init(signedIn: Bool, defaults: UserDefaults = .standard) {
     self.signedIn = signedIn
     self.defaults = defaults
     email = signedIn ? defaults.string(forKey: Self.emailKey) : nil
   }
+
+  /// `clear` runs whenever a sign-in ends, by the person or by the bot.
+  public func clearsTraces(_ clear: @escaping @MainActor () -> Void) { clearTraces = clear }
 
   /// The bot gave this device its tokens (kept by `BotSession`) for the account `email`. The bot
   /// holds no push token of a new sign-in, so `PushRegistrar` sends them all again, and the live
@@ -54,6 +60,7 @@ public final class SignInState {
     forgetEmail()
     ended = nil
     signedIn = false
+    clearTraces?()
   }
 
   /// The sign-in ended without the owner asking (`BotSession`).
@@ -63,6 +70,7 @@ public final class SignInState {
     forgetEmail()
     ended = why
     signedIn = false
+    clearTraces?()
   }
 
   /// The live socket of a sign-in that is gone closes and forgets what the bot pushed.

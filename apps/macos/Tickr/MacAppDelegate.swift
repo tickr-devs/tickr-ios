@@ -23,6 +23,12 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     #endif
   }
 
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    guard Self.asksForNotifications else { return }
+    // Without a sign-in no notification of the account stays in Notification Center.
+    Container.shared.signInState().clearsTraces { NotificationPermission.clearDelivered() }
+  }
+
   func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
     Container.shared.pushRegistrar().received(deviceToken, kind: .alert)
   }

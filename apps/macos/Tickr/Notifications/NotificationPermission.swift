@@ -80,6 +80,11 @@ public final class NotificationPermission {
     if state == .allowed { register() }
   }
 
+  /// Takes this app's delivered notifications away: they name an account's trades.
+  public static func clearDelivered() {
+    UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+  }
+
   /// "Allow notifications": the system's question, then the registration once allowed.
   public func allow() async {
     answered()

@@ -19,10 +19,21 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
     let connection = Connection.load()
     Container.shared.pushRegistrar().launched(connection.url.map(connection.endpoint(for:)))
     LiveActivityTokens.watch(Container.shared.pushRegistrar())
+    // Without a sign-in nothing of the account stays on the Lock Screen or in Notification Center.
+    Container.shared.signInState().clearsTraces { Self.clearTraces() }
+    // Also at launch, for a sign-in that ended before. A locked phone may hide the kept sign-in,
+    // so nothing is cleared while its protected data cannot be read.
+    if connection.needsSignIn, application.isProtectedDataAvailable { Self.clearTraces() }
     SystemRefreshIndicator.hide()
     // Before any chart is built: which lines it draws until the person chooses.
     ChartKeys.registerDefaults(phone: UIDevice.current.userInterfaceIdiom == .phone)
     return true
+  }
+
+  /// Takes away what the system still shows of the account: the live card and the notifications.
+  private static func clearTraces() {
+    LiveActivityTokens.clear()
+    NotificationPermission.clearDelivered()
   }
 
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
@@ -107,6 +118,15 @@ enum LiveActivityTokens {
     Task { await end(others) }
   }
 
+  /// The sign-in ended: every card goes at once, with the content and the channel kept for `restore`.
+  static func clear() {
+    UserDefaults.standard.removeObject(forKey: keptKey)
+    UserDefaults.standard.removeObject(forKey: keptChannelKey)
+    let shown = Activity<TickrActivityAttributes>.activities.map(\.id)
+    guard !shown.isEmpty else { return }
+    Task { await end(shown) }
+  }
+
   /// The id of the card `keepOne` keeps (`ContentState.keeper`); nil when none is live.
   private static func keeperID() -> String? {
     let listed = Activity<TickrActivityAttributes>.activities
@@ -144,6 +164,8 @@ enum LiveActivityTokens {
       defer { run.end() }
       do {
         let live = try await Container.shared.apiClient(endpoint).liveActivity()
+        // Signed out meanwhile: the answer is the old account's (`clear` ended the card).
+        guard !endpoint.signedIn || Container.shared.signInState().signedIn else { return }
         let channel = live.channel(for: environment)
         UserDefaults.standard.set(channel, forKey: keptChannelKey)
         if let content = live.shown { keep(content) }
