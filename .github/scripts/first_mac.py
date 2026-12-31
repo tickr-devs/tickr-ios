@@ -17,6 +17,8 @@ Prints macos= and ios= (success, failure or empty) and result= (passed, failed o
 gave an answer). When Xcode Cloud gives no answer (no hours left this month, or its setup is wrong), the
 entry waits for the GitHub Mac as it would without it.
 
+branch_mac.py asks both for a branch, with the functions of this file.
+
 Reads GH_REPO, GH_TOKEN (gh), RUN_ID, QUEUE_HEAD, CLOUD_BRANCH (the start of the branches' names), and MACOS and IOS ("true" when the
 build has to cover that app). Works in a checkout with the full history. The branches are removed by the
 workflow.
@@ -124,6 +126,40 @@ def marked_by_cloud() -> bool:
     return any(status["context"].startswith(CLOUD_MARK) for status in statuses)
 
 
+class Cloud:
+    """The build of one commit in Xcode Cloud, from the request to its answer."""
+
+    def __init__(self) -> None:
+        self.state = WAITING
+        self.asked: float | None = None  # when it was asked last
+        self.times = 0
+
+    def ask(self) -> None:
+        self.asked, self.times = time.monotonic(), self.times + 1
+        self.state = WAITING if ask_cloud(self.times) else NOTHING
+
+    def checks(self) -> list[dict]:
+        return read(f"commits/{os.environ['QUEUE_HEAD']}/check-runs?per_page=100")["check_runs"]
+
+    def marked(self) -> bool:
+        return marked_by_cloud()
+
+    def look(self, apps: list[str]) -> dict[str, str]:
+        """Reads the answer: the result of each app once `state` is ENDED. Asks once more when Xcode
+        Cloud missed the branch, and gives up when nothing begins."""
+        if self.asked is None or self.state == NOTHING:
+            return {}
+        self.state, results = cloud_answer(self.checks(), apps)
+        silent = time.monotonic() - self.asked if self.state == WAITING else 0
+        if self.times < MOST_ASKED and silent >= MARK_SECONDS and not self.marked():
+            print("::warning::Xcode Cloud missed the branch; asking once more", file=sys.stderr)
+            self.ask()
+        elif silent >= CLOUD_SECONDS:
+            print("::warning::Xcode Cloud started nothing", file=sys.stderr)
+            self.state = NOTHING
+        return results
+
+
 def commits_in_cloud() -> set[str]:
     """The commits of all its branches: every page, since one left behind would push out newer ones."""
     path = f"repos/{os.environ['GH_REPO']}/git/matching-refs/heads/{CLOUD_FOLDER}?per_page=100"
@@ -154,14 +190,12 @@ def first_answer(apps: list[str]) -> dict[str, str]:
     rounds = 0
     begun = time.monotonic()
     due = None  # when Xcode Cloud could first be asked
-    asked = None  # when it was asked last
-    times = 0
-    cloud = WAITING
+    cloud = Cloud()
     while True:
         rounds += 1
         others = ""
         if rounds % ROUNDS_PER_LOOK_BEHIND == 0:
-            others = look_at_queue(queue, due is not None and asked is None)
+            others = look_at_queue(queue, due is not None and cloud.asked is None)
         if others == "covered":
             print("answer of a later entry", file=sys.stderr)
             return dict.fromkeys(apps, "success")
@@ -171,37 +205,25 @@ def first_answer(apps: list[str]) -> dict[str, str]:
             if github == ENDED:
                 print("answer of the GitHub Mac", file=sys.stderr)
                 return results
-            if asked is not None and cloud != NOTHING:
-                checks = read(f"commits/{os.environ['QUEUE_HEAD']}/check-runs?per_page=100")
-                cloud, results = cloud_answer(checks["check_runs"], apps)
-                if cloud == ENDED:
-                    print("answer of Xcode Cloud", file=sys.stderr)
-                    return results
-                silent = time.monotonic() - asked if cloud == WAITING else 0
-                if times < MOST_ASKED and silent >= MARK_SECONDS and not marked_by_cloud():
-                    print("::warning::Xcode Cloud missed the branch; asking once more", file=sys.stderr)
-                    asked, times = time.monotonic(), times + 1
-                    if not ask_cloud(times):
-                        cloud = NOTHING
-                elif silent >= CLOUD_SECONDS:
-                    print("::warning::Xcode Cloud started nothing", file=sys.stderr)
-                    cloud = NOTHING
+            results = cloud.look(apps)
+            if cloud.state == ENDED:
+                print("answer of Xcode Cloud", file=sys.stderr)
+                return results
         except subprocess.CalledProcessError as error:
             # One unread answer is no result: the next round reads it again.
             print(f"::warning::GitHub did not answer: {error.stderr.strip()}", file=sys.stderr)
             time.sleep(POLL_SECONDS)
             continue
         late = github == WAITING and time.monotonic() - begun >= GITHUB_SECONDS
-        if asked is None and (late or github == NOTHING):
+        if cloud.asked is None and (late or github == NOTHING):
             if due is None:
                 due = time.monotonic()
                 others = look_at_queue(queue, True)
             if others == "free" or time.monotonic() - due >= MOST_HELD_SECONDS:
-                asked, times = time.monotonic(), 1
-                cloud = WAITING if ask_cloud(times) else NOTHING
-        print(f"GitHub Mac: {github}, Xcode Cloud: {cloud if asked is not None else 'not asked'}",
+                cloud.ask()
+        print(f"GitHub Mac: {github}, Xcode Cloud: {cloud.state if cloud.asked is not None else 'not asked'}",
               file=sys.stderr)
-        if github == NOTHING and cloud == NOTHING:
+        if github == NOTHING and cloud.state == NOTHING:
             return {}
         time.sleep(POLL_SECONDS)
 

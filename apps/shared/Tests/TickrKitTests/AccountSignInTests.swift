@@ -20,7 +20,7 @@ import Testing
     let (account, transport) = make([
       .http(200, Self.pending), .http(200, Self.grant), .http(200, sessionJSON("a1", "r1")),
     ])
-    #expect(try await account.signIn(email: "owner@example.com", password: "pw") == .secondFactor([.authenticator]))
+    #expect(try await account.signIn(email: "owner@example.com", password: "pw") == .authenticatorCode)
     #expect(try await account.secondFactor(code: "123456") == .signedIn)
     let answer = try await account.botSession(name: "iPhone 3F2A1B7C")
     #expect(answer.session.accessToken == "a1" && answer.session.refreshToken == "r1")
@@ -88,12 +88,8 @@ import Testing
     }
   }
 
-  @Test func stepsTheServiceDoesNotOfferSendNothing() async {
+  @Test func aSecondStepWithoutAPasswordStepSendsNothing() async {
     let (account, transport) = make([])
-    await #expect(throws: AccountError.notOffered) { try await account.requestCode(email: "owner@example.com") }
-    await #expect(throws: AccountError.notOffered) { try await account.confirmCode("123456") }
-    await #expect(throws: AccountError.notOffered) { try await account.secondFactorPasskeyChallenge() }
-    await #expect(throws: AccountError.notOffered) { try await account.requestPasswordReset(email: "a@b.c") }
     await #expect(throws: AccountError.notOffered) { try await account.secondFactor(code: "123456") }
     #expect(transport.sent.isEmpty)
   }
@@ -102,7 +98,7 @@ import Testing
     let (account, transport) = make([.http(200, #"{"methods":["passkey","password"]}"#)])
     let methods = try await account.methods()
     #expect(methods == .unconfirmed && methods.passkey && methods.password)
-    #expect(!methods.emailCode && !methods.passwordReset && !methods.secondStepPasskey && !methods.secondStepRecovery)
+    #expect(!methods.passwordReset && !methods.accountRecovery && !methods.help)
     #expect(transport.sent.map { $0.url?.absoluteString ?? "" } == ["https://api.tickr.bot/auth/v1/methods"])
     #expect(transport.sent.first?.httpMethod == "POST")
   }
@@ -142,11 +138,16 @@ import Testing
     await #expect(throws: AccountError.unreadable) { try await account.secondFactor(code: "123456") }
   }
 
-  @Test func onlyTheWaysThisBuildHasCount() {
-    let all = SignInMethods(names: ["passkey", "password", "email_code", "password_reset", "second_step_passkey",
-      "second_step_recovery_code"])
-    #expect(all == .unconfirmed)
+  @Test func onlyTheWaysThisBuildKnowsCount() {
+    let all = SignInMethods(names: ["passkey", "password", "password_reset", "account_recovery", "email_code"])
+    #expect(all.names == SignInMethods.built)
     #expect(!SignInMethods(names: ["passkey"]).password)
+    #expect(SignInMethods(names: ["account_recovery"]).help && !SignInMethods(names: ["passkey"]).help)
+  }
+
+  @Test func setupAndNoBotAreTheirOwnRefusals() {
+    #expect(AccountError.refused(code: "setup_required", message: "").refusal == .setupRequired)
+    #expect(AccountError.refused(code: "no_bot", message: "").refusal == .noBot)
   }
 
   @Test func base64URLRoundTripsWithoutPadding() {
