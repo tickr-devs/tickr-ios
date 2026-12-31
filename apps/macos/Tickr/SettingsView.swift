@@ -12,7 +12,8 @@ import TickrKit
 struct SettingsView: View {
   @Environment(AppModel.self) private var model
   @State private var tab: SettingsTab
-  @AppStorage(Defaults.demoDay) private var demoDay = false
+  @Environment(\.guestSignIn) private var guestSignIn
+  @State private var tour = Container.shared.tour()
   /// Height of the title bar the window still reserves above the content (measured): the list and
   /// the page's name are drawn into it, so the content asks for that much less height.
   @State private var titleInset: CGFloat = 0
@@ -29,10 +30,8 @@ struct SettingsView: View {
   }
 
   var body: some View {
-    SettingsPages(tab: $tab, demoDay: Binding(get: { model.demoSwitch }, set: { on in
-      demoDay = on
-      model.setDemoDay(on)
-    }), tourLeft: { dismissWindow() })
+    SettingsPages(tab: $tab, demoDay: Binding(get: { model.demoSwitch }, set: { model.switchDemoDay($0) }),
+      tourLeft: { dismissWindow() })
     .frame(width: Self.width, height: Self.height)
     .background(Palette.background)
     // The window still adds the title bar's height below a view drawn up into it; the view asks
@@ -41,7 +40,12 @@ struct SettingsView: View {
     // No title bar of its own: the window buttons stand over the list, and the page's name is in
     // the page. The window keeps that name for the Window menu.
     .ignoresSafeArea(.container, edges: .top)
-    .navigationTitle(Text(tab.title))
+    .navigationTitle(Text(tab.shown(guest: guestSignIn != nil && !tour.running).title))
+    // The tour starts on the main window (from Help here, or as the demo day first opens): this one
+    // makes way, and the tour's Settings tips open it again.
+    .onChange(of: tour.running) { _, running in
+      if running, tour.screen != .settings { dismissWindow() }
+    }
     .toolbar(removing: .title)
     .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
     // Read once: the title bar's height does not change, and following it while the window
@@ -97,6 +101,13 @@ struct SettingsPages: View {
   @State private var scroll = ScrollPosition(edge: .top)
   /// The first-run tour: its Settings tips show their page here.
   @State private var tour = Container.shared.tour()
+  @Environment(\.guestSignIn) private var guestSignIn
+
+  /// Nobody is signed in: only the account's page and this app's. The tour's Settings tips stand on
+  /// the bot's pages, so while it runs they all show, on the demo day.
+  private var guest: Bool { guestSignIn != nil && !tour.running }
+  /// The page shown.
+  private var page: SettingsTab { tab.shown(guest: guest) }
 
   /// Least height of the row with the page's name, in points.
   static let headerHeight: CGFloat = 52
@@ -109,7 +120,7 @@ struct SettingsPages: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      SettingsList(selection: $tab)
+      SettingsList(selection: Binding(get: { page }, set: { tab = $0 }), guest: guest)
       VStack(alignment: .leading, spacing: 0) {
         header
         ScrollView {
@@ -123,7 +134,7 @@ struct SettingsPages: View {
         .scrollPosition($scroll)
         .scrollEdgeHints()
         .scrollBounceBehavior(.basedOnSize)
-        .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
+        .onChange(of: page) { _, _ in scroll.scrollTo(edge: .top) }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -153,14 +164,14 @@ struct SettingsPages: View {
   /// The page's name, after a way back on a page opened from another.
   private var header: some View {
     HStack(spacing: Tokens.Space.s) {
-      if let parent = tab.parent {
+      if let parent = page.parent {
         Button { tab = parent } label: {
           Label { Text(parent.title) } icon: { Image(systemName: Symbols.previous) }
         }
         .buttonStyle(.icon(compact: true))
         .keyboardShortcut(.cancelAction)
       }
-      Text(tab.title)
+      Text(page.title)
         .font(Self.nameFont)
         .foregroundStyle(Palette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
@@ -171,7 +182,7 @@ struct SettingsPages: View {
           Label { Text(ListWords.close) } icon: { Image(systemName: Self.closeSymbol) }
         }
         .buttonStyle(.icon())
-        .keyboardShortcut(tab.parent == nil ? .cancelAction : nil)
+        .keyboardShortcut(page.parent == nil ? .cancelAction : nil)
         .accessibilityIdentifier(Self.closeID)
       }
     }
@@ -191,12 +202,12 @@ struct SettingsPages: View {
       }
     }
     // A new identity per page: the next page's cards rise afresh.
-    .id(tab)
+    .id(page)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   @ViewBuilder private var paneCards: some View {
-    switch tab {
+    switch page {
     case .account: AccountSettings(openBroker: { tab = .broker }, openDevices: { tab = .devices })
     case .broker: BrokerSettings()
     case .devices: DevicesList(client: model.devicesClient, wide: true)
@@ -281,10 +292,11 @@ private struct AppSettings: View {
   let demoDay: Binding<Bool>
   #if os(macOS)
   @AppStorage(Defaults.showMenuBarExtra) private var showMenuBarExtra = true
+  @Environment(\.openWindow) private var openWindow
   #else
-  @State private var tour = Container.shared.tour()
   @Environment(\.dismiss) private var dismiss
   #endif
+  @State private var tour = Container.shared.tour()
 
   var body: some View {
     #if os(macOS)
@@ -299,14 +311,12 @@ private struct AppSettings: View {
     ThemeCard()
     #endif
     DemoDaySection(isOn: demoDay)
-    #if os(iOS)
     SettingsCard(TourWords.help) {
       Button {
-        dismiss()
-        tour.replay()
+        showTour()
       } label: {
         HStack(spacing: Tokens.Space.s) {
-          Text(TourWords.replay)
+          Text(tour.seen ? TourWords.replay : TourWords.take)
             .font(Tokens.Typography.body)
             .foregroundStyle(Palette.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -316,11 +326,21 @@ private struct AppSettings: View {
       }
       .buttonStyle(.plain)
     }
-    #endif
     // This build, and "Update available ›" when the App Store has a newer one (board MacUpdates).
     SettingsCard(L10n.Settings.about) {
       SettingsRow(L10n.Updates.version) { AppVersionValue() }
     }
+  }
+
+  /// The tour from its first tip, over the screens rather than under Settings.
+  private func showTour() {
+    #if os(macOS)
+    openWindow(id: WindowID.main)
+    NSApplication.shared.activate()
+    #else
+    dismiss()
+    #endif
+    tour.replay()
   }
 }
 

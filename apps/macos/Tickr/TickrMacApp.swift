@@ -90,6 +90,7 @@ struct TickrMacApp: App {
         // Where the commands go now, for every scene that can show a hold card (ActionCard).
         .environment(\.commandsOnDemo, model.demoDay)
         .environment(model)
+        .modifier(SettingsGuest(model: model))
         .tint(Palette.info)
     }
 
@@ -101,11 +102,22 @@ struct TickrMacApp: App {
         // Where the commands go now, for every scene that can show a hold card (ActionCard).
         .environment(\.commandsOnDemo, model.demoDay)
         .environment(model)
+        .modifier(GuestOnMac(model: model) { MenuBarPanel.close() })
         .tint(Palette.info)
     } label: {
       model.headline.severity.menuBarImage
     }
     .menuBarExtraStyle(.window)
+  }
+}
+
+/// "Sign in" in the Settings window closes it.
+private struct SettingsGuest: ViewModifier {
+  @Environment(\.dismissWindow) private var dismissWindow
+  let model: AppModel
+
+  func body(content: Content) -> some View {
+    content.modifier(GuestOnMac(model: model) { dismissWindow() })
   }
 }
 
@@ -212,6 +224,7 @@ private struct MacSignInGate: View {
   @State private var gate = Container.shared.appUpdateGate()
   @State private var notifications = Container.shared.notificationPermission()
   @State private var tour = Container.shared.tour()
+  @Environment(\.openSettings) private var openSettings
 
   /// What starts a read of the minimum: another bot, or the app coming to the front.
   private struct SupportCheck: Equatable {
@@ -229,6 +242,10 @@ private struct MacSignInGate: View {
         SignInScreen(device: .mac, ended: state.ended, markShown: model.openingPlayed) { centre in
           model.overviewMarkCentre = centre
         }
+        .environment(\.withoutAccount, WithoutAccount(demoDay: { model.switchDemoDay(true) }, appSettings: {
+          model.settingsTabRequest = .app
+          openSettings()
+        }))
       }
     }
     // No title in the title bar on the sign-in and update screens either, as on the main screens.
@@ -255,13 +272,13 @@ private struct MacSignInGate: View {
     .onChange(of: model.openingPlayed && !model.needsSignIn, initial: true) { _, ready in
       guard ready, !gate.blocks else { return }
       if !MacAppDelegate.asksForNotifications || !TourAccount.screensShown(model.botEndpoint, tour: tour) {
-        Task { await notifications.screensShown() }
+        askForNotifications()
       }
     }
     .onChange(of: tour.endings) { _, _ in
       Task { await TourAccount.share(model.botEndpoint, tour: tour) }
       guard !gate.blocks else { return }
-      Task { await notifications.screensShown() }
+      askForNotifications()
     }
     // The tour runs on the demo day the app carries (board PTourBar), held on its example moment:
     // nothing it shows or asks reaches the bot, and the bot's own data comes back when it ends,
@@ -282,6 +299,12 @@ private struct MacSignInGate: View {
     .sheet(isPresented: $notifications.asking) {
       NotificationsAsk(sheet: true, liveActivity: false).environment(notifications)
     }
+  }
+
+  /// Without an account no bot has anything to tell this Mac: the question comes after the sign-in.
+  private func askForNotifications() {
+    guard !model.guest else { return }
+    Task { await notifications.screensShown() }
   }
 }
 
@@ -312,6 +335,8 @@ private struct MainWindow: View {
         // The first-run tour's tips over the window, in the Mac's words.
         .tourHost(.screens)
         .tourRegularScreens()
+        .environment(\.tourSaysDataBack, !model.guest)
+        .modifier(GuestOnMac(model: model))
         .readFailureContext(model)
         .environment(model)
         .environment(chart)

@@ -13,6 +13,10 @@ enum SignInLayout {
   static let formTop: CGFloat = 56
   /// One code cell's height (the metric tiles of the code steps).
   static let codeCell: CGFloat = 52
+  /// The least size of a tickr.bot page's sheet on the Mac (`SiteSheet`), wide enough for the
+  /// site's narrow layout.
+  static let siteWidth: CGFloat = 520
+  static let siteHeight: CGFloat = 640
   /// The least height of a field, a button and a footer row: the Mac's icon button; the iPhone's
   /// and iPad's touch target (Apple HIG: 44 pt, on iPad too).
   #if os(macOS)
@@ -115,9 +119,9 @@ public struct SignInScreen: View {
     ScrollViewReader { reader in
       ScrollView {
         VStack(alignment: .leading, spacing: Tokens.Space.l) {
-          if model.step == .main {
+          if model.step != .twoStep {
             mark(height: Self.markHeight(on: .iPhone))
-            SignInHeading(title: Text(L10n.SignIn.title), line: Text(L10n.SignIn.line))
+            SignInHeading.ofStep(model.step)
           } else {
             SignInStepHeading()
           }
@@ -128,7 +132,7 @@ public struct SignInScreen: View {
       }
       .scrollEdgeHints()
       // When the keyboard rises, the field with the cursor goes to the top of what is left, so the
-      // rows under it (Sign In, "Forgot password?", "Use a recovery code") stand above the
+      // rows under it (Sign In, "Can't sign in?", "Forgot password?") stand above the
       // keyboard as far as they fit, and the field itself always stays in view. Only on rising:
       // an interactive dismissal is left alone.
       .onChange(of: keyboardUp) { _, up in
@@ -151,8 +155,8 @@ public struct SignInScreen: View {
         .overlay(alignment: .trailing) { Rectangle().fill(Palette.separator).frame(width: Tokens.Stroke.thin) }
       ScrollView {
         VStack(alignment: .leading, spacing: Tokens.Space.l) {
-          if model.step == .main {
-            SignInHeading(title: Text(L10n.SignIn.title), line: Text(L10n.SignIn.line))
+          if model.step != .twoStep {
+            SignInHeading.ofStep(model.step)
           } else {
             SignInStepHeading()
           }
@@ -220,6 +224,13 @@ struct SignInHeading: View {
     }
     .fixedSize(horizontal: false, vertical: true)
   }
+
+  /// The heading of a step without a back capsule: the sign-in, or finishing the setup.
+  static func ofStep(_ step: SignInModel.Step) -> SignInHeading {
+    step == .finish
+      ? SignInHeading(title: Text(L10n.SignIn.finishTitle), line: Text(L10n.SignIn.finishLine))
+      : SignInHeading(title: Text(L10n.SignIn.title), line: Text(L10n.SignIn.line))
+  }
 }
 
 /// A step under the sign-in: our back capsule (never the system's), then the step's title and line.
@@ -229,38 +240,20 @@ struct SignInStepHeading: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.l) {
       Button { model.back() } label: {
-        BackCapsule(model.step == .recovery ? L10n.SignIn.backTwoStep : L10n.SignIn.backSignIn)
+        BackCapsule(L10n.SignIn.backSignIn)
       }
       .buttonStyle(.backCapsule)
       .keyboardShortcut(.cancelAction)
-      SignInHeading(title: Text(title), line: line)
-    }
-  }
-
-  private var title: LocalizedStringResource {
-    switch model.step {
-    case .code, .sent: L10n.SignIn.codeTitle
-    case .twoStep, .recovery: L10n.SignIn.twoTitle
-    case .forgot: L10n.SignIn.forgotTitle
-    case .main: L10n.SignIn.title
-    }
-  }
-
-  private var line: Text {
-    switch model.step {
-    case .code: Text(L10n.SignIn.codePrompt(model.email))
-    case .twoStep: Text(L10n.SignIn.twoPrompt)
-    case .recovery: Text(L10n.SignIn.recoveryPrompt)
-    case .forgot: Text(L10n.SignIn.forgotPrompt)
-    case .sent: Text(L10n.SignIn.sentPrompt(model.email))
-    case .main: Text(L10n.SignIn.line)
+      SignInHeading(title: Text(L10n.SignIn.twoTitle), line: Text(L10n.SignIn.twoPrompt(model.address)))
     }
   }
 }
 
-/// The banner of the last problem, if any, then the step's card.
+/// The banner of the last problem, if any, then the step's card, and under the first step's what the
+/// app offers without an account.
 struct SignInForm: View {
   @Environment(SignInModel.self) private var model
+  @Environment(\.withoutAccount) private var withoutAccount
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.l) {
@@ -270,6 +263,7 @@ struct SignInForm: View {
           .transition(.opacity)
       }
       SignInCard()
+      if model.step == .main, let withoutAccount { GuestCard(offers: withoutAccount) }
     }
     .animation(Tokens.Motion.quick, value: model.problem)
     .animation(Tokens.Motion.standard, value: model.step)

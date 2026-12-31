@@ -32,6 +32,7 @@ struct AccountSettings: View {
   @State private var signIn = Container.shared.signInState()
   @State private var signingOut = false
   @State private var signedInDevices = Container.shared.signedInDevices()
+  @Environment(\.guestSignIn) private var guestSignIn
   /// Opens the broker's page and the devices' page.
   let openBroker: () -> Void
   let openDevices: () -> Void
@@ -60,6 +61,14 @@ struct AccountSettings: View {
   private var signedIn: Bool { model.accountSignedIn(signIn) }
 
   var body: some View {
+    if let guestSignIn {
+      GuestAccountCard(signIn: guestSignIn)
+    } else {
+      account
+    }
+  }
+
+  @ViewBuilder private var account: some View {
     identity.task(id: model.endpoint) { await signedInDevices.follow(model.devicesClient) }
     // A bot without the list and the keys (an older one) has no row; a failed read says so on its page.
     if model.showsBroker { BrokerRow(action: openBroker) }

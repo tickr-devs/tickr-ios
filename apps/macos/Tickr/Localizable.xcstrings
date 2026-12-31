@@ -12172,60 +12172,19 @@
         }
       }
     },
-    "signIn.attemptsLeft" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld attempt left"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld attempts left"
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Queda %lld intento"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Quedan %lld intentos"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "signIn.authWrongDetail" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter the code your authenticator app shows now."
+            "value" : "Codes change every 30 seconds. Enter the one the app shows now."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Introduce el código que muestra ahora tu app de autenticación."
+            "value" : "Los códigos cambian cada 30 segundos. Introduce el que muestra la app ahora."
           }
         }
       }
@@ -12236,7 +12195,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign In"
+            "value" : "Sign in"
           }
         },
         "es" : {
@@ -12247,36 +12206,36 @@
         }
       }
     },
-    "signIn.backToSignIn" : {
+    "signIn.backupCard" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Back to Sign In"
+            "value" : "Backup sign-in"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Volver a iniciar sesión"
+            "value" : "Inicio de sesión de respaldo"
           }
         }
       }
     },
-    "signIn.backTwoStep" : {
+    "signIn.cantSignIn" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Two-step"
+            "value" : "Can't sign in?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dos pasos"
+            "value" : "¿No puedes iniciar sesión?"
           }
         }
       }
@@ -12294,23 +12253,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Iniciar sesión"
-          }
-        }
-      }
-    },
-    "signIn.codeCard" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Email code"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Código por correo"
           }
         }
       }
@@ -12366,57 +12308,6 @@
         }
       }
     },
-    "signIn.codeLink" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Email me a sign-in code"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envíame un código de acceso"
-          }
-        }
-      }
-    },
-    "signIn.codePrompt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter the 6-digit code we sent to %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Introduce el código de 6 dígitos que enviamos a %@."
-          }
-        }
-      }
-    },
-    "signIn.codeTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check your email"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa tu correo"
-          }
-        }
-      }
-    },
     "signIn.codeWrongDetail" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12440,13 +12331,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "That code didn't work."
+            "value" : "That code didn't match"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ese código no funcionó."
+            "value" : "Ese código no coincide"
           }
         }
       }
@@ -12468,6 +12359,23 @@
         }
       }
     },
+    "signIn.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo"
+          }
+        }
+      }
+    },
     "signIn.email" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12485,36 +12393,70 @@
         }
       }
     },
-    "signIn.expired" : {
+    "signIn.finishLine" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Expired"
+            "value" : "Your passkey works. Add a backup password and an authenticator app on tickr.bot, then come back."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Caducado"
+            "value" : "Tu passkey funciona. Añade una contraseña de respaldo y una app de autenticación en tickr.bot y vuelve."
           }
         }
       }
     },
-    "signIn.expiresIn" : {
+    "signIn.finishSteps" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Expires in %@"
+            "value" : "Two steps left: password and authenticator app"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Caduca en %@"
+            "value" : "Faltan dos pasos: contraseña y app de autenticación"
+          }
+        }
+      }
+    },
+    "signIn.finishTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish setting up"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina la configuración"
+          }
+        }
+      }
+    },
+    "signIn.finishWhy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without them, losing your passkey would lock you out."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin ellos, perder tu passkey te dejaría fuera."
           }
         }
       }
@@ -12532,57 +12474,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Olvidaste tu contraseña?"
-          }
-        }
-      }
-    },
-    "signIn.forgotCard" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Account email"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Correo de la cuenta"
-          }
-        }
-      }
-    },
-    "signIn.forgotPrompt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your account email. We'll email you a link; you set the new password on tickr.bot in your browser."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Introduce el correo de tu cuenta. Te enviaremos un enlace; la nueva contraseña la defines en tickr.bot desde el navegador."
-          }
-        }
-      }
-    },
-    "signIn.forgotTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset password"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restablecer contraseña"
           }
         }
       }
@@ -12644,13 +12535,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accounts are by invite. Use the email from your invite."
+            "value" : "One passkey for tickr.bot, your bot and the apps."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las cuentas son por invitación. Usa el correo de tu invitación."
+            "value" : "Una passkey para tickr.bot, tu bot y las apps."
           }
         }
       }
@@ -12740,6 +12631,23 @@
         }
       }
     },
+    "signIn.noAuthenticator" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No access to the authenticator?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sin acceso al autenticador?"
+          }
+        }
+      }
+    },
     "signIn.noPasskeyDetail" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12770,23 +12678,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No hay llave de acceso de tickr.bot en este dispositivo."
-          }
-        }
-      }
-    },
-    "signIn.notYet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not available yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no disponible"
           }
         }
       }
@@ -12893,6 +12784,23 @@
         }
       }
     },
+    "signIn.openSite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open tickr.bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir tickr.bot"
+          }
+        }
+      }
+    },
     "signIn.or" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12906,6 +12814,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "o"
+          }
+        }
+      }
+    },
+    "signIn.otherAccount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use another account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar otra cuenta"
           }
         }
       }
@@ -13029,40 +12954,6 @@
         }
       }
     },
-    "signIn.recoveryCard" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recovery code"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Código de recuperación"
-          }
-        }
-      }
-    },
-    "signIn.recoveryPrompt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter one of your recovery codes. Each code works once."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Introduce uno de tus códigos de recuperación. Cada código sirve una vez."
-          }
-        }
-      }
-    },
     "signIn.refusedTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13076,91 +12967,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "tickr.bot no lo aceptó."
-          }
-        }
-      }
-    },
-    "signIn.resend" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resend code"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reenviar código"
-          }
-        }
-      }
-    },
-    "signIn.sendReset" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send Reset Link"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar enlace"
-          }
-        }
-      }
-    },
-    "signIn.sent" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sent"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviado"
-          }
-        }
-      }
-    },
-    "signIn.sentCard" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset link"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enlace de restablecimiento"
-          }
-        }
-      }
-    },
-    "signIn.sentPrompt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If %@ has an account, a reset link is on its way. Open it in your browser, set the new password on tickr.bot, then sign in here."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si %@ tiene una cuenta, te llegará un enlace. Ábrelo en el navegador, define la nueva contraseña en tickr.bot y vuelve a iniciar sesión aquí."
           }
         }
       }
@@ -13256,7 +13062,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign In"
+            "value" : "Sign in"
           }
         },
         "es" : {
@@ -13409,13 +13215,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter the 6-digit code from your authenticator app."
+            "value" : "Enter the 6-digit code from your authenticator app for %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Introduce el código de 6 dígitos de tu app de autenticación."
+            "value" : "Introduce el código de 6 dígitos de tu app de autenticación para %@."
           }
         }
       }
@@ -13426,13 +13232,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Two-step verification"
+            "value" : "Authenticator code"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verificación en dos pasos"
+            "value" : "Código del autenticador"
           }
         }
       }
@@ -13454,23 +13260,6 @@
         }
       }
     },
-    "signIn.useAuthenticator" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use authenticator code"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar código de autenticación"
-          }
-        }
-      }
-    },
     "signIn.usePasskey" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13484,23 +13273,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usar llave de acceso"
-          }
-        }
-      }
-    },
-    "signIn.useRecovery" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use a recovery code"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar un código de recuperación"
           }
         }
       }

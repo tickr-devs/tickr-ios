@@ -531,6 +531,7 @@ struct Summary: View {
         // While the link is down the header speaks; the badge keeps its place at the end.
         badge.frame(maxWidth: .infinity, alignment: .trailing)
       }
+      GuestBanner()
       RowStack(spacing: Tokens.Space.l) {
         if showsRing { ring(stats: stats, parts: parts) }
         VStack(alignment: .leading, spacing: Tokens.Space.s) {

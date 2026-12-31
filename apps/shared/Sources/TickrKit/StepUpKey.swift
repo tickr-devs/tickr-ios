@@ -222,5 +222,7 @@ extension AccountSignIn {
     public let key: Data?
     /// The Face ID or Touch ID key it registered, if the device keeps one.
     public let stepUp: StepUpKey?
+    /// The account's own bot, which gave `session` (`BotTokens.bot`).
+    public let bot: URL?
   }
 }

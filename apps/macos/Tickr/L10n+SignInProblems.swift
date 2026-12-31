@@ -70,7 +70,7 @@ extension L10n.SignIn {
   }
   /// Banner: a wrong code.
   static var codeWrongTitle: LocalizedStringResource {
-    LocalizedStringResource("signIn.codeWrongTitle", defaultValue: "That code didn't work.", bundle: L10n.bundle)
+    LocalizedStringResource("signIn.codeWrongTitle", defaultValue: "That code didn't match", bundle: L10n.bundle)
   }
   static var codeWrongDetail: LocalizedStringResource {
     LocalizedStringResource("signIn.codeWrongDetail",
@@ -79,7 +79,7 @@ extension L10n.SignIn {
   }
   static var authWrongDetail: LocalizedStringResource {
     LocalizedStringResource("signIn.authWrongDetail",
-      defaultValue: "Enter the code your authenticator app shows now.",
+      defaultValue: "Codes change every 30 seconds. Enter the one the app shows now.",
       bundle: L10n.bundle)
   }
   /// Banner: the emailed code ran out or its tries are spent.

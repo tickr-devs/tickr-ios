@@ -8,13 +8,14 @@ import TickrKit
 struct OverviewView: View {
   @Environment(AppModel.self) private var model
   @State private var updates = Container.shared.appUpdates()
+  @Environment(\.guestSignIn) private var guestSignIn
 
   /// The order in which the cards rise in as the screen appears.
   private enum Order: Int { case header = 0, result, flow, watching, positions, middle, right }
 
   /// Positions of the cards in the screen's `CardGrid`.
   enum Slot: Int {
-    case header = 0, result, flow, watching, positions, safety, riskRoom, fastMovers, journal
+    case header = 0, result, flow, watching, positions, safety, riskRoom, fastMovers, journal, guest
   }
 
   /// Narrowest screen, in points, with the design's three columns of cards; below it the cards
@@ -74,18 +75,19 @@ struct OverviewView: View {
   /// Every card is as tall as its content and the screen scrolls.
   static let arrangements: [CardArrangement] = [
     CardArrangement(minWidth: threeColumnsMinWidth - padding * CardArrangement.paddedEdges, rows: [
-      headerBesideResult(Tokens.Size.dayResultWidth),
+      headerBesideResult(Tokens.Size.dayResultWidth), single(.guest),
       single(.flow),
       // Three columns of their own (p-cardheights): every card as tall as its content, the
       // columns ending where they end; no card stretches to a neighbour's height.
       columns(columnWeights, [[.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]]),
     ]),
     CardArrangement(minWidth: headerBesideResultMinGridWidth,
-      rows: [headerBesideResult(Tokens.Size.dayResultWidth)] + twoColumnRows),
-    CardArrangement(minWidth: twoColumnsMinGridWidth, rows: [single(.header), single(.result)] + twoColumnRows),
+      rows: [headerBesideResult(Tokens.Size.dayResultWidth), single(.guest)] + twoColumnRows),
+    CardArrangement(minWidth: twoColumnsMinGridWidth,
+      rows: [single(.header), single(.result), single(.guest)] + twoColumnRows),
     CardArrangement(minWidth: 0, rows: [
-      single(.header), single(.result), single(.safety), single(.flow), single(.positions), single(.watching),
-      single(.riskRoom), single(.fastMovers), single(.journal),
+      single(.header), single(.result), single(.guest), single(.safety), single(.flow), single(.positions),
+      single(.watching), single(.riskRoom), single(.fastMovers), single(.journal),
     ]),
   ]
 
@@ -93,16 +95,16 @@ struct OverviewView: View {
   /// today's alone.
   static let pastArrangements: [CardArrangement] = [
     CardArrangement(minWidth: threeColumnsMinWidth - padding * CardArrangement.paddedEdges, rows: [
-      headerBesideResult(Tokens.Size.dayResultWidth), single(.flow),
+      headerBesideResult(Tokens.Size.dayResultWidth), single(.guest), single(.flow),
       columns(columnWeights, [[.watching, .riskRoom], [.fastMovers], [.journal]]),
     ]),
     CardArrangement(minWidth: headerBesideResultMinGridWidth,
-      rows: [headerBesideResult(Tokens.Size.dayResultWidth), single(.flow), pastPair]),
+      rows: [headerBesideResult(Tokens.Size.dayResultWidth), single(.guest), single(.flow), pastPair]),
     CardArrangement(minWidth: twoColumnsMinGridWidth,
-      rows: [single(.header), single(.result), single(.flow), pastPair]),
+      rows: [single(.header), single(.result), single(.guest), single(.flow), pastPair]),
     CardArrangement(minWidth: 0, rows: [
-      single(.header), single(.result), single(.flow), single(.watching), single(.riskRoom), single(.fastMovers),
-      single(.journal),
+      single(.header), single(.result), single(.guest), single(.flow), single(.watching), single(.riskRoom),
+      single(.fastMovers), single(.journal),
     ]),
   ]
 
@@ -144,9 +146,10 @@ struct OverviewView: View {
   }
 
   /// The cards the shown day has nothing for: a recorded day's open positions and commands, and
-  /// each part the bot did not record.
+  /// each part the bot did not record; and with an account the banner that says there is none.
   private var hidden: Set<Slot> {
     Self.hidden(live: model.isLive, watched: model.watching?.rows.count, recorded: { model.recorded($0) })
+      .union(guestSignIn == nil ? [.guest] : [])
   }
 
   /// `hidden` of today (`live`) or of a recorded day whose parts `recorded` tells; `watched` is how
@@ -204,6 +207,7 @@ struct OverviewView: View {
               card(.journal) { JournalCard().filling() }
             }
             .rise(step: Order.right.rawValue)
+            card(.guest) { GuestBanner().rise(step: Order.flow.rawValue) }
           }
           .padding(Self.padding)
           .coordinateSpace(.named(Self.contentSpace))

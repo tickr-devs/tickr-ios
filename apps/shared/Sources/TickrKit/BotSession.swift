@@ -70,10 +70,14 @@ public struct BotTokens: Codable, Hashable, Sendable {
   public let deviceKey: Data?
   /// The Face ID or Touch ID key the bot registered for this sign-in; nil when it has none.
   public let stepUp: StepUpKey?
+  /// The account's own bot, which gave these tokens and is the only one they are sent to; nil when
+  /// the sign-in named none (an older service): the address the request was made for.
+  public let bot: URL?
 
   /// `key` is the one this device proved; it is kept only when the bot bound the token to it.
-  public init(_ answer: SessionV1, receivedAt now: Date, key: Data? = nil, stepUp: StepUpKey? = nil) {
+  public init(_ answer: SessionV1, receivedAt now: Date, key: Data? = nil, stepUp: StepUpKey? = nil, bot: URL? = nil) {
     self.stepUp = stepUp
+    self.bot = bot
     deviceKey = answer.refreshBound == true ? key : nil
     accessToken = answer.accessToken
     accessExpiresAt = now.addingTimeInterval(TimeInterval(answer.accessExpiresIn))
@@ -177,11 +181,22 @@ public actor BotSession {
   /// The key that signs a live trading confirmation for this sign-in, if it has one.
   public func stepUpKey() -> StepUpKey? { current()?.stepUp }
 
+  /// The signed-in account's own bot (`BotTokens.bot`).
+  func bot() -> URL? { current()?.bot }
+
   /// The access token for the next request, renewed first when it has run out.
-  public func accessToken() async throws -> String {
+  public func accessToken() async throws -> String { try await access().token }
+
+  /// The access token for the next request, renewed first when it has run out, with its bot.
+  func access() async throws -> BotAccess {
+    let tokens = try await usable()
+    return BotAccess(token: tokens.accessToken, bot: tokens.bot)
+  }
+
+  private func usable() async throws -> BotTokens {
     guard let held = current() else { throw BotSessionError.signInAgain }
-    if now() < held.accessExpiresAt { return held.accessToken }
-    if let renewing { return try await renewing.value.accessToken }
+    if now() < held.accessExpiresAt { return held }
+    if let renewing { return try await renewing.value }
     guard now() < held.refreshExpiresAt else {
       end(.expired)
       throw BotSessionError.signInAgain
@@ -190,7 +205,7 @@ public actor BotSession {
       throw BotSessionError.unavailable(status: renewWait.status,
         retryAfter: Int(renewWait.until.timeIntervalSince(now()).rounded(.up)))
     }
-    return try await renewOnce(held).accessToken
+    return try await renewOnce(held)
   }
 
   /// The bot refused `token` (401): if it is still the current access token, renew once. The
@@ -201,19 +216,21 @@ public actor BotSession {
     _ = try? await renewOnce(held)
   }
 
-  /// Keep the pair the bot answered to POST /session, with the key this device proved. False when
+  /// Keep the pair `bot` answered to POST /session, with the key this device proved. False when
   /// the Keychain did not keep it: then the pair is dropped and the bot is asked to sign the device
   /// out (once, never resent), so the bot lists no device this app does not hold.
   @discardableResult
-  public func signedIn(_ answer: SessionV1, key: Data? = nil, stepUp: StepUpKey? = nil) async -> Bool {
+  public func signedIn(
+    _ answer: SessionV1, key: Data? = nil, stepUp: StepUpKey? = nil, bot: URL? = nil
+  ) async -> Bool {
     generation += 1
     renewing = nil
     renewWait = nil
     // A key the bot does not say it holds signs nothing the bot would take.
     let registered = answer.stepUpKey == true ? stepUp : nil
-    if store(BotTokens(answer, receivedAt: now(), key: key, stepUp: registered)) { return true }
+    if store(BotTokens(answer, receivedAt: now(), key: key, stepUp: registered, bot: bot)) { return true }
     forget()
-    try? await APIClient(baseURL: BotAddress.url, token: answer.accessToken, transport: transport).signOut()
+    try? await APIClient(baseURL: bot ?? BotAddress.url, token: answer.accessToken, transport: transport).signOut()
     return false
   }
 
@@ -259,7 +276,7 @@ public actor BotSession {
   }
 
   private func renew(_ held: BotTokens) async throws -> BotTokens {
-    let request = try APIClient(baseURL: BotAddress.url, transport: transport)
+    let request = try APIClient(baseURL: held.bot ?? BotAddress.url, transport: transport)
       .refreshRequest(refreshToken: held.refreshToken)
     let started = generation
     let data: Data
@@ -286,7 +303,7 @@ public actor BotSession {
     }
     renewWait = nil
     let renewed = BotTokens(answer, receivedAt: now(), key: held.deviceKey,
-      stepUp: answer.stepUpKey == false ? nil : held.stepUp)
+      stepUp: answer.stepUpKey == false ? nil : held.stepUp, bot: held.bot)
     // A bound refresh token is the one the Keychain already holds, so a failed write loses nothing.
     if !store(renewed), renewed.deviceKey == nil {
       // The Keychain may still hold the refresh token the bot just retired: presented after the

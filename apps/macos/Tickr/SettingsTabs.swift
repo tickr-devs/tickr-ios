@@ -15,6 +15,14 @@ enum SettingsTab: String, CaseIterable, Identifiable {
   static let appTabs: [Self] = [.app]
   /// Every row of the list, top to bottom.
   static let rows: [Self] = [.account] + botTabs + appTabs
+  /// The rows while nobody is signed in: the bot's pages have nothing to show then.
+  static let guestRows: [Self] = [.account] + appTabs
+
+  /// The page shown when `self` is asked for: without an account (`guest`) the account's, with its
+  /// "Sign in", stands for every page of the bot's.
+  func shown(guest: Bool) -> Self {
+    guest && !Self.guestRows.contains(self) ? .account : self
+  }
 
   /// The page this one opens from, whose row stays chosen; nil for a page with a row.
   var parent: Self? { self == .broker || self == .devices ? .account : nil }
@@ -77,6 +85,8 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 struct SettingsList: View {
   @Environment(AppModel.self) private var model
   @Binding var selection: SettingsTab
+  /// Nobody is signed in: the list has the account and this app only.
+  let guest: Bool
   @State private var signIn = Container.shared.signInState()
   @FocusState private var focused: Bool
 
@@ -103,7 +113,7 @@ struct SettingsList: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         account
-        group(L10n.Common.bot, SettingsTab.botTabs)
+        if !guest { group(L10n.Common.bot, SettingsTab.botTabs) }
         group(L10n.Settings.thisApp, SettingsTab.appTabs)
       }
       .focusable()
@@ -126,9 +136,16 @@ struct SettingsList: View {
   private var account: some View {
     row(.account) {
       AccountAvatar(email: model.signedInAccount(signIn), side: Self.avatar, needsYou: model.headline.choosesAccount)
-      Text(SettingsTab.account.title)
-        .font(Tokens.Typography.body.weight(.semibold))
-        .foregroundStyle(Palette.textPrimary)
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(SettingsTab.account.title)
+          .font(Tokens.Typography.body.weight(.semibold))
+          .foregroundStyle(Palette.textPrimary)
+        if guest {
+          Text(GuestWords.notSignedIn)
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(Palette.textTertiary)
+        }
+      }
     }
   }
 
@@ -176,7 +193,7 @@ struct SettingsList: View {
 
   #if os(macOS)
   private func move(_ direction: MoveCommandDirection) {
-    let rows = SettingsTab.rows
+    let rows = guest ? SettingsTab.guestRows : SettingsTab.rows
     guard let index = rows.firstIndex(of: chosen) else { return }
     switch direction {
     case .up where index > rows.startIndex: selection = rows[rows.index(before: index)]
