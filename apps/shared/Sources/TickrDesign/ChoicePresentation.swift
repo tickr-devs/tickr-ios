@@ -120,17 +120,30 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
     #endif
   }
 
+  @State private var latched: Bool?
+  private var variant: String { UserDefaults.standard.string(forKey: "panelVariant") ?? "A" }
+  private var form: Bool { variant == "A" ? sheet : latched ?? sheet }
+
   func body(content: Content) -> some View {
     content
-      .sheet(isPresented: sheet ? $isPresented : .constant(false)) {
+      .sheet(isPresented: form ? $isPresented : .constant(false)) {
         sized(panel(false))
           .presentationSurface()
+          .modifier(InsideTurn(on: variant == "D") { isPresented = false })
       }
-      .popover(isPresented: sheet ? .constant(false) : $isPresented) {
+      .popover(isPresented: form ? .constant(false) : $isPresented) {
         panel(true)
           .presentationCompactAdaptation(.popover)
+          .modifier(InsideTurn(on: variant == "D") { isPresented = false })
       }
-      .onChange(of: sheet) { isPresented = false }
+      .onChange(of: isPresented) { _, new in latched = new ? sheet : nil }
+      .onChange(of: sheet) {
+        switch variant {
+        case "A", "B": isPresented = false
+        case "C": Task { try? await Task.sleep(for: .seconds(1)); isPresented = false }
+        default: break
+        }
+      }
   }
 
   @ViewBuilder
@@ -145,6 +158,21 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
       panel
       #endif
     }
+  }
+}
+
+private struct InsideTurn: ViewModifier {
+  let on: Bool
+  let close: () -> Void
+  #if os(iOS)
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
+  #endif
+  func body(content: Content) -> some View {
+    #if os(iOS)
+    content.onChange(of: verticalSizeClass) { if on { close() } }
+    #else
+    content
+    #endif
   }
 }
 
