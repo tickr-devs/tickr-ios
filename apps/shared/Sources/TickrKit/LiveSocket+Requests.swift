@@ -6,7 +6,7 @@ import FoundationNetworking
 /// Reads and commands as request frames, answered as the HTTP response their route would give.
 extension LiveSocket: APITransport {
   public func response(to request: URLRequest) async throws -> (Data, URLResponse) {
-    guard let url = request.url, let path = route(of: url), !Self.httpRoutes.contains(url.path),
+    guard let url = request.url, let path = await route(of: url), !Self.httpRoutes.contains(url.path),
       let method = request.httpMethod.flatMap(LiveMethod.init(rawValue:)) else {
       return try await http.response(to: request)
     }
@@ -27,6 +27,8 @@ extension LiveSocket: APITransport {
   ) async throws -> (Data, URLResponse) {
     launch()
     try await ready()
+    // A socket still open to an earlier account's bot takes nothing of this one's.
+    guard dialed?.host == url.host else { throw URLError(.notConnectedToInternet) }
     if method == .get, let watch = watched().first(where: { $0.path == path }) {
       if !confirmed.contains(watch.name) { try await firstDoc(watch.name) }
       if confirmed.contains(watch.name), let held = docs[watch.name] {
@@ -56,9 +58,11 @@ extension LiveSocket: APITransport {
     }
   }
 
-  /// The route with its query as the URL carries them, when `url` is under the bot's address.
-  private func route(of url: URL) -> String? {
-    url.host == baseURL.host ? Self.route(of: url) : nil
+  /// The route with its query as the URL carries them, when `url` is under the address of the
+  /// signed-in account's bot.
+  private func route(of url: URL) async -> String? {
+    let bot = await session.bot() ?? baseURL
+    return url.host == bot.host ? Self.route(of: url) : nil
   }
 
   /// The route of `url` with its query, as a request frame and a watch name it.

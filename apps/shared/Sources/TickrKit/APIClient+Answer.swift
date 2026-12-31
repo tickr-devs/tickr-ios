@@ -5,12 +5,13 @@ import FoundationNetworking
 
 extension APIClient {
   /// `request` with the signed-in device's current access token (renewed first when it has run
-  /// out), and that token; `request` as it is without a session.
+  /// out) at the account's own bot, and that token; `request` as it is without a session.
   func signed(_ request: URLRequest) async throws -> (URLRequest, String?) {
-    var request = request
-    let token = try await session?.accessToken()
-    if let token { request.setValue("\(Self.bearerScheme) \(token)", forHTTPHeaderField: Self.authorizationHeader) }
-    return (request, token)
+    guard let session else { return (request, nil) }
+    let access = try await session.access()
+    var request = access.bot.map { BotAddress.moved(request, to: $0) } ?? request
+    request.setValue("\(Self.bearerScheme) \(access.token)", forHTTPHeaderField: Self.authorizationHeader)
+    return (request, access.token)
   }
 
   /// The answer to `request`. A command is sent once: whether it left is the caller's. A read
