@@ -1435,6 +1435,30 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// The six places of the last looks and the devices' places, on a phone or an iPad.
+  /// Each of the chart's panels opened, then the phone turned under it, both ways.
+  func testTurnPanels() {
+    linkStart("turn")
+    go("tab.chart")
+    for (index, names) in [["Minutes per candle", "Minutos por vela"], ["Chart type", "Tipo de gráfico"],
+      ["Chart tools", "Herramientas del gráfico"]].enumerated() {
+      for upright in [true, false] {
+        XCUIDevice.shared.orientation = upright ? .portrait : .landscapeLeft
+        sleep(3)
+        let name = "panel\(index)-\(upright ? "up" : "side")"
+        let buttons = app.buttons.matching(NSPredicate(format: "label IN %@", names)).allElementsBoundByIndex
+        guard let button = buttons.first(where: \.isHittable) else { say("MISS \(name), \(buttons.count)"); continue }
+        button.tap()
+        sleep(2)
+        frame("\(name)-open")
+        XCUIDevice.shared.orientation = upright ? .landscapeLeft : .portrait
+        sleep(3)
+        frame("\(name)-turned")
+        say("\(name) panel after the turn: \(app.buttons["card-sheet.close"].exists)")
+      }
+    }
+    XCUIDevice.shared.orientation = .portrait
+  }
+
   func testTables() {
     for page in 0...4 {
       app.terminate()
