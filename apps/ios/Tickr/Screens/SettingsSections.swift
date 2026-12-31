@@ -368,7 +368,7 @@ struct MorningCheckSection: View {
           Text(verbatim: system.morningCheckCauseText ?? Format.missing).foregroundStyle(Palette.textTertiary)
         }
       } else if let error = model.systemError {
-        ReadFailureNote(SystemText.readFailed, detail: error)
+        ReadFailureNote(SystemText.readFailed, detail: error, standsAlone: true)
       } else {
         SystemPanelLoading()
       }

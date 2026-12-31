@@ -209,14 +209,16 @@ struct ScreenColumn: View {
         // Stacked too: over the screen it covered a position's result and the bot's buttons, just
         // when both are needed.
         positionsAlarm.padding(.leading, full ? windowButtonsWidth : .zero)
-        // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
-        // section keeps its last known data, dimmed while the link is down (board PSockConn,
-        // variant D).
         detail
-          .linkDownDimmed()
-          // One container element per screen.
+          // One container element per screen. Inside the dimming: around it, the Chart's element was
+          // only as large as the history scroller, and nothing else on that screen could be found
+          // at its place by VoiceOver or a UI test.
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier(section.screenID)
+          // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
+          // section keeps its last known data, dimmed while the link is down (board PSockConn,
+          // variant D).
+          .linkDownDimmed()
           // A fixed least size for every screen, scrolled to when the window leaves less (a
           // window capped to a small display, `WindowFit`): a screen whose least size
           // followed its content (a row of controls wider than the column, a layout that
