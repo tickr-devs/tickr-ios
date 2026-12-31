@@ -1,10 +1,12 @@
+import FactoryTesting
 import Foundation
 import Testing
+import TickrKit
 @testable import TickrScreens
 import UserNotifications
 
 @MainActor
-@Suite("Notification permission")
+@Suite("Notification permission", .container)
 struct NotificationPermissionTests {
   /// A defaults domain of this suite's own, empty at the start of each test.
   static func freshDefaults() throws -> UserDefaults {
@@ -36,5 +38,34 @@ struct NotificationPermissionTests {
     permission.notNow()
     #expect(!permission.asking)
     #expect(defaults.bool(forKey: NotificationPermission.answeredKey))
+  }
+
+  @Test("Allowed notifications register this device only while somebody is signed in")
+  func onlyASignInRegisters() async throws {
+    let defaults = try Self.freshDefaults()
+    let account = SignInState(signedIn: false, defaults: defaults)
+    Container.shared.signInState.register { account }
+    var registered = 0
+    let permission = NotificationPermission(
+      enabled: true, defaults: defaults, read: { .allowed }, register: { registered += 1 })
+    await permission.refresh()
+    #expect(permission.state == .allowed)
+    #expect(registered == 0)
+    // A development address needs no sign-in.
+    account.accountNeeded = false
+    await permission.refresh()
+    #expect(registered == 1)
+  }
+
+  @Test("A signed-in device registers")
+  func aSignInRegisters() async throws {
+    let defaults = try Self.freshDefaults()
+    let account = SignInState(signedIn: true, defaults: defaults)
+    Container.shared.signInState.register { account }
+    var registered = 0
+    let permission = NotificationPermission(
+      enabled: true, defaults: defaults, read: { .allowed }, register: { registered += 1 })
+    await permission.refresh()
+    #expect(registered == 1)
   }
 }

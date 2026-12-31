@@ -27,7 +27,6 @@ public struct ChartKindSheet: View {
   let popover: Bool
   let close: @MainActor () -> Void
   let choose: @MainActor (ChartKind) -> Void
-  @Environment(\.dynamicTypeSize) private var typeSize
   /// A type's drawing grows with the text of its name.
   @ScaledMetric(relativeTo: .caption) private var glyphSide = ChartKindLook.glyphSide
 
@@ -43,10 +42,7 @@ public struct ChartKindSheet: View {
 
   public var body: some View {
     ScrollView {
-      LazyVGrid(
-        columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s), count: columns),
-        spacing: Tokens.Space.s
-      ) {
+      ChoiceGrid(columns: ChartKindLook.columns) {
         ForEach(ChartKind.allCases, id: \.self) { kind in
           cell(kind)
         }
@@ -61,12 +57,6 @@ public struct ChartKindSheet: View {
     .frame(maxHeight: popover ? ChoiceLook.popoverHeight : nil)
     .background(Palette.surface)
     .accessibilityElement(children: .contain)
-  }
-
-  /// Cells across: the design's grid, or one per row at accessibility text sizes, where four
-  /// across would break the names inside words.
-  private var columns: Int {
-    typeSize.isAccessibilitySize ? 1 : ChartKindLook.columns
   }
 
   /// One type: its drawing over its name.
