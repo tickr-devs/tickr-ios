@@ -44,6 +44,9 @@ class World:
 
     def gh(self, *command):
         self.commands.append(command)
+        if "--paginate" in command:
+            assert "repos/gh_repo/actions/artifacts?per_page=100" in command
+            return "macos-screens\nxcode-cloud-2026-11-1-1\n" + "xcode-cloud-2026-12-1-1\n" * self.used
         if any(part.endswith("/dispatches") for part in command):
             self.machines.append(self.now)
             return json.dumps({"workflow_run_id": len(self.machines), "html_url": "address"})
@@ -52,8 +55,6 @@ class World:
 
     def read(self, path):
         seen = len(self.branches) > self.misses
-        if "artifacts" in path:
-            return {"total_count": self.used}
         if "/jobs" in path:
             number = int(path.split("/")[2])
             status, conclusion, results = self.at(self.github, self.now - self.machines[number - 1])
@@ -70,8 +71,9 @@ class World:
 def play(monkeypatch, tmp_path):
     def begin(*script, **options):
         world = World(*script, **options)
-        for name in ("GH_REPO", "REF", "QUEUE_HEAD", "CLOUD_BRANCH", "ASKED_NAME"):
+        for name in ("GH_REPO", "REF", "QUEUE_HEAD", "CLOUD_BRANCH"):
             monkeypatch.setenv(name, name.lower())
+        monkeypatch.setenv("ASKED_MONTH", "xcode-cloud-2026-12-")
         monkeypatch.setenv("APPS", "both")
         monkeypatch.setenv("ASKED_FILE", str(tmp_path / "asked"))
         monkeypatch.setenv("MACHINES_FILE", str(tmp_path / "machines"))
@@ -111,17 +113,24 @@ def test_an_earlier_mark_does_not_hide_a_missed_branch(play):
 
 
 def test_a_failure_in_xcode_cloud_is_final_and_told(play, capsys):
-    text = "<dd>RowTests.fits() | Row.swift:25<br><code>width &lt;= 26</code></dd>"
+    text = ("<dl><dd>RowTests.fits() | Row.swift:25<br>      <code>width &lt;= 26</code></dd>"
+            "<dd>TileTests.fits() | Tile.swift:7<br><code>false</code></dd></dl>")
     _, results = play({0: QUEUED, 900: GITHUB_PASSED}, {0: cloud("success", "action_required", text=text)})
     assert results == {"macos": "success", "ios": "failure"}
     told = capsys.readouterr().out
-    assert "RowTests.fits() | Row.swift:25width <= 26" in told
+    assert ("Tickr | Default | Test - iOS:\nRowTests.fits() | Row.swift:25\nwidth <= 26\n"
+            "TileTests.fits() | Tile.swift:7\nfalse\n") in told
     assert "Build - macOS:" not in told
 
 
 def test_without_hours_left_only_github_is_asked(play):
     world, results = play({0: QUEUED, 900: NO_MACHINE}, used=branch_mac.MOST_A_MONTH)
     assert (world.branches, len(world.machines), results) == ([], branch_mac.MOST_MACHINES, {})
+
+
+def test_the_last_build_of_the_month_is_still_asked_for(play):
+    world, results = play({0: QUEUED}, {0: cloud("success", "success")}, used=branch_mac.MOST_A_MONTH - 1)
+    assert (world.branches, results) == ([330], PASSED)
 
 
 def test_a_silent_xcode_cloud_leads_back_to_github(play):

@@ -7,11 +7,11 @@ Xcode Cloud is asked after GitHub's second look for a free Mac, the first full a
 failure is final. When neither gives an answer, GitHub is asked again, MOST_MACHINES times in all.
 
 The free hours of Xcode Cloud are 25 a month, and the merge queue comes first: branches get MOST_A_MONTH
-builds. Each one leaves an artifact named after the month, and those are counted.
+builds. Each one leaves an artifact named after the month and the run, and those are counted.
 
 Exits with 1 unless every app passed. Reads GH_REPO, GH_TOKEN (gh), REF (the branch), QUEUE_HEAD (its
 commit), CLOUD_BRANCH (the start of the names of the branches for Xcode Cloud), APPS (both, macos or
-ios), ASKED_NAME (the artifact's name) and ASKED_FILE and MACHINES_FILE, which it writes: that Xcode
+ios), ASKED_MONTH (how the artifacts' names of this month begin) and ASKED_FILE and MACHINES_FILE, which it writes: that Xcode
 Cloud was asked, and the runs it started, which the workflow stops at the end.
 """
 
@@ -65,9 +65,15 @@ def start_machine() -> int:
 
 
 def hours_left() -> bool:
-    used = first_mac.read(f"actions/artifacts?name={os.environ['ASKED_NAME']}&per_page=1")["total_count"]
+    names = first_mac.gh("--paginate", f"repos/{os.environ['GH_REPO']}/actions/artifacts?per_page=100",
+                         "--jq", ".artifacts[].name").split("\n")
+    used = sum(name.startswith(os.environ["ASKED_MONTH"]) for name in names)
     print(f"Xcode Cloud: {used} of {MOST_A_MONTH} builds of branches used this month")
     return used < MOST_A_MONTH
+
+
+# The tags of its report that end a line.
+LINE_END = re.compile(r"<br>|</(?:dd|dt|li|p|div|summary)>")
 
 
 def tell_failures(checks: list[dict]) -> None:
@@ -75,7 +81,9 @@ def tell_failures(checks: list[dict]) -> None:
     for check in checks:
         text = check["output"]["text"]
         if check["app"]["slug"] == first_mac.CLOUD_APP and check["conclusion"] != "success" and text:
-            print(f"{check['name']}:\n{html.unescape(re.sub(r'<[^>]+>', '', text)).strip()}")
+            words = html.unescape(re.sub(r"<[^>]+>", "", LINE_END.sub("\n", text)))
+            lines = [line.strip() for line in words.splitlines() if line.strip()]
+            print("\n".join([f"{check['name']}:", *lines]))
 
 
 def first_answer(apps: list[str]) -> dict[str, str]:

@@ -27,8 +27,9 @@ jobs:
   answer:
     if: inputs.commit == ''
     runs-on: ubuntu-latest
-    # Three waits of 15 minutes for a GitHub Mac, and the 45 minutes of its build.
-    timeout-minutes: 100
+    # Three waits of 15 minutes for a GitHub Mac, the 45 minutes of its build, and an hour for Xcode
+    # Cloud, which may end without an answer while no GitHub Mac is waited for (it takes about 7 minutes).
+    timeout-minutes: 150
     permissions:
       # Starts and stops the run on the GitHub Mac.
       actions: write
@@ -45,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Name the month
-        run: echo "ASKED_NAME=xcode-cloud-$(date -u +%Y-%m)" >> "$GITHUB_ENV"
+        run: echo "ASKED_MONTH=xcode-cloud-$(date -u +%Y-%m)-" >> "$GITHUB_ENV"
       - name: Wait for the first answer
         env:
           APPS: ${{ inputs.apps }}
@@ -57,7 +58,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.ASKED_NAME }}
+          # A name of its own for each attempt: a run cannot hold two artifacts with one name.
+          name: ${{ env.ASKED_MONTH }}${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.ASKED_FILE }}
           if-no-files-found: ignore
           retention-days: 32
