@@ -12,7 +12,7 @@ on:
     - cron: "23 7 * * *"
 # Runs on main are never cancelled.
 concurrency:
-  group: ios-app-${{ github.event.pull_request.number || github.ref }}
+  group: stop-lines-${{ github.sha }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # The workflow only reads the repository: its token can change nothing.
 permissions:
