@@ -6,14 +6,15 @@ import TickrKit
 /// glyph and tone by cause (mockup v174): pink for a refused value, amber for something to wait
 /// out or fix on the device, blue for a sign-in that ended on its own.
 enum SignInProblem: Equatable {
-  case wrongPassword, noAccount, needsStrongFactor, offline, noPasskey, unreadable, keychain
+  case wrongPassword, noAccount, offline, noPasskey, unreadable, keychain
   /// A rate limit: `wait`, the seconds the server's answer named (`Retry-After`); nil when it
   /// named none, and the banner then names no time.
   case tooMany(wait: Int?)
   case codeWrong, authenticatorWrong, codeExpired
   /// A kept sign-in ended on its own (`SignInEnd`).
   case ended(SignInEnd)
-  /// Another refusal: tickr.bot's or the bot's own words.
+  /// Another refusal, in the words the app gives it (the sign-in service sends codes only) or
+  /// the bot's own.
   case refused(String)
 
   /// The bot's statuses the screen tells apart: it does not accept this sign-in, or it limits tries.
@@ -39,7 +40,7 @@ enum SignInProblem: Equatable {
     }
   }
 
-  /// What one of tickr.bot's account errors means; its own name, so `of` can never call itself.
+  /// What one of the sign-in service's errors means; its own name, so `of` can never call itself.
   private static func ofAccount(_ error: AccountError, secondStep: Bool) -> SignInProblem {
     switch error {
     case .refused(_, let words, let retryAfter):
@@ -47,12 +48,11 @@ enum SignInProblem: Equatable {
       case .wrongPassword: .wrongPassword
       case .tooMany: .tooMany(wait: retryAfter)
       case .wrongCode: secondStep ? .authenticatorWrong : .codeWrong
-      case .other, nil: .refused(words)
+      case .wrongPasskey: .noPasskey
+      case .busy, .other, nil: .refused(words)
       }
-    case .codeSpent: .codeExpired
-    case .needsPasskeyOrAuthenticator: .needsStrongFactor
-    case .notAllowed: .noAccount
     case .unreachable: .offline
+    case .notOffered: .refused(error.text)
     case .unreadable: .unreadable
     }
   }
@@ -62,7 +62,6 @@ enum SignInProblem: Equatable {
     case .wrongPassword: L10n.SignIn.wrongTitle
     case .tooMany: L10n.SignIn.manyTitle
     case .noAccount: L10n.SignIn.noAccountTitle
-    case .needsStrongFactor: L10n.SignIn.strongTitle
     case .offline: L10n.SignIn.offlineTitle
     case .noPasskey: L10n.SignIn.noPasskeyTitle
     case .unreadable: L10n.SignIn.unreadableTitle
@@ -83,7 +82,6 @@ enum SignInProblem: Equatable {
         .units(allowed: [.hours, .minutes], width: .abbreviated, fractionalPart: .hide(rounded: .up)))))
     case .tooMany(nil): Text(L10n.SignIn.manyLater)
     case .noAccount: Text(L10n.SignIn.noAccountDetail)
-    case .needsStrongFactor: Text(L10n.SignIn.strongDetail)
     case .offline:
       switch device {
       case .mac: Text(L10n.SignIn.offlineMac)
@@ -111,7 +109,7 @@ enum SignInProblem: Equatable {
 
   var tone: Tone {
     switch self {
-    case .wrongPassword, .noAccount, .needsStrongFactor, .noPasskey, .codeWrong, .authenticatorWrong, .refused,
+    case .wrongPassword, .noAccount, .noPasskey, .codeWrong, .authenticatorWrong, .refused,
       .unreadable:
       .loss
     case .tooMany, .offline, .codeExpired, .keychain: .warning
@@ -129,7 +127,7 @@ enum SignInProblem: Equatable {
   var symbol: String {
     switch self {
     case .offline: Self.offlineSymbol
-    case .noAccount, .needsStrongFactor, .noPasskey: Self.lockedSymbol
+    case .noAccount, .noPasskey: Self.lockedSymbol
     case .tooMany, .codeExpired: Self.waitSymbol
     case .ended: Self.endedSymbol
     default: Self.refusedSymbol

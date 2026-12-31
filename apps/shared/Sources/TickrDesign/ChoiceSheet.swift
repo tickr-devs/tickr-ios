@@ -268,7 +268,8 @@ public struct ChoiceList<ID: Hashable>: View {
 enum ChoiceLook {
   /// Lists with more options than this get a search field.
   static let searchFrom = 12
-  /// Tallest the popover gets before its list scrolls, in points; on an iPhone's side the screen is lower.
+  /// Tallest the popover gets before its list scrolls, in points. An iPhone on its
+  /// side is shorter than this: the popover takes the height the system gives it and scrolls there.
   static let popoverHeight: CGFloat = 560
   /// Side of a row's ring, in points.
   static let mark: CGFloat = 20
