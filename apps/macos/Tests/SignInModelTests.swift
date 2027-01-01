@@ -150,12 +150,16 @@ struct SignInModelTests {
     let model = model([Self.login: [(403, #"{"error":"setup_required"}"#)]])
     model.email = "owner@example.com"
     model.password = "pw"
+    model.focusedField = .password
     await model.signInWithPassword()
     #expect(model.step == .finish && model.problem == nil && model.busy == nil)
+    // The step's new card has no field the cursor was in.
+    #expect(model.focusedField == nil)
     model.open(.setup)
     #expect(model.opened?.url.absoluteString == "https://tickr.bot/setup")
+    model.focusedField = .code
     model.back()
-    #expect(model.step == .main)
+    #expect(model.step == .main && model.focusedField == nil)
   }
 
   @Test("The ways back open their tickr.bot pages, and the sheet loads nothing else")

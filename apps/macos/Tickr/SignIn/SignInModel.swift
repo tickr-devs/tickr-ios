@@ -48,7 +48,10 @@ final class SignInModel {
   enum Action: Equatable { case passkey, password, verify }
 
   let device: SignInDevice
-  private(set) var step: Step = .main
+  private(set) var step: Step = .main {
+    // A new step draws new fields (`SignInStep` swaps the card whole), so no cursor stays in one.
+    didSet { if step != oldValue { focusedField = nil } }
+  }
   var email = ""
   var password = ""
   var code = ""

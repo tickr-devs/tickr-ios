@@ -67,6 +67,9 @@ public struct SignInScreen: View {
     .background(background)
     .background { keyboardProbes }
     .keepsContentOffline()
+    // Once per screen, outside the step's identity (`SignInStep`), which swaps the card whole.
+    .task { await model.readMethods() }
+    .sheet(item: $model.opened) { link in SiteSheet(link: link) }
     .environment(model)
     .task {
       for await path in NWPathMonitor() {
@@ -152,10 +155,10 @@ public struct SignInScreen: View {
         .overlay(alignment: .trailing) { Rectangle().fill(Palette.separator).frame(width: Tokens.Stroke.thin) }
       ScrollView {
         SignInStep()
-        .frame(maxWidth: SignInLayout.formWidth)
-        .padding(.top, SignInLayout.formTop)
-        .padding(.horizontal, Tokens.Space.l)
-        .frame(maxWidth: .infinity)
+          .frame(maxWidth: SignInLayout.formWidth)
+          .padding(.top, SignInLayout.formTop)
+          .padding(.horizontal, Tokens.Space.l)
+          .frame(maxWidth: .infinity)
       }
       .scrollEdgeHints()
       .safeAreaInset(edge: .bottom) {
