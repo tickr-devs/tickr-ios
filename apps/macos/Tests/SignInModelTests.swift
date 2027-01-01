@@ -153,16 +153,17 @@ struct SignInModelTests {
     await model.signInWithPassword()
     #expect(model.step == .finish && model.problem == nil && model.busy == nil)
     model.open(.setup)
-    #expect(model.opened?.url.absoluteString == "https://tickr.bot/setup")
+    #expect(model.opened?.url.absoluteString == "https://tickr.bot/login")
     model.back()
     #expect(model.step == .main)
   }
 
   @Test("The ways back open their tickr.bot pages, and the sheet loads nothing else")
   func siteLinks() {
-    #expect(SiteLink.forgot.url.absoluteString == "https://tickr.bot/forgot")
-    #expect(SiteLink.help.url.absoluteString == "https://tickr.bot/help")
-    #expect(SiteLink.recover.url.absoluteString == "https://tickr.bot/recover")
+    #expect(SiteLink.forgot.url.absoluteString == "https://tickr.bot/account/forgot")
+    #expect(SiteLink.help.url.absoluteString == "https://tickr.bot/account/help")
+    #expect(SiteLink.recover.url.absoluteString == "https://tickr.bot/account/noauth")
+    #expect(SiteLink.setup.url.absoluteString == "https://tickr.bot/login")
     #expect(SiteLink.allows(URL(string: "https://tickr.bot/forgot?step=2")))
     #expect(!SiteLink.allows(URL(string: "http://tickr.bot/forgot")))
     #expect(!SiteLink.allows(URL(string: "https://tickr.bot.example.com/forgot")))

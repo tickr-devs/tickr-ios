@@ -64,6 +64,58 @@ enum ScreenLayout: Equatable {
   }
 }
 
+/// Whether the page on screen came from the other layout (a Duo folded or unfolded, an iPad window
+/// resized) and is still the one it came with: its figures then stand (`figuresStand`).
+struct CarriedPage: Equatable {
+  /// A page of one of the layouts: a tab of the iPhone screens, a section of the Mac's, or the Symbols
+  /// screen, which takes the place of Home and of the Overview.
+  enum Page: Equatable {
+    case tab(AppTab)
+    case section(AppSection)
+    case symbols(ScreenLayout)
+
+    /// The page in `layout`. `symbolsOpen` is told of every page: a Symbols screen left open on Home stays
+    /// so behind the other tabs, where it is not on screen.
+    init(_ layout: ScreenLayout, tab: AppTab, section: AppSection, symbolsOpen: Bool) {
+      let home = layout == .regular ? section == .overview : tab == .home
+      if home, symbolsOpen {
+        self = .symbols(layout)
+      } else {
+        self = layout == .regular ? .section(section) : .tab(tab)
+      }
+    }
+
+    var layout: ScreenLayout {
+      switch self {
+      case .tab: .compact
+      case .section: .regular
+      case .symbols(let layout): layout
+      }
+    }
+  }
+
+  /// The layout last on screen; nil until the window has its size, which picks the first one.
+  private var shown: ScreenLayout?
+  /// The page the other layout handed over, until another one opens.
+  private var carried: Page?
+
+  /// Whether `page` stands. Already true while the new layout is first built, before `opens`.
+  func stands(_ page: Page) -> Bool {
+    guard let shown else { return false }
+    return shown != page.layout || carried == page
+  }
+
+  /// `page` is on screen in a window that has its size.
+  mutating func opens(_ page: Page) {
+    if let shown, shown != page.layout {
+      carried = page
+    } else if carried != page {
+      carried = nil
+    }
+    shown = page.layout
+  }
+}
+
 /// What one set of screens hands to the other as the layout changes (a Duo folds or unfolds, an
 /// iPad window is resized), each side with its own names for it.
 struct CarriedPlaces: Equatable {
@@ -139,12 +191,19 @@ struct AdaptiveRoot: View {
   @State private var fullChart = false
   /// The Mac screens' shown day (nil: today), carried between the layouts like the section.
   @State private var day: WireDate?
+  /// The page the other layout handed over: its figures stand.
+  @State private var carriedPage = CarriedPage()
   /// The Mac screens' chart symbol; the iPhone screens keep theirs in the model.
   @AppStorage(RegularScreens.chartSymbolKey) private var regularSymbol = ""
 
   private var layout: ScreenLayout {
     ScreenLayout.pick(idiom: UIDevice.current.userInterfaceIdiom, width: width, window: window,
       configured: model.connection.url != nil, largeText: typeSize.isAccessibilitySize)
+  }
+
+  /// The page on screen in `layout`.
+  private func page(in layout: ScreenLayout) -> CarriedPage.Page {
+    CarriedPage.Page(layout, tab: model.selectedTab, section: section, symbolsOpen: places.symbolsTab != nil)
   }
 
   var body: some View {
@@ -181,6 +240,7 @@ struct AdaptiveRoot: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
         .ignoresSafeArea(.keyboard)
     }
+    .environment(\.figuresStand, carriedPage.stands(page(in: layout)))
     .modifier(NoticeOverlay(barTops: tabBarTops))
     .environment(\.tabBarTops, $tabBarTops)
     .environment(\.tabBarTopsShown, tabBarTops)
@@ -204,7 +264,13 @@ struct AdaptiveRoot: View {
       carry(to: new)
       fullChart = new == .regular
         && Self.opensFullChart(idiom: UIDevice.current.userInterfaceIdiom, section: section)
+      if window != .zero { carriedPage.opens(page(in: new)) }
     }
+    .onChange(of: page(in: layout)) { old, new in
+      if old.layout == new.layout, window != .zero { carriedPage.opens(new) }
+    }
+    // The first size picks the layout the app opens in, which is no fold.
+    .onChange(of: window == .zero) { carriedPage.opens(page(in: layout)) }
     // The tour's tips stand on the screens with their bars.
     .onChange(of: tour.screen) { _, screen in
       if screen != nil { fullChart = false }

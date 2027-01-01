@@ -43,7 +43,7 @@ public struct TradingRulesHistoryView: View {
           InfoCaption(TradingRulesText.historyNote)
         }
       } else if let error = store.readError {
-        ReadFailureNote(TradingRulesText.readFailed, detail: error)
+        ReadFailureNote(TradingRulesText.readFailed, detail: error, standsAlone: true)
       } else {
         Skeleton(nil) { SkeletonRows(Self.outlineRows) }
       }

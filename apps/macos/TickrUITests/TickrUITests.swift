@@ -32,8 +32,8 @@ final class TickrUITests: XCTestCase {
   /// The open position in status-response-v1.json and its Close button id on the Positions card
   /// (PositionDetail.closePrefix).
   static let flattenButton = "position-close-ABCD"
-  /// The command toast (CommandToast.id), shown whenever a command is sent, and how long it is
-  /// watched for after a click, in seconds.
+  /// The command toast (CommandToast.id), shown for a sent command whose button is out of view, and
+  /// how long it is watched for after a click, in seconds.
   static let toast = "command-toast"
   static let noToast: TimeInterval = 1
   /// English text from the catalog: the account badge for a broker read that matches the bot's
@@ -210,9 +210,13 @@ final class TickrUITests: XCTestCase {
     XCTAssertTrue(flatten.isHittable, "flatten is not hittable\n\(app.debugDescription)")
     // Close is a held action card (button library): its hold is the confirmation, so a click is
     // too short to send and asks nothing either.
+    // A sent command's outcome would stand on the button itself, which is in view.
+    let rest = flatten.value as? String ?? ""
+    XCTAssertFalse(rest.isEmpty, "Close says nothing\n\(app.debugDescription)")
     flatten.click()
     XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
       "Close was sent on a click, without its hold")
+    XCTAssertEqual(flatten.value as? String ?? "", rest, "Close was sent on a click, without its hold")
     XCTAssertFalse(app.sheets.firstMatch.exists, "Close asked on a click\n\(app.debugDescription)")
   }
 

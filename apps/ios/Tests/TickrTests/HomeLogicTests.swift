@@ -9,6 +9,18 @@ import TickrKit
 /// connection dot follows the answer's freshness.
 @MainActor
 @Suite struct HomeLogicTests {
+  @Test("Fast movers stand under the shorter column, on the right where both are as tall; the others where written")
+  func fastMoversFillTheShorterColumn() {
+    func column(_ wanted: BoardColumn, leading: CGFloat, trailing: CGFloat) -> BoardColumn {
+      BoardColumns.column(wanted, tops: [.leading: leading, .trailing: trailing])
+    }
+    #expect(column(.shorter, leading: 300, trailing: 200) == .trailing)
+    #expect(column(.shorter, leading: 300, trailing: 300) == .trailing)
+    #expect(column(.shorter, leading: 200, trailing: 300) == .leading)
+    #expect(column(.leading, leading: 300, trailing: 200) == .leading)
+    #expect(column(.trailing, leading: 200, trailing: 300) == .trailing)
+  }
+
   /// The example status with its entry block, operator pause and gate replaced.
   private func status(
     block cause: String?, attention: Bool = true, entryStop: Bool = false, gateOpen: Bool = true, fence: String? = nil
