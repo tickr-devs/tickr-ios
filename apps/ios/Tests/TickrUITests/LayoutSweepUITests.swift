@@ -1697,6 +1697,28 @@ final class LayoutSweepUITests: XCTestCase {
     frame("devices-tile")
   }
 
+  /// The sidebar closes and opens beside the day's trades, once for each way the titles may follow it.
+  func testTitlesSlide() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    for way in 0...4 {
+      linkSession = "\(session)-\(way + 1)"
+      app.terminate()
+      launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/open", ["-titlesTry", "\(way)"])
+      sleep(8)
+      guard section("trades") else { continue }
+      sleep(4)
+      frame("way-\(way)")
+      for turn in 0..<4 {
+        let knob = app.buttons.matching(NSPredicate(format: "label IN %@", ["Hide Sidebar", "Show Sidebar"])).firstMatch
+        say("way \(way) turn \(turn) \(Date().timeIntervalSince1970)")
+        knob.tap()
+        sleep(2)
+        if turn == 0 { frame("way-\(way)-closed") }
+      }
+    }
+    XCUIDevice.shared.orientation = .portrait
+  }
+
   func testTables() {
     for page in 0...4 {
       app.terminate()

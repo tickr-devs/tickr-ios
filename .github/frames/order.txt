@@ -1,3 +1,3 @@
-app|4efc19ae309579a3cc9bc0b048a62c84631176d9
+app|5ba187d713cf5533f042725a19886fd119b175d0
 serve|link_server.py
-shoot|iPad Pro 11|testTradesTitles|en|light|inset-tab
+shoot|iPad Pro 13|testTitlesSlide|en|light|slide-tab
