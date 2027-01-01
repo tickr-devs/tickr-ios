@@ -437,7 +437,9 @@ private struct DayResult: View {
   @Environment(AppModel.self) private var model
   @Environment(\.overviewLayout) private var layout
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var counted: Decimal = 0
+  @Environment(\.figuresStand) private var stands
+  /// The result as counted so far; nil before the first count, and while the result is not known.
+  @State private var counted: Decimal?
   /// The day `counted` is of: another day's result lands at once, never counting through values
   /// no day had.
   @State private var countedDay: WireDate?
@@ -515,7 +517,10 @@ private struct DayResult: View {
             .foregroundStyle(Palette.textQuaternary)
             .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
         } else {
-          RingFigure(Money.signedUSD(parts?.total ?? counted)) { MoneyText(value: counted, font: $0) }
+          let total = parts?.total ?? 0
+          RingFigure(Money.signedUSD(total)) {
+            MoneyText(value: FigureCount.drawn(counted, of: total, stands: stands), font: $0)
+          }
             .frame(maxWidth: RingFigureLimit.width(side: Self.ringSide, line: Self.ringLine))
         }
       }
@@ -575,11 +580,10 @@ private struct DayResult: View {
   private func countUp() {
     // Only today's live result counts on; a recorded day's lands at once when read.
     // The first count fills in; each later change of the live result keeps up with it.
-    let first = countedDay == nil
-    let sameDay = first || countedDay == model.shownDay
+    let sameDay = countedDay == nil || countedDay == model.shownDay
     countedDay = model.shownDay
-    let motion = first ? Tokens.Motion.fill : Tokens.Motion.live
-    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal ?? 0 }
+    let motion = FigureCount.motion(counted: counted, stands: stands, entrance: Tokens.Motion.fill)
+    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal }
   }
 }
 
