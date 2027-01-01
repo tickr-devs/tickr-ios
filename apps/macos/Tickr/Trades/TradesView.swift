@@ -500,10 +500,21 @@ private struct TradesTable: View {
     .padding(.vertical, Tokens.Space.s)
   }
 
+  /// Probe only: which way the titles follow the rows as the sidebar moves.
+  private static let attempt = UserDefaults.standard.integer(forKey: "titlesTry")
+
   /// The titles over the rows.
   private var titledTable: some View {
     VStack(spacing: 0) {
-      titles
+      switch Self.attempt {
+      case 1:
+        titles.frame(width: max(0, cardWidth.isFinite ? cardWidth : 0)).frame(maxWidth: .infinity, alignment: .leading)
+          .transaction { $0.animation = nil }
+      case 2: EmptyView()
+      case 3: titles.geometryGroup()
+      case 4: titles.id(cardWidth).transition(.identity).transaction { $0.animation = nil }
+      default: titles
+      }
       table.frame(height: tableHeight)
     }
   }
@@ -631,7 +642,7 @@ private struct TradesTable: View {
     let growth = growth
     // Worked out once per render, in one pass over the rows (not a search per cell).
     let steps = RowEntrance.steps(rows.map(\.id), first: RowEntrance.tradesRows, risen: risen)
-    return Table(rows, selection: $selection) {
+    return Table(of: TradeRow.self, selection: $selection) {
       TableColumn(Self.header(L10n.Trades.closed)) { row in
         cell(row, step: steps[row.id]) {
           switch row {
@@ -703,6 +714,16 @@ private struct TradesTable: View {
       .width(columns.money)
       #else
       .width(min: Column.moneyMin * growth, ideal: Column.money * growth)
+      #endif
+    } rows: {
+      #if os(iOS)
+      if Self.attempt == 2 {
+        Section { ForEach(rows) { TableRow($0) } } header: { titles }
+      } else {
+        ForEach(rows) { TableRow($0) }
+      }
+      #else
+      ForEach(rows) { TableRow($0) }
       #endif
     }
     .withoutScrollIndicators()
