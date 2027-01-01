@@ -119,6 +119,19 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1"])
   }
 
+  @Test func setupUntilTheFirstStart() throws {
+    let waiting = try Wire.decoder().decode(OnboardingV1.self, from: fixture("onboarding-v1.setup.json"))
+    #expect(waiting.setup?.alertPhone == false)
+    let started = try Wire.decoder().decode(OnboardingV1.self, from: fixture("onboarding-v1.json"))
+    #expect(started.setup == nil)
+    let unreadable = try Wire.decoder().decode(OnboardingV1.self, from: Data(
+      #"{"api_version": 1, "tour_seen_at": null, "setup": {"alert_phone": null}}"#.utf8))
+    #expect(unreadable.setup != nil && unreadable.setup?.alertPhone == nil)
+    let older = try Wire.decoder().decode(OnboardingV1.self, from: Data(
+      #"{"api_version": 1, "tour_seen_at": null}"#.utf8))
+    #expect(older.setup == nil)
+  }
+
   @Test func recoveryPendingOrNot() throws {
     let open = try Wire.decoder().decode(SigninRecoveryV1.self, from: fixture("signin-recovery-v1.json"))
     #expect(open.pending && open.opensAt != nil && open.startedFrom?.browser == "Safari")
