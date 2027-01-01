@@ -500,10 +500,15 @@ private struct TradesTable: View {
     .padding(.vertical, Tokens.Space.s)
   }
 
-  /// The titles over the rows.
+  /// The titles over the rows. As the sidebar opens or closes the rows take the new width at once,
+  /// while a view that stays glides to it: the titles are new ones at each width, shown without an
+  /// animation, so each stays over its values.
   private var titledTable: some View {
     VStack(spacing: 0) {
       titles
+        .id(cardWidth)
+        .transition(.identity)
+        .transaction { $0.animation = nil }
       table.frame(height: tableHeight)
     }
   }
