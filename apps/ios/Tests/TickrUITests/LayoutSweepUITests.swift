@@ -1,9 +1,9 @@
 import XCTest
 
 /// Layout sweep: every tab, Risk, Settings, Symbols (upright and in landscape), Home's funnel and day sheets and Activity's panes,
-/// scrolled to their end, then Home and Chart in landscape with the chart options sheet, in
-/// English and Spanish at the default and at large Dynamic Type sizes, for checking that nothing
-/// slides under the bars, overlaps or gets clipped. CI reads every picture for truncated text
+/// scrolled to their end, then Home and Chart in landscape with the panel of the day's symbols, then a turn
+/// with the chart's tools open (they must close), in English and Spanish at the default and at large Dynamic
+/// Type sizes, for checking that nothing slides under the bars, overlaps or gets clipped. CI reads every picture for truncated text
 /// (apps/scripts/find_truncated_text.swift). Run on each iPhone size (CI: .github/workflows/layout-sweep.yml runs it
 /// on an iPhone SE, a standard and a Pro Max against `tickr demo`):
 ///   xcodebuild test -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
@@ -129,7 +129,7 @@ final class LayoutSweepUITests: XCTestCase {
           if index == Self.activityTab { activity(app, prefix) }
         }
         landscape(app, prefix)
-        // At an accessibility size the panel is a sheet on every screen, and stays open.
+        // At an accessibility size the sheet opened upright stays open through the turn.
         if Self.textSizes.contains(where: { $0.key == "standard" && $0.value.contains(size) }) {
           turnUnderPanel(app, prefix)
         }
