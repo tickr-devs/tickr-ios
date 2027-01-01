@@ -7,24 +7,29 @@ import SwiftUI
 
 /// A card header's link: a capsule in its tone (`info` unless the card asks for another) holding an
 /// optional leading symbol, the title and the chevron. `Size.headerLink` tall; on iOS its touch
-/// target is at least `Size.touchTarget`. The title wraps rather than being cut. A link that
+/// target is at least `Size.touchTarget`. The title wraps rather than being cut. One that `endsCard`
+/// stands in the card's last line: it is laid out as tall as it is drawn and its touch target reaches
+/// past it, so the card keeps its own padding under it. A link that
 /// pushes a screen is a `NavigationLink` with a `HeaderLinkLabel`, styled `.headerLink()`.
 public struct HeaderLink: View {
   let label: HeaderLinkLabel
   let tone: Tone
+  let endsCard: Bool
   let action: () -> Void
 
   public init(
-    _ title: LocalizedStringResource, systemImage: String? = nil, tone: Tone = .info, action: @escaping () -> Void
+    _ title: LocalizedStringResource, systemImage: String? = nil, tone: Tone = .info, endsCard: Bool = false,
+    action: @escaping () -> Void
   ) {
     self.label = HeaderLinkLabel(title, systemImage: systemImage)
     self.tone = tone
+    self.endsCard = endsCard
     self.action = action
   }
 
   public var body: some View {
     Button(action: action) { label }
-      .buttonStyle(.headerLink(tone))
+      .buttonStyle(.headerLink(tone, endsCard: endsCard))
   }
 }
 
@@ -56,10 +61,13 @@ public struct HeaderLinkLabel: View {
 /// The look of a header link: the tinted capsule, darker under the pointer, pressed in while held.
 public struct HeaderLinkStyle: ButtonStyle {
   let tone: Tone
+  /// The link is in its card's last line (`HeaderLink`).
+  let endsCard: Bool
   @State private var hovered = false
 
-  public init(_ tone: Tone = .info) {
+  public init(_ tone: Tone = .info, endsCard: Bool = false) {
     self.tone = tone
+    self.endsCard = endsCard
   }
 
   public func makeBody(configuration: Configuration) -> some View {
@@ -72,7 +80,7 @@ public struct HeaderLinkStyle: ButtonStyle {
       .frame(minHeight: Tokens.Size.headerLink)
       .background(tone.fill.opacity(hovered ? Tokens.Opacity.linkHover : Tokens.Opacity.wash), in: shape)
       .overlay(shape.strokeBorder(tone.fill.opacity(Tokens.Opacity.linkOutline), lineWidth: Tokens.Stroke.thin))
-      .touchTarget()
+      .modifier(LinkTouch(endsCard: endsCard))
       .scaleEffect(configuration.isPressed ? Tokens.Motion.pressScale : 1)
       .onHover { hovered = $0 }
       .animation(Tokens.Motion.quick, value: hovered)
@@ -80,10 +88,19 @@ public struct HeaderLinkStyle: ButtonStyle {
   }
 }
 
+/// A header link's tap area: part of the layout, or past the drawing in a card's last line.
+private struct LinkTouch: ViewModifier {
+  let endsCard: Bool
+
+  func body(content: Content) -> some View {
+    if endsCard { content.contentShape(Rectangle()).touchReach() } else { content.touchTarget() }
+  }
+}
+
 public extension ButtonStyle where Self == HeaderLinkStyle {
   /// `.buttonStyle(.headerLink())`: a header link's capsule (`HeaderLink`), for a `NavigationLink`.
-  static func headerLink(_ tone: Tone = .info) -> HeaderLinkStyle {
-    HeaderLinkStyle(tone)
+  static func headerLink(_ tone: Tone = .info, endsCard: Bool = false) -> HeaderLinkStyle {
+    HeaderLinkStyle(tone, endsCard: endsCard)
   }
 }
 
