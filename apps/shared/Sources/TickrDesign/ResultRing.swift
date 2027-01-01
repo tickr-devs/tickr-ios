@@ -6,6 +6,7 @@ import SwiftUI
 /// changes the ring animates to it and the halo swells once; nothing moves between changes.
 public struct ResultRing<Center: View>: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.figuresStand) private var stands
   @State private var drawn = false
   let fraction: Double
   let color: Color
@@ -62,7 +63,7 @@ public struct ResultRing<Center: View>: View {
     }
     .padding(lineWidth / 2)
     .onAppear {
-      withAnimation(reduceMotion ? nil : Tokens.Motion.fill) { drawn = true }
+      withAnimation(reduceMotion || stands ? nil : Tokens.Motion.fill) { drawn = true }
     }
   }
 

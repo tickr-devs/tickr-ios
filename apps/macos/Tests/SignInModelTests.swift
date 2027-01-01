@@ -156,7 +156,7 @@ struct SignInModelTests {
     // The step's new card has no field the cursor was in.
     #expect(model.focusedField == nil)
     model.open(.setup)
-    #expect(model.opened?.url.absoluteString == "https://tickr.bot/setup")
+    #expect(model.opened?.url.absoluteString == "https://tickr.bot/login")
     model.focusedField = .code
     model.back()
     #expect(model.step == .main && model.focusedField == nil)
@@ -164,9 +164,10 @@ struct SignInModelTests {
 
   @Test("The ways back open their tickr.bot pages, and the sheet loads nothing else")
   func siteLinks() {
-    #expect(SiteLink.forgot.url.absoluteString == "https://tickr.bot/forgot")
-    #expect(SiteLink.help.url.absoluteString == "https://tickr.bot/help")
-    #expect(SiteLink.recover.url.absoluteString == "https://tickr.bot/recover")
+    #expect(SiteLink.forgot.url.absoluteString == "https://tickr.bot/account/forgot")
+    #expect(SiteLink.help.url.absoluteString == "https://tickr.bot/account/help")
+    #expect(SiteLink.recover.url.absoluteString == "https://tickr.bot/account/noauth")
+    #expect(SiteLink.setup.url.absoluteString == "https://tickr.bot/login")
     #expect(SiteLink.allows(URL(string: "https://tickr.bot/forgot?step=2")))
     #expect(!SiteLink.allows(URL(string: "http://tickr.bot/forgot")))
     #expect(!SiteLink.allows(URL(string: "https://tickr.bot.example.com/forgot")))
