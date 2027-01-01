@@ -25,11 +25,16 @@ private struct TurnWatch: UIViewControllerRepresentable {
     var active = false
     var close: @MainActor () -> Void = {}
 
-    override func willTransition(
-      to next: UITraitCollection, with coordinator: any UIViewControllerTransitionCoordinator
-    ) {
-      super.willTransition(to: next, with: coordinator)
-      guard active, next.verticalSizeClass != traitCollection.verticalSizeClass else { return }
+    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+      super.viewWillTransition(to: size, with: coordinator)
+      let variant = UserDefaults.standard.string(forKey: "panelVariant") ?? "U"
+      let turned = !coordinator.targetTransform.isIdentity
+      let window = view.window?.bounds.size ?? .zero
+      let note = "\(Int(view.bounds.width))>\(Int(size.width))x\(Int(size.height)) w\(Int(window.width)) t\(turned) a\(active) v\(traitCollection.verticalSizeClass.rawValue);"
+      for shown in view.window?.windowScene?.windows ?? [] { shown.accessibilityIdentifier = (shown.accessibilityIdentifier ?? "") + note }
+      guard active else { return }
+      if variant == "W", size.width == view.bounds.width { return }
+      if variant == "T", !turned { return }
       dismiss(animated: false)
       close()
     }
