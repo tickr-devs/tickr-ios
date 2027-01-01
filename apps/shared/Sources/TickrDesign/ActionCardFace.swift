@@ -51,7 +51,11 @@ struct ActionCardFace: View {
   private func words(_ phase: ActionCard.Phase, holding: Bool = false, line: ButtonLine?) -> some View {
     ButtonWords(look: .glass(content.tone), tone: tone, small: small, enabled: enabled,
       waiting: phase == .loading && !asking, held: progress > 0, line: line) {
-      Image(systemName: symbol)
+      if let glyph = content.drawing(in: phase, refused: refusal != nil) {
+        TileDrawing(glyph: glyph)
+      } else {
+        Image(systemName: symbol)
+      }
     } title: {
       content.shownTitle(in: phase, holding: holding).contentTransition(.opacity)
     }

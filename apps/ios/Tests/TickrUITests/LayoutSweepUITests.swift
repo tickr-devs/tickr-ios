@@ -1,6 +1,6 @@
 import XCTest
 
-/// Layout sweep: every tab, Risk, Settings, Home's funnel and day sheets and Activity's panes,
+/// Layout sweep: every tab, Risk, Settings, Symbols (upright and in landscape), Home's funnel and day sheets and Activity's panes,
 /// scrolled to their end, then Home and Chart in landscape with the chart options sheet, in
 /// English and Spanish at the default and at large Dynamic Type sizes, for checking that nothing
 /// slides under the bars, overlaps or gets clipped. CI reads every picture for truncated text
@@ -31,9 +31,11 @@ final class LayoutSweepUITests: XCTestCase {
   /// Accessibility identifiers of the tab bar's buttons, in order (the app's `AccessibilityID`):
   /// the app draws the design's own tab bar, so the tabs are found by identifier.
   private static let tabs = ["tab.home", "tab.positions", "tab.chart", "tab.activity", "tab.lab"]
-  /// Screens pushed from Home (Risk, from the funnel sheet's Risk row; Settings), the way back from
-  /// them, and Activity's panes.
-  private static let homeScreens = ["home.risk", "home.settings"]
+  /// Screens pushed from Home (Risk, from the funnel sheet's Risk row; Settings; Symbols, from the
+  /// sheet's first stage), the way back from them, and Activity's panes.
+  private static let homeScreens = ["home.risk", "home.settings", symbols]
+  /// A stage of the funnel sheet, which opens the day's symbols.
+  private static let symbols = "funnel.stage"
   /// Settings, and the rows of its menu, each opening a screen of its own.
   private static let settings = "home.settings"
   private static let settingsPages = [
@@ -41,7 +43,7 @@ final class LayoutSweepUITests: XCTestCase {
     "settings.advanced", "settings.about",
   ]
   /// The sheet each pushed screen opens from, when it is not on Home itself.
-  private static let screenSheets = ["home.risk": funnel]
+  private static let screenSheets = ["home.risk": funnel, symbols: funnel]
   private static let back = "nav.back"
   private static let activitySection = "activity.section"
   /// Activity's panes on today: the trades, what was not taken and the events.
@@ -135,8 +137,8 @@ final class LayoutSweepUITests: XCTestCase {
     }
   }
 
-  /// The funnel and day sheets, each scrolled through and closed; then Risk and Settings, each
-  /// scrolled through, then back to Home.
+  /// The funnel and day sheets, each scrolled through and closed; then Risk, Settings and Symbols,
+  /// each scrolled through, then back to Home.
   private func home(_ app: XCUIApplication, _ prefix: String) {
     for (index, id) in Self.homeSheets.enumerated() {
       let button = app.buttons[id].firstMatch
@@ -174,11 +176,26 @@ final class LayoutSweepUITests: XCTestCase {
       sleep(Self.settle)
       capture(app, "\(prefix)-tab0-screen\(index)")
       if id == Self.settings { settingsPages(app, "\(prefix)-tab0-screen\(index)") }
+      if id == Self.symbols { sideways(app, "\(prefix)-tab0-screen\(index)-landscape") }
       // The screen's own back button scrolls with it: back to the top first.
       let back = app.buttons[Self.back].firstMatch
       if reach(back, in: app) { back.tap() } else { XCTFail("no way back from \(id) (\(prefix))") }
       sleep(Self.settle)
     }
+  }
+
+  /// Symbols, which is open, from its top in landscape; then back to portrait. The way back stands in the
+  /// bar at any scroll, so the page's top is told by its search field; one more pull shows what is above it.
+  private func sideways(_ app: XCUIApplication, _ name: String) {
+    let top = reach(app.textFields.firstMatch, in: app, clearOfBar: true)
+    XCTAssertTrue(top, "no top to go back to (\(name))")
+    app.swipeDown()
+    sleep(Self.settle)
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(Self.settle)
+    capture(app, name)
+    XCUIDevice.shared.orientation = .portrait
+    sleep(Self.settle)
   }
 
   /// Each screen of Settings' menu, scrolled through, then back to the menu. From the last row up:
@@ -349,7 +366,8 @@ final class LayoutSweepUITests: XCTestCase {
   private func capture(_ app: XCUIApplication, _ name: String) {
     var last = shot(name)
     for page in 1...Self.maxScrolls {
-      app.swipeUp()
+      // The window's swipe: the app's own scrolls nothing in landscape on an iPhone without a Home button.
+      app.windows.firstMatch.swipeUp()
       sleep(1)
       let next = grid(XCUIScreen.main.screenshot())
       let changed = zip(last, next).count { abs(Int($0) - Int($1)) > Self.cellChange }

@@ -10,7 +10,7 @@ extension APIClient {
   static let recoveryPath = "/signin/recovery"
   static let recoveryChallengePath = "/signin/recovery/challenge"
   static let recoveryCancelPath = "/signin/recovery/cancel"
-  /// Body keys of the cancel.
+  /// Body key of a signed challenge, in the cancel and in the other requests a step-up key signs.
   static let challengeKey = "challenge"
   /// First line of the text the step-up key signs for a cancel; the challenge is the second.
   static let recoveryCancelPurpose = "tickr-recovery-cancel"

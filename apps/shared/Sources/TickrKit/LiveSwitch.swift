@@ -143,12 +143,12 @@ public final class LiveSwitch {
   /// What stands between this device and a key.
   private var deviceFailure: Failure { keys.check() == nil ? .noCheck : .signInAgain }
 
-  private static func cause(_ error: any Error) -> String {
+  static func cause(_ error: any Error) -> String {
     error as? StepUpError == .unavailable ? String(localized: LiveText.checkUnavailable) : ErrorText.cause(error)
   }
 
   /// Whether the bot or the chip no longer takes this device's key.
-  private static func needsSignIn(_ error: any Error) -> Bool {
+  static func needsSignIn(_ error: any Error) -> Bool {
     if error as? StepUpError == .unusable { return true }
     guard case .refused(_, APIClient.stepUpNeeded, _) = error as? APIError else { return false }
     return true
