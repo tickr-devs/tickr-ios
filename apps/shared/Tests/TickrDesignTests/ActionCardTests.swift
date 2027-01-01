@@ -19,6 +19,32 @@ import TickrKit
     #expect(tapped.content.line(in: .ready, holding: true) == nil)
   }
 
+  @Test("A tapped card names the check it asks for while ready; a held or a small one keeps its own line")
+  func asksLine() {
+    let text = Text(ButtonText.cancel)
+    let check = Text(ButtonText.confirming)
+    let waits = Text(ButtonText.waiting)
+    func line(_ phase: ActionCard.Phase, held: Bool = false, small: Bool = false, holding: Bool = false) -> Text? {
+      ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .info,
+        press: held ? .hold(seconds: Tokens.Hold.startSeconds) : .tap, busyLine: waits, compact: small ? text : nil,
+        asks: check) {}.content.line(in: phase, holding: holding)?.text
+    }
+    #expect(line(.ready) == check)
+    #expect(line(.loading) == waits && line(.done) == nil)
+    #expect(line(.ready, held: true) == Text(ButtonText.hold))
+    #expect(line(.ready, held: true, holding: true) == Text(ButtonText.keepHolding))
+    #expect(line(.ready, small: true) == nil)
+  }
+
+  @Test("A card's drawing stands on its tile only while it is ready and not refused")
+  func drawing() {
+    let text = Text(ButtonText.cancel)
+    let card = ActionCard(text, done: text, consequence: text, glyph: .place, tone: .info) {}
+    #expect(card.content.drawing(in: .ready, refused: false) == .place)
+    #expect(card.content.drawing(in: .ready, refused: true) == nil)
+    #expect(card.content.drawing(in: .loading, refused: false) == nil && card.content.drawing(in: .done, refused: false) == nil)
+  }
+
   /// How tall a card draws at `size`, in pixels, with the environment its place gives it.
   private func height(
     _ size: DynamicTypeSize, _ phase: ActionCard.Phase = .ready, note: String? = nil, kept: String? = nil,

@@ -69,6 +69,9 @@ public struct SignInScreen: View {
     .background(background)
     .background { keyboardProbes }
     .keepsContentOffline()
+    // Once per screen, outside the step's identity (`SignInStep`), which swaps the card whole.
+    .task { await model.readMethods() }
+    .sheet(item: $model.opened) { link in SiteSheet(link: link) }
     .environment(model)
     .task {
       for await path in NWPathMonitor() {
@@ -123,11 +126,8 @@ public struct SignInScreen: View {
         VStack(alignment: .leading, spacing: Tokens.Space.l) {
           if model.step != .twoStep {
             mark(height: Self.markHeight(on: .iPhone))
-            SignInHeading.ofStep(model.step)
-          } else {
-            SignInStepHeading()
           }
-          SignInForm()
+          SignInStep()
         }
         .padding(.horizontal, Tokens.Space.l)
         .padding(.vertical, Tokens.Space.xl)
@@ -155,22 +155,18 @@ public struct SignInScreen: View {
         .background(Palette.surface)
         .overlay(alignment: .trailing) { Rectangle().fill(Palette.separator).frame(width: Tokens.Stroke.thin) }
       ScrollView {
-        VStack(alignment: .leading, spacing: Tokens.Space.l) {
-          if model.step != .twoStep {
-            SignInHeading.ofStep(model.step)
-          } else {
-            SignInStepHeading()
-          }
-          SignInForm()
-        }
-        .frame(maxWidth: SignInLayout.formWidth)
-        .padding(.top, SignInLayout.formTop)
-        .padding(.horizontal, Tokens.Space.l)
-        .frame(maxWidth: .infinity)
-        .modifier(overStatus)
+        SignInStep()
+          .frame(maxWidth: SignInLayout.formWidth)
+          .padding(.top, SignInLayout.formTop)
+          .padding(.horizontal, Tokens.Space.l)
+          .frame(maxWidth: .infinity)
+          .modifier(overStatus)
       }
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
       .scrollEdgeHints()
+      // Up to the window's top edge, as the brand column beside it: on the Mac no strip of the
+      // title bar's own colour stands over the form.
+      .background(Palette.background)
     }
   }
 
@@ -271,6 +267,26 @@ struct SignInStepHeading: View {
   }
 }
 
+/// A step's heading, banner and card, swapped as one: the new step fades in where the old one
+/// was, so a card never slides over the next step's heading while the layout moves.
+struct SignInStep: View {
+  @Environment(SignInModel.self) private var model
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.l) {
+      if model.step != .twoStep {
+        SignInHeading.ofStep(model.step)
+      } else {
+        SignInStepHeading()
+      }
+      SignInForm()
+    }
+    .id(model.step)
+    .transition(.asymmetric(insertion: .opacity, removal: .identity))
+    .animation(Tokens.Motion.standard, value: model.step)
+  }
+}
+
 /// The banner of the last problem, if any, then the step's card, and under the first step's what the
 /// app offers without an account.
 struct SignInForm: View {
@@ -288,7 +304,6 @@ struct SignInForm: View {
       if model.step == .main, let withoutAccount { GuestCard(offers: withoutAccount) }
     }
     .animation(Tokens.Motion.quick, value: model.problem)
-    .animation(Tokens.Motion.standard, value: model.step)
   }
 }
 

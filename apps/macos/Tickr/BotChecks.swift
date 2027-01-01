@@ -223,7 +223,7 @@ private struct BotChecksPopover: View {
           .accessibilityElement(children: .combine)
         }
       }
-      HeaderLink(L10n.RiskRoom.details, action: openRisk)
+      HeaderLink(L10n.RiskRoom.details, endsCard: true, action: openRisk)
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
     .padding(Tokens.Space.l)

@@ -35,7 +35,8 @@ extension Tone {
     case .profit: .tileProfit
     case .loss, .series: .tileLoss
     case .warning: .tileWarning
-    case .info, .highlight: .tileHighlight
+    case .info: .tileInfo
+    case .highlight: .tileHighlight
     }
   }
 
@@ -209,6 +210,7 @@ private struct ButtonTile<Icon: View>: View {
         Spinner(color: tone.tileGlyph, side: size * Tokens.Buttons.tileSpinnerShare)
       } else {
         icon.font(Tokens.Buttons.tileGlyph(side: size))
+          .environment(\.tileDrawingSide, size * Tokens.Buttons.tileDrawingShare)
       }
     }
     .foregroundStyle(enabled ? tone.tileGlyph : Palette.surface)
@@ -225,6 +227,19 @@ private struct ButtonTile<Icon: View>: View {
         startPoint: .top, endPoint: .center), lineWidth: Tokens.Stroke.hairline)
     }
   }
+}
+
+/// A `DesignGlyph` on a button's tile, at the size of the tile it stands on.
+struct TileDrawing: View {
+  @Environment(\.tileDrawingSide) private var side
+  let glyph: DesignGlyph
+
+  var body: some View { DesignGlyphView(glyph, side: side) }
+}
+
+extension EnvironmentValues {
+  /// Set by `ButtonTile`: the side of a drawing on it, in points.
+  @Entry var tileDrawingSide = Tokens.Buttons.tile * Tokens.Buttons.tileDrawingShare
 }
 
 /// The second line of a button.
