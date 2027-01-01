@@ -1584,47 +1584,49 @@ final class LayoutSweepUITests: XCTestCase {
     }
   }
 
-  /// The sweep's step with the chart's tools under a turn (the pull request's code); then a list of choices
-  /// dragged to its full height, and the tools at the largest text, where they stay a sheet.
-  func testSweepTurn() {
-    linkStart("sweepturn")
-    _ = go("tab.chart")
-    let tools = app.buttons.matching(NSPredicate(format: "label IN %@", ["Chart tools", "Herramientas del gráfico"])).firstMatch
+  /// Three rules for which change of size closes the sheet: the chart's tools under a turn, and a list of
+  /// choices dragged to its full height, which must stay open.
+  func testTurnRules() {
     let close = app.buttons["card-sheet.close"].firstMatch
-    say("tools upright \(sweepReach(tools))")
-    tools.tap()
-    say("open \(close.waitForExistence(timeout: 15))")
-    XCUIDevice.shared.orientation = .landscapeLeft
-    say("closed by the turn \(close.waitForNonExistence(timeout: 15))")
-    sleep(3)
-    say("tools sideways \(sweepReach(tools))")
-    tools.tap()
-    say("open again \(close.waitForExistence(timeout: 15))")
-    sleep(3)
-    frame("turned-tools")
-    close.tap()
-    say("closed by X \(close.waitForNonExistence(timeout: 15))")
-    XCUIDevice.shared.orientation = .portrait
-    sleep(3)
-    _ = go("tab.lab")
-    for name in ["No comparison", "Sin comparación"] where app.buttons[name].exists { _ = go(name) }
-    say("list open \(close.exists)")
-    frame("list")
-    let grip = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.53))
-    grip.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
-    sleep(2)
-    frame("list-tall")
-    say("list still open \(close.exists)")
-    linkStart("sweepturn2", "UICTContentSizeCategoryAccessibilityXXXL")
-    _ = go("tab.chart")
-    say("largest tools \(sweepReach(tools))")
-    tools.tap()
-    sleep(3)
-    frame("largest-open")
-    XCUIDevice.shared.orientation = .landscapeLeft
-    sleep(4)
-    frame("largest-turned")
-    say("largest open after the turn \(close.exists)")
+    for variant in ["U", "W", "T"] {
+      linkSession = "\(session)-rule\(variant)"
+      app.terminate()
+      XCUIDevice.shared.orientation = .portrait
+      launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/open", ["-panelVariant", variant])
+      sleep(8)
+      _ = go("tab.lab")
+      let list = app.buttons.matching(NSPredicate(format: "label IN %@", ["Compare with", "Comparar con"])).firstMatch
+      _ = sweepReach(list)
+      if list.exists { list.tap() }
+      sleep(2)
+      say("\(variant) list open \(close.exists)")
+      let top = close.exists ? close.frame.midY : 0
+      let window = app.windows.firstMatch
+      let from = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.frame.midX, dy: top))
+      from.press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)))
+      sleep(2)
+      frame("rule\(variant)-tall")
+      say("\(variant) list after the drag \(close.exists), X \(top) > \(close.exists ? close.frame.midY : 0)")
+      if close.exists { close.tap() }
+      sleep(2)
+      _ = go("tab.chart")
+      let tools = app.buttons.matching(NSPredicate(format: "label IN %@", ["Chart tools", "Herramientas del gráfico"])).firstMatch
+      say("\(variant) tools \(sweepReach(tools))")
+      tools.tap()
+      sleep(2)
+      say("\(variant) open \(close.exists)")
+      XCUIDevice.shared.orientation = .landscapeLeft
+      sleep(4)
+      say("\(variant) open after the turn \(close.exists)")
+      say("\(variant) calls \(app.windows.allElementsBoundByIndex.map(\.identifier))")
+      if sweepReach(tools) { tools.tap() }
+      sleep(2)
+      frame("rule\(variant)-again")
+      say("\(variant) open again \(close.exists)")
+      if close.exists { close.tap() }
+      sleep(2)
+      say("\(variant) closed by X \(!close.exists)")
+    }
     XCUIDevice.shared.orientation = .portrait
   }
 
