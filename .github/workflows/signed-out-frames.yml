@@ -30,7 +30,15 @@ jobs:
   ios:
     if: contains(github.event.head_commit.message, '[ios]')
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {device: "Duo", language: en, look: light, name: duo-light}
+          - {device: "Duo", language: es, look: dark, name: duo-es-dark}
+          - {device: "^iPhone SE|^iPhone 1[67]e", language: es, look: light, name: small-es}
+          - {device: "iPad Pro 13", language: en, look: light, name: pad-light}
     steps:
       - uses: actions/checkout@v7
       - run: apps/scripts/select-xcode.sh
@@ -42,14 +50,12 @@ jobs:
             -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO \
             > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|failed" "$RUNNER_TEMP/build.log" | tail -n 60; exit 1; }
       - name: Pictures
+        timeout-minutes: 60
         run: |
           python3 .github/frames/signin_stub.py > "$RUNNER_TEMP/stub.log" 2>&1 &
-          bash .github/frames/shoot.sh "Duo" testSignedOut en light duo-light
-          bash .github/frames/shoot.sh "^iPhone SE|^iPhone 1[67]e" testSignedOut es light small-es
-          bash .github/frames/shoot.sh "iPad Pro 13" testSignedOut en light pad-light
-          bash .github/frames/shoot.sh "Duo" testSignedOut es dark duo-es-dark
+          bash .github/frames/shoot.sh "${{ matrix.device }}" testSignedOut ${{ matrix.language }} ${{ matrix.look }} ${{ matrix.name }}
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: frames-ios
+          name: frames-${{ matrix.name }}
           path: ${{ runner.temp }}/out
