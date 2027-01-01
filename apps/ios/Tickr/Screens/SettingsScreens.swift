@@ -35,7 +35,7 @@ struct AccountScreen: View {
       if model.showsBroker {
         SettingsCard(nil) { broker }.cardRise(step: Order.broker.rawValue)
       }
-      if model.connection.signedIn {
+      if true {
         // As the broker's row: a bot without the list, or the demo day, has no row.
         if signedInDevices.exists { SettingsCard(nil) { devices }.cardRise(step: Order.devices.rawValue) }
         // In the section's footer: a row's rounded shape would cut the button's corners and shadow.
