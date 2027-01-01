@@ -31,6 +31,11 @@ final class TourMotionUITests: XCTestCase {
   static let watchSeconds: TimeInterval = 3
   /// How far, in points, the new tip may move once shown (rounding of its frame).
   static let still: CGFloat = 1
+  /// Half the widest tip (Tokens.Tour.tipWidth), in points: the title's corner is no farther than
+  /// this from the middle of its tip. A tip grows about its middle as it shows
+  /// (Tokens.Tour.tipShowScale), so while the title is still smaller by some share, its corner is
+  /// off its place by at most that share of this distance.
+  static let reach: CGFloat = 135
 
   override func setUpWithError() throws {
     continueAfterFailure = false
@@ -80,9 +85,12 @@ final class TourMotionUITests: XCTestCase {
     }
     keep(XCUIScreen.main.screenshot(), name: "9999-after")
 
-    let first = try XCTUnwrap(places.first, "tip 10 never showed\n\(app.debugDescription)")
-    let travel = places.map { max(abs($0.minX - first.minX), abs($0.minY - first.minY)) }.max() ?? 0
-    XCTAssertLessThanOrEqual(travel, Self.still, "tip 10 moved \(travel) pt after it showed: \(places)")
+    let place = try XCTUnwrap(places.last, "tip 10 never showed\n\(app.debugDescription)")
+    for look in places {
+      let travel = max(abs(look.minX - place.minX), abs(look.minY - place.minY))
+      let growth = max(1 - look.width / place.width, 0) * Self.reach
+      XCTAssertLessThanOrEqual(travel, Self.still + growth, "tip 10 moved \(travel) pt after it showed: \(places)")
+    }
     XCTAssertEqual(bothShown, 0, "tips 9 and 10 showed together in \(bothShown) looks")
   }
 
