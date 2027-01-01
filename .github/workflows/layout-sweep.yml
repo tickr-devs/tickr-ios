@@ -343,13 +343,22 @@ jobs:
           fi
       - name: The last approved looks, iPhone, Pro Max and iPads
         if: contains(inputs.sets, 'looksios')
+        env:
+          TAB_ONLY: ${{ contains(inputs.sets, 'tabonly') && 'yes' || '' }}
+          HAND_ONLY: ${{ contains(inputs.sets, 'handonly') && 'yes' || '' }}
         run: |
           pkill -f link_server.py || true; sleep 1
           python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testLooks en light looks-hand-en
-          bash .github/frames/shoot.sh "iPhone.*Pro Max" testLooks es dark looks-max-es
-          bash .github/frames/shoot.sh "iPad Pro 1[13]" testLooks es dark looks-tab-es
-          bash .github/frames/shoot.sh "iPad mini" testLooks en light looks-mini-en
+          # One simulator at a time: a machine with several of them can lose its link to GitHub.
+          shoot() { bash .github/frames/shoot.sh "$@"; xcrun simctl shutdown all; }
+          if [ -z "$TAB_ONLY" ]; then
+            shoot "^iPhone \\d+$" testLooks en light looks-hand-en
+            shoot "iPhone.*Pro Max" testLooks es dark looks-max-es
+          fi
+          if [ -z "$HAND_ONLY" ]; then
+            shoot "iPad Pro 1[13]" testLooks es dark looks-tab-es
+            shoot "iPad mini" testLooks en light looks-mini-en
+          fi
       - name: The zoom after another tab, iPhone
         if: contains(inputs.sets, 'staysios')
         run: |
