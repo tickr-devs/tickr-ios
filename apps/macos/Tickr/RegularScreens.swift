@@ -88,7 +88,7 @@ public struct RegularScreens: View {
   public var body: some View {
     @Bindable var model = model
     NavigationSplitView(columnVisibility: $columns) {
-      Sidebar(selection: $model.section)
+      Sidebar(selection: $model.section, picked: closeOverScreen)
         .navigationSplitViewColumnWidth(min: RootView.sidebarMin, ideal: RootView.sidebarIdeal, max: RootView.sidebarMax)
     } detail: {
       ScreenColumn()
@@ -156,6 +156,13 @@ public struct RegularScreens: View {
 
   /// Whether the sidebar fits beside the screens: at its widest, beside the widest least screen.
   private var roomy: Bool { width >= RootView.sidebarMax + RootView.screenMinWidth }
+
+  /// Closes the sidebar that lies over the screen once a screen is picked: it covered a third of it.
+  /// Beside the screen it stays.
+  private func closeOverScreen() {
+    guard !roomy else { return }
+    withAnimation { columns = .detailOnly }
+  }
 
   /// The navigation bar's gear; nil while the sidebar with its own is open.
   private var gear: (@MainActor () -> Void)? {
