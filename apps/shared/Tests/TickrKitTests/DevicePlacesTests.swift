@@ -85,6 +85,7 @@ import Testing
 
   @Test func aRefusalIsSaidAndThePressComesBack() async throws {
     _ = try await device.device()
+    Container.shared.deviceAttester.register { MemoryAttester() }
     let places = Container.shared.devicePlaces()
     await places.show(device.client(ScriptedTransport([Self.challenged, Self.expired])), reason: "why")
     #expect(places.failure != nil && !places.shown && places.step == .ready)
@@ -102,6 +103,26 @@ import Testing
     transport.whileSending { await MainActor.run { places.forget() } }
     await places.show(device.client(transport), reason: "why")
     #expect(!places.shown && places.step == .ready)
+    #expect(transport.sent.count == 1 && device.keys.signed.withLock { $0.isEmpty }, "no check for a page that is gone")
+  }
+
+  /// Signing in again brings a key only where the device can ask Apple: elsewhere the press could never work.
+  @Test(arguments: [true, false]) func aDeviceAppleCannotConfirmIsOfferedNone(_ signedIn: Bool) async throws {
+    _ = try await device.device(signedIn: signedIn)
+    Container.shared.deviceAttester.register { NoAttester() }
+    let transport = ScriptedTransport([Self.needsKey])
+    let places = Container.shared.devicePlaces()
+    await places.look(device.client(transport))
+    #expect(places.offered == false && transport.sent.count == (signedIn ? 1 : 0))
+  }
+
+  /// A key made without Apple's proof still shows the places where the bot takes it.
+  @Test func aKeyTheBotTakesIsEnoughWithoutApple() async throws {
+    _ = try await device.device()
+    Container.shared.deviceAttester.register { NoAttester() }
+    let places = Container.shared.devicePlaces()
+    await places.look(device.client(ScriptedTransport([Self.challenged])))
+    #expect(places.offered == true)
   }
 
   @Test func theCreditLinksItsFile() throws {

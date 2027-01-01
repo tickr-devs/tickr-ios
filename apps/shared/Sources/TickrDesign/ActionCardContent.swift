@@ -28,6 +28,11 @@ struct ActionCardContent {
     return past ? (doneLine, consequence) : (consequence, doneLine)
   }
 
+  /// The drawing on the tile: a ready card's own; a refusal and a done card show their SF Symbol.
+  func drawing(in phase: ActionCard.Phase, refused: Bool) -> DesignGlyph? {
+    phase == .ready && !refused ? glyph : nil
+  }
+
   func title(in phase: ActionCard.Phase) -> Text {
     switch phase {
     case .ready: title

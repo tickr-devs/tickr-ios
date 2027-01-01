@@ -24,7 +24,7 @@ public struct DevicesList: View {
   static let webSymbol = "globe"
   /// SF Symbol of a sign-in that did not say what it is.
   static let unknownSymbol = "questionmark.circle"
-  /// Accessibility id of that command, for the UI tests.
+  /// Accessibility id of the command that shows the places.
   static let placesID = "devices-show-places"
   /// Accessibility id of the sign-out of every other device, for the UI tests.
   static let othersID = "devices-sign-out-others"

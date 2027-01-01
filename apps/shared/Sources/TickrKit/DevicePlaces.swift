@@ -19,7 +19,8 @@ public final class DevicePlaces {
   nonisolated static let notKept = 404
 
   /// Whether this device can ask this bot; nil until the bot answered. False where the bot keeps no
-  /// addresses or this device has no Face ID or Touch ID set up.
+  /// addresses, this device has no Face ID or Touch ID set up, or it has no key and a new sign-in would
+  /// bring none (`signInHelps`).
   public private(set) var offered: Bool?
   /// The check this device asks for.
   public private(set) var check: StepUpCheck?
@@ -34,6 +35,7 @@ public final class DevicePlaces {
 
   @ObservationIgnored @Injected(\.stepUpKeys) private var keys
   @ObservationIgnored @Injected(\.botSession) private var session
+  @ObservationIgnored @Injected(\.deviceAttester) private var attester
 
   public init() {}
 
@@ -47,7 +49,9 @@ public final class DevicePlaces {
     guard offered == nil else { return }
     let mine = page
     check = keys.check()
-    guard check != nil else {
+    let key = await session.stepUpKey()
+    guard mine == page else { return }
+    guard check != nil, key != nil || signInHelps else {
       offered = false
       return
     }
@@ -57,8 +61,8 @@ public final class DevicePlaces {
     } catch APIError.refused(Self.notKept, _, _) {
       if mine == page { offered = false }
     } catch APIError.refused(_, APIClient.stepUpNeeded, _) {
-      // The press says what to do about this device's key.
-      if mine == page { offered = true }
+      // The press says to sign in again, where that brings a key the bot takes.
+      if mine == page { offered = signInHelps }
     } catch {
       // No answer says nothing about the bot.
     }
@@ -73,6 +77,8 @@ public final class DevicePlaces {
     do {
       guard let key = await session.stepUpKey() else { throw StepUpError.unusable }
       let challenge = try await client.devicePlacesChallenge().challenge
+      // No check over another screen for a page that went meanwhile.
+      guard mine == page else { return }
       let text = Data([Self.purpose, challenge].joined(separator: "\n").utf8)
       let signature = try await keys.signature(of: text, by: key.stored, reason: reason)
       guard mine == page else { return }
@@ -97,6 +103,9 @@ public final class DevicePlaces {
     places = nil
     credit = nil
   }
+
+  /// Whether signing in again gives this device a key Apple confirms: a Mac before macOS 27 has no way to.
+  private var signInHelps: Bool { attester.isSupported }
 
   private static func words(_ error: any Error) -> String? {
     if error as? StepUpError == .declined || error is CancellationError { return nil }
