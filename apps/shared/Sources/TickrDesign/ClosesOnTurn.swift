@@ -25,11 +25,11 @@ private struct TurnWatch: UIViewControllerRepresentable {
     var active = false
     var close: @MainActor () -> Void = {}
 
-    override func willTransition(
-      to next: UITraitCollection, with coordinator: any UIViewControllerTransitionCoordinator
-    ) {
-      super.willTransition(to: next, with: coordinator)
-      guard active, next.verticalSizeClass != traitCollection.verticalSizeClass else { return }
+    /// A turn moves the screen's contents by a transform; a sheet dragged to another height does not.
+    /// An iPad keeps its sheets: its narrow window is as narrow once it is turned.
+    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+      super.viewWillTransition(to: size, with: coordinator)
+      guard active, traitCollection.userInterfaceIdiom == .phone, !coordinator.targetTransform.isIdentity else { return }
       dismiss(animated: false)
       close()
     }
