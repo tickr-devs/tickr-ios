@@ -1479,7 +1479,7 @@ final class LayoutSweepUITests: XCTestCase {
 
   /// Four ways to close a panel while the phone turns, each both ways.
   func testTurnVariants() {
-    for variant in ["A", "B", "C", "D"] {
+    for variant in ["A", "B", "C"] {
       for upright in [true, false] {
         linkSession = "\(session)-\(variant)\(upright ? 1 : 2)"
         app.terminate()

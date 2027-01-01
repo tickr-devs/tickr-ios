@@ -1,5 +1,4 @@
-app|b1118b4d286b1ebec3fca19f06fb824f21f83aea
+app|a80525ca9b7a38d599ac2705e425e8fa9d475e0f
 serve|link_server.py
-shoot|^iPad Pro|testPadUpright|en|light|foot-tab-en-light
-shoot|^iPad Pro|testPadSideways|es|dark|foot-tab-es-dark
-shoot|^iPhone \d+$|testPhoneWalk|en|light|foot-hand-en-light
+shoot|Pro Max|testTurnVariants|en|dark|closer-max-en-dark
+shoot|^iPhone \d+$|testTurnVariants|en|light|closer-hand-en-light
