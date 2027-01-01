@@ -56,6 +56,9 @@ final class LayoutSweepUITests: XCTestCase {
   private static let funnel = "home.funnel"
   private static let daySwitch = "home.daySwitch"
   private static let sheetClose = "card-sheet.close"
+  /// A drag that scrolls an open panel, from and to, in points from the corner of its X: it starts inside the
+  /// panel also where that is a popover, which a touch beside it closes.
+  private static let panelDrag = (from: CGVector(dx: -40, dy: 220), to: CGVector(dx: -40, dy: 60))
   /// The variable that has the system's log messages repeated in an app's output.
   private static let outputMirror = "OS_ACTIVITY_DT_MODE"
   /// The whole-screen chart's symbol, which opens the day's symbols (`FullChartID`).
@@ -243,7 +246,7 @@ final class LayoutSweepUITests: XCTestCase {
     }
     symbol.tap()
     sleep(Self.settle)
-    capture(app, "\(prefix)-landscape-tab\(Self.chartTab)-symbols")
+    capture(app, "\(prefix)-landscape-tab\(Self.chartTab)-symbols", panel: app.buttons[Self.sheetClose].firstMatch)
     closeSheet(app, Self.chartSymbol)
   }
 
@@ -363,11 +366,17 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// A picture of the screen, then more while it scrolls, until a swipe moves nothing any more.
-  private func capture(_ app: XCUIApplication, _ name: String) {
+  /// `close` is the X of an open panel: the panel is scrolled then, not the screen.
+  private func capture(_ app: XCUIApplication, _ name: String, panel close: XCUIElement? = nil) {
     var last = shot(name)
     for page in 1...Self.maxScrolls {
-      // The window's swipe: the app's own scrolls nothing in landscape on an iPhone without a Home button.
-      app.windows.firstMatch.swipeUp()
+      if let close {
+        let header = close.coordinate(withNormalizedOffset: .zero)
+        header.withOffset(Self.panelDrag.from).press(forDuration: 0, thenDragTo: header.withOffset(Self.panelDrag.to))
+      } else {
+        // The window's swipe: the app's own scrolls nothing in landscape on an iPhone without a Home button.
+        app.windows.firstMatch.swipeUp()
+      }
       sleep(1)
       let next = grid(XCUIScreen.main.screenshot())
       let changed = zip(last, next).count { abs(Int($0) - Int($1)) > Self.cellChange }
