@@ -1,4 +1,4 @@
-app|52809c8f9e24c481919f3092c51c64d60728cb49
+app|589da0dd64ccc04aa564674d3b6793ba7b78b4f8
 serve|link_server.py
-shoot|Pro Max|testTurnRules|en|light|rules-max
-shoot|^iPhone \d+$|testTurnRules|es|dark|rules-hand
+shoot|Pro Max|testTurnPanels|en|light|final-max
+shoot|^iPhone \d+$|testTurnPanels|es|dark|final-hand
