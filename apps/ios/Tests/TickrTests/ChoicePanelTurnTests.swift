@@ -50,4 +50,39 @@ struct ChoicePanelTurnTests {
     shown.open = true
     #expect(try await Self.comes { page.presentedViewController != nil })
   }
+
+  private struct OldForm: ViewModifier {
+    @Binding var open: Bool
+    @Environment(\.verticalSizeClass) private var height
+    private var sheet: Bool { height != .compact }
+    func body(content: Content) -> some View {
+      content
+        .sheet(isPresented: sheet ? $open : .constant(false)) { Color.clear }
+        .popover(isPresented: sheet ? .constant(false) : $open) {
+          Color.clear.frame(width: 100, height: 100).presentationCompactAdaptation(.popover)
+        }
+        .onChange(of: sheet) { open = false }
+    }
+  }
+
+  private struct OldPage: View {
+    @Bindable var shown: Shown
+    var body: some View { Color.clear.frame(width: 44, height: 44).modifier(OldForm(open: $shown.open)) }
+  }
+
+  @Test func oldStays() async throws {
+    let scene = try #require(UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first)
+    let window = UIWindow(windowScene: scene), shown = Shown()
+    let page = UIHostingController(rootView: OldPage(shown: shown))
+    window.traitOverrides.horizontalSizeClass = .compact
+    window.traitOverrides.verticalSizeClass = .regular
+    window.rootViewController = page
+    window.isHidden = false
+    defer { window.isHidden = true }
+    shown.open = true
+    try #require(try await Self.comes { page.presentedViewController != nil })
+    window.traitOverrides.verticalSizeClass = .compact
+    let closed = try await Self.comes { page.presentedViewController == nil }
+    withKnownIssue { #expect(closed) }
+  }
 }
