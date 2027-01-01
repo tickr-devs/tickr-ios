@@ -269,5 +269,8 @@ import Testing
   @Test func theFirstTipSaysTheDayIsAnExample() throws {
     let line = try #require(TourStep.paper.message(regular: false))
     #expect(line.key == "kit.tour.paperLine")
+    // The demo day stays after the tour: no promise of the bot's own data.
+    #expect(TourStep.paper.message(regular: false, dataBack: false)?.key == "kit.tour.paperDemoLine")
+    #expect(TourStep.today.message(regular: false, dataBack: false)?.key == TourStep.today.message(regular: false)?.key)
   }
 }

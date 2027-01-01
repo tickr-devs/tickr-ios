@@ -56,7 +56,11 @@ struct Connection: Equatable {
 
   /// Whether the phone shows the sign-in: the bot's own address without a sign-in. The demo day
   /// and a development address need none.
-  var needsSignIn: Bool { !showsDemo && needsAccount && !signedIn }
+  var needsSignIn: Bool { !showsDemo && guest }
+
+  /// Whether nobody is signed in at the bot's own address, whatever the demo day shows: the screens
+  /// then have no bot, account or devices to tell of.
+  var guest: Bool { needsAccount && !signedIn }
 
   /// Whether the address is the bot's own, reached with an account, whatever the demo day shows
   /// (`SignInState.accountNeeded`); not a development address or the Simulator's token.

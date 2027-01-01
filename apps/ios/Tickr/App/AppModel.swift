@@ -48,6 +48,8 @@ final class AppModel {
     didSet {
       guard connection != oldValue else { return }
       connection.save()
+      // The sign-in takes the screens' place: they come back without Settings over them.
+      if connection.needsSignIn { settingsShown = false }
       restart()
     }
   }
@@ -321,8 +323,10 @@ final class AppModel {
   }
 
   /// What the apps say about the link (board ConnState), counting down to the next read. Its
-  /// countdown and times follow the clock in the views; this follows the reads.
+  /// countdown and times follow the clock in the views; this follows the reads. Nothing while nobody
+  /// is signed in: there is no link to tell of, and Settings' account row says so itself.
   var connectionMessage: ConnectionMessage? {
+    guard !connection.needsSignIn else { return nil }
     let facts = LinkFacts(reads: reads, nextRead: nextReadAt, host: connection.url?.host() ?? "",
       device: SignInDevice.current.connectionDevice)
     return connectionState.message(facts, response: response, now: nextReadAt ?? now())

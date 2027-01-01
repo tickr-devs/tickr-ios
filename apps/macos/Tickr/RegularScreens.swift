@@ -197,6 +197,7 @@ private struct SidebarOverScreen: ViewModifier {
 private struct SettingsOverScreens: ViewModifier {
   @Environment(AppModel.self) private var model
   @State private var notifications = Container.shared.notificationPermission()
+  @Environment(\.guestSignIn) private var guestSignIn
   @Binding var shown: Bool
   let demoDay: Binding<Bool>
   /// The Dynamic Type size the screens are drawn at.
@@ -209,11 +210,37 @@ private struct SettingsOverScreens: ViewModifier {
           .dynamicTypeSize(typeSize)
           .readFailureContext(model)
           .environment(model)
+          .environment(\.guestSignIn, guestSignIn)
           .tint(Palette.info)
       }
       // The screen that asks for notifications is a sheet of its own, one at a time.
       .onChange(of: notifications.asking) { _, asking in
         if asking { shown = false }
+      }
+  }
+}
+
+extension View {
+  /// The iPad's Settings over the sign-in screen, at this app's page: what an iPad without an account
+  /// can set.
+  public func guestSettings(shown: Binding<Bool>, demoDay: Binding<Bool>) -> some View {
+    modifier(GuestSettings(shown: shown, demoDay: demoDay))
+  }
+}
+
+private struct GuestSettings: ViewModifier {
+  @State private var model = Container.shared.appModel()
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @Binding var shown: Bool
+  let demoDay: Binding<Bool>
+
+  func body(content: Content) -> some View {
+    content
+      .modifier(SettingsOverScreens(shown: $shown, demoDay: demoDay,
+        typeSize: typeSize.isAccessibilitySize ? typeSize : RegularScreens.macLikeTypeSize))
+      .environment(model)
+      .onChange(of: shown) { _, on in
+        if on { model.settingsTabRequest = .app }
       }
   }
 }

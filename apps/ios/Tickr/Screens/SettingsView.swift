@@ -49,20 +49,59 @@ struct SettingsView: View {
   @State private var updates = Container.shared.appUpdates()
   @Environment(\.dismiss) private var dismiss
   @Environment(\.prewarming) private var prewarming
+  @Environment(\.guestSignIn) private var guestSignIn
+  /// Where the screen was opened from: Home, or the sign-in.
+  var back = L10n.App.home
+
+  /// Nobody is signed in: the bot's screens have nothing to show. The tour's Settings tips stand on
+  /// their rows, so while it runs they are there, on the demo day.
+  private var guest: Bool { guestSignIn != nil && !tour.running }
 
   var body: some View {
     // The reader lets the tour's Settings tips scroll their row into view.
     ScrollViewReader { reader in
-      SettingsForm(L10n.Settings.title, back: L10n.App.home) {
-        SettingsCard(nil) { accountRow }.cardRise(step: Order.account.rawValue)
-        botCard.cardRise(step: Order.bot.rawValue)
+      SettingsForm(L10n.Settings.title, back: back) {
+        SettingsCard(nil) {
+          if guest, let guestSignIn { signInRow(guestSignIn) } else { accountRow }
+        }
+        .cardRise(step: Order.account.rawValue)
+        if !guest { botCard.cardRise(step: Order.bot.rawValue) }
         appCard.cardRise(step: Order.app.rawValue)
       }
       .tourScroll(reader, on: .settings, scrollView: true)
     }
     .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
     .task(id: model.connection.url) { if !prewarming { await model.refreshTradingRules() } }
-    .task { if !prewarming { await notifications.refresh() } }
+    .task { if !prewarming, guestSignIn == nil { await notifications.refresh() } }
+  }
+
+  /// In the account's place while nobody is signed in: the way to the sign-in.
+  private func signInRow(_ signIn: GuestSignIn) -> some View {
+    Button {
+      signIn()
+    } label: {
+      HStack(spacing: Tokens.Space.m) {
+        AccountAvatar(email: nil, side: Self.avatar)
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          Text(L10n.Settings.account)
+            .font(Tokens.Typography.headline)
+            .foregroundStyle(Palette.textPrimary)
+          Text(GuestWords.notSignedIn)
+            .font(Tokens.Typography.subheadline)
+            .foregroundStyle(Palette.textTertiary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Text(GuestWords.signIn)
+          .font(Tokens.Typography.subheadline.weight(.semibold))
+          .foregroundStyle(Palette.accentText)
+        Chevron().foregroundStyle(Palette.textQuaternary)
+      }
+      .padding(.vertical, Tokens.Space.xs)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier(Self.accountID)
   }
 
   private var accountRow: some View {
@@ -124,7 +163,7 @@ struct SettingsView: View {
         dismiss()
         tour.replay()
       } label: {
-        ReplayTourRow()
+        ReplayTourRow(seen: tour.seen)
       }
       .foregroundStyle(Palette.textPrimary)
       row(L10n.Settings.about, Self.aboutSymbol, .accent, id: Self.aboutID,
@@ -176,13 +215,17 @@ struct SettingsView: View {
   }
 }
 
-/// "Show the tour again": a button in a list of links, so it draws the chevron they have. The chevron
+/// "Show the tour again", or "Take the tour" for someone who has not seen it (`seen`): a button in a
+/// list of links, so it draws the chevron they have. The chevron
 /// stands beside the whole row, not in it as its value: the largest text sizes put a value under the
 /// name, while the links' own chevrons stay at the end.
 struct ReplayTourRow: View {
+  var seen = true
+
   var body: some View {
     HStack(spacing: Tokens.Space.s) {
-      SettingsRow(TourWords.replay, systemImage: SettingsView.helpSymbol, tone: .highlight) { EmptyView() }
+      SettingsRow(seen ? TourWords.replay : TourWords.take, systemImage: SettingsView.helpSymbol,
+        tone: .highlight) { EmptyView() }
         .frame(maxWidth: .infinity, alignment: .leading)
       Chevron().foregroundStyle(Palette.textQuaternary)
     }

@@ -12,6 +12,7 @@ struct TourTip: View {
   let step: TourStep
   /// The Mac's screens (on the Mac or an iPad): their own words where the iPhone's differ.
   let regular: Bool
+  @Environment(\.tourSaysDataBack) private var saysDataBack
 
   var body: some View {
     // All the words where they fit; where the room beside the target is smaller (a large
@@ -41,7 +42,7 @@ struct TourTip: View {
         .foregroundStyle(Palette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
-      if let message = step.message(regular: regular) {
+      if let message = step.message(regular: regular, dataBack: saysDataBack) {
         Text(Self.marked(message))
           .font(Tokens.Typography.subheadline)
           .foregroundStyle(Palette.textTertiary)

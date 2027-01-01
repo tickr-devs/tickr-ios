@@ -113,6 +113,28 @@ struct DemoDayTests {
     #expect(!AppModel(baseURL: bot, signedIn: true).accountSignedIn(signIn), "a development address has no account")
   }
 
+  @Test("Without a sign-in the Mac has a guest, on the demo day too; its switch is kept for the next launch")
+  func guest() throws {
+    #expect(!AppModel(baseURL: BotAddress.url, signedIn: true).guest)
+    #expect(!AppModel(baseURL: bot).guest, "a development address asks for no sign-in")
+    let defaults = try #require(UserDefaults(suiteName: "guest-demo-day"))
+    defaults.removePersistentDomain(forName: "guest-demo-day")
+    let model = AppModel(baseURL: BotAddress.url)
+    #expect(model.guest && model.needsSignIn)
+    model.switchDemoDay(true, defaults)
+    #expect(model.guest && model.demoDay && !model.needsSignIn)
+    #expect(defaults.bool(forKey: Defaults.demoDay))
+    model.switchDemoDay(false, defaults)
+    #expect(model.needsSignIn && !defaults.bool(forKey: Defaults.demoDay))
+  }
+
+  @Test("The tour watches no bot for a guest, whose reads would all be refused")
+  func guestTourWatchesNoBot() {
+    #expect(AppModel(baseURL: BotAddress.url).botEndpoint == nil)
+    #expect(AppModel(baseURL: BotAddress.url, signedIn: true).botEndpoint?.signedIn == true)
+    #expect(AppModel(baseURL: bot).botEndpoint?.baseURL == bot, "a development address asks for no sign-in")
+  }
+
   @Test("A confirmation names the bot; on the demo day the header's badge is its only demo sign")
   func confirmationNamesTheTarget() {
     #expect(BotControls.confirmation("Closes MVLD.", demo: false)

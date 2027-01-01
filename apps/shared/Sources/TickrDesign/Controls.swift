@@ -212,7 +212,6 @@ public struct WarningBanner: View {
   }
 
   public var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
     HStack(alignment: .top, spacing: Tokens.Space.m) {
       Image(systemName: symbol)
         .font(Tokens.Typography.symbol)
@@ -232,8 +231,16 @@ public struct WarningBanner: View {
       Spacer(minLength: 0)
     }
     .padding(Tokens.Space.m)
-    .background(tone.fill.opacity(Tokens.Opacity.wash), in: shape)
-    .overlay(shape.strokeBorder(tone.fill.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
+    .bannerGround(tone)
     .accessibilityElement(children: .combine)
+  }
+}
+
+public extension View {
+  /// The ground of a banner over a screen's content (`WarningBanner`): the tone's wash and border.
+  func bannerGround(_ tone: Tone) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
+    return background(tone.fill.opacity(Tokens.Opacity.wash), in: shape)
+      .overlay(shape.strokeBorder(tone.fill.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
   }
 }

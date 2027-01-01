@@ -28,6 +28,30 @@ import TickrScreens
     #expect(!Connection().demo(true).needsSignIn)
   }
 
+  @Test func aGuestIsOneWithoutASignInWhateverTheDemoShows() throws {
+    #expect(Connection().guest)
+    #expect(Connection().demo(true).guest && Connection().touring(true).guest)
+    #expect(!signedIn.guest && !signedIn.demo(true).guest)
+    // A development address asks for no sign-in.
+    let mac = try #require(URL(string: "http://127.0.0.1:8767"))
+    #expect(!Connection(address: mac).guest && !Connection(address: mac, demo: true).guest)
+  }
+
+  @Test func withoutAnAccountNoBarSpeaksOfTheLink() {
+    let app = AppModel()
+    app.connection = Connection()
+    #expect(app.connectionMessage == nil)
+    #expect(LinkMessage.Said.of(app, alarms: true) == nil)
+  }
+
+  @Test func theSignInClosesSettings() {
+    let app = AppModel()
+    app.connection = Connection().demo(true)
+    app.settingsShown = true
+    app.connection = Connection().demo(true).demo(false)
+    #expect(app.connection.needsSignIn && !app.settingsShown)
+  }
+
   @Test func theDemoDayDoesNotHideThatAnAccountIsNeeded() throws {
     #expect(Connection().needsAccount && Connection().demo(true).needsAccount)
     let mac = try #require(URL(string: "http://127.0.0.1:8767"))

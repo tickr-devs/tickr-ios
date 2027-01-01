@@ -147,10 +147,12 @@ public final class AppModel {
   /// password on the Mac, Face ID or the passcode on the iPad.
   @ObservationIgnored public var rulesOwner = RulesOwner.unset
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
-  /// "Demo day" switch is on, and the app shows no bot.
+  /// "Demo day" switch is on, and the app shows no bot, and while nobody is signed in at the bot's own
+  /// address, where nothing may be asked.
   public var botEndpoint: APIClient.Endpoint? {
     guard !demoSwitch else { return nil }
-    return APIClient.Endpoint(baseURL: address, token: token, signedIn: signedIn && address == BotAddress.url)
+    let bot = APIClient.Endpoint(baseURL: address, token: token, signedIn: signedIn && address == BotAddress.url)
+    return bot.waitsForSignIn ? nil : bot
   }
   /// Where every read and command of the screens goes: the address with its token.
   public var endpoint: APIClient.Endpoint {
