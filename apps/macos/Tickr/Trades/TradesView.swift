@@ -498,8 +498,6 @@ private struct TradesTable: View {
     }
     .padding(.horizontal, Self.rowInset)
     .padding(.vertical, Tokens.Space.s)
-    // The rows take new columns at once as the sidebar opens or closes; the titles go with them.
-    .transaction { $0.animation = nil }
   }
 
   /// The titles over the rows.
