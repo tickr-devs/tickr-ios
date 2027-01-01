@@ -366,7 +366,7 @@ size unchanged.
 | `popover` | 340 | Widest a detail popover grows (a live-flow stage's details); it narrows and wraps where the screen is narrower, never clips |
 | `ringHalo` | 60 | Reach of the halo behind a ring |
 | `glassShadowRadius` / `glassShadowOffset` | 7 / 4 | Soft shadow under a glass control (`glassSurface`: back capsule, header icons) |
-| `headerLink` | 24 (Mac) / 30 (iOS) | A card header link's capsule (`HeaderLink`); on iOS its touch target is `touchTarget` |
+| `headerLink` | 24 (Mac) / 30 (iOS) | A card header link's capsule (`HeaderLink`), as tall in the layout, so the card's padding stays the same above and below it; on iOS a touch answers over `touchTarget` around it (`touchReach()`) |
 | `footerLink` / `footerChip` | 36 (Mac) / 44 (iOS), 22 | A card footer link's row and its round chevron chip (`CardFooterLink`) |
 
 ## Motion (`Tokens.Motion`)

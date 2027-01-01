@@ -1707,7 +1707,8 @@ private struct BotSection: View {
 
 // MARK: right column
 
-private struct RiskRoomCard: View {
+/// The risk room, as tall as what it says: under its last line stands the card's own padding.
+struct RiskRoomCard: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
@@ -1740,7 +1741,6 @@ private struct RiskRoomCard: View {
             plannedLossUsd: risk.plannedLossUsd.value, notionalCapUsd: risk.positionNotionalCapUsd.value,
             dailyRoomUsd: model.dailyRoom), text: .money)
         }, summary: true, roomNote: RiskRoomText.roomNote(model.status))
-        Spacer(minLength: 0)
       } else if let error = model.settingsError {
         ReadFailureNote(L10n.ReadFailed.settings, detail: error, standsAlone: true)
       } else {

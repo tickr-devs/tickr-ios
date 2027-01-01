@@ -6,8 +6,9 @@ import SwiftUI
 /// (chevron only, no arrow).
 
 /// A card header's link: a capsule in its tone (`info` unless the card asks for another) holding an
-/// optional leading symbol, the title and the chevron. `Size.headerLink` tall; on iOS its touch
-/// target is at least `Size.touchTarget`. The title wraps rather than being cut. A link that
+/// optional leading symbol, the title and the chevron. `Size.headerLink` tall, in the
+/// layout too, so a card that starts or ends with one keeps its own padding; on iOS a touch answers
+/// over at least `Size.touchTarget` (`touchReach()`). The title wraps rather than being cut. A link that
 /// pushes a screen is a `NavigationLink` with a `HeaderLinkLabel`, styled `.headerLink()`.
 public struct HeaderLink: View {
   let label: HeaderLinkLabel
@@ -72,7 +73,8 @@ public struct HeaderLinkStyle: ButtonStyle {
       .frame(minHeight: Tokens.Size.headerLink)
       .background(tone.fill.opacity(hovered ? Tokens.Opacity.linkHover : Tokens.Opacity.wash), in: shape)
       .overlay(shape.strokeBorder(tone.fill.opacity(Tokens.Opacity.linkOutline), lineWidth: Tokens.Stroke.thin))
-      .touchTarget()
+      .contentShape(Rectangle())
+      .touchReach()
       .scaleEffect(configuration.isPressed ? Tokens.Motion.pressScale : 1)
       .onHover { hovered = $0 }
       .animation(Tokens.Motion.quick, value: hovered)
