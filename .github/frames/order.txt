@@ -1,4 +1,4 @@
-app|d04006c011a1095e3cfa8bc584f64dee6cced979
+app|cfcaba533adaab0cc86552d86b01897b2730fd65
 serve|link_server.py
 shoot|^iPhone \d+$|testTurnPanels|en|light|turn-hand-en-light
 shoot|Pro Max|testTurnPanels|es|dark|turn-max-es-dark
