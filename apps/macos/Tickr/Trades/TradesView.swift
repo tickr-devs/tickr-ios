@@ -460,10 +460,16 @@ private struct TradesTable: View {
     + TradeCellSize.spacing * CGFloat(Column.leastWidths.count - 1) + edgeInset * CardArrangement.paddedEdges
 
   #if os(iOS)
-  /// iPadOS's inset at each edge of the table and gap between two cells, in points (measured on frames
-  /// of iPadOS 27).
-  static let rowInset: CGFloat = 16
+  /// The system's inset at each edge of the table, on an iPad and on an unfolded iPhone, and its gap
+  /// between two cells, in points (measured on frames of iPadOS and iOS 27).
+  static let padRowInset: CGFloat = 16
+  static let phoneRowInset: CGFloat = 8
   static let cellGap: CGFloat = 8
+
+  /// The inset on this device.
+  private static var rowInset: CGFloat {
+    UIDevice.current.userInterfaceIdiom == .phone ? phoneRowInset : padRowInset
+  }
 
   /// Width the table takes for columns of these widths, in points: the columns grow with the text, the
   /// gaps between them and the insets do not.
