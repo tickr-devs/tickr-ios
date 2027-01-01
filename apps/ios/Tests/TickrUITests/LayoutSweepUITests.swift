@@ -58,7 +58,7 @@ final class LayoutSweepUITests: XCTestCase {
       launch(demo: "NO")
     }
     if tap("guest-demo-day") { frame("04-demo") }
-    if tap("home.settings") || tap("sidebar.settings") || tap("sidebar-settings") {
+    if tap("home.settings") || tap("sidebar.settings") || tap("Settings") {
       frame("05-demo-settings")
       if tap("settings.account") { frame("06-after-sign-in") }
       if tap("settings-tab-app") { frame("07-demo-appearance") }

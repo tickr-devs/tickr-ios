@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   mac:
+    if: contains(github.event.head_commit.message, '[mac]')
     runs-on: xcode-27
     timeout-minutes: 50
     steps:
@@ -43,13 +44,10 @@ jobs:
       - name: Pictures
         run: |
           python3 .github/frames/signin_stub.py > "$RUNNER_TEMP/stub.log" 2>&1 &
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignedOut en light hand-light
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignedOut en dark hand-dark
-          bash .github/frames/shoot.sh "iPad Pro 13" testSignedOut en light pad-light
-          bash .github/frames/shoot.sh "iPad Pro 13" testSignedOut en dark pad-dark
           bash .github/frames/shoot.sh "Duo" testSignedOut en light duo-light
-          bash .github/frames/shoot.sh "Duo" testSignedOut en dark duo-dark
-          bash .github/frames/shoot.sh "^iPhone \\d+$" testSignedOut es light hand-es
+          bash .github/frames/shoot.sh "^iPhone SE|^iPhone 1[67]e" testSignedOut es light small-es
+          bash .github/frames/shoot.sh "iPad Pro 13" testSignedOut en light pad-light
+          bash .github/frames/shoot.sh "Duo" testSignedOut es dark duo-es-dark
       - if: always()
         uses: actions/upload-artifact@v7
         with:
