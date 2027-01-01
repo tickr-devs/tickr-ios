@@ -124,19 +124,26 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
     #endif
   }
 
+  private var variant: String { UserDefaults.standard.string(forKey: "panelVariant") ?? "A" }
+
   func body(content: Content) -> some View {
     let sheetNow = openedAsSheet ?? sheet
     return content
       .sheet(isPresented: sheetNow ? $isPresented : .constant(false)) {
         sized(panel(false))
           .presentationSurface()
+          .background(TurnCloser(variant: variant) { isPresented = false })
       }
       .popover(isPresented: sheetNow ? .constant(false) : $isPresented) {
         panel(true)
           .presentationCompactAdaptation(.popover)
       }
       .onChange(of: isPresented) { _, open in openedAsSheet = open ? sheet : nil }
-      .onChange(of: sheet) { isPresented = false }
+      .onChange(of: sheet) {
+        print("PANEL sheet now \(sheet), open \(isPresented)")
+        isPresented = false
+      }
+      .onDisappear { print("PANEL button gone, open \(isPresented)") }
   }
 
   @ViewBuilder
@@ -304,3 +311,35 @@ public extension View {
     modifier(ChoicePresentation(isPresented: isPresented, height: fitsContent ? .fitted : .detents, panel: panel))
   }
 }
+
+#if os(iOS)
+/// Probe: closes the sheet it stands in once a turn has ended (B), or as it begins (C).
+private struct TurnCloser: UIViewControllerRepresentable {
+  let variant: String
+  let close: () -> Void
+
+  final class Watcher: UIViewController {
+    var variant = ""
+    var close: () -> Void = {}
+    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+      super.viewWillTransition(to: size, with: coordinator)
+      print("PANEL turn to \(size), variant \(variant)")
+      if variant == "C" { dismiss(animated: false); close() }
+      if variant == "B" {
+        coordinator.animate(alongsideTransition: nil) { _ in
+          MainActor.assumeIsolated { print("PANEL turned"); self.dismiss(animated: false); self.close() }
+        }
+      }
+    }
+  }
+
+  func makeUIViewController(context: Context) -> Watcher { Watcher() }
+  func updateUIViewController(_ watcher: Watcher, context: Context) { watcher.variant = variant; watcher.close = close }
+}
+#else
+private struct TurnCloser: View {
+  let variant: String
+  let close: () -> Void
+  var body: some View { EmptyView() }
+}
+#endif
