@@ -415,6 +415,9 @@ private struct TradesTable: View {
   /// The height of the table's rows as iPadOS lays them out, in points, without the `titles` above
   /// them; nil before the first layout.
   @State private var contentHeight: CGFloat?
+  /// The inset at each edge of the table, in points, read from its rows: the system picks it by device,
+  /// 16 on an iPad and 8 on an unfolded iPhone. The iPad's until the first row is laid out.
+  @State private var rowInset = Self.padRowInset
   #endif
   @Binding var selection: DayTrade.ID?
   /// The row under the pointer, tinted as one.
@@ -460,16 +463,18 @@ private struct TradesTable: View {
     + TradeCellSize.spacing * CGFloat(Column.leastWidths.count - 1) + edgeInset * CardArrangement.paddedEdges
 
   #if os(iOS)
-  /// iPadOS's inset at each edge of the table and gap between two cells, in points (measured on frames
-  /// of iPadOS 27).
-  static let rowInset: CGFloat = 16
+  /// iPadOS's inset at each edge of the table (see `rowInset`) and gap between two cells, in points
+  /// (measured on frames of iPadOS 27).
+  static let padRowInset: CGFloat = 16
   static let cellGap: CGFloat = 8
+  /// The space of the titles and the rows together, in which `rowInset` is read.
+  static let titledSpace = "trades-titled-table"
 
   /// Width the table takes for columns of these widths, in points: the columns grow with the text, the
   /// gaps between them and the insets do not.
   private func tableWidth(_ columns: [CGFloat]) -> CGFloat {
     columns.reduce(0, +) * growth + Self.cellGap * CGFloat(columns.count - 1)
-      + Self.rowInset * CardArrangement.paddedEdges
+      + rowInset * CardArrangement.paddedEdges
   }
 
   /// The widths of the columns beside the exit's, which takes the rest. Exact, so that `titles` stands
@@ -490,7 +495,7 @@ private struct TradesTable: View {
       Self.header(L10n.Trades.exit).frame(maxWidth: .infinity, alignment: .leading)
       Self.header(L10n.Trades.result).frame(width: columns.money, alignment: .leading)
     }
-    .padding(.horizontal, Self.rowInset)
+    .padding(.horizontal, rowInset)
     .padding(.vertical, Tokens.Space.s)
   }
 
@@ -500,6 +505,7 @@ private struct TradesTable: View {
       titles
       table.frame(height: tableHeight)
     }
+    .coordinateSpace(.named(Self.titledSpace))
   }
 
   /// How much larger iOS draws the table's text (callout, at the screen's Dynamic Type size) than
@@ -638,6 +644,14 @@ private struct TradesTable: View {
             Text(verbatim: Format.marketTime(trade.closedAt.date)).font(Tokens.Typography.calloutMono)
           }
         }
+        #if os(iOS)
+        // The first cell starts at the row's inset, where the titles start too.
+        .onGeometryChange(for: CGFloat?.self) { cell in
+          cell.bounds(of: .named(Self.titledSpace)).map { -$0.minX }
+        } action: { inset in
+          if let inset { rowInset = inset }
+        }
+        #endif
       }
       #if os(iOS)
       .width(columns.time)
