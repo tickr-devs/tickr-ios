@@ -86,9 +86,13 @@ public struct ChoiceHeader: View {
 }
 
 /// Presents one of the apps' own choice panels (p-nomenus): a bottom sheet on the iPhone (a
-/// compact width) and on the iPad at an accessibility text size, otherwise a popover from the view
-/// it is attached to on the iPad and the Mac. The panel
-/// is told which one it is in, for its popover width and height cap.
+/// compact width) held upright and at an accessibility text size anywhere, otherwise a popover from
+/// the view it is attached to: on the iPad, the Mac and an iPhone on its side. The text size is the
+/// panel's own: the whole-screen chart caps its text below the accessibility sizes
+/// (`CandleChart.largestText` in the iPhone app), its panels take that cap with it and open as
+/// popovers at every setting. The panel is told which one it is in, for its popover width and height
+/// cap. A panel that is open while the screen turns from one form to the other closes: its button may
+/// be gone from the turned screen, and a popover needs one to stand at.
 struct ChoicePresentation<Panel: View>: ViewModifier {
   /// How tall the bottom sheet is.
   enum Height {
@@ -103,30 +107,46 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
   let panel: @MainActor (_ popover: Bool) -> Panel
   #if os(iOS)
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
   #endif
+  /// Whether the open panel opened as a sheet; nil while none is open. It keeps that form until it has
+  /// closed: a presentation handed over to the other form in the middle of a turn stayed on the screen.
+  @State private var openedAsSheet: Bool?
 
-  /// The width is compact, or the text is at an accessibility size (the iPad then shows the
-  /// iPhone's layouts, and a popover's fixed width left a few words a line): a bottom sheet
-  /// rather than a popover.
+  /// The form for the screen as it is now.
   private var sheet: Bool {
     #if os(iOS)
-    sizeClass == .compact || typeSize.isAccessibilitySize
+    ChoiceLook.opensAsSheet(
+      narrow: sizeClass == .compact, short: verticalSizeClass == .compact, largeText: typeSize.isAccessibilitySize)
+    #else
+    false
+    #endif
+  }
+
+  /// Whether a turn takes an open sheet's form away: at an accessibility text size it stays a sheet.
+  private var sheetCloses: Bool {
+    #if os(iOS)
+    !typeSize.isAccessibilitySize
     #else
     false
     #endif
   }
 
   func body(content: Content) -> some View {
-    content
-      .sheet(isPresented: sheet ? $isPresented : .constant(false)) {
+    let sheetNow = openedAsSheet ?? sheet
+    return content
+      .sheet(isPresented: sheetNow ? $isPresented : .constant(false)) {
         sized(panel(false))
           .presentationSurface()
+          .closesOnTurn(sheetCloses) { isPresented = false }
       }
-      .popover(isPresented: sheet ? .constant(false) : $isPresented) {
+      .popover(isPresented: sheetNow ? .constant(false) : $isPresented) {
         panel(true)
           .presentationCompactAdaptation(.popover)
       }
+      .onChange(of: isPresented) { _, open in openedAsSheet = open ? sheet : nil }
+      .onChange(of: sheet) { isPresented = false }
   }
 
   @ViewBuilder
@@ -283,10 +303,10 @@ private struct SwitchRowStyle: ToggleStyle {
 }
 
 public extension View {
-  /// Opens a panel of the apps' own from this view while `isPresented`: a bottom sheet on the
-  /// iPhone and on the iPad at an accessibility text size, fitted to its content (`fitsContent`)
-  /// or at the medium and large heights, otherwise a popover from this view on the iPad and the
-  /// Mac. `panel` gets whether it is in a popover.
+  /// Opens a panel of the apps' own from this view while `isPresented`: a bottom sheet on an
+  /// upright iPhone and at an accessibility text size, fitted to its content (`fitsContent`) or at
+  /// the medium and large heights, otherwise a popover from this view on the iPad, the Mac and an
+  /// iPhone on its side. `panel` gets whether it is in a popover.
   func choicePanel<Panel: View>(
     isPresented: Binding<Bool>, fitsContent: Bool = true,
     @ViewBuilder panel: @escaping @MainActor (_ popover: Bool) -> Panel
