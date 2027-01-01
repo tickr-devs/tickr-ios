@@ -465,7 +465,7 @@ private struct TradesTable: View {
   #if os(iOS)
   /// iPadOS's inset at each edge of the table (see `rowInset`) and gap between two cells, in points
   /// (measured on frames of iPadOS 27).
-  static let padRowInset: CGFloat = 16
+  static let padRowInset: CGFloat = 40
   static let cellGap: CGFloat = 8
   /// The space of the titles and the rows together, in which `rowInset` is read.
   static let titledSpace = "trades-titled-table"
