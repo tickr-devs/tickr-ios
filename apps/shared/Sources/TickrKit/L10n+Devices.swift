@@ -84,4 +84,41 @@ public enum DeviceText {
   public static func active(_ when: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.devices.active", defaultValue: "Active \(when)", bundle: L10n.bundle)
   }
+  /// Shows where each device signed in from, after Face ID or Touch ID.
+  public static var showPlaces: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.showPlaces", defaultValue: "Show city and IP", bundle: L10n.bundle)
+  }
+  public static var placesLine: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.placesLine",
+      defaultValue: "Shown on this page only, never saved.", bundle: L10n.bundle)
+  }
+  /// What the check is asked for, as the system's question ends: "Tickr.bot" is trying to …
+  public static var placesReason: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.placesReason",
+      defaultValue: "show the city and IP of your devices", bundle: L10n.bundle)
+  }
+  /// This device's key for the check no longer holds.
+  public static var placesSignIn: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.placesSignIn",
+      defaultValue: "Sign in again on this device to see them.", bundle: L10n.bundle)
+  }
+  public static var signedInFrom: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.signedInFrom", defaultValue: "Signed in from", bundle: L10n.bundle)
+  }
+  public static var lastFrom: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.lastFrom", defaultValue: "Last used from", bundle: L10n.bundle)
+  }
+  /// In a device's line, after its activity.
+  public static var placeUnknown: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.placeUnknown", defaultValue: "location unknown", bundle: L10n.bundle)
+  }
+  /// Beside "Signed in from" where the bot keeps no address.
+  public static var placeNotKnown: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.placeNotKnown", defaultValue: "Not known", bundle: L10n.bundle)
+  }
+  /// Under the lists, before the credit of the place file.
+  public static var placesNote: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.placesNote",
+      defaultValue: "Approximate network location. A VPN can place it far away.", bundle: L10n.bundle)
+  }
 }

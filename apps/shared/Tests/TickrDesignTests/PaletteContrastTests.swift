@@ -73,7 +73,7 @@ import TickrKit
         ("refusal \(name)", RGB(Swatch.warningText, appearance), fill),
       ]
     }
-    let tones: [Tone] = [.neutral, .accent, .profit, .loss, .warning, .highlight]
+    let tones: [Tone] = [.neutral, .accent, .profit, .loss, .warning, .info, .highlight]
     return words + [("title pressed", primary, pressed)] + tones.map { tone in
       ("\(tone) held", primary, RGB(tone.tileSwatch, appearance).over(pressed, opacity: buttons.holdFill))
     }

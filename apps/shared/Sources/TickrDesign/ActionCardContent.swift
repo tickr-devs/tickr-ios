@@ -9,6 +9,8 @@ struct ActionCardContent {
   let done: Text
   let consequence: Text
   let symbol: String
+  /// Drawn on the tile in place of `symbol`.
+  var glyph: DesignGlyph?
   let tone: Tone
   let held: Bool
   let doneLine: Text
@@ -16,6 +18,8 @@ struct ActionCardContent {
   let busyLine: Text
   /// `doneLine` stands under the button from the send on, not only once the command is done.
   var doneLineOnceSent = false
+  /// The check a tap opens ("Face ID"), as its second line.
+  var asks: Text?
 
   /// The line under the button in `phase`, and the one it also keeps room for: the line changes and
   /// nothing below it moves.
@@ -45,7 +49,8 @@ struct ActionCardContent {
       return phase == .ready && held && !holding ? .plain(Text(ButtonText.hold)) : nil
     }
     return switch phase {
-    case .ready: held ? .plain(Text(holding ? ButtonText.keepHolding : ButtonText.hold)) : nil
+    case .ready where held: .plain(Text(holding ? ButtonText.keepHolding : ButtonText.hold))
+    case .ready: asks.map(ButtonLine.plain)
     case .loading: .plain(busyLine)
     case .done: nil
     }
