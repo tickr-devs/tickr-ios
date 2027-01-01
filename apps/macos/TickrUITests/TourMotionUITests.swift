@@ -32,9 +32,9 @@ final class TourMotionUITests: XCTestCase {
   /// How far, in points, the new tip may move once shown (rounding of its frame).
   static let still: CGFloat = 1
   /// Half the widest tip (Tokens.Tour.tipWidth), in points: the title's corner is no farther than
-  /// this from the middle of its tip. A tip grows about
-  /// its middle as it shows (Tokens.Tour.tipShowScale), so while the title is still smaller by some
-  /// share, its corner is off its place by that share of this distance.
+  /// this from the middle of its tip. A tip grows about its middle as it shows
+  /// (Tokens.Tour.tipShowScale), so while the title is still smaller by some share, its corner is
+  /// off its place by at most that share of this distance.
   static let reach: CGFloat = 135
 
   override func setUpWithError() throws {

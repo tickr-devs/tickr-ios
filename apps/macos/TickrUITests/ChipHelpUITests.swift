@@ -55,11 +55,10 @@ final class ChipHelpUITests: XCTestCase {
   @MainActor
   func testTheMovingRowShowsAChipsHelpEachTime() {
     let app = launch()
-    let strip = row(app)
+    // The chips' own place: macOS 27.3 gives the scroll view around them (the one the marquee tells
+    // accessibility of, which is never drawn) an empty frame.
+    let strip = row(app).otherElements.firstMatch
     XCTAssertTrue(strip.waitForExistence(timeout: Self.timeout), "chips\n\(app.debugDescription)")
-    // The row exists a moment before it is laid out; until then its frame is empty.
-    let shown = Date()
-    while strip.frame.width <= Self.step, Date().timeIntervalSince(shown) < Self.timeout {}
     let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
     for visit in 1...Self.visits {
       let found = stride(from: Self.step, to: strip.frame.width, by: Self.step).contains { along in
