@@ -502,20 +502,18 @@ private struct TradesTable: View {
 
   /// The titles over the rows. As the sidebar opens or closes the rows take the new width at once,
   /// while a view that stays glides to it: the titles are new ones at each width, shown without an
-  /// animation, so each stays over its values. Hidden ones keep their place in the stack: for a moment
-  /// the old and the new titles are both there, and in the stack itself they moved each other.
+  /// animation, so each stays over its values. The table and its titles are placed as one
+  /// (`geometryGroup`): where the cards change between beside and under each other, the screen's
+  /// paddings swap, and titles without an animation took the one before the other.
   private var titledTable: some View {
     VStack(spacing: 0) {
       titles
-        .hidden()
-        .overlay {
-          titles
-            .id(cardWidth)
-            .transition(.identity)
-            .transaction { $0.animation = nil }
-        }
+        .id(cardWidth)
+        .transition(.identity)
+        .transaction { $0.animation = nil }
       table.frame(height: tableHeight)
     }
+    .geometryGroup()
   }
 
   /// How much larger iOS draws the table's text (callout, at the screen's Dynamic Type size) than
