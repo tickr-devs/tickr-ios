@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'recover') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios') || contains(inputs.sets, 'matchios') || contains(inputs.sets, 'cardsios') || contains(inputs.sets, 'restios')
+    if: contains(inputs.sets, 'strip') || contains(inputs.sets, 'sheet') || contains(inputs.sets, 'label') || contains(inputs.sets, 'phone') || contains(inputs.sets, 'pad') || contains(inputs.sets, 'start') || contains(inputs.sets, 'second') || contains(inputs.sets, 'words') || contains(inputs.sets, 'signin') || contains(inputs.sets, 'recover') || contains(inputs.sets, 'linkios') || contains(inputs.sets, 'linktab') || contains(inputs.sets, 'linkring') || contains(inputs.sets, 'linkrest') || contains(inputs.sets, 'tabdark') || contains(inputs.sets, 'silenttab') || contains(inputs.sets, 'oldstop') || contains(inputs.sets, 'hoursios') || contains(inputs.sets, 'rowsios') || contains(inputs.sets, 'moneyios') || contains(inputs.sets, 'cutios') || contains(inputs.sets, 'zoomios') || contains(inputs.sets, 'stopios') || contains(inputs.sets, 'staysios') || contains(inputs.sets, 'dotsios') || contains(inputs.sets, 'matchios') || contains(inputs.sets, 'cardsios') || contains(inputs.sets, 'restios') || contains(inputs.sets, 'looksios')
     runs-on: xcode-27
     timeout-minutes: 150
     steps:
@@ -341,6 +341,15 @@ jobs:
             bash .github/frames/shoot.sh "iPad Pro 1[13]" testRestPad en light rest-tab-en
             bash .github/frames/shoot.sh "iPad Pro 1[13]" testRestPad es dark rest-tab-es
           fi
+      - name: The last approved looks, iPhone, Pro Max and iPads
+        if: contains(inputs.sets, 'looksios')
+        run: |
+          pkill -f link_server.py || true; sleep 1
+          python3 .github/frames/link_server.py > "$RUNNER_TEMP/link.log" 2>&1 &
+          bash .github/frames/shoot.sh "^iPhone \\d+$" testLooks en light looks-hand-en
+          bash .github/frames/shoot.sh "iPhone.*Pro Max" testLooks es dark looks-max-es
+          bash .github/frames/shoot.sh "iPad Pro 1[13]" testLooks es dark looks-tab-es
+          bash .github/frames/shoot.sh "iPad mini" testLooks en light looks-mini-en
       - name: The zoom after another tab, iPhone
         if: contains(inputs.sets, 'staysios')
         run: |

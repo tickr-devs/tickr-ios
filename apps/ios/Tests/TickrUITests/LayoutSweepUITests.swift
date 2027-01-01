@@ -1588,6 +1588,59 @@ final class LayoutSweepUITests: XCTestCase {
     }
   }
 
+  /// The chart's panels while the phone turns, sideways Symbols and Home, a command's answer (iPhone);
+  /// Close all of two, the upright chart and the titles of the day's trades (iPad).
+  func testLooks() {
+    if pad {
+      words(1, "open")
+      linkSession = "\(session)-1"
+      frame("all-before")
+      hold(["Close all", "Cerrar todo", "Cerrar las"])
+      watch("all", 26)
+      launch(at: Self.demo)
+      sleep(8)
+      if section("trades") { frame("trades") }
+      let show = app.buttons.matching(NSPredicate(format: "label IN %@", ["Show Sidebar", "Mostrar barra lateral"])).firstMatch
+      if show.exists, show.isHittable { show.tap(); sleep(3) }
+      frame("trades-sidebar")
+      if section("chart") { frame("chart") }
+      if section("overview") { pages("overview", 3) }
+      return
+    }
+    launch(at: Self.demo)
+    sleep(8)
+    if go("tab.chart") {
+      let panels = [("tools", word("Chart tools", "Herramientas del gráfico")), ("type", word("Chart type", "Tipo de gráfico")),
+        ("minutes", word("Minutes per candle", "Minutos por vela"))]
+      for (name, title) in panels {
+        guard go(title) else { print(app.debugDescription); continue }
+        frame("\(name)-1-upright")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(4)
+        frame("\(name)-2-turned")
+        if go(title) { frame("\(name)-3-sideways") }
+        XCUIDevice.shared.orientation = .portrait
+        sleep(4)
+        frame("\(name)-4-turned-back")
+        if go(title) { frame("\(name)-5-upright") }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        sleep(2)
+      }
+    }
+    launch(at: Self.demo)
+    sleep(8)
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    pages("home", 4)
+    if go("home.funnel"), go("funnel.stage") { frame("symbols") }
+    XCUIDevice.shared.orientation = .portrait
+    words(2, "open")
+    linkSession = "\(session)-2"
+    openSettings()
+    hold(["Pause new entries", "Pausar nuevas"])
+    watch("pause", 10)
+  }
+
   /// The choice of a broker account (iPhone), an open position without a stop in the trades of the day (iPad).
   func testRestLast() {
     if pad {
