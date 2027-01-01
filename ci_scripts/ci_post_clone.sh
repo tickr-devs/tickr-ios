@@ -29,6 +29,12 @@ fi
 echo "Xcode $have"
 
 # The checks around the action itself, the same scripts GitHub runs. A failure fails the build.
+# The workflow "Mac" only runs UI tests, the ones .github/frames/mac-tests.txt names.
+if [ "$CI_WORKFLOW" = Mac ]; then
+  python3 .github/frames/mac-select.py
+  exit 0
+fi
+
 case "$CI_PRODUCT_PLATFORM" in
   iOS)
     apps/ios/scripts/check-project.sh
