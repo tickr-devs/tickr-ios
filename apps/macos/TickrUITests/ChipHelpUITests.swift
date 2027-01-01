@@ -57,6 +57,9 @@ final class ChipHelpUITests: XCTestCase {
     let app = launch()
     let strip = row(app)
     XCTAssertTrue(strip.waitForExistence(timeout: Self.timeout), "chips\n\(app.debugDescription)")
+    // The row exists a moment before it is laid out; until then its frame is empty.
+    let shown = Date()
+    while strip.frame.width <= Self.step, Date().timeIntervalSince(shown) < Self.timeout {}
     let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
     for visit in 1...Self.visits {
       let found = stride(from: Self.step, to: strip.frame.width, by: Self.step).contains { along in
