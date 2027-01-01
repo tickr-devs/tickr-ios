@@ -255,6 +255,21 @@ import TickrScreens
     #expect(ScreenBarMetrics.titleWraps(L10n.Settings.account, page: large, at: .accessibility1))
   }
 
+  /// On an iPhone's side the bar takes a line under its title only where the line stands whole: the
+  /// day and time beside a search field, never a sentence, and not on the smallest iPhone.
+  @MainActor @Test func aLineUnderTheTitleIsNeverCut() {
+    let context = "Wed Nov 25 · 10:48 ET"
+    let ends: [CGFloat] = [100, SymbolsView.barSearch]
+    let phone = ScreenBarMetrics.barRoom(page: 750, insets: 124)
+    let small = ScreenBarMetrics.barRoom(page: 667, insets: 0)
+    #expect(phone == 750)
+    #expect(small < 667)
+    #expect(ScreenBarMetrics.subtitleFits(context, beside: ends, room: phone))
+    #expect(ScreenBarMetrics.subtitleFits(context, beside: ends, room: nil))
+    #expect(!ScreenBarMetrics.subtitleFits(context, beside: ends, room: small))
+    #expect(!ScreenBarMetrics.subtitleFits("Wed Nov 25 · no discovery pass recorded for this day", beside: ends, room: phone))
+  }
+
   /// On a folded Duo, whose title would share the bar's row with a message, every pushed page has its
   /// name over the content, before the page is laid out too.
   @Test func aPushedScreensNameLeavesTheRowOfAFoldedDuo() {

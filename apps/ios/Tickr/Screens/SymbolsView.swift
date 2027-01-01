@@ -6,7 +6,9 @@ import TickrKit
 // the funnel stage it got to, with why each one stopped in short, and the fast movers. A funnel
 // stage or the Fast movers card's "Show all" pushes it on that tab; "‹ Home" goes back. The funnel
 // tabs scroll sideways; a menu sorts the rows. A tap on a row pushes the symbol's detail. The rows
-// are the full list, never capped; texts wrap, never cut.
+// are the full list, never capped; texts wrap, never cut. On an iPhone's side the date and the
+// search move into the bar (a date the bar has no room for stands under the caption), the caption
+// stands beside the switch and a row takes one line, so the list gets most of the screen.
 
 struct SymbolsView: View {
   @Environment(AppModel.self) private var model
@@ -24,6 +26,8 @@ struct SymbolsView: View {
   @State private var showsSort = false
   /// Whether the search field is typed in.
   @FocusState private var typing: Bool
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// Accessibility id of the screen, for the UI tests.
   static let id = "symbols"
@@ -38,6 +42,14 @@ struct SymbolsView: View {
   /// The columns the sort chips offer, as the table's titles name them.
   static let sortColumns: [SymbolsColumn] = [.stage, .change, .last, .symbol, .screener, .atr, .volume, .dollars, .time]
 
+  /// Width of the search field in the bar of a screen on its side, in points.
+  static let barSearch: CGFloat = 300
+  /// Widest the switch gets beside its caption on a screen on its side, in points.
+  static let sideSwitch: CGFloat = 430
+
+  /// The iPhone is on its side, and the text leaves room for the parts to share rows.
+  private var sideways: Bool { verticalSizeClass == .compact && !typeSize.stacksRows }
+
   /// The tab and the search are kept across a fold (`OpenPlaces`).
   private var tab: SymbolsTab { places.symbolsTab ?? leaving ?? .stage(.screeners) }
   private var search: String { places.symbolsSearch }
@@ -46,15 +58,19 @@ struct SymbolsView: View {
 
   var body: some View {
     Screen(L10n.Symbols.title, back: L10n.App.home) {
-      Text(verbatim: context)
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textQuaternary)
-        .fixedSize(horizontal: false, vertical: true)
-      searchField
+      EmptyView()
+    } actions: {
+      if sideways { searchField.frame(width: Self.barSearch) }
+    } content: {
+      if !sideways {
+        ContextLine(text: context)
+        searchField
+      }
       tabs
       controls
       list
     }
+    .sideSubtitle(sideways ? context : "")
     .accessibilityIdentifier(Self.id)
     .refreshable {
       await model.pull(AppModel.LiveOwner.flow)
@@ -102,6 +118,8 @@ struct SymbolsView: View {
           .accessibilityLabel(Text(L10n.Symbols.search))
           .textInputAutocapitalization(.characters)
           .autocorrectionDisabled()
+          // The bar tints its own items.
+          .foregroundStyle(Palette.textPrimary)
       }
       .font(Tokens.Typography.calloutMono)
     }
@@ -170,9 +188,9 @@ struct SymbolsView: View {
     SymbolsBoard.count(item, symbols: model.symbols, movers: model.movers).map(String.init) ?? Format.missing
   }
 
-  /// The All / Passed / Dropped here switch with counts and the stage's caption under it, or the
-  /// fast movers' caption with an "i" that opens their rule under it (mockup IOSSymbols); then
-  /// the sort button, whose chips open under them.
+  /// The All / Passed / Dropped here switch with counts and the stage's caption under it (beside
+  /// it on an iPhone's side), or the fast movers' caption with an "i" that opens their rule under it
+  /// (mockup IOSSymbols); then the sort button, whose chips open under them.
   private var controls: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       HStack(alignment: .center, spacing: Tokens.Space.s) {
@@ -180,21 +198,20 @@ struct SymbolsView: View {
           SegmentSwitch(options: SymbolsFilter.allCases.map { ($0, Text(SymbolsText.filterCount($0, filterCount($0)))) },
             selection: $filter)
             .accessibilityLabel(Text(L10n.Symbols.show))
+            .frame(maxWidth: sideways ? Self.sideSwitch : nil)
+          if sideways {
+            sideCaption
+            Spacer(minLength: 0)
+          }
         } else {
-          Text(verbatim: SymbolsBoard.caption(tab, symbols: model.symbols))
-            .font(Tokens.Typography.annotation)
-            .foregroundStyle(Palette.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
+          if sideways { sideCaption } else { caption }
           if fastRule != nil { ruleButton }
           Spacer(minLength: 0)
         }
         sortMenu
       }
       if case .stage = tab {
-        Text(verbatim: SymbolsBoard.caption(tab, symbols: model.symbols))
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textTertiary)
-          .fixedSize(horizontal: false, vertical: true)
+        if !sideways { caption }
       } else if showsRule, let fastRule {
         Text(verbatim: fastRule)
           .font(Tokens.Typography.annotation)
@@ -206,6 +223,23 @@ struct SymbolsView: View {
         sortChips
           .transition(.opacity)
       }
+    }
+  }
+
+  /// What the tab lists, in one sentence.
+  private var caption: some View {
+    Text(verbatim: SymbolsBoard.caption(tab, symbols: model.symbols))
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle(Palette.textTertiary)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// On an iPhone's side: the caption, and under it the date where the bar does not show it. Beside the
+  /// switch it moves nothing on the page when it comes and goes.
+  private var sideCaption: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      caption
+      SideContext(text: context)
     }
   }
 
@@ -302,12 +336,12 @@ struct SymbolsView: View {
     return VStack(alignment: .leading, spacing: 0) {
       LazyVStack(alignment: .leading, spacing: 0) {
         if loading {
-          // Two-line rows in the rows' own columns and padding (mockup v102); the rows take
-          // their place at once (`loadsInPlace` below).
+          // Rows in the rows' own columns, lines and padding (mockup v102); the rows take their
+          // place at once (`loadsInPlace` below).
           Skeleton(L10n.Common.loading) {
             VStack(alignment: .leading, spacing: 0) {
               ForEach(0..<SymbolsSkeleton.rows, id: \.self) { index in
-                SymbolsSkeleton.row(index)
+                SymbolsSkeleton.row(index, sideways: sideways)
               }
             }
           }
@@ -316,7 +350,7 @@ struct SymbolsView: View {
           Button {
             selected = SelectedSymbol(id: line.symbol)
           } label: {
-            SymbolListRow(line: line, fastMovers: fastMovers)
+            SymbolListRow(line: line, fastMovers: fastMovers, sideways: sideways)
           }
           .buttonStyle(.plain)
           .accessibilityHint(Text(L10n.Symbols.rowHint))
@@ -371,20 +405,46 @@ private struct SelectedSymbol: Identifiable, Hashable {
 
 // MARK: - rows
 
+/// The day and the time of the latest discovery pass, or why there is none; wraps, never cut.
+private struct ContextLine: View {
+  let text: String
+
+  var body: some View {
+    Text(verbatim: text)
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textQuaternary)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// The same on an iPhone's side, only where the bar does not show it whole.
+private struct SideContext: View {
+  @Environment(\.subtitleInBar) private var inBar
+  let text: String
+
+  var body: some View {
+    if !inBar { ContextLine(text: text) }
+  }
+}
+
 /// One row (mockup IOSSymbols): the symbol, its badge, then the price, change and time on the
 /// right; the stage track with the stage name in the outcome's colour and why in short; on the
-/// Fast movers tab the bar's signals that fired. A chevron, as the row pushes the detail. Every text wraps; none is cut.
+/// Fast movers tab the bar's signals that fired. On an iPhone's side the track stands between the
+/// symbol and the figures, all on one line where they fit. A chevron, as the row pushes the detail. Every text wraps; none is cut.
 private struct SymbolListRow: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
   let line: SymbolsLine
   let fastMovers: Bool
+  let sideways: Bool
 
   /// The line's price and change: live where the bot's quotes hold the symbol.
   private var shown: SymbolsPrice { SymbolsBoard.shown(line, live: model.livePrice(line.symbol)) }
 
   /// Width of the change on the first line, in points (the design's).
   static let changeWidth: CGFloat = 66
+  /// Least width of the symbol on a screen on its side, in points, so the tracks line up.
+  static let sideName: CGFloat = 80
   /// The time is as wide as its clock ("09:32") in its font, on one line, never a set width.
   static let timeShapes = FigureShapes.shapes([ClockText.minutes(.distantPast)])
 
@@ -392,35 +452,21 @@ private struct SymbolListRow: View {
     let row = line.row
     HStack(spacing: Tokens.Space.s) {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        // The figures stay on the symbol's line while they fit; at the largest text sizes they
-        // move under it, each whole (a price or a change never breaks inside its number).
-        ViewThatFits(in: .horizontal) {
-          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-            name
-            Spacer(minLength: 0)
-            figures
-          }
-          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            name
-            ChipFlow(spacing: Tokens.Space.s) { figureParts }
-          }
-        }
-        if let row {
-          // From XXL the why stands under the track: beside it, it was left a column a letter
-          // wide ("watching for its setup" one letter per line).
-          if typeSize.stacksRows {
-            VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-              // Its stage's name wraps here: at its own width a Spanish name ran the row,
-              // chevron and all, past the card's edge.
-              track(row).fixedSize(horizontal: false, vertical: true)
-              why(row)
-            }
-          } else {
+        if sideways {
+          ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-              track(row).fixedSize()
-              why(row)
+              name.frame(minWidth: Self.sideName, alignment: .leading)
+              if let row {
+                track(row).fixedSize()
+                why(row)
+              }
+              Spacer(minLength: 0)
+              figures
             }
+            twoLines(row)
           }
+        } else {
+          twoLines(row)
         }
         // On the Fast movers tab only the signals that fired (mockup IOSSymbols).
         if fastMovers, let mover = line.mover {
@@ -439,6 +485,42 @@ private struct SymbolListRow: View {
     .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+
+  /// The symbol with its figures, then the track and why under them.
+  private func twoLines(_ row: SymbolRowV1?) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      // The figures stay on the symbol's line while they fit; at the largest text sizes they
+      // move under it, each whole (a price or a change never breaks inside its number).
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          name
+          Spacer(minLength: 0)
+          figures
+        }
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          name
+          ChipFlow(spacing: Tokens.Space.s) { figureParts }
+        }
+      }
+      if let row {
+        // From XXL the why stands under the track: beside it, it was left a column a letter
+        // wide ("watching for its setup" one letter per line).
+        if typeSize.stacksRows {
+          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+            // Its stage's name wraps here: at its own width a Spanish name ran the row,
+            // chevron and all, past the card's edge.
+            track(row).fixedSize(horizontal: false, vertical: true)
+            why(row)
+          }
+        } else {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            track(row).fixedSize()
+            why(row)
+          }
+        }
+      }
+    }
   }
 
   private func track(_ row: SymbolRowV1) -> some View {
@@ -491,9 +573,10 @@ private struct SymbolListRow: View {
   }
 }
 
-/// The Symbols list while its rows load (mockup v102): two-line skeleton rows in `SymbolListRow`'s
-/// shape — the symbol and its badge, the price, the change and the time in the row's own column
-/// widths; the stage track, the stage and why under them; the chevron's room.
+/// The Symbols list while its rows load (mockup v102): skeleton rows in `SymbolListRow`'s shape — the
+/// symbol and its badge, the price, the change and the time in the row's own column widths; the stage
+/// track, the stage and why under them; the chevron's room. On an iPhone's side one line, as the row:
+/// the symbol, the track, the stage and why, then the figures.
 @MainActor
 private enum SymbolsSkeleton {
   /// Skeleton rows in the list, as the board's.
@@ -513,26 +596,24 @@ private enum SymbolsSkeleton {
   static let trackHeight: CGFloat = 10
   static let stage: CGFloat = 58
 
-  static func row(_ index: Int) -> some View {
+  static func row(_ index: Int, sideways: Bool) -> some View {
     let pick = { (widths: [CGFloat]) in widths[index % widths.count] }
     return HStack(spacing: Tokens.Space.s) {
-      VStack(alignment: .leading, spacing: Tokens.Space.s) {
-        HStack(spacing: Tokens.Space.s) {
-          SkeletonBlock(.block(height: symbolHeight), width: pick(symbols))
-          SkeletonBlock(.pill, width: pick(badges))
-          Spacer(minLength: 0)
-          SkeletonBlock(.block(height: priceHeight), width: pick(prices))
-          SkeletonBlock(.line, width: change).frame(width: SymbolListRow.changeWidth, alignment: .trailing)
-          SteadyFigure("", shapes: SymbolListRow.timeShapes)
-            .font(Tokens.Typography.annotation)
-            .monospacedDigit()
-            .hidden()
-            .overlay { SkeletonBlock(.line) }
-        }
-        HStack(spacing: Tokens.Space.s) {
-          SkeletonBlock(.block(height: trackHeight), width: track)
-          SkeletonBlock(.line, width: stage)
-          SkeletonBlock(.line, width: pick(whys))
+      if sideways {
+        SkeletonBlock(.block(height: symbolHeight), width: pick(symbols))
+          .frame(minWidth: SymbolListRow.sideName, alignment: .leading)
+        stageParts(why: pick(whys))
+        Spacer(minLength: 0)
+        figures(price: pick(prices))
+      } else {
+        VStack(alignment: .leading, spacing: Tokens.Space.s) {
+          HStack(spacing: Tokens.Space.s) {
+            SkeletonBlock(.block(height: symbolHeight), width: pick(symbols))
+            SkeletonBlock(.pill, width: pick(badges))
+            Spacer(minLength: 0)
+            figures(price: pick(prices))
+          }
+          HStack(spacing: Tokens.Space.s) { stageParts(why: pick(whys)) }
         }
       }
       Chevron().hidden()
@@ -541,6 +622,24 @@ private enum SymbolsSkeleton {
     .padding(.vertical, Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
     .overlay(alignment: .top) { SkeletonGridLine() }
+  }
+
+  /// The price, the change and the time.
+  @ViewBuilder private static func figures(price: CGFloat) -> some View {
+    SkeletonBlock(.block(height: priceHeight), width: price)
+    SkeletonBlock(.line, width: change).frame(width: SymbolListRow.changeWidth, alignment: .trailing)
+    SteadyFigure("", shapes: SymbolListRow.timeShapes)
+      .font(Tokens.Typography.annotation)
+      .monospacedDigit()
+      .hidden()
+      .overlay { SkeletonBlock(.line) }
+  }
+
+  /// The stage track, the stage's name and why.
+  @ViewBuilder private static func stageParts(why: CGFloat) -> some View {
+    SkeletonBlock(.block(height: trackHeight), width: track)
+    SkeletonBlock(.line, width: stage)
+    SkeletonBlock(.line, width: why)
   }
 }
 
