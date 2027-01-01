@@ -479,8 +479,8 @@ struct SymbolsSkeletonDetail: View {
             }
           }
         ChipFlow(spacing: Tokens.Space.s) {
-          link(HeaderLink(L10n.Symbols.openChart, systemImage: SymbolsDetailPanel.chartSymbol) {})
-          link(HeaderLink(L10n.Symbols.tradesAndDays) {})
+          link(HeaderLink(L10n.Symbols.openChart, systemImage: SymbolsDetailPanel.chartSymbol, endsCard: true) {})
+          link(HeaderLink(L10n.Symbols.tradesAndDays, endsCard: true) {})
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, Tokens.Space.s)
@@ -494,7 +494,8 @@ struct SymbolsSkeletonDetail: View {
     .tickrCard()
   }
 
-  /// A block as large as the link's capsule, in the place of the link with its touch target.
+  /// A block as large as the link's capsule, in the link's own place: these links end the card, so each is
+  /// laid out as tall as its capsule.
   private func link(_ link: HeaderLink) -> some View {
     link.hidden().overlay { SkeletonBlock(.block(height: Tokens.Size.headerLink)) }
   }
