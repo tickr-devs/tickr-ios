@@ -28,8 +28,11 @@ public struct FollowedCard<Card: View>: View {
       .onChange(of: desk.note(press)) { _, note in
         if let note { AccessibilityNotification.Announcement(note).post() }
       }
-      .onGeometryChange(for: Bool.self) { $0.size.middleShows(in: $0.bounds(of: .scrollView)) } action: { seen in
-        inView = seen
+      // The place, not only whether it is in view: when that turns twice within one frame (a page
+      // that scrolls while its cards load), SwiftUI may report only one turn and keeps silent
+      // until it turns again. The next move of the page then puts it right.
+      .onGeometryChange(for: CardPlace.self) { CardPlace(size: $0.size, visible: $0.bounds(of: .scrollView)) } action: { place in
+        inView = place.inView
         tell()
       }
       .onAppear {
@@ -46,6 +49,15 @@ public struct FollowedCard<Card: View>: View {
 
   /// Tells the desk which press this card shows now, if any.
   private func tell() { count.show(appeared && inView ? press : nil, on: desk) }
+}
+
+/// How large a card is, and the part of its page the scroll view shows, in the card's own
+/// coordinates (nil where nothing scrolls).
+private struct CardPlace: Equatable, Sendable {
+  let size: CGSize
+  let visible: CGRect?
+
+  var inView: Bool { size.middleShows(in: visible) }
 }
 
 /// The press the desk counts one card for: at most one at a time, and none once the card shows none.

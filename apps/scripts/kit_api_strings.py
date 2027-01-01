@@ -456,6 +456,11 @@ for code, en, es in [
         "Daily reminder: the bot is stopped or entries are paused",
         "Recordatorio diario: el bot está detenido o las entradas están en pausa",
     ),
+    (
+        "account-recovery",
+        "Someone started recovering your account",
+        "Alguien empezó a recuperar tu cuenta",
+    ),
 ]:
     add("alert_" + code, "kit.alert." + code, en, es, AK + code)
 

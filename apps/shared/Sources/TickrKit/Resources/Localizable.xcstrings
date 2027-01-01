@@ -1,6 +1,24 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "kit.alert.account-recovery" : {
+      "comment" : "An alert the owner can receive: account-recovery",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone started recovering your account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguien empezó a recuperar tu cuenta"
+          }
+        }
+      }
+    },
     "kit.alert.api-credentials-unexpected" : {
       "comment" : "An alert the owner can receive: api-credentials-unexpected",
       "extractionState" : "manual",

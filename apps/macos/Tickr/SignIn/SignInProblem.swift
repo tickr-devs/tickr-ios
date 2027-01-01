@@ -52,7 +52,7 @@ enum SignInProblem: Equatable {
       // A setup to finish turns the screen to its own step (`SignInModel.send`); an account
       // without a bot cannot reach one.
       case .setupRequired, .noBot: .noAccount
-      case .busy, .other, nil: .refused(words)
+      case .busy, .recoveryRefused, .other, nil: .refused(words)
       }
     case .unreachable: .offline
     case .notOffered: .refused(error.text)
