@@ -178,9 +178,13 @@ final class LayoutSweepUITests: XCTestCase {
     }
   }
 
-  /// The screen that is open, from its top, in landscape; then back to portrait.
+  /// Symbols, which is open, from its top in landscape; then back to portrait. The way back stands in the
+  /// bar at any scroll, so the page's top is told by its search field; one more pull shows what is above it.
   private func sideways(_ app: XCUIApplication, _ name: String) {
-    XCTAssertTrue(reach(app.buttons[Self.back].firstMatch, in: app), "no top to go back to (\(name))")
+    let top = reach(app.textFields.firstMatch, in: app, clearOfBar: true)
+    XCTAssertTrue(top, "no top to go back to (\(name))")
+    app.swipeDown()
+    sleep(Self.settle)
     XCUIDevice.shared.orientation = .landscapeLeft
     sleep(Self.settle)
     capture(app, name)
@@ -322,7 +326,8 @@ final class LayoutSweepUITests: XCTestCase {
   private func capture(_ app: XCUIApplication, _ name: String) {
     var last = shot(name)
     for page in 1...Self.maxScrolls {
-      app.swipeUp()
+      // The window's swipe: the app's own scrolls nothing in landscape on an iPhone without a Home button.
+      app.windows.firstMatch.swipeUp()
       sleep(1)
       let next = grid(XCUIScreen.main.screenshot())
       let changed = zip(last, next).count { abs(Int($0) - Int($1)) > Self.cellChange }
