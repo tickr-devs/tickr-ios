@@ -1584,6 +1584,50 @@ final class LayoutSweepUITests: XCTestCase {
     }
   }
 
+  /// The sweep's step with the chart's tools under a turn (the pull request's code); then a list of choices
+  /// dragged to its full height, and the tools at the largest text, where they stay a sheet.
+  func testSweepTurn() {
+    linkStart("sweepturn")
+    _ = go("tab.chart")
+    let tools = app.buttons.matching(NSPredicate(format: "label IN %@", ["Chart tools", "Herramientas del gráfico"])).firstMatch
+    let close = app.buttons["card-sheet.close"].firstMatch
+    say("tools upright \(sweepReach(tools))")
+    tools.tap()
+    say("open \(close.waitForExistence(timeout: 15))")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    say("closed by the turn \(close.waitForNonExistence(timeout: 15))")
+    sleep(3)
+    say("tools sideways \(sweepReach(tools))")
+    tools.tap()
+    say("open again \(close.waitForExistence(timeout: 15))")
+    sleep(3)
+    frame("turned-tools")
+    close.tap()
+    say("closed by X \(close.waitForNonExistence(timeout: 15))")
+    XCUIDevice.shared.orientation = .portrait
+    sleep(3)
+    _ = go("tab.lab")
+    for name in ["No comparison", "Sin comparación"] where app.buttons[name].exists { _ = go(name) }
+    say("list open \(close.exists)")
+    frame("list")
+    let grip = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.53))
+    grip.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
+    sleep(2)
+    frame("list-tall")
+    say("list still open \(close.exists)")
+    linkStart("sweepturn2", "UICTContentSizeCategoryAccessibilityXXXL")
+    _ = go("tab.chart")
+    say("largest tools \(sweepReach(tools))")
+    tools.tap()
+    sleep(3)
+    frame("largest-open")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(4)
+    frame("largest-turned")
+    say("largest open after the turn \(close.exists)")
+    XCUIDevice.shared.orientation = .portrait
+  }
+
   private func sweepReach(_ element: XCUIElement) -> Bool {
     for turn in 0...6 where !sweepSees(element) {
       let window = app.windows.firstMatch.frame
