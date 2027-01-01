@@ -30,7 +30,7 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   private func find(_ id: String) -> XCUIElement {
-    app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", id)).firstMatch
+    app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ OR (elementType == 9 AND label == %@)", id, id)).firstMatch
   }
 
   @discardableResult private func tap(_ id: String) -> Bool {

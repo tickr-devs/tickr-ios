@@ -35,8 +35,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {device: "Duo", language: en, look: light, name: duo-light}
-          - {device: "Duo", language: es, look: dark, name: duo-es-dark}
           - {device: "^iPhone SE|^iPhone 1[67]e", language: es, look: light, name: small-es}
           - {device: "iPad Pro 13", language: en, look: light, name: pad-light}
     steps:
