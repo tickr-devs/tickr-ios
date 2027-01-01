@@ -143,7 +143,6 @@ extension APIClient {
   /// Paths of the two requests (docs/api.md).
   static let devicePlacesPath = "/devices/places"
   static let devicePlacesChallengePath = "/devices/places/challenge"
-  static let challengeKey = "challenge"
 
   /// A one-use challenge for `devicePlaces`. Refused (404) while the bot keeps no addresses.
   func devicePlacesChallenge() async throws -> CommandChallengeV1 {
