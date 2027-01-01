@@ -7,6 +7,11 @@
 # commits, so the versions stay written in one place.
 set -eu
 
+# An order of pictures is another job altogether.
+case "${CI_BRANCH:-}" in
+  xcode-cloud/frames-*) exec bash "$(dirname "$0")/../.github/frames/cloud.sh" ;;
+esac
+
 cd "$(dirname "$0")/.."
 pins=xcshareddata/swiftpm/Package.resolved
 mkdir -p "$(dirname "Tickr.xcworkspace/$pins")"
@@ -24,6 +29,7 @@ fi
 echo "Xcode $have"
 
 # The checks around the action itself, the same scripts GitHub runs. A failure fails the build.
+[ "$CI_WORKFLOW" = Mac ] && exit 0
 case "$CI_PRODUCT_PLATFORM" in
   iOS)
     apps/ios/scripts/check-project.sh
