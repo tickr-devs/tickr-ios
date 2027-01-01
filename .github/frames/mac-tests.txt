@@ -1,0 +1,3 @@
+ChipHelpUITests/testTheMovingRowShowsAChipsHelpEachTime()
+ChipHelpUITests/testASkippedChipOfTheStillRowSaysWhyEachTime()
+TourMotionUITests/testTipNineToTenShowsOnceInPlace()
