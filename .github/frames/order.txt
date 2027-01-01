@@ -1,4 +1,8 @@
-app|57df35eb63f19e4ca96cdf1e14e6310ed7eae61e
+app|d04006c011a1095e3cfa8bc584f64dee6cced979
 serve|link_server.py
-shoot|^iPhone \d+$|testTurnVariants|en|light|turnv-hand-en-light
-shoot|^iPhone \d+$|testSidewaysDrags|en|light|drags-hand-en-light
+shoot|^iPhone \d+$|testTurnPanels|en|light|turn-hand-en-light
+shoot|Pro Max|testTurnPanels|es|dark|turn-max-es-dark
+shoot|^iPhone \d+$|testDevicesPage|en|light|devices-hand-en-light
+shoot|^iPhone \d+$|testDevicesPage|es|dark|devices-hand-es-dark
+shoot|^iPhone \d+$|testSweepSideways|es|dark|sweep-hand-es-dark
+shoot|^iPad Pro|testTradesTitles|en|light|trades-tab-en-light

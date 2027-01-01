@@ -1459,6 +1459,24 @@ final class LayoutSweepUITests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
   }
 
+  /// The Devices page with the places hidden and shown.
+  func testDevicesPage() {
+    linkStart("devices")
+    guard go("home.settings"), go("settings.account"), go("settings.devices") else { return say("MISS devices") }
+    sleep(3)
+    _ = go("Mac")
+    frame("devices-before")
+    app.swipeUp()
+    sleep(1)
+    frame("devices-before-1")
+    guard go("devices-show-places") || go(word("Show city and IP", "Mostrar ciudad e IP")) else { return }
+    sleep(4)
+    frame("devices-after-1")
+    app.swipeDown()
+    sleep(1)
+    frame("devices-after")
+  }
+
   /// Four ways to close a panel while the phone turns, each both ways.
   func testTurnVariants() {
     for variant in ["A", "B", "C", "D"] {
@@ -1558,7 +1576,7 @@ final class LayoutSweepUITests: XCTestCase {
       sleep(3)
       for page in 0..<4 {
         frame("sweep-\(name)-side-\(page)")
-        app.swipeUp()
+        app.windows.firstMatch.swipeUp()
         sleep(1)
       }
       XCUIDevice.shared.orientation = .portrait
