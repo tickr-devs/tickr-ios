@@ -9,16 +9,19 @@ enum SignInLimits {
 }
 
 /// A page of tickr.bot the sign-in opens in a sheet (`SiteSheet`, boards PSU*Forgot): recovery
-/// and setup live on the site, which asks for the email link, the waits and the new factors.
+/// and setup live on the site, which asks for the email link, the waits and the new factors. Each
+/// case's raw value is the page's path on the site.
 enum SiteLink: String, Identifiable {
   /// "Forgot password?": an emailed link, then the authenticator code and a new password.
-  case forgot
+  case forgot = "account/forgot"
   /// "Can't sign in?": the ways back the service lists.
-  case help
-  /// "No access to the authenticator?": the account's recovery, which needs the email link and a wait.
-  case recover
-  /// "Open tickr.bot" on "Finish setting up": the account's setup.
-  case setup
+  case help = "account/help"
+  /// "No access to the authenticator?": the page that explains the account's recovery (the email
+  /// link and a wait) and leads on to its start.
+  case recover = "account/noauth"
+  /// "Open tickr.bot" on "Finish setting up": the site's sign-in, where the passkey gets a new setup
+  /// token and the remaining steps go on.
+  case setup = "login"
 
   var id: String { rawValue }
 

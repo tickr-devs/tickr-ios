@@ -40,6 +40,8 @@ public struct SignInScreen: View {
   /// one reaching under it (`keyboardProbes`).
   @State private var kept = ProbeEdge()
   @State private var underKeyboard = ProbeEdge()
+  /// The height the screen gives the step and the status line under it (`OverStatus`).
+  @State private var room: CGFloat = .zero
   let markShown: Bool
   let markMoved: (CGPoint) -> Void
 
@@ -129,7 +131,9 @@ public struct SignInScreen: View {
         }
         .padding(.horizontal, Tokens.Space.l)
         .padding(.vertical, Tokens.Space.xl)
+        .modifier(overStatus)
       }
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
       .scrollEdgeHints()
       // When the keyboard rises, the field with the cursor goes to the top of what is left, so the
       // rows under it (Sign In, "Can't sign in?", "Forgot password?") stand above the
@@ -140,9 +144,6 @@ public struct SignInScreen: View {
         withAnimation(Tokens.Motion.standard) { reader.scrollTo(field, anchor: .top) }
       }
       .scrollDismissesKeyboard(.interactively)
-      .safeAreaInset(edge: .bottom) {
-        if !keyboardUp { statusPill.padding(.bottom, Tokens.Space.s) }
-      }
     }
   }
 
@@ -166,11 +167,10 @@ public struct SignInScreen: View {
         .padding(.top, SignInLayout.formTop)
         .padding(.horizontal, Tokens.Space.l)
         .frame(maxWidth: .infinity)
+        .modifier(overStatus)
       }
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
       .scrollEdgeHints()
-      .safeAreaInset(edge: .bottom) {
-        if !keyboardUp { statusPill.padding(.bottom, Tokens.Space.l) }
-      }
     }
   }
 
@@ -196,11 +196,33 @@ public struct SignInScreen: View {
     underKeyboard.bottom > kept.bottom || kept.inset > underKeyboard.inset
   }
 
+  private var overStatus: OverStatus<some View> {
+    OverStatus(room: room, status: keyboardUp ? nil : statusPill)
+  }
+
   private var statusPill: some View {
     let state = String(localized: online ? L10n.SignIn.online : L10n.SignIn.offline)
     return StatusPill(keepingCase: Text(L10n.SignIn.status(BotAddress.url.host() ?? "", state)),
       tone: online ? .profit : .warning)
       .frame(maxWidth: .infinity)
+  }
+}
+
+/// The step over the line that says whether the service answers: at the foot of the screen, and
+/// under the step where that is taller than the screen, so it never lies over the cards.
+private struct OverStatus<Status: View>: ViewModifier {
+  /// The height the screen gives the step and the line.
+  let room: CGFloat
+  /// Nil while the keyboard stands there.
+  let status: Status?
+
+  func body(content: Content) -> some View {
+    VStack(spacing: .zero) {
+      content
+      Spacer(minLength: .zero)
+      status.padding(.bottom, Tokens.Space.l)
+    }
+    .frame(minHeight: room, alignment: .top)
   }
 }
 
