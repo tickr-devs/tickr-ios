@@ -110,7 +110,11 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
   #endif
+  /// Whether the open panel opened as a sheet; nil while none is open. It keeps that form until it has
+  /// closed: a presentation handed over to the other form in the middle of a turn stayed on the screen.
+  @State private var openedAsSheet: Bool?
 
+  /// The form for the screen as it is now.
   private var sheet: Bool {
     #if os(iOS)
     ChoiceLook.opensAsSheet(
@@ -121,15 +125,17 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
   }
 
   func body(content: Content) -> some View {
-    content
-      .sheet(isPresented: sheet ? $isPresented : .constant(false)) {
+    let sheetNow = openedAsSheet ?? sheet
+    return content
+      .sheet(isPresented: sheetNow ? $isPresented : .constant(false)) {
         sized(panel(false))
           .presentationSurface()
       }
-      .popover(isPresented: sheet ? .constant(false) : $isPresented) {
+      .popover(isPresented: sheetNow ? .constant(false) : $isPresented) {
         panel(true)
           .presentationCompactAdaptation(.popover)
       }
+      .onChange(of: isPresented) { _, open in openedAsSheet = open ? sheet : nil }
       .onChange(of: sheet) { isPresented = false }
   }
 

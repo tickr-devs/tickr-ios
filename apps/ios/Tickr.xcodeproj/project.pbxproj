@@ -25,6 +25,7 @@
 		5B3320F04209969EA7A0E1F5 /* ConfigBadgesFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 452E1DB415DABDE86BF4D854 /* ConfigBadgesFitTests.swift */; };
 		650452331623CB514EA7765C /* LayoutSweepUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E4290BF0B075822E3AB8FC /* LayoutSweepUITests.swift */; };
 		68B035E8C820FCF686D1171B /* LargestAmountsFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FA47417250E07E0953D8A9D /* LargestAmountsFitTests.swift */; };
+		6B80EDEA518E5FD998F8B86D /* ChoicePanelTurnTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0475D3E6ADD02B9413267813 /* ChoicePanelTurnTests.swift */; };
 		6B8898363A12981EBC503D67 /* ChartReplayModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3C2E32DA9111416E55B7233 /* ChartReplayModelTests.swift */; };
 		7196D3006A4CC9B126207C8F /* BotDownModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2333B15074A9795BD4D96432 /* BotDownModelTests.swift */; };
 		7600E21A68D8BB3AA8693288 /* NoticeGestureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC3116AC0BDCCC3BE5A2BC4 /* NoticeGestureTests.swift */; };
@@ -87,6 +88,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0475D3E6ADD02B9413267813 /* ChoicePanelTurnTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoicePanelTurnTests.swift; sourceTree = "<group>"; };
 		0634FDCAFD53956C170010C8 /* ChartReturnTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartReturnTests.swift; sourceTree = "<group>"; };
 		0C1BF3C509D68CF271A87228 /* LinkMessageFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkMessageFitTests.swift; sourceTree = "<group>"; };
 		14DD17E257EC65E630636EA1 /* SettingsTileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTileTests.swift; sourceTree = "<group>"; };
@@ -215,6 +217,7 @@
 				E4CAA41B7AE2F842B9AE1788 /* BotStateSaidTests.swift */,
 				A3C2E32DA9111416E55B7233 /* ChartReplayModelTests.swift */,
 				0634FDCAFD53956C170010C8 /* ChartReturnTests.swift */,
+				0475D3E6ADD02B9413267813 /* ChoicePanelTurnTests.swift */,
 				728D628A4BBC266965FEE7F7 /* CommandKeysTests.swift */,
 				452E1DB415DABDE86BF4D854 /* ConfigBadgesFitTests.swift */,
 				CB52AFE460A1850034F6D918 /* DemoDayTests.swift */,
@@ -472,6 +475,7 @@
 				AF05A8C5ABE9ACE973AD2F2D /* BotStateSaidTests.swift in Sources */,
 				6B8898363A12981EBC503D67 /* ChartReplayModelTests.swift in Sources */,
 				458D14F02C44CAC44EC3FB7E /* ChartReturnTests.swift in Sources */,
+				6B80EDEA518E5FD998F8B86D /* ChoicePanelTurnTests.swift in Sources */,
 				C6F87D4F4EEC9548D9880E7D /* CommandKeysTests.swift in Sources */,
 				5B3320F04209969EA7A0E1F5 /* ConfigBadgesFitTests.swift in Sources */,
 				23E6F8CDFC60B4C7E7A3392A /* DemoDayTests.swift in Sources */,
