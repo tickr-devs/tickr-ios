@@ -468,7 +468,7 @@ private struct TradesTable: View {
   static let padRowInset: CGFloat = 16
   static let cellGap: CGFloat = 8
   /// The space of the titles and the rows together, in which `rowInset` is read.
-  static let titledSpace = "trades-titled-table"
+  nonisolated static let titledSpace = "trades-titled-table"
 
   /// Width the table takes for columns of these widths, in points: the columns grow with the text, the
   /// gaps between them and the insets do not.
