@@ -1698,9 +1698,14 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// The sidebar closes and opens beside the day's trades, once for each way the titles may follow it.
-  func testTitlesSlide() {
+  func testTitlesSlide0() { titlesSlide(0) }
+  func testTitlesSlide1() { titlesSlide(1) }
+  func testTitlesSlide3() { titlesSlide(3) }
+  func testTitlesSlide4() { titlesSlide(4) }
+
+  private func titlesSlide(_ way: Int) {
     XCUIDevice.shared.orientation = .landscapeLeft
-    for way in 0...4 {
+    for way in [way] {
       linkSession = "\(session)-\(way + 1)"
       app.terminate()
       launch(at: "http://127.0.0.1:\(Self.wordsPort)/\(linkSession)/open", ["-titlesTry", "\(way)"])

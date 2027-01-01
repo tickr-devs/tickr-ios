@@ -1,3 +1,6 @@
 app|5ba187d713cf5533f042725a19886fd119b175d0
 serve|link_server.py
-shoot|iPad Pro 13|testTitlesSlide|en|light|slide-tab
+shoot|iPad Pro 11|testTitlesSlide0|en|light|slide0
+shoot|iPad Pro 11|testTitlesSlide1|en|light|slide1
+shoot|iPad Pro 11|testTitlesSlide3|en|light|slide3
+shoot|iPad Pro 11|testTitlesSlide4|en|light|slide4
