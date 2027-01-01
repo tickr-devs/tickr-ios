@@ -1170,11 +1170,11 @@ struct SymbolsDetailPanel: View {
         }
       }
       ChipFlow(spacing: Tokens.Space.s) {
-        HeaderLink(L10n.Symbols.openChart, systemImage: Self.chartSymbol) {
+        HeaderLink(L10n.Symbols.openChart, systemImage: Self.chartSymbol, endsCard: true) {
           chartSymbol = line.symbol
           model.section = .chart
         }
-        HeaderLink(L10n.Symbols.tradesAndDays) { model.section = .trades }
+        HeaderLink(L10n.Symbols.tradesAndDays, endsCard: true) { model.section = .trades }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.top, Tokens.Space.s)
