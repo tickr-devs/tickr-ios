@@ -124,12 +124,22 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
     #endif
   }
 
+  /// Whether a turn takes an open sheet's form away: at an accessibility text size it stays a sheet.
+  private var sheetCloses: Bool {
+    #if os(iOS)
+    !typeSize.isAccessibilitySize
+    #else
+    false
+    #endif
+  }
+
   func body(content: Content) -> some View {
     let sheetNow = openedAsSheet ?? sheet
     return content
       .sheet(isPresented: sheetNow ? $isPresented : .constant(false)) {
         sized(panel(false))
           .presentationSurface()
+          .closesOnTurn(sheetCloses) { isPresented = false }
       }
       .popover(isPresented: sheetNow ? .constant(false) : $isPresented) {
         panel(true)

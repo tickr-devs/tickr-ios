@@ -58,6 +58,8 @@ final class LayoutSweepUITests: XCTestCase {
   private static let outputMirror = "OS_ACTIVITY_DT_MODE"
   /// The whole-screen chart's symbol, which opens the day's symbols (`FullChartID`).
   private static let chartSymbol = "chart.full.symbol"
+  /// The name of the chart's tools button, in the sweep's languages.
+  private static let chartTools = ["Chart tools", "Herramientas del gráfico"]
   /// Indices of Home, Chart and Activity in `tabs`.
   private static let homeTab = 0
   private static let chartTab = 2
@@ -125,6 +127,10 @@ final class LayoutSweepUITests: XCTestCase {
           if index == Self.activityTab { activity(app, prefix) }
         }
         landscape(app, prefix)
+        // At an accessibility size the panel is a sheet on every screen, and stays open.
+        if Self.textSizes.contains(where: { $0.key == "standard" && $0.value.contains(size) }) {
+          turnUnderPanel(app, prefix)
+        }
       }
     }
   }
@@ -222,6 +228,40 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(Self.settle)
     capture(app, "\(prefix)-landscape-tab\(Self.chartTab)-symbols")
     closeSheet(app, Self.chartSymbol)
+  }
+
+  /// The chart's tools opened upright, then the phone turned under them: the open panel closes, and it
+  /// opens again at its button on the turned screen. Then back to portrait.
+  private func turnUnderPanel(_ app: XCUIApplication, _ prefix: String) {
+    defer {
+      XCUIDevice.shared.orientation = .portrait
+      sleep(Self.settle)
+    }
+    tapLowEdge(app.buttons[Self.tabs[Self.chartTab]], prefix)
+    let tools = app.buttons.matching(NSPredicate(format: "label IN %@", Self.chartTools)).firstMatch
+    let close = app.buttons[Self.sheetClose].firstMatch
+    guard reach(tools, in: app, clearOfBar: true) else {
+      XCTFail("Chart has no tools button (\(prefix))")
+      return
+    }
+    tools.tap()
+    XCTAssertTrue(close.waitForExistence(timeout: Self.wait), "the chart's tools did not open (\(prefix))")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    guard close.waitForNonExistence(timeout: Self.wait) else {
+      XCTFail("the chart's tools stayed open while the phone turned (\(prefix))")
+      _ = shot("\(prefix)-turned-tools")
+      return
+    }
+    sleep(Self.settle)
+    guard reach(tools, in: app) else {
+      XCTFail("Chart has no tools button in landscape (\(prefix))")
+      return
+    }
+    tools.tap()
+    XCTAssertTrue(close.waitForExistence(timeout: Self.wait), "the tools did not open again (\(prefix))")
+    sleep(Self.settle)
+    _ = shot("\(prefix)-turned-tools")
+    closeSheet(app, Self.chartTools[0])
   }
 
   /// Taps a tab in its lowest part, which lies in the home indicator's strip: the whole height of the
