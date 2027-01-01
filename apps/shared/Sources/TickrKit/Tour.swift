@@ -3,10 +3,10 @@ import Foundation
 import Observation
 
 /// The first-run tour: which tip shows, where its targets are on screen, and whether this device
-/// has seen it. It starts once, on the first screens after sign-in, and again from Settings ›
-/// Help; End tour or the last tip's Done end it and keep it from starting again. It only reads
-/// and moves between screens: it sends nothing and never blocks the bot. One per app run
-/// (`Container.tour`).
+/// has seen it. It starts once, on the first screens after sign-in or when the demo day first
+/// opens, signed in or not, and again from Settings › Help; End tour or the last tip's Done end it
+/// and keep it from starting again. It only reads and moves between screens: it sends nothing and
+/// never blocks the bot. One per app run (`Container.tour`).
 @MainActor
 @Observable
 public final class Tour {
@@ -149,7 +149,7 @@ public final class Tour {
   /// The tour runs.
   public var running: Bool { step != nil }
 
-  /// The screens show for the first time after sign-in: starts the tour unless it was `seen` here,
+  /// The screens show after sign-in, or the demo day opens: starts the tour unless it was `seen` here,
   /// or once the screen is no longer held. True when it started or waits to start: what follows the
   /// tour waits for `endings`.
   @discardableResult

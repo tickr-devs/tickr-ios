@@ -193,6 +193,19 @@ struct SettingsStatesTests {
   }
 }
 
+/// What Settings reads.
+@MainActor
+@Suite struct SettingsReadsTests {
+  @Test("Without an account Settings reads the demo day only, also where an ended session's address is left")
+  func guestReads() {
+    let ended = APIClient.Endpoint(baseURL: BotAddress.url, signedIn: true)
+    let demo = APIClient.Endpoint(baseURL: DemoDay.address)
+    #expect(SettingsPages.read(ended, signedOut: true) == nil)
+    #expect(SettingsPages.read(demo, signedOut: true) == demo)
+    #expect(SettingsPages.read(ended, signedOut: false) == ended)
+  }
+}
+
 /// The labels above and below the session bar.
 @MainActor
 @Suite struct StripMarksTests {

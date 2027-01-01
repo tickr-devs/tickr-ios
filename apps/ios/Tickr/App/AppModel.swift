@@ -48,6 +48,8 @@ final class AppModel {
     didSet {
       guard connection != oldValue else { return }
       connection.save()
+      // The sign-in takes the screens' place: they come back without Settings over them.
+      if connection.needsSignIn { settingsShown = false }
       restart()
     }
   }

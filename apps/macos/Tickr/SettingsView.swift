@@ -108,6 +108,14 @@ struct SettingsPages: View {
   private var guest: Bool { guestSignIn != nil && !tour.running }
   /// The page shown.
   private var page: SettingsTab { tab.shown(guest: guest) }
+  /// What the pages read, if anything.
+  private var read: APIClient.Endpoint? { Self.read(model.endpoint, signedOut: guestSignIn != nil) }
+
+  /// What the pages read at `endpoint`: while nobody is signed in only the demo day. Over the sign-in
+  /// the iPad's model may still hold the address of the session that ended.
+  static func read(_ endpoint: APIClient.Endpoint, signedOut: Bool) -> APIClient.Endpoint? {
+    signedOut && !DemoDay.isDemo(endpoint.baseURL) ? nil : endpoint
+  }
 
   /// Least height of the row with the page's name, in points.
   static let headerHeight: CGFloat = 52
@@ -146,11 +154,11 @@ struct SettingsPages: View {
       tab = request
       model.settingsTabRequest = nil
     }
-    .task(id: model.endpoint) { await model.followJobs() }
+    .task(id: read) { if read != nil { await model.followJobs() } }
     // The account's, the broker's and the trading mode's pages show these. One reader for all of
     // them: a page that goes never ends the reads of the one that came.
-    .task(id: model.endpoint) { await model.followBrokerAccounts() }
-    .task(id: model.endpoint) { await model.followBroker() }
+    .task(id: read) { if read != nil { await model.followBrokerAccounts() } }
+    .task(id: read) { if read != nil { await model.followBroker() } }
     .onChange(of: tour.step, initial: true) { old, step in
       switch step {
       case .settings: tab = .environment
@@ -286,8 +294,8 @@ struct StatusSettings: View {
 
 // MARK: - This app
 
-/// What belongs to this app alone: on the Mac the menu bar, everywhere the appearance, the demo day
-/// and the version. The iPad has no Help menu, so the way back to the first-run tour is here.
+/// What belongs to this app alone: on the Mac the menu bar, everywhere the appearance, the demo day,
+/// the way back to the first-run tour and the version.
 private struct AppSettings: View {
   let demoDay: Binding<Bool>
   #if os(macOS)

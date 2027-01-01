@@ -221,7 +221,6 @@ private struct PhoneSignInGate: View {
   /// "Sign in", from the demo day or from Settings: the demo day goes off and the sign-in shows.
   private func showSignIn() {
     appSettings = false
-    model.settingsShown = false
     model.connection = model.connection.demo(false)
   }
 

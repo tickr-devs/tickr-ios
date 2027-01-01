@@ -128,6 +128,13 @@ struct DemoDayTests {
     #expect(model.needsSignIn && !defaults.bool(forKey: Defaults.demoDay))
   }
 
+  @Test("The tour watches no bot for a guest, whose reads would all be refused")
+  func guestTourWatchesNoBot() {
+    #expect(AppModel(baseURL: BotAddress.url).botEndpoint == nil)
+    #expect(AppModel(baseURL: BotAddress.url, signedIn: true).botEndpoint?.signedIn == true)
+    #expect(AppModel(baseURL: bot).botEndpoint?.baseURL == bot, "a development address asks for no sign-in")
+  }
+
   @Test("A confirmation names the bot; on the demo day the header's badge is its only demo sign")
   func confirmationNamesTheTarget() {
     #expect(BotControls.confirmation("Closes MVLD.", demo: false)
