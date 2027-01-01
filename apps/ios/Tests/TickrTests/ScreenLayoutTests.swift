@@ -82,6 +82,52 @@ import TickrScreens
     #expect(Self.pick(.phone, .regular, Self.unfoldedDuo, configured: false) == .compact)
   }
 
+  @Test("A page carried over by a fold keeps its figures; the first page and the next one opened count them")
+  func figuresStandOnlyOnACarriedPage() {
+    typealias Page = CarriedPage.Page
+    let home = Page.tab(.home)
+    let overview = Page.section(.overview)
+    let symbols = Page.symbols(.regular)
+    let trades = Page.section(.trades)
+    var pages = CarriedPage()
+    #expect(!pages.stands(home), "the launch")
+    pages.opens(home)
+    #expect(!pages.stands(home))
+    #expect(pages.stands(overview), "while the other layout is first built")
+    pages.opens(overview)
+    #expect(pages.stands(overview))
+    pages.opens(overview)
+    #expect(pages.stands(overview), "a resized window opens nothing")
+    pages.opens(symbols)
+    #expect(!pages.stands(symbols))
+    pages.opens(overview)
+    #expect(!pages.stands(overview), "back from the Symbols screen that took its place")
+    pages.opens(home)
+    #expect(pages.stands(home), "folded again")
+    pages.opens(overview)
+    pages.opens(trades)
+    #expect(!pages.stands(trades))
+    pages.opens(overview)
+    #expect(!pages.stands(overview), "opened again by hand")
+    pages.opens(.tab(.positions))
+    #expect(pages.stands(.tab(.positions)), "folded on another tab of the same section")
+    pages.opens(home)
+    #expect(!pages.stands(home), "Home opened after that fold")
+  }
+
+  @Test("A Symbols screen counts as the page only where it is on screen: over Home and over the Overview")
+  func aSymbolsScreenLeftOpenIsNotThePageBehindIt() {
+    typealias Page = CarriedPage.Page
+    for open in [false, true] {
+      #expect(Page(.regular, tab: .home, section: .trades, symbolsOpen: open) == .section(.trades))
+      #expect(Page(.compact, tab: .activity, section: .overview, symbolsOpen: open) == .tab(.activity))
+      #expect(Page(.compact, tab: .positions, section: .overview, symbolsOpen: open) == .tab(.positions))
+    }
+    #expect(Page(.regular, tab: .activity, section: .overview, symbolsOpen: true) == .symbols(.regular))
+    #expect(Page(.compact, tab: .home, section: .trades, symbolsOpen: true) == .symbols(.compact))
+    #expect(Page(.compact, tab: .home, section: .trades, symbolsOpen: false) == .tab(.home))
+  }
+
   @Test func aSectionSurvivesARoundTripThroughTheOtherLayout() {
     for section in [AppSection.overview, .chart, .trades, .lab] {
       #expect(AppSection(AppTab(section)) == section)

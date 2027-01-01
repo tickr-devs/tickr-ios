@@ -1302,6 +1302,9 @@ extension View {
 /// landscape); in one column every view stands in its written order.
 enum BoardColumn {
   case leading, trailing
+  /// Whichever of the two is shorter with the views written before this one; the trailing one
+  /// where they are as tall.
+  case shorter
 }
 
 /// `BoardColumns` reads each view's column from here; a view without one stands in the leading
@@ -1356,7 +1359,7 @@ struct BoardColumns: Layout {
     let columns = columnFrames(width: width)
     var tops = [BoardColumn.leading: CGFloat.zero, .trailing: .zero]
     return subviews.map { subview in
-      let column = twoColumns ? subview[BoardColumnKey.self] : .leading
+      let column = Self.column(twoColumns ? subview[BoardColumnKey.self] : .leading, tops: tops)
       let x = columns[column]?.x ?? 0
       let offered = columns[column]?.width
       let size = subview.sizeThatFits(ProposedViewSize(width: offered, height: nil))
@@ -1364,6 +1367,12 @@ struct BoardColumns: Layout {
       tops[column] = top + size.height + spacing
       return CGRect(x: x, y: top, width: offered ?? size.width, height: size.height)
     }
+  }
+
+  /// The column a view written for `wanted` stands in, with the columns filled down to `tops`.
+  static func column(_ wanted: BoardColumn, tops: [BoardColumn: CGFloat]) -> BoardColumn {
+    guard wanted == .shorter else { return wanted }
+    return (tops[.trailing] ?? 0) <= (tops[.leading] ?? 0) ? .trailing : .leading
   }
 
   /// Where each column starts and how wide it is (nil: as wide as its views want).

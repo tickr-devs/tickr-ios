@@ -171,5 +171,10 @@ extension L10n {
     LocalizedStringResource("kit.alert.operator-hold",
       defaultValue: "Daily reminder: the bot is stopped or entries are paused", bundle: bundle)
   }
+  /// An alert the owner can receive: account-recovery
+  static var alertAccountRecovery: LocalizedStringResource {
+    LocalizedStringResource("kit.alert.account-recovery",
+      defaultValue: "Someone started recovering your account", bundle: bundle)
+  }
   // END Bot codes
 }

@@ -140,7 +140,10 @@ extension Container {
   /// bot's pair of tokens at launch (a token the pairing left is no sign-in).
   @MainActor
   public var signInState: Factory<SignInState> {
-    self { SignInState(signedIn: BotTokens.kept(in: self.keychain()) != nil) }.cached
+    self {
+      let keychain = self.keychain()
+      return SignInState(signedIn: BotTokens.kept(in: keychain) != nil, hidden: keychain.hidesToken())
+    }.cached
   }
 
   /// The first-run tour (`Tour`): one per app run, so the tip, the screens it opens and the

@@ -87,39 +87,31 @@ struct SignInModelTests {
     #expect(model.problem == .wrongPassword && model.step == .main && model.busy == nil)
   }
 
-  @Test("An emailed code the sign-in service does not list stays disabled and sends nothing")
-  func noEmailedCode() async {
-    let model = model([:])
-    model.email = "owner@example.com"
-    #expect(!model.canEmailCode && !model.canReset)
-    await model.requestCode()
-    await model.sendReset()
-    #expect(model.problem == nil && model.step == .main && model.busy == nil)
-  }
-
-  @Test("A way the service lists but this build has no route for stays disabled")
+  @Test("A way the service lists that this build does not know is not shown")
   func methodsFromTheService() async {
-    let listed = #"{"methods":["password","email_code","password_reset","second_step_passkey"]}"#
+    let listed = #"{"methods":["passkey","email_code","password_reset","totp"]}"#
     let model = model([Self.methods: [(200, listed), (404, "{}")]])
     model.email = "owner@example.com"
+    model.password = "pw"
     await model.readMethods()
-    // Read: the passkey is off, so the answer was taken; the listed ways without a route stay off.
-    #expect(!model.canUsePasskey && model.methods.password)
-    #expect(!model.canEmailCode && !model.canReset && !model.offersPasskeyStep && !model.offersRecoveryStep)
+    #expect(model.canUsePasskey && !model.canSignIn)
+    #expect(model.methods.passwordReset && !model.methods.accountRecovery && model.methods.help)
+    #expect(model.methods.names == [SignInMethods.passkeyName, SignInMethods.passwordResetName])
     await model.readMethods()  // a 404 keeps the ways as they were
-    #expect(!model.canUsePasskey && model.methods.password)
+    #expect(model.canUsePasskey && !model.canSignIn && model.methods.help)
     await model.readMethods()  // no answer left: unreachable, the ways stay
-    #expect(!model.canUsePasskey && model.methods.password)
+    #expect(model.canUsePasskey && !model.canSignIn && model.methods.help)
   }
 
-  @Test("Before the service answers, passkey and password are on")
+  @Test("Before the service answers, passkey and password are on and no way back shows")
   func methodsUnread() async {
     let model = model([:])
     await model.readMethods()
     #expect(model.methods == .unconfirmed && model.canUsePasskey && model.methods.password)
+    #expect(!model.methods.help)
   }
 
-  @Test("Passkey or password not listed: that way is disabled and sends nothing")
+  @Test("Passkey or password not listed: that way sends nothing")
   func passkeyOrPasswordOff() async {
     let model = model([Self.methods: [(200, #"{"methods":["passkey"]}"#), (200, #"{"methods":["password"]}"#)]])
     model.email = "owner@example.com"
@@ -135,13 +127,88 @@ struct SignInModelTests {
     #expect(model.problem == nil && model.busy == nil)
   }
 
-  @Test("A second step this app cannot take says so")
-  func noSecondStep() async {
-    let model = model([Self.login: [(200, #"{"pending":"p-1","second_step":"webauthn","expires_in":300}"#)]])
+  @Test("A password sign-in asks for the authenticator's code; a wrong one empties the tiles")
+  func authenticatorStep() async {
+    let model = model([
+      Self.login: [(200, #"{"pending":"p-1","second_step":"totp","expires_in":300}"#)],
+      "/auth/v1/totp/sign-in": [(400, #"{"error":"code_refused"}"#)],
+    ])
+    model.email = " owner@example.com "
+    model.password = "pw"
+    await model.signInWithPassword()
+    #expect(model.step == .twoStep && model.problem == nil)
+    #expect(String(localized: L10n.SignIn.twoPrompt(model.address)).contains("owner@example.com."))
+    model.code = "123 456"
+    await model.verify()
+    #expect(model.problem == .authenticatorWrong && model.code.isEmpty && model.step == .twoStep)
+    model.back()
+    #expect(model.step == .main && model.problem == nil)
+  }
+
+  @Test("An account whose setup is not finished gets the setup step, and can go back")
+  func setupRequired() async {
+    let model = model([Self.login: [(403, #"{"error":"setup_required"}"#)]])
     model.email = "owner@example.com"
     model.password = "pw"
     await model.signInWithPassword()
-    #expect(model.problem == .unreadable && model.step == .main)
+    #expect(model.step == .finish && model.problem == nil && model.busy == nil)
+    model.open(.setup)
+    #expect(model.opened?.url.absoluteString == "https://tickr.bot/login")
+    model.back()
+    #expect(model.step == .main)
+  }
+
+  @Test("The ways back open their tickr.bot pages, and the sheet loads nothing else")
+  func siteLinks() {
+    #expect(SiteLink.forgot.url.absoluteString == "https://tickr.bot/account/forgot")
+    #expect(SiteLink.help.url.absoluteString == "https://tickr.bot/account/help")
+    #expect(SiteLink.recover.url.absoluteString == "https://tickr.bot/account/noauth")
+    #expect(SiteLink.setup.url.absoluteString == "https://tickr.bot/login")
+    #expect(SiteLink.allows(URL(string: "https://tickr.bot/forgot?step=2")))
+    #expect(!SiteLink.allows(URL(string: "http://tickr.bot/forgot")))
+    #expect(!SiteLink.allows(URL(string: "https://tickr.bot.example.com/forgot")))
+    #expect(!SiteLink.allows(URL(string: "https://example.com/?to=tickr.bot")))
+    #expect(!SiteLink.allows(nil))
+  }
+
+  @Test("No way in this build knows: the card says so")
+  func noWayIn() async {
+    let listed = #"{"methods":["account_recovery","a_newer_way"]}"#
+    let model = model([Self.methods: [(200, listed)]])
+    #expect(!model.noWayIn)
+    await model.readMethods()
+    #expect(model.noWayIn && !model.canUsePasskey && model.methods.help)
+  }
+
+  /// What is left of `path`'s scripted answers.
+  func answersLeft(_ path: String) -> Int {
+    SignInRoutes.answers.withLock { $0[path]?.count ?? 0 }
+  }
+
+  @Test("\"Use passkey instead\" drops the password step and starts a passkey sign-in, only where listed")
+  func passkeyInstead() async {
+    Container.shared.passkeySheet.register { ClosedSheet() }
+    let pending = #"{"pending":"p-1","second_step":"totp","expires_in":300}"#
+    let model = model([
+      Self.methods: [(200, #"{"methods":["passkey","password"]}"#), (200, #"{"methods":["password"]}"#)],
+      Self.login: [(200, pending), (200, pending)],
+      Self.passkeyChallenge: [(200, Self.challenge), (200, Self.challenge)],
+    ])
+    model.email = "owner@example.com"
+    model.password = "pw"
+    await model.readMethods()
+    await model.signInWithPassword()
+    #expect(model.step == .twoStep)
+    await model.usePasskeyInstead()
+    #expect(model.step == .main && model.problem == nil && model.busy == nil)
+    #expect(answersLeft(Self.passkeyChallenge) == 1)
+    // Unlisted: back to the sign-in, no challenge asked.
+    await model.readMethods()
+    model.password = "pw"
+    await model.signInWithPassword()
+    #expect(model.step == .twoStep)
+    await model.usePasskeyInstead()
+    #expect(model.step == .main && answersLeft(Self.passkeyChallenge) == 1)
   }
 
   @Test("A sign-in keeps the key the bot bound it to")
@@ -188,8 +255,8 @@ struct SignInModelTests {
     #expect(SignInProblem.of(AccountError.refused(code: "passkey_refused", message: "")) == .noPasskey)
     let busy = AccountError.refused(code: "busy", message: "busy words")
     #expect(SignInProblem.of(busy) == .refused("busy words"))
-    #expect(SignInProblem.of(AccountError.refused(code: "code_refused", message: ""), secondStep: true)
-      == .authenticatorWrong)
+    #expect(SignInProblem.of(AccountError.refused(code: "code_refused", message: "")) == .authenticatorWrong)
+    #expect(SignInProblem.of(AccountError.refused(code: "no_bot", message: "")) == .noAccount)
     #expect(SignInProblem.of(AccountError.notOffered) == .refused(AccountError.notOffered.text))
   }
 
@@ -256,7 +323,7 @@ struct SignInModelTests {
     #expect(write("n", into: model) == .stand && model.password == "n")
 
     model.passwordHidden()
-    model.show(.forgot)
+    model.show(.twoStep)
     #expect(model.keptPassword == nil)
   }
 

@@ -11,6 +11,8 @@
 
 # Sign-in, the session with the bot and where its credentials are kept.
 *SignIn*
+*AccountRecovery*
+apps/macos/Tickr/Recovery/*
 *Passkey*
 apps/shared/Sources/TickrKit/BotSession.swift
 apps/shared/Sources/TickrKit/DeviceKey.swift
@@ -23,6 +25,10 @@ apps/ios/Tickr/App/Connection.swift
 apps/macos/Tickr/Devices/*
 apps/macos/Tickr/AccountSettings.swift
 apps/ios/Tickr/Screens/SettingsScreens.swift
+# What an ended sign-in takes off the device: the live card, notifications, push registration.
+apps/ios/Tickr/App/PhoneAppDelegate.swift
+apps/macos/Tickr/MacAppDelegate.swift
+apps/macos/Tickr/Notifications/NotificationPermission.swift
 # Where the session, keychain, sign-in and passkey services are registered.
 apps/shared/Sources/TickrKit/Dependencies.swift
 apps/macos/Tickr/Dependencies.swift
