@@ -107,8 +107,10 @@ struct HomeView: View {
 extension HomeView {
   /// Everything under the title row that belongs to the shown day: the part a day swipe moves.
   /// In portrait one column; on an iPhone in landscape (IOS2Landscape board) two: the day on the
-  /// left (its result without the ring, what it recorded or the bot does, its events, today's fast
-  /// movers), the positions and the funnel on the right (a recorded day's fast movers under it).
+  /// left (its result without the ring, what it recorded or the bot does, its events), the
+  /// positions and the funnel on the right (a recorded day's fast movers under it). Today's fast
+  /// movers stand under the shorter of the two: with little open the right column left half the
+  /// screen empty while they lay below its edge on the left.
   /// One layout for both (`BoardColumns`), so turning the phone moves the cards instead of
   /// building them again.
   fileprivate var dayContent: some View {
@@ -136,7 +138,7 @@ extension HomeView {
           liveFunnel(status)
         }
         .boardColumn(.trailing)
-        movers(of: model.today)
+        movers(of: model.today).boardColumn(.shorter)
       }
     }
   }

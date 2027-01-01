@@ -124,9 +124,11 @@ public extension Tokens {
     public static let lineBesideLeast: CGFloat = 160
     /// The symbol's font on a tile `side` points wide: half of the tile.
     static func tileGlyph(side: CGFloat) -> Font { .system(size: side * tileGlyphShare, weight: .semibold) }
-    /// The tile's symbol and its spinner as shares of the tile, and how far the tile grows with the
+    /// The tile's symbol, a drawing of the design's own there (its 24-point grid has a margin) and the
+    /// spinner as shares of the tile, and how far the tile grows with the
     /// text size.
     public static let tileGlyphShare: CGFloat = 0.5
+    public static let tileDrawingShare: CGFloat = 0.6
     public static let tileSpinnerShare: CGFloat = 0.56
     public static let tileGrowth: CGFloat = 1.5
     /// White mixed into the top of the tile's colour, the light on its upper edge, and the opacity

@@ -59,7 +59,7 @@ public struct EntrySizingSummary: View {
 
   @ViewBuilder private var limitsLink: some View {
     if !sizing.limits.isEmpty {
-      HeaderLink(RiskRoomText.limits) { open = true }
+      HeaderLink(RiskRoomText.limits, endsCard: true) { open = true }
         .popover(isPresented: $open, arrowEdge: .bottom) {
           EntrySizingLimits(sizing: sizing)
             .presentationCompactAdaptation(.popover)

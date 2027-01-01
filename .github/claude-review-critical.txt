@@ -43,6 +43,7 @@ apps/shared/Sources/TickrKit/LiveCard.swift
 apps/shared/Sources/TickrKit/LiveSocket*
 apps/shared/Sources/TickrKit/LiveLimitChange.swift
 apps/shared/Sources/TickrKit/LiveSwitch.swift
+apps/shared/Sources/TickrKit/DevicePlaces.swift
 apps/shared/Sources/TickrKit/LiveTrading.swift
 apps/shared/Sources/TickrKit/BrokerDesk.swift
 apps/shared/Sources/TickrDesign/LiveTradingViews.swift

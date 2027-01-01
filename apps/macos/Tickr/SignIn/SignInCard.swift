@@ -31,8 +31,6 @@ struct SignInCard: View {
         }
       }
     }
-    .task { await model.readMethods() }
-    .sheet(item: $model.opened) { link in SiteSheet(link: link) }
     .onChange(of: typing) { _, field in
       model.focusedField = field
       // The eye's swap passes through nil on its way back to the password: only another field
