@@ -37,6 +37,13 @@ import TickrScreens
     #expect(!Connection(address: mac).guest && !Connection(address: mac, demo: true).guest)
   }
 
+  @Test func withoutAnAccountNoBarSpeaksOfTheLink() {
+    let app = AppModel()
+    app.connection = Connection()
+    #expect(app.connectionMessage == nil)
+    #expect(LinkMessage.Said.of(app, alarms: true) == nil)
+  }
+
   @Test func theDemoDayDoesNotHideThatAnAccountIsNeeded() throws {
     #expect(Connection().needsAccount && Connection().demo(true).needsAccount)
     let mac = try #require(URL(string: "http://127.0.0.1:8767"))
