@@ -335,6 +335,8 @@ struct ScreenColumn: View {
 struct Sidebar: View {
   @Environment(AppModel.self) private var model
   @Binding var selection: AppSection
+  /// Told when a row is pressed, the shown section's own row too.
+  var picked: () -> Void = {}
   /// Whether the section rows have the keyboard focus (the arrow keys then move the selection).
   @FocusState private var rowsFocused: Bool
 
@@ -346,6 +348,7 @@ struct Sidebar: View {
           Button {
             selection = item
             rowsFocused = true
+            picked()
           } label: {
             SidebarRow(title: item.title, glyph: item.glyph, badge: badge(for: item), selected: selection == item)
           }
