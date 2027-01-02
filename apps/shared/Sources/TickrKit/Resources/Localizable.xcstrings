@@ -22605,6 +22605,204 @@
         }
       }
     },
+    "kit.prose.backtest_ai_busy" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_busy",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI is still answering the question before"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA todavía responde a la pregunta anterior"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_day_money" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_day_money",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI reached today's spending limit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA alcanzó el límite de gasto de hoy"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_declined" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_declined",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude declined to answer this question"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude no quiso responder a esta pregunta"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_failed" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_failed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI could not finish this answer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA no pudo terminar esta respuesta"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_off" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI is not set up on the server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA no está configurada en el servidor"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_question_money" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_question_money",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This question reached its spending limit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta pregunta alcanzó su límite de gasto"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_question_time" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_question_time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This question reached its time limit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta pregunta alcanzó su límite de tiempo"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_silent" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_silent",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI on the server is not answering right now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA del servidor no responde en este momento"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_too_long" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_too_long",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat is too long: start a new one"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este chat es demasiado largo: empieza uno nuevo"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_trading_day" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_trading_day",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI works after the bot's trading day ends"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA funciona cuando termina el día de trading del bot"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_ai_unreachable" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_ai_unreachable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server cannot reach Claude right now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no puede conectar con Claude en este momento"
+          }
+        }
+      }
+    },
     "kit.prose.backtest_cannot_start" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). backtest_cannot_start",
       "extractionState" : "manual",
@@ -22673,6 +22871,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se puede leer un día del historial: {detail}"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_question_invalid" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_question_invalid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The question was not accepted: {detail}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se aceptó la pregunta: {detail}"
           }
         }
       }
@@ -24729,24 +24945,6 @@
         }
       }
     },
-    "kit.prose.nightly_no_pool" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). nightly_no_pool",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No backtest data yet: fetch all of it once first"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hay datos de backtest: descárgalos todos una vez primero"
-          }
-        }
-      }
-    },
     "kit.prose.nightly_no_session_ahead" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). nightly_no_session_ahead",
       "extractionState" : "manual",
@@ -24761,24 +24959,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin sesión en {days} {days#día|días} después del {day}"
-          }
-        }
-      }
-    },
-    "kit.prose.nightly_pool_empty" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). nightly_pool_empty",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The backtest data holds no symbols"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los datos de backtest no contienen símbolos"
           }
         }
       }
@@ -24833,24 +25013,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se detuvo antes de que abra la próxima sesión; los datos no cambiaron"
-          }
-        }
-      }
-    },
-    "kit.prose.nightly_too_many_missing" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). nightly_too_many_missing",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{count} {count#session is|sessions are} missing after {day}, more than the refresh adds ({max}): fetch all data again"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{count#Falta|Faltan} {count} {count#sesión|sesiones} después del {day}, más de las que agrega la actualización ({max}): vuelve a descargar todos los datos"
           }
         }
       }

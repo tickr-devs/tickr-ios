@@ -341,22 +341,6 @@ extension L10n {
     LocalizedStringResource("kit.prose.nightly_settings_unfit",
       defaultValue: "Refused: the setting {setting} ({value}) does not fit the bot's {other} ({limit})", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). nightly_no_pool
-  static var proseReasonNightlyNoPool: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.nightly_no_pool",
-      defaultValue: "No backtest data yet: fetch all of it once first", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). nightly_pool_empty
-  static var proseReasonNightlyPoolEmpty: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.nightly_pool_empty",
-      defaultValue: "The backtest data holds no symbols", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). nightly_too_many_missing (values: count, day, max)
-  static var proseReasonNightlyTooManyMissing: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.nightly_too_many_missing",
-      // swiftlint:disable:next line_length
-      defaultValue: "{count} {count#session is|sessions are} missing after {day}, more than the refresh adds ({max}): fetch all data again", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). nightly_no_session_ahead (values: days, day)
   static var proseReasonNightlyNoSessionAhead: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_no_session_ahead",
@@ -386,5 +370,20 @@ extension L10n {
   static var proseReasonStatusFromFuture: LocalizedStringResource {
     LocalizedStringResource("kit.prose.status_from_future",
       defaultValue: "The bot's status is dated in the future", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_file_invalid (values: detail)
+  static var proseReasonAccountFileInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_file_invalid",
+      defaultValue: "The bot's account file is invalid: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). quotes_file_invalid (values: detail)
+  static var proseReasonQuotesFileInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.quotes_file_invalid",
+      defaultValue: "The bot's quotes file is invalid: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). past_day_reconciliation
+  static var proseReasonPastDayReconciliation: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.past_day_reconciliation",
+      defaultValue: "Only the latest reconciliation is kept, not one per day", bundle: bundle)
   }
 }
