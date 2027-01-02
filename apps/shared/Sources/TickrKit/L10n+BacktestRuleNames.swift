@@ -155,7 +155,7 @@ enum BacktestRuleText {
   }
   static func entryMaxAboveVwapPercentAsks(_ limit: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.backtest.rule.entryMaxAboveVwapPercent.asks",
-      defaultValue: "Within \(limit) of VWAP",
+      defaultValue: "At most \(limit) above VWAP",
       bundle: L10n.bundle)
   }
   static var entryMaxRsiTitle: LocalizedStringResource {
@@ -238,6 +238,11 @@ enum BacktestRuleText {
       defaultValue: "Buys of one stock a day",
       bundle: L10n.bundle)
   }
+}
+
+// MARK: Selling and the money
+
+extension BacktestRuleText {
   static var exitStopPercentTitle: LocalizedStringResource {
     LocalizedStringResource("kit.backtest.rule.exitStopPercent.title",
       defaultValue: "Stop below the buy price",

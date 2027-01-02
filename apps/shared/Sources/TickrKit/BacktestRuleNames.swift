@@ -36,118 +36,115 @@ public enum BacktestRule: String, CaseIterable, Sendable {
 extension BacktestText {
   /// What the rule is, before its value; nil for one newer than the app.
   public static func title(_ limit: BacktestLimitV1) -> LocalizedStringResource? {
-    BacktestRule(rawValue: limit.rule).map(BacktestRuleText.title)
+    BacktestRule(rawValue: limit.rule).flatMap { BacktestRuleText.titles[$0] }
   }
   /// What the rule means, under its name; nil where the name says it all.
   public static func note(_ limit: BacktestLimitV1) -> LocalizedStringResource? {
-    BacktestRule(rawValue: limit.rule).flatMap(BacktestRuleText.note)
+    BacktestRule(rawValue: limit.rule).flatMap { BacktestRuleText.notes[$0] }
   }
   /// The indicator's button.
   public static func short(_ rule: String) -> LocalizedStringResource? {
-    BacktestRule(rawValue: rule).flatMap(BacktestRuleText.short)
+    BacktestRule(rawValue: rule).flatMap { BacktestRuleText.shorts[$0] }
   }
   /// What a buying rule asked for, in one line with its limit.
   public static func asks(_ rule: String, limit: String) -> LocalizedStringResource? {
-    BacktestRule(rawValue: rule).flatMap { BacktestRuleText.asks($0, limit) }
+    BacktestRule(rawValue: rule).flatMap { BacktestRuleText.asks(limit)[$0] }
   }
 }
 
 extension BacktestRuleText {
-  static func title(_ rule: BacktestRule) -> LocalizedStringResource {
-    switch rule {
-    case .risePercent: entryRisePercentTitle
-    case .priceUsd: entryPriceUsdTitle
-    case .tradedUsd: entryTradedUsdTitle
-    case .newHighMinutes: entryNewHighMinutesTitle
-    case .aboveOpeningRange: entryAboveOpeningRangeTitle
-    case .aboveVwap: entryAboveVwapTitle
-    case .trendUp: entryTrendUpTitle
-    case .volumeTimes: entryVolumeTimesTitle
-    case .maxAboveVwapPercent: entryMaxAboveVwapPercentTitle
-    case .maxRsi: entryMaxRsiTitle
-    case .macdUp: entryMacdUpTitle
-    case .minAdx: entryMinAdxTitle
-    case .aboveBand: entryAboveBandTitle
-    case .fromTime: entryFromTimeTitle
-    case .toTime: entryToTimeTitle
-    case .buysPerStock: entryBuysPerStockTitle
-    case .stopPercent: exitStopPercentTitle
-    case .trailPercent: exitTrailPercentTitle
-    case .targetPercent: exitTargetPercentTitle
-    case .belowVwapMinutes: exitBelowVwapMinutesTitle
-    case .trendDown: exitTrendDownTitle
-    case .afterMinutes: exitAfterMinutesTitle
-    case .flatTime: exitFlatTimeTitle
-    case .cashUsd: moneyCashUsdTitle
-    case .positionUsd: moneyPositionUsdTitle
-    case .positions: moneyPositionsTitle
-    case .dayLossUsd: moneyDayLossUsdTitle
-    case .slippagePercent: moneySlippagePercentTitle
-    case .volumeSharePercent: moneyVolumeSharePercentTitle
-    }
+  static var titles: [BacktestRule: LocalizedStringResource] {
+    [
+      .risePercent: entryRisePercentTitle,
+      .priceUsd: entryPriceUsdTitle,
+      .tradedUsd: entryTradedUsdTitle,
+      .newHighMinutes: entryNewHighMinutesTitle,
+      .aboveOpeningRange: entryAboveOpeningRangeTitle,
+      .aboveVwap: entryAboveVwapTitle,
+      .trendUp: entryTrendUpTitle,
+      .volumeTimes: entryVolumeTimesTitle,
+      .maxAboveVwapPercent: entryMaxAboveVwapPercentTitle,
+      .maxRsi: entryMaxRsiTitle,
+      .macdUp: entryMacdUpTitle,
+      .minAdx: entryMinAdxTitle,
+      .aboveBand: entryAboveBandTitle,
+      .fromTime: entryFromTimeTitle,
+      .toTime: entryToTimeTitle,
+      .buysPerStock: entryBuysPerStockTitle,
+      .stopPercent: exitStopPercentTitle,
+      .trailPercent: exitTrailPercentTitle,
+      .targetPercent: exitTargetPercentTitle,
+      .belowVwapMinutes: exitBelowVwapMinutesTitle,
+      .trendDown: exitTrendDownTitle,
+      .afterMinutes: exitAfterMinutesTitle,
+      .flatTime: exitFlatTimeTitle,
+      .cashUsd: moneyCashUsdTitle,
+      .positionUsd: moneyPositionUsdTitle,
+      .positions: moneyPositionsTitle,
+      .dayLossUsd: moneyDayLossUsdTitle,
+      .slippagePercent: moneySlippagePercentTitle,
+      .volumeSharePercent: moneyVolumeSharePercentTitle,
+    ]
   }
 
-  static func note(_ rule: BacktestRule) -> LocalizedStringResource? {
-    switch rule {
-    case .risePercent: entryRisePercentNote
-    case .tradedUsd: entryTradedUsdNote
-    case .newHighMinutes: entryNewHighMinutesNote
-    case .aboveOpeningRange: entryAboveOpeningRangeNote
-    case .aboveVwap: entryAboveVwapNote
-    case .trendUp: entryTrendUpNote
-    case .volumeTimes: entryVolumeTimesNote
-    case .maxAboveVwapPercent: entryMaxAboveVwapPercentNote
-    case .maxRsi: entryMaxRsiNote
-    case .macdUp: entryMacdUpNote
-    case .minAdx: entryMinAdxNote
-    case .aboveBand: entryAboveBandNote
-    case .fromTime: entryFromTimeNote
-    case .trailPercent: exitTrailPercentNote
-    case .belowVwapMinutes: exitBelowVwapMinutesNote
-    case .trendDown: exitTrendDownNote
-    case .flatTime: exitFlatTimeNote
-    case .dayLossUsd: moneyDayLossUsdNote
-    case .slippagePercent: moneySlippagePercentNote
-    case .volumeSharePercent: moneyVolumeSharePercentNote
-    default: nil
-    }
+  static var notes: [BacktestRule: LocalizedStringResource] {
+    [
+      .risePercent: entryRisePercentNote,
+      .tradedUsd: entryTradedUsdNote,
+      .newHighMinutes: entryNewHighMinutesNote,
+      .aboveOpeningRange: entryAboveOpeningRangeNote,
+      .aboveVwap: entryAboveVwapNote,
+      .trendUp: entryTrendUpNote,
+      .volumeTimes: entryVolumeTimesNote,
+      .maxAboveVwapPercent: entryMaxAboveVwapPercentNote,
+      .maxRsi: entryMaxRsiNote,
+      .macdUp: entryMacdUpNote,
+      .minAdx: entryMinAdxNote,
+      .aboveBand: entryAboveBandNote,
+      .fromTime: entryFromTimeNote,
+      .trailPercent: exitTrailPercentNote,
+      .belowVwapMinutes: exitBelowVwapMinutesNote,
+      .trendDown: exitTrendDownNote,
+      .flatTime: exitFlatTimeNote,
+      .dayLossUsd: moneyDayLossUsdNote,
+      .slippagePercent: moneySlippagePercentNote,
+      .volumeSharePercent: moneyVolumeSharePercentNote,
+    ]
   }
 
-  static func short(_ rule: BacktestRule) -> LocalizedStringResource? {
-    switch rule {
-    case .risePercent: entryRisePercentShort
-    case .priceUsd: entryPriceUsdShort
-    case .tradedUsd: entryTradedUsdShort
-    case .newHighMinutes: entryNewHighMinutesShort
-    case .aboveOpeningRange: entryAboveOpeningRangeShort
-    case .aboveVwap: entryAboveVwapShort
-    case .trendUp: entryTrendUpShort
-    case .volumeTimes: entryVolumeTimesShort
-    case .maxAboveVwapPercent: entryMaxAboveVwapPercentShort
-    case .maxRsi: entryMaxRsiShort
-    case .macdUp: entryMacdUpShort
-    case .minAdx: entryMinAdxShort
-    case .aboveBand: entryAboveBandShort
-    default: nil
-    }
+  static var shorts: [BacktestRule: LocalizedStringResource] {
+    [
+      .risePercent: entryRisePercentShort,
+      .priceUsd: entryPriceUsdShort,
+      .tradedUsd: entryTradedUsdShort,
+      .newHighMinutes: entryNewHighMinutesShort,
+      .aboveOpeningRange: entryAboveOpeningRangeShort,
+      .aboveVwap: entryAboveVwapShort,
+      .trendUp: entryTrendUpShort,
+      .volumeTimes: entryVolumeTimesShort,
+      .maxAboveVwapPercent: entryMaxAboveVwapPercentShort,
+      .maxRsi: entryMaxRsiShort,
+      .macdUp: entryMacdUpShort,
+      .minAdx: entryMinAdxShort,
+      .aboveBand: entryAboveBandShort,
+    ]
   }
 
-  static func asks(_ rule: BacktestRule, _ limit: String) -> LocalizedStringResource? {
-    switch rule {
-    case .risePercent: entryRisePercentAsks(limit)
-    case .priceUsd: entryPriceUsdAsks(limit)
-    case .tradedUsd: entryTradedUsdAsks(limit)
-    case .newHighMinutes: entryNewHighMinutesAsks(limit)
-    case .aboveOpeningRange: entryAboveOpeningRangeAsks
-    case .aboveVwap: entryAboveVwapAsks
-    case .trendUp: entryTrendUpAsks
-    case .volumeTimes: entryVolumeTimesAsks(limit)
-    case .maxAboveVwapPercent: entryMaxAboveVwapPercentAsks(limit)
-    case .maxRsi: entryMaxRsiAsks(limit)
-    case .macdUp: entryMacdUpAsks
-    case .minAdx: entryMinAdxAsks(limit)
-    case .aboveBand: entryAboveBandAsks
-    default: nil
-    }
+  static func asks(_ limit: String) -> [BacktestRule: LocalizedStringResource] {
+    [
+      .risePercent: entryRisePercentAsks(limit),
+      .priceUsd: entryPriceUsdAsks(limit),
+      .tradedUsd: entryTradedUsdAsks(limit),
+      .newHighMinutes: entryNewHighMinutesAsks(limit),
+      .aboveOpeningRange: entryAboveOpeningRangeAsks,
+      .aboveVwap: entryAboveVwapAsks,
+      .trendUp: entryTrendUpAsks,
+      .volumeTimes: entryVolumeTimesAsks(limit),
+      .maxAboveVwapPercent: entryMaxAboveVwapPercentAsks(limit),
+      .maxRsi: entryMaxRsiAsks(limit),
+      .macdUp: entryMacdUpAsks,
+      .minAdx: entryMinAdxAsks(limit),
+      .aboveBand: entryAboveBandAsks,
+    ]
   }
 }

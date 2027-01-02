@@ -34,6 +34,8 @@ struct BacktestRulesTests {
     let rise = try limit(.risePercent)
     let least = rules.stepped(rise, by: -1, limits: limits)
     #expect(!least.canStep(rise, by: -1) && least.canStep(rise, by: 1))
+    let most = BacktestRules([BacktestRuleV1(group: .entry, rule: rise.rule, value: "200.0")])
+    #expect(!most.canStep(rise, by: 1) && most.canStep(rise, by: -1))
   }
 
   @Test func largeAmountsTakeLargerSteps() throws {
@@ -47,9 +49,14 @@ struct BacktestRulesTests {
     let rise = try limit(.risePercent)
     #expect(rules.typed(rise, "900", limits: limits)?.value(rise) == "200")
     #expect(rules.typed(rise, "12.5", limits: limits)?.value(rise) == "12.5")
-    #expect(rules.typed(rise, "ten", limits: limits) == nil)
+    for text in ["ten", "", ".", "5.", "1.2.3", "1,2,3", "1,2.5", "-12", "+12"] {
+      #expect(rules.typed(rise, text, limits: limits) == nil, "\(text)")
+    }
     let positions = try limit(.positions)
     #expect(rules.typed(positions, "7.6", limits: limits)?.value(positions) == "8")
+    #expect(rules.typed(rise, "12,5", limits: limits)?.value(rise) == "12.5")
+    let cash = try limit(.cashUsd)
+    #expect(rules.typed(cash, "30,000", limits: limits)?.value(cash) == "30000")
   }
 
   @Test func anOptionalRuleTurnsOnAtItsStartAndOffAgain() throws {
@@ -60,15 +67,27 @@ struct BacktestRulesTests {
     #expect(rules.switched(rise, on: false, limits: limits) == rules)
   }
 
+  @Test func aNumberWithoutAStartStaysOff() throws {
+    let limit = try Wire.decoder().decode(BacktestLimitV1.self, from: Data("""
+      {"group": "exit", "rule": "target_percent", "unit": "percent", "optional": true,
+       "low": "1", "high": "50", "step": "1", "start": null}
+      """.utf8))
+    #expect(rules.switched(limit, on: true, limits: limits) == rules)
+  }
+
   @Test func theTimesKeepTheirOrder() throws {
     let from = try limit(.fromTime), to = try limit(.toTime), flat = try limit(.flatTime)
     let late = try #require(rules.typed(from, "19:45", limits: limits))
-    #expect(late.value(to) == "19:45" && late.value(flat) == "19:50")
+    #expect(late.value(to) == "19:45" && late.value(flat) == "19:49")
     let early = try #require(rules.typed(flat, "10:00", limits: limits))
     #expect(early.value(to) == "09:55" && early.value(from) == "04:00")
     let first = try #require(early.typed(to, "4:00", limits: limits))
     #expect(first.value(from) == "04:00" && first.value(to) == "04:00" && first.value(flat) == "10:00")
-    #expect(rules.typed(from, "25:00", limits: limits) == nil)
+    let last = try #require(early.typed(to, "10:00", limits: limits))
+    #expect(last.value(to) == "10:00" && last.value(flat) == "10:05")
+    for text in ["25:00", "+9:35", "9:3:5", "9:"] {
+      #expect(rules.typed(from, text, limits: limits) == nil, "\(text)")
+    }
   }
 
   @Test func changesNameTheRuleAndBothValues() throws {

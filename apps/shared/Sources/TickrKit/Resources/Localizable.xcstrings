@@ -2247,13 +2247,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Within %@ of VWAP"
+            "value" : "At most %@ above VWAP"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A menos de %@ del VWAP"
+            "value" : "Como máximo %@ por encima del VWAP"
           }
         }
       }
@@ -2304,7 +2304,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No más lejos del VWAP que"
+            "value" : "No más por encima del VWAP que"
           }
         }
       }

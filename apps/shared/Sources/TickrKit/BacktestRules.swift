@@ -36,10 +36,13 @@ public struct BacktestRules: Hashable, Sendable {
     return plain(rules) == plain(other.rules)
   }
 
-  /// Turns an optional rule on, at the value it starts with, or off.
+  /// Turns an optional rule on, at the value it starts with, or off. A number sent without a start
+  /// stays off: there is no value to give it.
   public func switched(_ limit: BacktestLimitV1, on: Bool, limits: [BacktestLimitV1]) -> BacktestRules {
     guard limit.optional, on != isOn(limit) else { return self }
-    return setting(limit, on ? limit.start ?? Self.on : nil, limits: limits)
+    guard on else { return setting(limit, nil, limits: limits) }
+    guard let start = limit.start ?? (limit.unit == .flag ? Self.on : nil) else { return self }
+    return setting(limit, start, limits: limits)
   }
 
   /// The rule's value `steps` on (back when negative), kept within its limits.
@@ -50,14 +53,15 @@ public struct BacktestRules: Hashable, Sendable {
 
   /// `text` as typed by a person, kept within the limits; nil when it is no value of this rule.
   public func typed(_ limit: BacktestLimitV1, _ text: String, limits: [BacktestLimitV1]) -> BacktestRules? {
-    guard isOn(limit), limit.unit != .flag, let value = Self.amount(text, limit.unit) else { return nil }
+    guard isOn(limit), limit.unit != .flag, let value = Self.amount(Self.plain(text), limit.unit)
+    else { return nil }
     return setting(limit, Self.text(Self.kept(value, limit), limit.unit), limits: limits)
   }
 
   /// Whether a step in that direction changes the value.
   public func canStep(_ limit: BacktestLimitV1, by steps: Int) -> Bool {
-    guard let now = value(limit) else { return false }
-    return Self.stepped(now, limit, by: steps).map { $0 != now } ?? false
+    guard let now = value(limit), let next = Self.stepped(now, limit, by: steps) else { return false }
+    return Self.amount(next, limit.unit) != Self.amount(now, limit.unit)
   }
 
   /// What differs from `other`, in the order of the limits: the rule, its value there and here.
@@ -78,8 +82,8 @@ public struct BacktestRules: Hashable, Sendable {
     return BacktestRules(changed).inOrder(after: limit, limits: limits)
   }
 
-  /// The bot takes first buy ≤ last buy < everything sold: the two times the person did not touch
-  /// give way to the one they did.
+  /// The bot takes first buy ≤ last buy < everything sold: a time the person did not touch
+  /// gives way to the one they did, and stays where it was while the order holds.
   private func inOrder(after touched: BacktestLimitV1, limits: [BacktestLimitV1]) -> BacktestRules {
     guard touched.unit == .time,
       let from = limits.first(where: { $0.group == .entry && $0.rule == Self.fromTime }),
@@ -91,17 +95,17 @@ public struct BacktestRules: Hashable, Sendable {
     switch touched.rule {
     case Self.fromTime:
       last = max(last, first)
-      end = max(end, last + gap)
+      if end <= last { end = last + gap }
     case Self.toTime:
       first = min(first, last)
-      end = max(end, last + gap)
+      if end <= last { end = last + gap }
     default:
-      last = min(last, end - gap)
+      if last >= end { last = end - gap }
       first = min(first, last)
     }
     // The end of the day may leave no room: then the buying hours end earlier.
     end = Int(Self.kept(Decimal(end), flat).int)
-    last = min(last, end - gap)
+    if last >= end { last = end - gap }
     first = min(first, last)
     return replacing(from, first).replacing(to, last).replacing(flat, end)
   }
@@ -168,15 +172,26 @@ public struct BacktestRules: Hashable, Sendable {
   /// "9:35" and "09:35" as the minute of the day.
   static func minutes(_ text: String) -> Int? {
     let parts = text.split(separator: ":", omittingEmptySubsequences: false)
-    guard parts.count == clockParts, let hour = Int(parts[0]), let minute = Int(parts[1]),
+    guard parts.count == clockParts, parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+      let hour = Int(parts[0]), let minute = Int(parts[1]),
       (0..<hoursPerDay).contains(hour), (0..<minutesPerHour).contains(minute) else { return nil }
     return hour * minutesPerHour + minute
   }
 
-  /// A plain number; nil for anything else ("09:35", "true", "1e3").
+  /// What a person typed, as the bot writes numbers: a comma before groups of three digits parts
+  /// thousands ("10,000"), any other single one stands before the decimals ("12,5").
+  private static func plain(_ text: String) -> String {
+    if Wire.matches(thousands, text) { return text.filter { $0 != comma } }
+    return text.count { $0 == comma } == 1 && !text.contains(point) ? String(text.map { $0 == comma ? point : $0 }) : text
+  }
+  private static let thousands = "^[0-9]{1,3}(,[0-9]{3})+(\\.[0-9]+)?$"
+  private static let comma: Character = ","
+  private static let point: Character = "."
+
+  /// A plain number; nil for anything else ("09:35", "true", "1e3", "1.2.3", "-5").
   static func number(_ text: String) -> Decimal? {
-    guard !text.isEmpty, text.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == ".") }) else { return nil }
-    return Decimal(string: text, locale: Locale(identifier: Wire.posixLocale))
+    guard let number = try? DecimalString(text), !number.isNegative else { return nil }
+    return number.value
   }
 }
 
