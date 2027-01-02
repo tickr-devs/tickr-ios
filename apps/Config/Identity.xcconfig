@@ -14,6 +14,8 @@ TICKR_BUNDLE_ID_PREFIX = bot.tickr
 // sweep can write its pictures and fixture mode can read the repository's fixtures.
 ENABLE_APP_SANDBOX[config=Release][sdk=macosx*] = YES
 ENABLE_OUTGOING_NETWORK_CONNECTIONS[config=Release][sdk=macosx*] = YES
+// The microphone, for dictating a question in Backtest.
+ENABLE_RESOURCE_ACCESS_AUDIO_INPUT[config=Release][sdk=macosx*] = YES
 
 // The Mac app's entitlements (push): none by default, since an app signed for this Mac only
 // cannot carry them (it would not launch); Team.xcconfig names the file along with the team.
