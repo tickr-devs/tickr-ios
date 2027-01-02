@@ -158,9 +158,9 @@ public struct BacktestChart: Equatable, Sendable {
 
   /// Chooses the stretch drawn at `time`, if there is one within `slack` seconds.
   public mutating func chooseSpan(at time: Date, slack: TimeInterval) {
-    let near = spans.enumerated().min { distance($0.element, time) < distance($1.element, time) }
-    guard let near, distance(near.element, time) <= slack else { return }
-    picked = near.offset
+    let near = spans.indices.min { distance(spans[$0], time) < distance(spans[$1], time) }
+    guard let near, distance(spans[near], time) <= slack else { return }
+    picked = near
   }
 
   private func distance(_ span: BacktestStock.Span, _ time: Date) -> TimeInterval {

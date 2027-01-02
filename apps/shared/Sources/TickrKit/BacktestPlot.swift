@@ -202,11 +202,22 @@ extension BacktestChart {
   /// The chosen trade's stops by the moment shown, oldest first.
   var chosenStops: [BacktestStopV1] { chosen?.stops.filter { $0.since.date < moment } ?? [] }
 
-  /// What the framed stretch brought: its two ends, the prices there and the change between them.
-  public var spanNote: (since: Date, until: Date?, from: Double, to: Double, fraction: Double)? {
+  /// What the framed stretch brought.
+  public var spanNote: SpanNote? {
     guard let place = spanPlace, let change = stock.change(over: spans[place], until: moment) else { return nil }
     let span = spans[place]
-    return (span.since, span.until >= moment && moment < stock.end ? nil : span.until, change.from, change.to,
-      change.fraction)
+    let open = span.until >= moment && moment < stock.end
+    return SpanNote(since: span.since, until: open ? nil : span.until, from: change.from, to: change.to,
+      fraction: change.fraction)
+  }
+
+  /// A stretch's two ends, the prices there and the change between them; `until` is nil while it
+  /// still holds.
+  public struct SpanNote: Equatable, Sendable {
+    public let since: Date
+    public let until: Date?
+    public let from: Double
+    public let to: Double
+    public let fraction: Double
   }
 }
