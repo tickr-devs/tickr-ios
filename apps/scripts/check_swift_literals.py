@@ -5,6 +5,7 @@ Rule (docs/design-system.md): a number other than 0 and 1 may appear only
 - in a named constant: a `static let` whose line is directly preceded by a `///` doc comment, or
   that sits in a block of `static let` lines under one doc comment;
 - as an enum case raw value (`case m5 = 5`);
+- as a system version in `#available(…)` or `@available(…)`;
 - as the halving divisor `/ 2`, or a subscript index (`parts[2]`);
 - in Palette.swift (colour definitions) and in tests.
 Comments and string literals are ignored. Usage: check_swift_literals.py [root ...]
@@ -29,6 +30,8 @@ CONSTANT = re.compile(
     r"(?:(?:public|private|fileprivate|internal|nonisolated)\s+)*static\s+let\s+\w+"
 )
 ENUM_CASE = re.compile(r"(?:^|[{;])\s*case\s+\w+\s*=")
+# A check of the system's version: the number names a release, nothing to tune.
+AVAILABILITY = re.compile(r"[#@](?:un)?available\([^)]*\)")
 ALLOWED = {"0", "1", "0.0", "1.0"}
 
 
@@ -78,6 +81,7 @@ def violations(path: Path) -> list[tuple[int, str]]:
             documented = False
         if ENUM_CASE.search(code):
             continue
+        code = AVAILABILITY.sub("", code)
         code = re.sub(r"/\s*2(?![\w.])", "/", code)
         code = re.sub(r"(?<=[\w)\]])\[\s*\d+\s*\]", "[]", code)
         for match in NUMBER.finditer(code):

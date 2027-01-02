@@ -105,6 +105,8 @@ final class FixtureProtocol: URLProtocol {
   static let tradeWhatIfFile = "trade-whatif-v1.json"
   static let backtestPath = "/backtest"
   static let backtestFile = "backtest-v1.json"
+  static let backtestAiPath = "/backtest/ai"
+  static let backtestAiFile = "backtest-ai-v1.json"
   static let backtestRunPath = "/backtest/run"
   static let backtestRunFile = "backtest-run-v1.json"
   static let backtestTradesPath = "/backtest/trades"
@@ -174,6 +176,7 @@ final class FixtureProtocol: URLProtocol {
     case labReplayPath: return labReplayFile
     case tradeWhatIfPath: return tradeWhatIfFile
     case backtestPath: return backtestFile
+    case backtestAiPath: return backtestAiFile
     case backtestRunPath: return backtestRunFile
     case backtestTradesPath: return backtestTradesFile
     case backtestDayPath: return backtestDayFile

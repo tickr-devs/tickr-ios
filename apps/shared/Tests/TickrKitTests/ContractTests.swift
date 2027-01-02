@@ -62,6 +62,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "backtest-trades-v1": { try roundTrip(BacktestTradesV1.self, $0) },
   "backtest-day-v1": { try roundTrip(BacktestDayV1.self, $0) },
   "backtest-stock-v1": { try roundTrip(BacktestStockV1.self, $0) },
+  "backtest-ai-v1": { try roundTrip(BacktestAiV1.self, $0) },
   "symbols-v1": { try roundTrip(SymbolsV1.self, $0) },
   "movers-v1": { try roundTrip(MoversV1.self, $0) },
   "account-v1": { try roundTrip(AccountV1.self, $0) },

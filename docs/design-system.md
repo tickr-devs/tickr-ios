@@ -260,6 +260,8 @@ A text that must stay on one line (a chip, a badge, a figure) takes its whole wi
 `apps/scripts/check_swift_rules.py` rejects them on every pull request, and the layout sweep
 (`.github/workflows/layout-sweep.yml`) reads every picture with `apps/scripts/find_truncated_text.swift`
 and fails on any text that ends in an ellipsis the String Catalogs do not have.
+A message field grows with its text up to a number of lines and then scrolls: its constant is named
+`fieldLines` (`.lineLimit(Self.fieldLines)`), the one line limit the rule lets through.
 
 A card link ("Open chart", "Details") ends only with the disclosure chevron (`HeaderLink`,
 `CardFooterLink` in TickrDesign); its title carries no arrow. "→" stays only inside data
@@ -562,6 +564,8 @@ section of the sidebar); `wide` lays them side by side.
 | `BacktestTradeCard` | Why it was bought, why it was sold, what it made; for a stock not bought, which rule kept it away |
 | `BacktestResult` | The total and its line, the figures, the other sets, the days, how it sold, the trades |
 | `BacktestRulesEditor`, `BacktestSetList` | Every rule with its switch and value; the sets |
+| `BacktestAskButton`, `BacktestAiPanel` | Opens the chat with the AI; the chat with its message field |
+| `BacktestProposalCard` | Rules the AI proposes: what they change, and what they made on the days it saw and on the days it did not |
 
 - An indicator that held at the purchase has a green tick, one that did not a pink cross. Indicators the
   rules do not use stand apart and carry neither.
@@ -570,6 +574,10 @@ section of the sidebar); `wide` lays them side by side.
 - A set's colour comes from its place in the list. Pink is not one of them: it stays with losses.
 - `BacktestGate` stands in for the cards until the bot has said what there is to try, and says why there
   is nothing.
+- The chat stands beside the screen from `chatBeside` points on, `chatWidth` wide; on a narrower one it is a
+  sheet, which closes when proposed rules are opened. Violet (`highlight`) marks what the AI made.
+- The message field's microphone needs iOS or macOS 27; on 26 it is not there, and the system's own
+  dictation still writes into the field.
 - `ReplayBar` is the day's player here too, without its Done: the chart is always a finished day.
 
 ## Drawings on the chart (`Tokens.Drawing`)

@@ -161,4 +161,13 @@ public enum BacktestID {
   /// The chosen days, and the day, the result and the rules side by side.
   public static let period = "backtest.period"
   public static let part = "backtest.part"
+  /// The button that opens the chat with the AI, the chat, a question to start with, its message
+  /// field with the buttons beside it, and the way to proposed rules.
+  public static let askAi = "backtest.ai.ask"
+  public static let ai = "backtest.ai"
+  static let aiQuestion = "backtest.ai.question"
+  static let aiMessage = "backtest.ai.message"
+  static let aiDictate = "backtest.ai.dictate"
+  static let aiSend = "backtest.ai.send"
+  static let aiOpen = "backtest.ai.open"
 }
