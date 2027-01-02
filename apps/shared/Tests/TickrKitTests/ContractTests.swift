@@ -61,6 +61,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "backtest-trades-v1": { try roundTrip(BacktestTradesV1.self, $0) },
   "backtest-day-v1": { try roundTrip(BacktestDayV1.self, $0) },
   "backtest-stock-v1": { try roundTrip(BacktestStockV1.self, $0) },
+  "backtest-ai-v1": { try roundTrip(BacktestAiV1.self, $0) },
   "symbols-v1": { try roundTrip(SymbolsV1.self, $0) },
   "movers-v1": { try roundTrip(MoversV1.self, $0) },
   "account-v1": { try roundTrip(AccountV1.self, $0) },
@@ -121,7 +122,8 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "settings-applied-v1", "onboarding-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1", "live-watch-v1",
       "broker-v1", "broker-accounts-v1", "live-intent-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
       "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1",
-      "backtest-v1", "backtest-run-v1", "backtest-trades-v1", "backtest-day-v1", "backtest-stock-v1"])
+      "backtest-v1", "backtest-run-v1", "backtest-trades-v1", "backtest-day-v1", "backtest-stock-v1",
+      "backtest-ai-v1"])
   }
 
   @Test func setupUntilTheFirstStart() throws {

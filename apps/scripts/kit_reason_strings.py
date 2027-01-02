@@ -1412,25 +1412,6 @@ GROUPS = [
                 "Rechazado: el ajuste {setting} ({value}) no es compatible con {other} ({limit}) del bot",
             ),
             (
-                "nightly_no_pool",
-                "No backtest data yet: fetch all of it once first",
-                "Aún no hay datos de backtest: descárgalos todos una vez primero",
-            ),
-            (
-                "nightly_pool_empty",
-                "The backtest data holds no symbols",
-                "Los datos de backtest no contienen símbolos",
-            ),
-            (
-                "nightly_too_many_missing",
-                "{count} {count#session is|sessions are} missing after {day}, more than the refresh "
-                "adds ({max}): "
-                "fetch all data again",
-                "{count#Falta|Faltan} {count} {count#sesión|sesiones} después del {day}, más de las que "
-                "agrega la "
-                "actualización ({max}): vuelve a descargar todos los datos",
-            ),
-            (
                 "nightly_no_session_ahead",
                 "No session within {days} {days#day|days} after {day}",
                 "Sin sesión en {days} {days#día|días} después del {day}",
@@ -2089,6 +2070,66 @@ GROUPS = [
                 "backtest_sets_unreadable",
                 "The saved rules cannot be read on the server: {detail}",
                 "No se pueden leer las reglas guardadas en el servidor: {detail}",
+            ),
+            (
+                "backtest_ai_off",
+                "AI is not set up on the server",
+                "La IA no está configurada en el servidor",
+            ),
+            (
+                "backtest_ai_silent",
+                "AI on the server is not answering right now",
+                "La IA del servidor no responde en este momento",
+            ),
+            (
+                "backtest_ai_unreachable",
+                "The server cannot reach Claude right now",
+                "El servidor no puede conectar con Claude en este momento",
+            ),
+            (
+                "backtest_ai_declined",
+                "Claude declined to answer this question",
+                "Claude no quiso responder a esta pregunta",
+            ),
+            (
+                "backtest_ai_busy",
+                "AI is still answering the question before",
+                "La IA todavía responde a la pregunta anterior",
+            ),
+            (
+                "backtest_ai_trading_day",
+                "AI works after the bot's trading day ends",
+                "La IA funciona cuando termina el día de trading del bot",
+            ),
+            (
+                "backtest_ai_question_money",
+                "This question reached its spending limit",
+                "Esta pregunta alcanzó su límite de gasto",
+            ),
+            (
+                "backtest_ai_question_time",
+                "This question reached its time limit",
+                "Esta pregunta alcanzó su límite de tiempo",
+            ),
+            (
+                "backtest_ai_day_money",
+                "AI reached today's spending limit",
+                "La IA alcanzó el límite de gasto de hoy",
+            ),
+            (
+                "backtest_ai_too_long",
+                "This chat is too long: start a new one",
+                "Este chat es demasiado largo: empieza uno nuevo",
+            ),
+            (
+                "backtest_ai_failed",
+                "AI could not finish this answer",
+                "La IA no pudo terminar esta respuesta",
+            ),
+            (
+                "backtest_question_invalid",
+                "The question was not accepted: {detail}",
+                "No se aceptó la pregunta: {detail}",
             ),
             (
                 "backtest_cannot_start",
