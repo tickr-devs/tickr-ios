@@ -37,7 +37,7 @@ final class ScreenTourUITests: XCTestCase {
   /// Microseconds between looks for the capture script's answer.
   private static let capturePoll: useconds_t = 200_000
   /// Sidebar sections (AppSection raw values) and the id prefixes of their rows and screens.
-  private static let sections = ["overview", "chart", "trades", "risk", "lab"]
+  private static let sections = ["overview", "chart", "trades", "risk", "backtest", "lab"]
   private static let rowPrefix = "sidebar-"
   private static let screenPrefix = "screen-"
   /// The Chart's decisions toggle (ChartView.decisionsToggleID).

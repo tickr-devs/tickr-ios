@@ -3808,6 +3808,40 @@
         }
       }
     },
+    "kit.backtest.notInDemo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No past days in the demo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La demo no tiene días pasados"
+          }
+        }
+      }
+    },
+    "kit.backtest.notInDemoWhy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn the demo day off to use the backtest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactiva el día demo para usar el backtest."
+          }
+        }
+      }
+    },
     "kit.backtest.notInRules" : {
       "extractionState" : "manual",
       "localizations" : {
