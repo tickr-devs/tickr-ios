@@ -90,6 +90,8 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         NSFaceIDUsageDescription: Confirms commands that cancel orders or close positions.
+        # Dictating a question to the AI in Backtest.
+        NSMicrophoneUsageDescription: Dictates your questions to the AI in Backtest. Speech is turned into text on this device.
         # The trading day's Live Activity (TickrWidgets): the bot starts, updates and ends it by push;
         # the app starts it itself when it opens with none on the phone while the bot has one live.
         NSSupportsLiveActivities: true

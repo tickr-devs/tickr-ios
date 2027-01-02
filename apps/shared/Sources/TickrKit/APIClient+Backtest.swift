@@ -91,11 +91,11 @@ extension APIClient {
       method: Self.delete, body: nil), expect: Self.ok)
   }
 
-  private static func body(_ fields: [String: Any]) throws -> Data {
+  static func body(_ fields: [String: Any]) throws -> Data {
     try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys])
   }
 
-  private static func wire(_ rules: [BacktestRuleV1]) -> [[String: String]] {
+  static func wire(_ rules: [BacktestRuleV1]) -> [[String: String]] {
     rules.map {
       [backtestGroupField: $0.group.rawValue, backtestRuleField: $0.rule, backtestValueField: $0.value]
     }

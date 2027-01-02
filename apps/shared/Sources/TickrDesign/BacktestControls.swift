@@ -59,6 +59,23 @@ public struct BacktestPeriodButton: View {
   }
 }
 
+/// Opens the chat with the AI.
+public struct BacktestAskButton: View {
+  let chat: BacktestChat
+
+  public init(chat: BacktestChat) {
+    self.chat = chat
+  }
+
+  public var body: some View {
+    Button { chat.shown = true } label: {
+      Label { Text(BacktestText.askAI) } icon: { Image(systemName: BacktestAiPanel.symbol) }
+    }
+    .buttonStyle(.action(size: .compact, tone: .highlight))
+    .accessibilityIdentifier(BacktestID.askAi)
+  }
+}
+
 /// The Backtest's `content` once the bot said what there is to try; before that what is being read,
 /// what failed, or why there is nothing.
 public struct BacktestGate<Content: View>: View {

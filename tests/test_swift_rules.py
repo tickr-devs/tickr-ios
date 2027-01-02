@@ -519,6 +519,7 @@ def test_truncation_rule_flags_modifiers_that_cut_or_shrink_text(tmp_path):
         "// .lineLimit(1) in a comment\n"
         "Text(title).fixedSize()\n"
         "Text(verbatim: \".lineLimit(1)\")\n"
+        "TextField(text: $draft, axis: .vertical) { label }.lineLimit(Self.fieldLines)\n"
     )
     found = load().truncation_violations(write(tmp_path, source))
     assert [line for line, _ in found] == [1, 2, 3, 4, 5]
