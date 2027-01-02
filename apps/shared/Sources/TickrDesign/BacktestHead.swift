@@ -17,7 +17,7 @@ public struct BacktestSetChips: View {
           Button { model.choose(set: set.id) } label: {
             HStack(spacing: Tokens.Space.xs) {
               BacktestSetDot(place: place)
-              Text(verbatim: set.title)
+              Text(verbatim: set.title).font(Tokens.Typography.callout.weight(.semibold))
             }
           }
           .buttonStyle(.chip(selected: set.id == model.setID))

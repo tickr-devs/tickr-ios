@@ -43,7 +43,7 @@ public struct BacktestPeriodButton: View {
       Button { choosing = true } label: {
         HStack(spacing: Tokens.Space.s) {
           Image(systemName: Self.symbol)
-          Text(verbatim: BacktestFigures.period(first, last))
+          Text(verbatim: BacktestFigures.period(first, last)).font(Tokens.Typography.callout.weight(.semibold))
         }
       }
       .buttonStyle(.chip(selected: false))

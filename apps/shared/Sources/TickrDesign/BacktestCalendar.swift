@@ -32,7 +32,7 @@ public struct BacktestCalendar: View {
           Button {
             period.takeLast(count)
             month = DayCalendar.Month(period.last)
-          } label: { Text(BacktestText.lastDays(count)) }
+          } label: { Text(BacktestText.lastDays(count)).font(Tokens.Typography.callout.weight(.semibold)) }
             .buttonStyle(.chip(selected: !period.half && period.quickChoice == count))
         }
       }

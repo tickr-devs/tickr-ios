@@ -54,7 +54,7 @@ struct BacktestMoneyChart: View {
       }
     }
     .chartLegend(.hidden)
-    .frame(height: height)
+    .frame(minHeight: height, idealHeight: height, maxHeight: .infinity)
     .accessibilityHidden(true)
   }
 
