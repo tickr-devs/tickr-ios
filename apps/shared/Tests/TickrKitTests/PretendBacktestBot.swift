@@ -138,8 +138,8 @@ actor PretendBacktestBot: APITransport {
   private func rules(of id: String) -> Any? { sets.first { $0["id"] as? String == id }?["rules"] }
 
   private func key(of rules: Any) throws -> String {
-    String(decoding: try JSONSerialization.data(withJSONObject: rules, options: .sortedKeys), as: UTF8.self)
-      .utf8.reduce(UInt64(5381)) { $0 &* 33 &+ UInt64($1) }.description
+    try JSONSerialization.data(withJSONObject: rules, options: .sortedKeys)
+      .reduce(UInt64(5381)) { $0 &* 33 &+ UInt64($1) }.description
   }
 
   private static func refusal(_ status: Int) -> (Int, [String: Any]) {
