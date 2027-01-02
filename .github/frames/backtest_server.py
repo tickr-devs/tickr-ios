@@ -13,7 +13,7 @@ from tickr.backtest.__main__ import main
 from tickr.backtest.errors import BacktestRefused
 from tickr.backtest.rules.book import rules_as_mapping
 from tickr.backtest.rules.chat import DONE, WORKING, Answer, Brief, Proposal, Step
-from tickr.backtest.rules.days import FORMAT, Bar, DayHeader, Stock, on_grid, write_day
+from tickr.backtest.days import FORMAT, Bar, DayHeader, Stock, on_grid, write_day
 
 NOW = datetime(2026, 11, 21, 15, 0, tzinfo=timezone.utc)
 HOLIDAYS = {date(2024, 1, 15)}
@@ -47,7 +47,7 @@ def write_days(folder):
             kinds = ["up"] * 2 + ["turn"] * 16 + ["down"] * 10
             rows = sorted((stock(rng, n, k) for n, k in zip(names, kinds)), key=lambda s: -s.change_percent)
             rose = rng.randint(2300, 5200)
-            write_day(folder, DayHeader(FORMAT, day.isoformat(), before.isoformat(), 570, 960, rose, 7600 - rose, 180, 1, 5.0, 1.0, 1e6, len(rows)), rows)
+            write_day(folder, DayHeader(FORMAT, day.isoformat(), before.isoformat(), 570, 960, rose, 7600 - rose, 180, 1, 5.0, 1.0, 1e6, True, len(rows)), rows)
             before = day
         day += timedelta(days=1)
 

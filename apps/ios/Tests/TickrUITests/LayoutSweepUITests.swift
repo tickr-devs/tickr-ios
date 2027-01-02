@@ -71,7 +71,12 @@ final class BacktestSweepUITests: XCTestCase {
     frame("3-signal")
     tap("backtest.ai.ask")
     sleep(2)
-    if all("New chat").firstMatch.exists { tap("New chat") }
+    if all("New chat").firstMatch.exists {
+      tap("New chat")
+      // The chat asks once more before it deletes the old one.
+      if all("Keep this chat").firstMatch.exists { tap("New chat") }
+      sleep(1)
+    }
     frame("4-ai-empty")
     tap("backtest.ai.question", 1)
     sleep(2)
