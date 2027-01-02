@@ -98,6 +98,11 @@ public enum BacktestText {
   public static var dayFailed: LocalizedStringResource {
     LocalizedStringResource("kit.backtest.dayFailed", defaultValue: "This day could not be read", bundle: L10n.bundle)
   }
+  public static var tradesFailed: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.tradesFailed",
+      defaultValue: "The trades could not be read",
+      bundle: L10n.bundle)
+  }
   public static var chartFailed: LocalizedStringResource {
     LocalizedStringResource("kit.backtest.chartFailed",
       defaultValue: "This chart could not be read",
@@ -143,6 +148,10 @@ public enum BacktestText {
     LocalizedStringResource("kit.backtest.tapFirst",
       defaultValue: "Choose the first and the last day.",
       bundle: L10n.bundle)
+  }
+  /// Takes the chosen days.
+  public static var showDays: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.showDays", defaultValue: "Show these days", bundle: L10n.bundle)
   }
   /// A quick choice of the period.
   public static func lastDays(_ count: Int) -> LocalizedStringResource {

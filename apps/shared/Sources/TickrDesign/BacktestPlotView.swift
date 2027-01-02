@@ -152,4 +152,13 @@ public enum BacktestID {
   static let signal = "backtest.chart.signal"
   /// The button between the trade and the whole day.
   static let zoom = "backtest.chart.zoom"
+  /// A set of rules, a day, a filter of the day's list, a stock of it and a trade of the result.
+  static let set = "backtest.set"
+  static let day = "backtest.day"
+  static let filter = "backtest.filter"
+  static let stock = "backtest.stock"
+  static let trade = "backtest.trade"
+  /// The chosen days, and the day, the result and the rules side by side.
+  public static let period = "backtest.period"
+  public static let part = "backtest.part"
 }
