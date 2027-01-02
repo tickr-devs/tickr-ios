@@ -3,28 +3,44 @@ import Foundation
 extension BacktestModel {
   // MARK: One day and one stock
 
+  /// Reads the day, and the stock on screen after it.
   func readDay() {
-    guard let day, let api, let source else { return }
+    guard let day, !away else { return }
     readingDay?.cancel()
     let key = run?.key
-    if stocks?.day != day { stocks = nil; stocksFailure = nil }
+    let counted = isCounted(day)
     readingDay = Task {
       do {
-        let read = try await api().backtestDay(day, key: key)
-        guard !Task.isCancelled, source == self.source, day == self.day else { return }
+        let read = try await answer(failed: { dropStocks(unless: key) }, { try await $0.backtestDay(day, key: key) })
         stocks = read
         stocksFailure = nil
-        let shown = listed
         if symbol.map({ symbol in read.stocks.contains { $0.symbol == symbol } }) != true {
-          symbol = (shown.first ?? read.stocks.first)?.symbol
+          symbol = (listed.first ?? read.stocks.first)?.symbol
         }
-        readStock()
+        // The run reached the day while it was being read.
+        if !read.counted, !counted, isCounted(day) { readDay() } else { readStock() }
       } catch {
-        guard !Task.isCancelled, source == self.source, !ErrorText.keepsShown(stocks, after: error) else { return }
+        guard !Task.isCancelled else { return }
         stocks = nil
-        stocksFailure = ErrorText.describe(error) ?? stocksFailure
+        stocksFailure = ErrorText.describe(error)
       }
     }
+  }
+
+  /// Reads the day again unless the list and the chart on screen are of this run.
+  func readMissing() {
+    guard let day else { return }
+    let key = run?.key
+    if stocks?.key != key || stocks == nil || stocks?.counted != isCounted(day) || chart?.stock.source.key != key {
+      readDay()
+    }
+  }
+
+  /// Whether the run has a result for `day`.
+  func isCounted(_ day: WireDate) -> Bool { result(of: day) != nil }
+
+  private func dropStocks(unless key: String?) {
+    if stocks?.key != key { stocks = nil }
   }
 
   /// The stocks of the day under `filter`, in its order.
@@ -45,6 +61,7 @@ extension BacktestModel {
   public func choose(symbol: String) {
     guard symbol != self.symbol || chart == nil else { return }
     self.symbol = symbol
+    opening = nil
     readStock()
   }
 
@@ -52,36 +69,35 @@ extension BacktestModel {
   public func open(_ trade: BacktestTradeV1) {
     part = .day
     filter = .bought
+    show(day: trade.day)
+    symbol = trade.symbol
     opening = trade
-    if day == trade.day, stocks != nil {
-      symbol = trade.symbol
-      readStock()
-    } else {
-      day = trade.day
-      symbol = trade.symbol
-      readDay()
-    }
+    if stocks == nil { readDay() } else { readStock() }
   }
 
   private func readStock() {
-    guard let symbol, let day, let rules, let api, let source else { return }
+    guard let symbol, let day, let rules, !away else { return }
     readingStock?.cancel()
     let key = run?.key
     // Another stock's chart is never shown under this one's name.
-    if chart?.stock.source.symbol != symbol || chart?.stock.source.day != day { chart = nil }
+    if chart?.stock.source.symbol != symbol { chart = nil }
     chartFailure = nil
     let used = run?.rules.map(BacktestRules.init) ?? rules
     readingStock = Task {
       do {
-        let read = try await api().backtestStock(symbol, day: day, key: key)
-        guard !Task.isCancelled, source == self.source, symbol == self.symbol, day == self.day else { return }
+        let read = try await answer(failed: { dropChart(unless: key) },
+          { try await $0.backtestStock(symbol, day: day, key: key) })
         show(BacktestStock(read, rules: used))
       } catch {
-        guard !Task.isCancelled, source == self.source, !ErrorText.keepsShown(chart, after: error) else { return }
+        guard !Task.isCancelled else { return }
         chart = nil
-        chartFailure = ErrorText.describe(error) ?? chartFailure
+        chartFailure = ErrorText.describe(error)
       }
     }
+  }
+
+  private func dropChart(unless key: String?) {
+    if chart?.stock.source.key != key { chart = nil }
   }
 
   private func show(_ stock: BacktestStock?) {
@@ -89,13 +105,14 @@ extension BacktestModel {
       chart = nil
       return
     }
-    guard stock != chart?.stock else { return }
-    var new = BacktestChart(stock, width: width)
-    if let signal = chart?.signal, chart?.stock.source.symbol == stock.source.symbol { new.choose(signal) }
+    if stock != chart?.stock {
+      var new = BacktestChart(stock, width: width)
+      if let signal = chart?.signal { new.choose(signal) }
+      chart = new
+    }
     if let opening, let place = stock.source.trades.firstIndex(where: { $0.boughtAt == opening.boughtAt }) {
-      new.chooseTrade(place)
+      chart?.chooseTrade(place)
     }
     opening = nil
-    chart = new
   }
 }

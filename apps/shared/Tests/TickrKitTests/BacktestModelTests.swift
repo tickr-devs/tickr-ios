@@ -1,92 +1,16 @@
 import Foundation
 import Testing
 @testable import TickrKit
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
-
-/// A bot that keeps sets of rules and finishes a run after a number of reads.
-private actor PretendBot: APITransport {
-  struct State {
-    var sets: [[String: Any]] = []
-    var asked: [String] = []
-    /// Reads of a run answered "still running" before it is done.
-    var readsToGo = 0
-    var refuse: String?
-    var saves = 0
-  }
-  private var state: State
-
-  init() throws {
-    let sets = try Self.json("backtest-v1.json")["sets"] as? [[String: Any]] ?? []
-    state = State(sets: sets)
-  }
-
-  static func json(_ name: String) throws -> [String: Any] {
-    try #require(try JSONSerialization.jsonObject(with: fixture(name)) as? [String: Any])
-  }
-
-  var asked: [String] { state.asked }
-  var titles: [String] { state.sets.compactMap { $0["title"] as? String } }
-  func refuse(_ path: String?) { state.refuse = path }
-  func runs(for reads: Int) { state.readsToGo = reads }
-
-  func response(to request: URLRequest) async throws -> (Data, URLResponse) {
-    let url = try #require(request.url), method = request.httpMethod ?? "GET"
-    let body = try request.httpBody.map { try JSONSerialization.jsonObject(with: $0) } as? [String: Any] ?? [:]
-    let query = url.query.map { "?" + $0 } ?? ""
-    state.asked.append("\(method) \(url.path)\(query)")
-    let (status, data) = state.refuse == url.path
-      ? (409, try JSONSerialization.data(withJSONObject: ["error": "simulation_refused", "cause": "no", "api_version": 1]))
-      : try Self.answer(method, url, body, &state)
-    return (data, try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil,
-      headerFields: ["Content-Type": "application/json"])))
-  }
-
-  private static func answer(
-    _ method: String, _ url: URL, _ body: [String: Any], _ state: inout State
-  ) throws -> (Int, Data) {
-    var found: [String: Any]
-    var status = 200
-    switch url.path {
-    case "/backtest/run":
-      if method == "POST" { status = 202 }
-      let running = state.readsToGo > 0
-      if running { state.readsToGo -= 1 }
-      found = try json(running ? "backtest-run-v1.running.json" : "backtest-run-v1.json")
-    case "/backtest/trades": found = try json("backtest-trades-v1.json")
-    case "/backtest/day": found = try json("backtest-day-v1.json")
-    case "/backtest/stock": found = try json("backtest-stock-v1.json")
-    default:
-      if url.path == "/backtest/sets" {
-        if method == "DELETE" {
-          let id = url.query?.split(separator: "=").last.map(String.init)
-          state.sets.removeAll { $0["id"] as? String == id }
-        } else {
-          state.saves += 1
-          let id = body["id"] as? String ?? "new\(state.saves)"
-          state.sets.removeAll { $0["id"] as? String == id }
-          state.sets.append(["id": id, "title": body["title"] ?? "", "about": body["about"] ?? "", "built_in": false,
-            "from_ai": body["from_ai"] ?? false, "rules": body["rules"] ?? [],
-            "saved_at": "2024-01-06T00:00:0\(state.saves).000Z"])
-        }
-      }
-      found = try json("backtest-v1.json")
-      found["sets"] = state.sets
-    }
-    return (status, try JSONSerialization.data(withJSONObject: found))
-  }
-}
 
 @MainActor
 @Suite("Backtest model")
 struct BacktestModelTests {
-  private let bot: PretendBot
+  private let bot: PretendBacktestBot
   private let model = BacktestModel(width: .narrow, pause: { _ in await Task.yield() })
   private let url: URL
 
   init() throws {
-    bot = try PretendBot()
+    bot = try PretendBacktestBot()
     url = try #require(URL(string: "http://127.0.0.1:8766"))
   }
 
@@ -112,7 +36,7 @@ struct BacktestModelTests {
   }
 
   @Test func openingCalculatesTheFirstSetAndShowsItsBestStock() async throws {
-    await bot.runs(for: 3)
+    await bot.run(for: 3)
     await open()
     try await until { model.run?.state == .done && model.chart != nil }
     #expect(model.setID == "bot" && model.days.map(\.text) == ["2024-01-04", "2024-01-05"])

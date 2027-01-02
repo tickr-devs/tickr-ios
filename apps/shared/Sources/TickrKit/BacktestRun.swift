@@ -1,9 +1,9 @@
 import Foundation
 
 // Swift mirror of GET /backtest/run and GET /backtest/trades: what one set of rules did over a range
-// of past days. Simulated.
+// of past days.
 
-/// Simulated totals. `slippageUsd` is already taken from `netUsd`; spread and fees are not counted.
+/// Totals of a backtest. `slippageUsd` is already taken from `netUsd`; spread and fees are not counted.
 /// `gainedUsd` and `lostUsd` are both zero or above.
 public struct BacktestSummaryV1: Codable, Hashable, Sendable {
   public let days: Int
@@ -153,7 +153,7 @@ public struct BacktestStopV1: Codable, Hashable, Sendable {
   public let price: DecimalString
 }
 
-/// One simulated trade. `signalAt`: the minute on which all entry rules held; the buy is at the
+/// One trade of a backtest. `signalAt`: the minute on which all entry rules held; the buy is at the
 /// stock's next trade.
 public struct BacktestTradeV1: Codable, Hashable, Sendable {
   public let day: WireDate

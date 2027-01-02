@@ -2580,13 +2580,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calculating %1$@ of %2$@ days"
+            "value" : "Calculating %1$lld of %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg day"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg days"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calculando %1$@ de %2$@ días"
+            "value" : "Calculando %1$lld de %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg día"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg días"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2886,13 +2930,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Other rule"
+            "value" : "Other reason"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otra regla"
+            "value" : "Otro motivo"
           }
         }
       }
@@ -4006,13 +4050,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not bought"
+            "value" : "Other reason"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No comprada"
+            "value" : "Otro motivo"
           }
         }
       }
@@ -4023,13 +4067,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All rules were met at %@, but the buy did not happen."
+            "value" : "All rules were met at %@, but it was not bought for a reason this app does not know yet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todas las reglas se cumplían a las %@, pero no hubo compra."
+            "value" : "Todas las reglas se cumplían a las %@, pero no hubo compra por un motivo que esta app aún no conoce."
           }
         }
       }

@@ -13,9 +13,22 @@ public final class BacktestModel {
   /// Which stocks of the day the list shows.
   public enum Filter: Hashable, Sendable, CaseIterable { case bought, gainers, losers, all }
 
-  /// Seconds between two reads of a run, and how long a change of a rule waits for the next one
-  /// before it is saved and calculated.
+  /// The rules and the days a run was asked for.
+  struct Question: Equatable {
+    let rules: BacktestRules
+    let first: WireDate
+    let last: WireDate
+
+    static func == (one: Question, other: Question) -> Bool {
+      (one.first, one.last) == (other.first, other.last) && one.rules.matches(other.rules)
+    }
+  }
+
+  /// Seconds between two reads of a run.
   static let runSeconds = 1.0
+  /// Seconds before a read is tried again after the link failed.
+  static let linkSeconds = 2.0
+  /// How long a change of a rule waits for the next one before it is saved and calculated.
   static let settleSeconds = 0.7
   /// Past days chosen when the screen first opens.
   static let openingDays = 10
@@ -48,6 +61,7 @@ public final class BacktestModel {
   /// The set a change of a built-in one was copied into, until the person has seen it said.
   public var copied: String?
 
+  /// Changed by `show(day:)` alone, so nothing of one day stands under another.
   public internal(set) var day: WireDate?
   public internal(set) var stocks: BacktestDayV1?
   public internal(set) var stocksFailure: String?
@@ -58,6 +72,8 @@ public final class BacktestModel {
 
   public internal(set) var order = BacktestOrder.best
   public internal(set) var trades: BacktestTradesV1?
+  /// Why the trades could not be read.
+  public internal(set) var tradesFailure: String?
   public internal(set) var allTrades = false
   /// The other sets' results over the same days, by set, as far as they are calculated.
   public internal(set) var compared: [String: BacktestRunV1] = [:]
@@ -66,17 +82,29 @@ public final class BacktestModel {
   @ObservationIgnored var source: URL?
   @ObservationIgnored let width: BacktestChart.Width
   @ObservationIgnored let pause: @Sendable (Double) async throws -> Void
-  /// The work in hand: the run with what follows from it, a settling change, the day, the stock.
+  /// Counts the bots opened: an answer of an earlier one is dropped.
+  @ObservationIgnored var visit = 0
+  /// No screen is open: nothing is calculated or read until the next `open`.
+  @ObservationIgnored var away = true
+  /// What `run` answers. The result is good only while it equals `question`.
+  @ObservationIgnored var asked: Question?
+  /// The work in hand: the run, a settling change, the day, the stock, the trades, the other sets.
   @ObservationIgnored var running: Task<Void, Never>?
   @ObservationIgnored var settling: Task<Void, Never>?
-  /// The save in hand; it is never cut off, so no second copy of a set appears.
-  @ObservationIgnored var saving: Task<Void, Never>?
   @ObservationIgnored var readingDay: Task<Void, Never>?
   @ObservationIgnored var readingStock: Task<Void, Never>?
+  @ObservationIgnored var readingTrades: Task<Void, Never>?
+  @ObservationIgnored var comparing: Task<Void, Never>?
+  /// The last write in the queue; a write is never cut off, so no second copy of a set appears.
+  @ObservationIgnored var writing: Task<Void, Never>?
   /// The rules changed and are not saved yet.
   public internal(set) var unsaved = false
   /// Counts the changes, to see one made while an earlier one was being saved.
   @ObservationIgnored var edits = 0
+  /// Counts the changes the bot refused, which are gone.
+  @ObservationIgnored var lost = 0
+  /// When the rules on screen were last saved: a change goes over that version only.
+  @ObservationIgnored var savedAt: WireTime?
   /// The trade to show once its chart is read.
   @ObservationIgnored var opening: BacktestTradeV1?
 
@@ -96,80 +124,145 @@ public final class BacktestModel {
     if source != url { reset() }
     source = url
     self.api = api
+    away = false
     await readCatalog()
     guard catalog != nil, !Task.isCancelled else { return }
-    if unsaved {
-      saveAgain()
-    } else if run?.state != .done {
-      calculate()
-    } else {
-      partChanged()
-      if chart == nil { readDay() }
-    }
+    if unsaved { saveAgain() } else { refresh() }
   }
 
   /// Stops reading while the screens are away; the server goes on with the run.
   public func leave() {
-    running?.cancel()
-    readingDay?.cancel()
-    readingStock?.cancel()
+    away = true
+    stopReading()
     settling?.cancel()
     if unsaved { Task { await keep() } }
     chart?.player.pause()
   }
 
-  func reset() {
-    [running, settling, readingDay, readingStock].forEach { $0?.cancel() }
+  private func stopReading() {
+    stopRun()
+    [readingDay, readingStock, readingTrades, comparing].forEach { $0?.cancel() }
+  }
+
+  func stopRun() {
+    running?.cancel()
+    running = nil
+    starting = false
+  }
+
+  /// Another bot: nothing of the one before stays.
+  private func reset() {
+    visit += 1
+    stopReading()
+    settling?.cancel()
+    writing = nil
     catalog = nil
     catalogFailure = nil
     setID = nil
     rules = nil
-    (first, last, day) = (nil, nil, nil)
+    savedAt = nil
+    (first, last) = (nil, nil)
+    show(day: nil)
     unsaved = false
+    before = nil
+    saveFailure = nil
+    copied = nil
     forget()
   }
 
-  /// Drops everything the rules and days on screen led to.
+  /// Drops everything a run led to.
   func forget() {
+    readingTrades?.cancel()
+    comparing?.cancel()
+    asked = nil
     run = nil
     runFailure = nil
     trades = nil
+    tradesFailure = nil
     allTrades = false
     compared = [:]
   }
 
+  /// The rules and days on screen.
+  var question: Question? {
+    guard let rules, let first, let last else { return nil }
+    return Question(rules: rules, first: first, last: last)
+  }
+
+  /// Brings what is shown up to the rules and days on screen: every change of them ends here. A
+  /// change not saved yet waits for its save.
+  func refresh() {
+    guard !away, !unsaved else { return }
+    guard asked == question, running != nil || run?.state == .done else { return calculate() }
+    readMissing()
+    readResult()
+  }
+
+  /// The answer of a read. While the link is down it is tried again, after `failed` cleared what
+  /// must not stay; the header says that the link is down.
+  func answer<T: Sendable>(
+    failed: () -> Void = {}, _ read: (APIClient) async throws -> T
+  ) async throws -> T {
+    while let api {
+      do {
+        let found = try await read(api())
+        try Task.checkCancellation()
+        return found
+      } catch where ErrorText.isLinkFailure(error) {
+        try Task.checkCancellation()
+        failed()
+        try await pause(Self.linkSeconds)
+      }
+    }
+    throw CancellationError()
+  }
+
   func readCatalog() async {
-    guard let api, let source else { return }
+    guard let api else { return }
+    let visit = visit
     do {
       let read = try await api().backtest()
-      guard source == self.source, !Task.isCancelled else { return }
+      guard visit == self.visit else { return }
       take(read)
       catalogFailure = nil
     } catch {
-      guard source == self.source, !ErrorText.keepsShown(catalog, after: error) else { return }
+      guard visit == self.visit, !ErrorText.keepsShown(catalog, after: error) else { return }
       catalogFailure = ErrorText.describe(error) ?? catalogFailure
     }
   }
 
+  /// What the bot has now, also after a set was changed or deleted on another device.
   func take(_ read: BacktestV1) {
+    let old = Dictionary(sets.map { ($0.id, $0.rules) }) { first, _ in first }
     catalog = read
-    if first.map({ day in !read.days.contains { $0.day == day } }) ?? true
-      || last.map({ day in !read.days.contains { $0.day == day } }) ?? true {
-      let latest = read.days.suffix(Self.openingDays)
-      first = latest.first?.day
-      last = latest.last?.day
-      day = latest.last?.day
+    let kept = Dictionary(read.sets.map { ($0.id, $0.rules) }) { first, _ in first }
+    compared = compared.filter { id, _ in kept[id] != nil && kept[id] == old[id] }
+    takeDays(read)
+    guard let set, let rules = set.rules else { return takeFirstSet(read) }
+    guard !unsaved else { return }
+    savedAt = set.savedAt
+    if self.rules?.rules != rules { self.rules = BacktestRules(rules) }
+  }
+
+  private func takeDays(_ read: BacktestV1) {
+    let days = Set(read.days.map(\.day))
+    if let first, let last, days.contains(first), days.contains(last) { return }
+    let latest = read.days.suffix(Self.openingDays)
+    first = latest.first?.day
+    last = latest.last?.day
+    show(day: last)
+  }
+
+  /// The chosen set is gone, or none was chosen yet.
+  private func takeFirstSet(_ read: BacktestV1) {
+    if unsaved {
+      saveFailure = String(localized: L10n.proseReasonBacktestSetMissing)
+      dropChange()
     }
-    if let kept = set?.rules {
-      // Changed on another device: the figures of the old rules go.
-      if !unsaved, rules?.rules != kept {
-        rules = BacktestRules(kept)
-        forget()
-      }
-      return
-    }
+    before = nil
     let usable = read.sets.first { $0.rules != nil }
     setID = usable?.id
+    savedAt = usable?.savedAt
     rules = usable?.rules.map(BacktestRules.init)
   }
 
@@ -181,23 +274,38 @@ public final class BacktestModel {
     return catalog?.days.map(\.day).filter { first <= $0 && $0 <= last } ?? []
   }
 
-  /// Until when the bot's trading day refuses a new calculation; nil when it may start now.
-  public var waitsUntil: Date? { (run?.availableAt ?? catalog?.availableAt)?.date }
+  /// Until when the bot's trading day refuses a new calculation; nil when it may start at `now`.
+  public func waitsUntil(now: Date) -> Date? {
+    (run?.availableAt ?? catalog?.availableAt).map(\.date).flatMap { $0 > now ? $0 : nil }
+  }
 
   public func choose(from first: WireDate, to last: WireDate) {
     guard (first, last) != (self.first, self.last), first <= last else { return }
     self.first = first
     self.last = last
-    if let day, first <= day, day <= last {} else { day = days.last }
+    if let day, first <= day, day <= last {} else { show(day: days.last) }
     before = nil
-    calculate()
+    refresh()
   }
 
   public func choose(day: WireDate) {
     guard day != self.day else { return }
-    self.day = day
-    symbol = nil
+    show(day: day)
     readDay()
+  }
+
+  /// Puts `day` on screen, empty until it is read.
+  func show(day: WireDate?) {
+    guard day != self.day else { return }
+    self.day = day
+    readingDay?.cancel()
+    readingStock?.cancel()
+    stocks = nil
+    stocksFailure = nil
+    symbol = nil
+    chart = nil
+    chartFailure = nil
+    opening = nil
   }
 
   /// The result of `day` under the rules on screen, once calculated.

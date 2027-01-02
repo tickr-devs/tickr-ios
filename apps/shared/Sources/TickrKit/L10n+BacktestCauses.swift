@@ -1,6 +1,6 @@
 import Foundation
 
-/// Why a simulated trade was sold, and why one did not happen.
+/// Why a trade of the backtest was sold, and why one did not happen.
 extension BacktestText {
   /// The rule that sold, in two or three words.
   public static func name(_ exit: BacktestExit) -> LocalizedStringResource {
@@ -122,7 +122,7 @@ private enum BacktestExitText {
       bundle: L10n.bundle)
   }
   static var otherName: LocalizedStringResource {
-    LocalizedStringResource("kit.backtest.exit.other", defaultValue: "Other rule", bundle: L10n.bundle)
+    LocalizedStringResource("kit.backtest.exit.other", defaultValue: "Other reason", bundle: L10n.bundle)
   }
   static var otherWhy: LocalizedStringResource {
     LocalizedStringResource("kit.backtest.exit.other.why",
@@ -181,11 +181,11 @@ private enum BacktestRefusalText {
       bundle: L10n.bundle)
   }
   static var otherName: LocalizedStringResource {
-    LocalizedStringResource("kit.backtest.refusal.other", defaultValue: "Not bought", bundle: L10n.bundle)
+    LocalizedStringResource("kit.backtest.refusal.other", defaultValue: "Other reason", bundle: L10n.bundle)
   }
   static func otherWhy(_ time: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.backtest.refusal.other.why",
-      defaultValue: "All rules were met at \(time), but the buy did not happen.",
+      defaultValue: "All rules were met at \(time), but it was not bought for a reason this app does not know yet.",
       bundle: L10n.bundle)
   }
 }

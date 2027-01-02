@@ -73,7 +73,7 @@ public enum BacktestText {
       bundle: L10n.bundle)
   }
   /// While the server calculates a run.
-  public static func counting(_ done: String, _ total: String) -> LocalizedStringResource {
+  public static func counting(_ done: Int, _ total: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.backtest.counting",
       defaultValue: "Calculating \(done) of \(total) days",
       bundle: L10n.bundle)
