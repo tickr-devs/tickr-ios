@@ -199,10 +199,11 @@ public struct BacktestChart: Equatable, Sendable {
 
   /// The same from the part shown as a pinch began.
   public mutating func zoom(from range: ClosedRange<Date>, by factor: Double, around centre: Double) {
-    let length = range.length * factor
+    // The length first: the point at `centre` then stays in place at the least length too.
+    let length = allowed(range.length * factor)
     let fixed = range.lowerBound.addingTimeInterval(range.length * centre)
     zoom = .own
-    show(fixed.addingTimeInterval(-length * centre), fixed.addingTimeInterval(length * (1 - centre)))
+    show(from: fixed.addingTimeInterval(-length * centre), length: length)
   }
 
   public mutating func zoomIn() { zoom(by: Self.zoomStep, around: 1 / 2) }
@@ -228,17 +229,24 @@ public struct BacktestChart: Equatable, Sendable {
 
   /// Shows from `first` to `last`, within the day and never less than the least.
   private mutating func show(_ first: Date, _ last: Date) {
-    let day = stock.end.timeIntervalSince(stock.start)
-    let length = min(max(last.timeIntervalSince(first), leastLength), day)
+    let length = allowed(last.timeIntervalSince(first))
     let middle = first.addingTimeInterval(last.timeIntervalSince(first) / 2)
-    let start = min(max(middle.addingTimeInterval(-length / 2), stock.start), stock.end.addingTimeInterval(-length))
+    show(from: middle.addingTimeInterval(-length / 2), length: length)
+  }
+
+  private mutating func show(from first: Date, length: TimeInterval) {
+    let start = min(max(first, stock.start), stock.end.addingTimeInterval(-length))
     range = start...start.addingTimeInterval(length)
+  }
+
+  private func allowed(_ length: TimeInterval) -> TimeInterval {
+    min(max(length, leastLength), stock.end.timeIntervalSince(stock.start))
   }
 
   private mutating func revealSpan() {
     guard let place = spanPlace else { return }
     let span = spans[place]
-    guard span.until < range.lowerBound || span.since > range.upperBound else { return }
+    guard span.until <= range.lowerBound || span.since >= range.upperBound else { return }
     zoom = .own
     let middle = span.since.addingTimeInterval(min(span.until.timeIntervalSince(span.since), range.length) / 2)
     move(by: middle.timeIntervalSince(range.lowerBound) - range.length / 2)
@@ -246,15 +254,13 @@ public struct BacktestChart: Equatable, Sendable {
 
   /// Keeps the newest candle on screen while the day plays or is dragged.
   private mutating func follow() {
-    guard moment < stock.end else { return }
-    let lead = Self.lead * BacktestStock.minute
+    let lead = Self.lead * BacktestStock.minute, before = range
     if moment.addingTimeInterval(lead) > range.upperBound {
-      zoom = .own
       move(by: moment.addingTimeInterval(lead).timeIntervalSince(range.upperBound))
-    } else if moment < range.lowerBound {
-      zoom = .own
-      move(by: moment.timeIntervalSince(range.lowerBound) - lead)
+    } else if player.minute < range.lowerBound {
+      move(by: player.minute.timeIntervalSince(range.lowerBound) - lead)
     }
+    if range != before { zoom = .own }
   }
 }
 

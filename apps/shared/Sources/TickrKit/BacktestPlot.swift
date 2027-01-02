@@ -24,7 +24,7 @@ public struct BacktestPlot {
   /// The body's share of a candle's place.
   static let bodyShare = 0.68
   /// Minutes between two times under the chart, and the width one takes, in points.
-  static let tickMinutes = [5, 10, 15, 30, 60, 120, 180]
+  static let tickMinutes = [5, 10, 15, 30, 60, 120, 180, 240, 360, 720]
   static let tickRoom = 62.0
   /// The height one price of the scale takes, in points, and the fewest prices.
   static let priceRoom = 62.0
@@ -38,6 +38,8 @@ public struct BacktestPlot {
   static let noteMost = 0.45
 
   public let chart: BacktestChart
+  /// The lines drawn over the candles: VWAP, and the two averages where the set uses them.
+  public let averages: Bool
   /// The plot without its scale and its times.
   public let width: Double
   public let height: Double
@@ -51,10 +53,11 @@ public struct BacktestPlot {
   private let most: Double
 
   /// Nil when there is no room to draw.
-  public init?(_ chart: BacktestChart, size: CGSize, room: Room) {
+  public init?(_ chart: BacktestChart, size: CGSize, room: Room, averages: Bool) {
     let width = Double(size.width) - room.scale, height = Double(size.height) - room.times
     guard width > Self.tickRoom, height > Self.priceRoom else { return nil }
     self.chart = chart
+    self.averages = averages
     self.width = width
     self.height = height
     priceHeight = height * (1 - Self.volumeShare)
@@ -65,7 +68,9 @@ public struct BacktestPlot {
     let candles = chart.stock.candles(of: minutes, in: chart.range, until: chart.moment)
     self.candles = candles
     most = candles.map(\.volume).max() ?? 0
-    let (low, high) = Self.prices(chart, candles)
+    let stock = chart.stock
+    let lines = averages ? [stock.vwap, stock.fastAverage, stock.slowAverage] : [stock.vwap]
+    let (low, high) = Self.prices(chart, candles, lines)
     let pad = high > low ? (high - low) * Self.priceMargin : max(high * Self.flatMargin, .leastNonzeroMagnitude)
     self.low = low - pad
     // The note stands over the candles: they start under it.
@@ -73,11 +78,19 @@ public struct BacktestPlot {
     self.high = high + max(pad, (high - low + pad) * free / (1 - free))
   }
 
-  /// The lowest and highest price on screen, the shown trades' and the chosen one's stop with them.
-  private static func prices(_ chart: BacktestChart, _ candles: [BacktestStock.Bar]) -> (Double, Double) {
+  /// The lowest and highest price on screen: of the candles, the lines over them, the shown trades
+  /// and the chosen one's stop while it is in force.
+  private static func prices(
+    _ chart: BacktestChart, _ candles: [BacktestStock.Bar], _ lines: [[Double]]
+  ) -> (Double, Double) {
+    let range = chart.range
     var found = candles.flatMap { [$0.low, $0.high] }
-    for trade in chart.shownTrades where chart.range.contains(trade.boughtAt.date) { found.append(trade.buyPrice.double) }
-    found += chart.chosenStops.filter { chart.range.contains($0.since.date) }.map(\.price.double)
+    for line in lines { found += candles.compactMap { line.indices.contains($0.last) ? line[$0.last] : nil } }
+    for trade in chart.shownTrades {
+      if range.contains(trade.boughtAt.date) { found.append(trade.buyPrice.double) }
+      if chart.stage(of: trade) == .sold, range.contains(trade.soldAt.date) { found.append(trade.sellPrice.double) }
+    }
+    found += chart.stopSteps.filter { $0.since <= range.upperBound && $0.until >= range.lowerBound }.map(\.price)
     guard let low = found.min(), let high = found.max() else {
       let close = chart.stock.source.previousClose.double
       return (close, close)
@@ -129,12 +142,16 @@ public struct BacktestPlot {
 
   // MARK: What is drawn
 
-  /// The hours outside the regular session.
+  /// The hours outside the regular session, as far as the stock traded in them: the bot says of each
+  /// minute which part of the day it lies in, and minutes without a trade are in no candle.
   public var extendedHours: [ClosedRange<Double>] {
-    guard let first = chart.stock.bars.first(where: { !$0.extended }), let last = chart.stock.bars.last(where: { !$0.extended })
-    else { return [0...width] }
-    return [stretch(chart.stock.start, first.start),
-      stretch(last.start.addingTimeInterval(BacktestStock.minute), chart.stock.end)].compactMap(\.self)
+    let bars = chart.stock.source.bars
+    return [
+      bars.last { $0.session == .pre }.flatMap {
+        stretch(chart.stock.start, $0.start.date.addingTimeInterval(BacktestStock.minute))
+      },
+      bars.first { $0.session == .after }.flatMap { stretch($0.start.date, chart.stock.end) },
+    ].compactMap(\.self)
   }
 
   /// The chosen indicator's stretches, those closer than a point drawn as one.
@@ -184,14 +201,7 @@ public struct BacktestPlot {
 
   /// The chosen trade's stop as steps, up to the sale or the moment shown.
   public var stopLine: [CGPoint] {
-    guard let trade = chart.chosen else { return [] }
-    let stops = chart.chosenStops
-    let until = min(trade.soldAt.date, chart.moment)
-    return stops.enumerated().flatMap { index, stop in
-      let next = index + 1 < stops.count ? stops[index + 1].since.date : until
-      let price = y(stop.price.double)
-      return [CGPoint(x: x(stop.since.date), y: price), CGPoint(x: x(max(next, stop.since.date)), y: price)]
-    }
+    chart.stopSteps.flatMap { [CGPoint(x: x($0.since), y: y($0.price)), CGPoint(x: x($0.until), y: y($0.price))] }
   }
 }
 
@@ -199,8 +209,14 @@ extension BacktestChart {
   /// The trades bought by the moment shown.
   public var shownTrades: [BacktestTradeV1] { trades.filter { stage(of: $0) != .waiting } }
 
-  /// The chosen trade's stops by the moment shown, oldest first.
-  var chosenStops: [BacktestStopV1] { chosen?.stops.filter { $0.since.date < moment } ?? [] }
+  /// The chosen trade's stops by the moment shown, oldest first: each until the next one, the sale
+  /// or that moment.
+  var stopSteps: [(since: Date, until: Date, price: Double)] {
+    guard let chosen else { return [] }
+    let stops = chosen.stops.filter { $0.since.date < moment }
+    let ends = stops.dropFirst().map(\.since.date) + [min(chosen.soldAt.date, moment)]
+    return zip(stops, ends).map { ($0.since.date, max($0.since.date, $1), $0.price.double) }
+  }
 
   /// What the framed stretch brought.
   public var spanNote: SpanNote? {

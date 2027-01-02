@@ -41,11 +41,11 @@ extension BacktestText {
   public static func nowAt(_ time: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.backtest.nowAt", defaultValue: "At \(time)", bundle: L10n.bundle)
   }
-  public static func rulesMet(_ held: String, _ all: String) -> LocalizedStringResource {
+  public static func rulesMet(_ held: Int, _ all: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.backtest.rulesMet", defaultValue: "\(held) of \(all) rules met", bundle: L10n.bundle)
   }
   /// The short form for a narrow screen.
-  public static func met(_ held: String, _ all: String) -> LocalizedStringResource {
+  public static func met(_ held: Int, _ all: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.backtest.met", defaultValue: "\(held) of \(all) met", bundle: L10n.bundle)
   }
   /// Said by VoiceOver after an indicator's name.
@@ -169,9 +169,9 @@ extension BacktestText {
   public static var highestLater: LocalizedStringResource {
     LocalizedStringResource("kit.backtest.highestLater", defaultValue: "Highest later that day", bundle: L10n.bundle)
   }
-  public static func closestMinute(_ time: String, _ missing: String, _ all: String) -> LocalizedStringResource {
+  public static func closestMinute(_ time: String, _ missing: Int, _ all: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.backtest.closestMinute",
-      defaultValue: "The closest minute was \(time): \(missing) of \(all) rules were not met.",
+      defaultValue: "The closest minute was \(time). Rules not met: \(missing) of \(all).",
       bundle: L10n.bundle)
   }
   public static var noTrades: LocalizedStringResource {

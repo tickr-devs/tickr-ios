@@ -2128,13 +2128,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The closest minute was %1$@: %2$@ of %3$@ rules were not met."
+            "value" : "The closest minute was %1$@. Rules not met: %2$lld of %3$lld."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El minuto más cercano fue a las %1$@: %2$@ de %3$@ reglas no se cumplían."
+            "value" : "El minuto más cercano fue a las %1$@. Reglas sin cumplir: %2$lld de %3$lld."
           }
         }
       }
@@ -2264,13 +2264,35 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ of %2$@ met"
+            "value" : "%1$lld of %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg met"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg met"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ de %2$@ cumplidas"
+            "value" : "Cumple %1$lld de %2$lld"
           }
         }
       }
@@ -3794,13 +3816,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ of %2$@ rules met"
+            "value" : "%1$lld of %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rule met"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rules met"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ de %2$@ reglas cumplidas"
+            "value" : "%1$lld de %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg regla cumplida"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg reglas cumplidas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

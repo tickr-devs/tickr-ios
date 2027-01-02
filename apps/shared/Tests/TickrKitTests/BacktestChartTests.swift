@@ -4,21 +4,15 @@ import Testing
 
 @Suite("Backtest chart")
 struct BacktestChartTests {
-  private static func stock(_ name: String) throws -> BacktestStock {
-    let read = try Wire.decoder().decode(BacktestStockV1.self, from: fixture(name))
-    let catalog = try Wire.decoder().decode(BacktestV1.self, from: fixture("backtest-v1.json"))
-    return try #require(BacktestStock(read, rules: BacktestRules(catalog.sets.first?.rules ?? [])))
-  }
-
   private let bought: BacktestStock
   private let missed: BacktestStock
 
   init() throws {
-    bought = try Self.stock("backtest-stock-v1.json")
-    missed = try Self.stock("backtest-stock-v1.not-bought.json")
+    bought = try BacktestSamples.stock()
+    missed = try BacktestSamples.stock("backtest-stock-v1.not-bought.json")
   }
 
-  private func at(_ text: String) throws -> Date { try WireTime("2024-01-04T\(text):00.000Z").date }
+  private func at(_ text: String) throws -> Date { try BacktestSamples.at(text) }
 
   @Test func allRulesHeldWhereEveryUsedOneDid() throws {
     let spans = bought.spans(of: .all, until: bought.end)
