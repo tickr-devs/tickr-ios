@@ -257,7 +257,7 @@ extension BacktestModelFaultTests {
     model.choose(day: day)
     try await settled()
     await bot.hold("/backtest/day")
-    await bot.run(for: 20)
+    await bot.run(for: 20, withDays: true)
     let polls = await bot.asked("GET /backtest/run")
     model.choose(set: "calm_trend")
     try await until { await bot.asked("GET /backtest/run") > polls + 10 }

@@ -16,6 +16,7 @@ actor PretendBacktestBot: APITransport {
   /// The rules of each run, by its key.
   private var runs: [String: Any] = [:]
   private var runningReads = 0
+  private var runsWithDays = false
   private var faults: [String: Fault] = [:]
   private var refusedRules: String?
   private var held: [String: [CheckedContinuation<Void, Never>]] = [:]
@@ -39,8 +40,8 @@ actor PretendBacktestBot: APITransport {
   func mend() { faults = [:]; refusedRules = nil }
   /// Refuses the reads of the run of set `id`.
   func refuseRun(of id: String) throws { refusedRules = try key(of: #require(rules(of: id))) }
-  /// Answers the next `reads` of a run "still running".
-  func run(for reads: Int) { runningReads = reads }
+  /// Answers the next `reads` of a run "still running", with its days counted so far or none.
+  func run(for reads: Int, withDays: Bool = false) { (runningReads, runsWithDays) = (reads, withDays) }
   /// What asks for `path` waits for `release`.
   func hold(_ path: String) { held[path] = [] }
   func waiting(_ path: String) -> Int { held[path]?.count ?? 0 }
@@ -95,7 +96,9 @@ actor PretendBacktestBot: APITransport {
   private func run(_ method: String, _ query: [String: String], _ body: [String: Any]) throws -> (Int, [String: Any]) {
     let key = try method == "POST" ? key(of: #require(body["rules"])) : #require(query["key"])
     if method == "POST" { runs[key] = body["rules"] } else if key == refusedRules { return Self.refusal(409) }
-    var found = try Self.json(runningReads > 0 ? "backtest-run-v1.running.json" : "backtest-run-v1.json")
+    let running = runningReads > 0
+    var found = try Self.json(running && !runsWithDays ? "backtest-run-v1.running.json" : "backtest-run-v1.json")
+    if running { found["state"] = "running" }
     runningReads = max(runningReads - 1, 0)
     found["key"] = key
     found["rules"] = runs[key]
