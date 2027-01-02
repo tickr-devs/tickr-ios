@@ -2020,6 +2020,23 @@
         }
       }
     },
+    "kit.backtest.beforeSlippage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before worse prices"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de peores precios"
+          }
+        }
+      }
+    },
     "kit.backtest.best" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2336,6 +2353,23 @@
         }
       }
     },
+    "kit.backtest.changeMoney" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the money"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el dinero"
+          }
+        }
+      }
+    },
     "kit.backtest.chartFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2400,6 +2434,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Acciones que cerraron a la baja"
+          }
+        }
+      }
+    },
+    "kit.backtest.closedName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stocks that closed the day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acciones que cerraron el día"
           }
         }
       }
@@ -2740,6 +2791,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las reglas se eliminan del servidor y de todos los dispositivos."
+          }
+        }
+      }
+    },
+    "kit.backtest.down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A la baja"
+          }
+        }
+      }
+    },
+    "kit.backtest.drawLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a set to draw its line on the chart."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca un conjunto para dibujar su línea en el gráfico."
           }
         }
       }
@@ -3383,6 +3468,23 @@
         }
       }
     },
+    "kit.backtest.lostOnSlippage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lost on worse prices"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perdido por peores precios"
+          }
+        }
+      }
+    },
     "kit.backtest.lowShort" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3600,6 +3702,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El backtest necesita los precios de días pasados. Se añaden en el servidor."
+          }
+        }
+      }
+    },
+    "kit.backtest.noLosses" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no losses"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sin pérdidas"
           }
         }
       }
@@ -5593,6 +5712,23 @@
         }
       }
     },
+    "kit.backtest.showDays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show these days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar estos días"
+          }
+        }
+      }
+    },
     "kit.backtest.showMinute" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5878,6 +6014,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estas reglas ya no encajan en esta versión. Solo se pueden eliminar."
+          }
+        }
+      }
+    },
+    "kit.backtest.up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al alza"
           }
         }
       }

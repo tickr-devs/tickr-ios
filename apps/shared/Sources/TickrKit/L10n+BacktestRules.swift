@@ -84,6 +84,35 @@ extension BacktestText {
       defaultValue: "Turn off or lower one of the buying rules and look again.",
       bundle: L10n.bundle)
   }
+  public static var drawLine: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.drawLine",
+      defaultValue: "Tap a set to draw its line on the chart.",
+      bundle: L10n.bundle)
+  }
+  public static var changeMoney: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.changeMoney", defaultValue: "Change the money", bundle: L10n.bundle)
+  }
+  /// The total as if every order got the price of the chart.
+  public static var beforeSlippage: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.beforeSlippage", defaultValue: "Before worse prices", bundle: L10n.bundle)
+  }
+  public static var lostOnSlippage: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.lostOnSlippage", defaultValue: "Lost on worse prices", bundle: L10n.bundle)
+  }
+  /// Over the two lines up and down.
+  public static var closedName: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.closedName", defaultValue: "Stocks that closed the day", bundle: L10n.bundle)
+  }
+  public static var up: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.up", defaultValue: "Up", bundle: L10n.bundle)
+  }
+  public static var down: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.down", defaultValue: "Down", bundle: L10n.bundle)
+  }
+  /// In place of the wins against the losses when nothing was lost.
+  public static var noLosses: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.noLosses", defaultValue: "no losses", bundle: L10n.bundle)
+  }
   public static func slippageTaken(_ amount: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.backtest.slippageTaken",
       defaultValue: "\(amount) of worse prices is already taken off.",

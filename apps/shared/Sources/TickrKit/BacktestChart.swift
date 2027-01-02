@@ -128,6 +128,13 @@ public struct BacktestChart: Equatable, Sendable {
     return (close - chosen.buyPrice.double) * Double(chosen.shares)
   }
 
+  /// Minutes the chosen trade was held up to the moment shown.
+  public var heldMinutes: Int {
+    guard let chosen else { return 0 }
+    let until = stage == .holding ? moment : chosen.soldAt.date
+    return Int(until.timeIntervalSince(chosen.boughtAt.date) / BacktestStock.minute)
+  }
+
   // MARK: Indicators
 
   public var spans: [BacktestStock.Span] { stock.spans(of: signal, until: moment) }

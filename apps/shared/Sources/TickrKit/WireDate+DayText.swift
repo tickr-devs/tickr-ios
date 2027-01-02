@@ -30,4 +30,9 @@ extension WireDate {
   public func dayText(locale: Locale = .autoupdatingCurrent) -> String {
     Self.dayText(noonInNewYork, locale: locale)
   }
+
+  /// This day's date alone ("Nov 13", "13 nov").
+  public func monthDayText(locale: Locale = .autoupdatingCurrent) -> String {
+    Self.monthDayText(noonInNewYork, locale: locale)
+  }
 }
