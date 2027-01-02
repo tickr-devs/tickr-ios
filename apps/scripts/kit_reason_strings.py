@@ -2142,6 +2142,86 @@ GROUPS = [
                 "El trading real no está autorizado para esta clave y cuenta",
             ),
             ("not_owner", "Only the owner can do this", "Solo el propietario puede hacer esto"),
+            (
+                "backtest_settings_invalid",
+                "The backtest settings on the server cannot be read: {detail}",
+                "No se puede leer la configuración del backtest en el servidor: {detail}",
+            ),
+            (
+                "backtest_rules_invalid",
+                "These rules do not fit together: {detail}",
+                "Estas reglas no encajan entre sí: {detail}",
+            ),
+            (
+                "backtest_rules_missing",
+                "These rules have not been calculated on the server yet",
+                "Estas reglas aún no se han calculado en el servidor",
+            ),
+            (
+                "backtest_day_missing",
+                "There is no history for {days}",
+                "No hay historial para {days}",
+            ),
+            (
+                "backtest_day_unreadable",
+                "A day of the history cannot be read: {detail}",
+                "No se puede leer un día del historial: {detail}",
+            ),
+            (
+                "backtest_day_sealed",
+                "{day} is kept aside for the model's final test",
+                "{day} está reservado para la prueba final del modelo",
+            ),
+            (
+                "backtest_stock_missing",
+                "There is no history of {symbol} for {day}",
+                "No hay historial de {symbol} para {day}",
+            ),
+            (
+                "backtest_set_invalid",
+                "This text is too long: use up to {most} characters",
+                "Este texto es demasiado largo: usa hasta {most} caracteres",
+            ),
+            (
+                "backtest_set_empty",
+                "Give the rules a name",
+                "Ponle un nombre a las reglas",
+            ),
+            (
+                "backtest_set_characters",
+                "This text has a character that cannot be shown",
+                "Este texto tiene un carácter que no se puede mostrar",
+            ),
+            (
+                "backtest_set_missing",
+                "These saved rules are no longer on the server",
+                "Estas reglas guardadas ya no están en el servidor",
+            ),
+            (
+                "backtest_set_changed",
+                "These rules were changed on another device",
+                "Estas reglas se cambiaron en otro dispositivo",
+            ),
+            (
+                "backtest_set_title_taken",
+                "Other rules already have this name",
+                "Otras reglas ya tienen este nombre",
+            ),
+            (
+                "backtest_sets_full",
+                "The server keeps up to {most} saved sets of rules: delete one first",
+                "El servidor guarda hasta {most} conjuntos de reglas: elimina uno primero",
+            ),
+            (
+                "backtest_sets_unreadable",
+                "The saved rules cannot be read on the server: {detail}",
+                "No se pueden leer las reglas guardadas en el servidor: {detail}",
+            ),
+            (
+                "backtest_cannot_start",
+                "The server could not start the calculation ({error})",
+                "El servidor no pudo iniciar el cálculo ({error})",
+            ),
         ],
         "Prose",
     ),
