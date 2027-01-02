@@ -5,13 +5,14 @@ import TickrKit
 /// as a bar with the bot's purchases and sales marked on it, the minute shown, the next purchase or
 /// sale, the speed and Done. On a wide screen also one minute back and on. The chart runs the clock
 /// (`ReplaySession.run`).
-public struct ReplayBar: View {
-  @Binding var player: ReplayPlayer
+public struct ReplayBar<Day: ReplayedDay>: View {
+  @Binding var player: DayPlayer<Day>
   /// The screen has room for the minute steps.
   let wide: Bool
-  let done: @MainActor () -> Void
+  /// Ends the replay; nil where the day is all the chart shows.
+  let done: (@MainActor () -> Void)?
 
-  public init(player: Binding<ReplayPlayer>, wide: Bool, done: @escaping @MainActor () -> Void) {
+  public init(player: Binding<DayPlayer<Day>>, wide: Bool, done: (@MainActor () -> Void)?) {
     _player = player
     self.wide = wide
     self.done = done
@@ -85,7 +86,7 @@ public struct ReplayBar: View {
           .buttonStyle(.chip(selected: false))
           .accessibilityLabel(Text(ReplayWords.speedName))
           .accessibilityValue(Text(ReplayWords.speedValue(player.speed)))
-        ReplayDoneButton(action: done)
+        if let done { ReplayDoneButton(action: done) }
       }
     }
     .fixedSize()
@@ -102,8 +103,8 @@ public struct ReplayBar: View {
 }
 
 /// The day as a bar: the part shown filled, a tick where the bot bought or sold, a knob to drag.
-struct ReplayRail: View {
-  @Binding var player: ReplayPlayer
+struct ReplayRail<Day: ReplayedDay>: View {
+  @Binding var player: DayPlayer<Day>
 
   var body: some View {
     GeometryReader { room in
@@ -149,7 +150,13 @@ struct ReplayRail: View {
   }
 
   /// Minutes a VoiceOver swipe moves the day.
-  static let spokenStep = 5
+  static var spokenStep: Int { ReplayStep.spoken }
+}
+
+/// The replay bar's steps, outside the generic rail, which can store none.
+private enum ReplayStep {
+  /// Minutes a VoiceOver swipe moves the day.
+  static let spoken = 5
 }
 
 /// SF Symbols of the replay's controls.

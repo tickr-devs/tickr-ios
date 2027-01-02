@@ -1,8 +1,5 @@
 import SwiftUI
 import TickrKit
-#if os(iOS)
-import UIKit
-#endif
 
 /// The trading day calendar (p-daypick): a quick chip back to today and one to the last trading day, a
 /// Monday-to-Friday month with each trading day's result and its marks (closed, half day, needs a
@@ -281,43 +278,6 @@ private struct MonthSwipe: ViewModifier {
     #endif
   }
 }
-
-#if os(iOS)
-/// A sideways drag that the scroll view and the popover around it wait for: an iPad popover's own
-/// dismissing pan would else take it, and the month would never turn. A drag that starts
-/// up or down is none, and fails at once, so the scroll view takes it: a SwiftUI drag put first
-/// takes every direction, and the calendar could not be scrolled by its days.
-private struct SidewaysPan: UIGestureRecognizerRepresentable {
-  /// Told how far the finger went sideways, in points, as it lifts.
-  let ended: @MainActor (CGFloat) -> Void
-
-  func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
-
-  func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-    let pan = UIPanGestureRecognizer()
-    pan.delegate = context.coordinator
-    return pan
-  }
-
-  func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
-    if pan.state == .ended { ended(pan.translation(in: pan.view).x) }
-  }
-
-  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-    func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-      guard let pan = gesture as? UIPanGestureRecognizer else { return false }
-      let speed = pan.velocity(in: pan.view)
-      return abs(speed.x) > abs(speed.y)
-    }
-
-    func gestureRecognizer(
-      _ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
-    ) -> Bool {
-      other is UIPanGestureRecognizer
-    }
-  }
-}
-#endif
 
 /// The month's weeks, Monday to Friday, under the weekdays' short names.
 struct DayPickGrid: View {
