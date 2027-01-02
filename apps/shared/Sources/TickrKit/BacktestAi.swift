@@ -134,7 +134,7 @@ public struct BacktestAnswerV1: Codable, Hashable, Sendable {
     text = try c.decode(String.self, forKey: .text)
     steps = try c.decodeEachKnown(BacktestAnswerStepV1.self, forKey: .steps)
     proposals = try c.decode([BacktestProposalV1].self, forKey: .proposals)
-    causeCodes = try c.decode([ReasonV1].self, forKey: .causeCodes)
+    causeCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .causeCodes) ?? []
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -184,7 +184,7 @@ public struct BacktestAiV1: Codable, Hashable, Sendable {
     workedPercent = try c.decode(Int.self, forKey: .workedPercent)
     minDays = try c.decode(Int.self, forKey: .minDays)
     apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
-    causeCodes = try c.decode([ReasonV1].self, forKey: .causeCodes)
+    causeCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .causeCodes) ?? []
   }
 
   public func encode(to encoder: Encoder) throws {

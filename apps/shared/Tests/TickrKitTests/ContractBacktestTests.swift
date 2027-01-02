@@ -79,6 +79,36 @@ struct ContractBacktestTests {
     #expect(original as? NSDictionary == again as? NSDictionary)
   }
 
+  @Test func aChatWithoutCodesStillReads() throws {
+    let data = try changed("backtest-ai-v1.json") { object in
+      object["cause_codes"] = nil
+      object["answers"] = (object["answers"] as? [[String: Any]])?.map { $0.filter { $0.key != "cause_codes" } }
+    }
+    let chat = try Wire.decoder().decode(BacktestAiV1.self, from: data)
+    #expect(chat.causeCodes.isEmpty && chat.answers.count == 2 && chat.answers.allSatisfy { $0.causeCodes.isEmpty })
+  }
+
+  @Test func aChatNewerThanTheAppStillReads() throws {
+    let data = try changed("backtest-ai-v1.json") { object in
+      guard var answers = object["answers"] as? [[String: Any]], var steps = answers[0]["steps"] as? [[String: Any]],
+        var proposals = answers[0]["proposals"] as? [[String: Any]],
+        var rules = proposals[0]["rules"] as? [[String: Any]] else { return }
+      steps[0]["step"] = "dream"
+      rules[0]["group"] = "hedge"
+      proposals[0]["rules"] = rules
+      proposals[1]["verdict"] = "sideways"
+      answers[0]["steps"] = steps
+      answers[0]["proposals"] = proposals
+      answers[1]["state"] = "paused"
+      object["answers"] = answers
+    }
+    let all: BacktestAiV1 = try read("backtest-ai-v1.json")
+    let found = try Wire.decoder().decode(BacktestAiV1.self, from: data)
+    #expect(found.answers[0].steps == Array(all.answers[0].steps.dropFirst()))
+    #expect(found.answers[0].proposals[0].rules == nil && found.answers[0].proposals[1].verdict == .other)
+    #expect(found.answers[1].state == .failed)
+  }
+
   @Test func rulesNewerThanTheAppNeverReadAsFewerRules() throws {
     let data = try changed("backtest-v1.json") { object in
       guard var sets = object["sets"] as? [[String: Any]], var rules = sets[0]["rules"] as? [[String: Any]],
