@@ -171,7 +171,7 @@ public struct BacktestHistoryDayV1: Codable, Hashable, Sendable {
   public let stocks: Int
 }
 
-/// GET /backtest: what can be simulated.
+/// GET /backtest: what can be backtested.
 public struct BacktestV1: Codable, Hashable, Sendable {
   /// Oldest first; empty: no history on this server.
   public let days: [BacktestHistoryDayV1]
