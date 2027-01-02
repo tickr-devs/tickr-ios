@@ -28,6 +28,8 @@ enum AccessibilityID {
   static let tabChart = "tab.chart"
   static let tabActivity = "tab.activity"
   static let tabLab = "tab.lab"
+  /// The Backtest's link to the Model lab.
+  static let modelLab = "backtest.modelLab"
   /// A pushed screen's own back button ("‹ Home").
   static let back = "nav.back"
   /// Each pane chip of Activity (Trades, Not taken, Journal).

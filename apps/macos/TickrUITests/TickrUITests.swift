@@ -26,7 +26,7 @@ final class TickrUITests: XCTestCase {
   static let signInTitle = "sign-in-title"
   /// Sidebar sections (AppSection raw values) and the accessibility id prefixes of their rows
   /// and screens (AppSection.rowIDPrefix, AppSection.screenIDPrefix).
-  static let sections = ["overview", "chart", "trades", "risk", "lab"]
+  static let sections = ["overview", "chart", "trades", "risk", "backtest", "lab"]
   static let rowPrefix = "sidebar-"
   static let screenPrefix = "screen-"
   /// The open position in status-response-v1.json and its Close button id on the Positions card
