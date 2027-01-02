@@ -5,7 +5,7 @@ final class BacktestFramesUITests: XCTestCase {
   override func setUpWithError() throws { continueAfterFailure = true }
 
   @MainActor func testLight() { walk("light", []) }
-  @MainActor func testDark() { walk("dark", ["-AppleInterfaceStyle", "Dark"]) }
+  @MainActor func testDark() { walk("dark", ["-frameLook", "dark"]) }
 
   @MainActor
   private func walk(_ look: String, _ more: [String]) {
@@ -15,8 +15,11 @@ final class BacktestFramesUITests: XCTestCase {
     app.launch()
     let window = app.windows.firstMatch
     _ = window.waitForExistence(timeout: 20)
-    XCUIElement.perform(withKeyModifiers: .option) { window.buttons[XCUIIdentifierFullScreenWindow].click() }
     sleep(3)
+    for _ in 0..<3 where window.frame.width > 1280 || window.frame.minX < 0 {
+      XCUIElement.perform(withKeyModifiers: .option) { window.buttons[XCUIIdentifierFullScreenWindow].click() }
+      sleep(3)
+    }
     func frame(_ name: String) {
       let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
       picture.name = "\(look)-\(name)"
@@ -43,13 +46,16 @@ final class BacktestFramesUITests: XCTestCase {
     frame("2-signal")
     click("backtest.ai.ask")
     frame("3-ai")
+    click("backtest.ai.open")
+    frame("3b-ai-opened")
     click("Close")
-    click("Result")
+    click("backtest.part", 1)
     frame("4-result")
-    app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -600)
+    window.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.7)).scroll(byDeltaX: 0, deltaY: -600)
     sleep(1)
     frame("5-result-below")
-    click("Rules")
+    window.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.7)).scroll(byDeltaX: 0, deltaY: 2000)
+    click("backtest.part", 2)
     frame("6-rules")
     click("backtest.period")
     frame("7-period")
