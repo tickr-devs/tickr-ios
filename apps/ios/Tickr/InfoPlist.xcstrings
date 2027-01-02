@@ -54,6 +54,24 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Why the app asks for the microphone (Info.plist).",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Dictates your questions to the AI in Backtest. Speech is turned into text on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicta tus preguntas a la IA en Backtest. La voz se convierte en texto en este dispositivo."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
