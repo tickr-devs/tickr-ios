@@ -93,7 +93,8 @@ struct ReplaySessionTests {
 
   @Test("It moves on only while it plays, at its speed")
   func pace() async throws {
-    await session.open(Self.symbol, day: day, from: try client(ReplayRoutes()))
+    // A day that opens before its end: at the end nothing is left to play.
+    await session.open(Self.symbol, day: day, from: try client(ReplayRoutes(bars: bars(20))))
     #expect(session.pace == ReplayPlayer.openingSpeed)
     session.player?.toggle()
     #expect(session.pace == 0)
