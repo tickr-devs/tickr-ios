@@ -139,12 +139,34 @@ struct BacktestChartMoveTests {
     #expect(chart.heading == .nothing && chart.checks == nil && chart.met == nil)
   }
 
-  @Test(arguments: ["en", "es"]) func countsAgreeWithTheirWords(_ language: String) {
-    func said(_ words: LocalizedStringResource) -> String {
-      var words = words
-      words.locale = Locale(identifier: language)
-      return String(localized: words)
+  /// `swift test` reads the English defaults only, so the forms are read from the catalog.
+  @Test(arguments: [("en", "%arg rule met", "%arg rules met"), ("es", "%arg regla cumplida", "%arg reglas cumplidas")])
+  func countsAgreeWithTheirWords(_ language: String, _ one: String, _ other: String) throws {
+    let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().appending(path: "Sources/TickrKit/Resources/Localizable.xcstrings")
+    let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: url))
+    let words = try #require(catalog.strings["kit.backtest.rulesMet"]?.localizations?[language])
+    #expect(words.stringUnit?.value == (language == "en" ? "%1$lld of %#@a2@" : "%1$lld de %#@a2@"))
+    let count = try #require(words.substitutions?["a2"])
+    #expect(count.argNum == 2)
+    #expect(count.variations.plural.mapValues(\.stringUnit.value) == ["one": one, "other": other])
+  }
+
+  /// The parts of a String Catalog read above.
+  private struct Catalog: Decodable {
+    struct Entry: Decodable { let localizations: [String: Words]? }
+    struct Words: Decodable {
+      let stringUnit: Unit?
+      let substitutions: [String: Count]?
     }
-    #expect(said(BacktestText.rulesMet(1, 1)) != said(BacktestText.rulesMet(1, 2)))
+    struct Unit: Decodable { let value: String }
+    struct Form: Decodable { let stringUnit: Unit }
+    struct Forms: Decodable { let plural: [String: Form] }
+    struct Count: Decodable {
+      let argNum: Int?
+      let variations: Forms
+    }
+
+    let strings: [String: Entry]
   }
 }

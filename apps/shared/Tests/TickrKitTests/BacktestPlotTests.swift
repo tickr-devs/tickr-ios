@@ -91,6 +91,11 @@ struct BacktestPlotTests {
     #expect(after.low > 9.5)
   }
 
+  @Test func theScaleHoldsTheSaleBelowTheCandles() throws {
+    // The second trade's sale; the chosen first one's stop is over.
+    #expect(holds(try #require(drawn(try wholeDay(BacktestSamples.wholeDay(), from: 725))), 9.9))
+  }
+
   @Test func theScaleHoldsEveryLineDrawn() throws {
     let chart = try wholeDay(BacktestSamples.wholeDay(vwap: "12.0000"))
     let plot = try #require(drawn(chart)), averages = try #require(drawn(chart, averages: true))
