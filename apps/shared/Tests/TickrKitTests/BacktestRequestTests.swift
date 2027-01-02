@@ -52,6 +52,14 @@ struct BacktestRequestTests {
     return ("\(request.httpMethod ?? "") \(url.path)\(query)", body ?? [:])
   }
 
+  @Test func whatCanBeTriedIsRead() async throws {
+    let read = try await asked("backtest-v1.json") {
+      let backtest = try await $0.backtest()
+      #expect(!backtest.sets.isEmpty)
+    }
+    #expect(read.route == "GET /backtest" && read.body.isEmpty)
+  }
+
   @Test func aRunIsStartedReadAndEnded() async throws {
     let start = try await asked("backtest-run-v1.running.json", status: 202) {
       let run = try await $0.startBacktest(rules, from: first, to: last)
@@ -78,25 +86,35 @@ struct BacktestRequestTests {
       == "GET /backtest/trades?key=abc&from=2024-01-04&to=2024-01-05&order=worst&limit=20")
     let day = try await asked("backtest-day-v1.json") { _ = try await $0.backtestDay(first, key: nil) }
     #expect(day.route == "GET /backtest/day?day=2024-01-04")
+    let played = try await asked("backtest-day-v1.json") { _ = try await $0.backtestDay(first, key: "abc") }
+    #expect(played.route == "GET /backtest/day?day=2024-01-04&key=abc")
     let stock = try await asked("backtest-stock-v1.json") {
       _ = try await $0.backtestStock("ABCD", day: first, key: "abc")
     }
     #expect(stock.route == "GET /backtest/stock?symbol=ABCD&day=2024-01-04&key=abc")
+    let bare = try await asked("backtest-stock-v1.json") {
+      _ = try await $0.backtestStock("ABCD", day: first, key: nil)
+    }
+    #expect(bare.route == "GET /backtest/stock?symbol=ABCD&day=2024-01-04")
   }
 
   @Test func aSetIsSavedReplacedAndDeleted() async throws {
     let new = try await asked("backtest-v1.json") {
-      _ = try await $0.saveBacktestSet(.init(title: "Mine", about: "", fromAi: true, rules: rules))
+      _ = try await $0.saveBacktestSet(.init(title: "Mine", about: "Early rises", fromAi: true, rules: rules))
     }
     #expect(new.route == "POST /backtest/sets")
     #expect(new.body["title"] as? String == "Mine" && new.body["from_ai"] as? Bool == true)
+    #expect(new.body["about"] as? String == "Early rises")
     #expect(new.body["rules"] as? [[String: String]] == wired)
     #expect(new.body["id"] == nil && new.body["saved_at"] == nil)
     let savedAt = try #require(try saved())
     let over = try await asked("backtest-v1.json") {
-      _ = try await $0.saveBacktestSet(.init(title: "Mine", about: "", fromAi: false, rules: rules,
+      _ = try await $0.saveBacktestSet(.init(title: "Mine", about: "Later rises", fromAi: false, rules: rules,
         replaces: .init(id: "one", savedAt: savedAt)))
     }
+    #expect(over.route == "POST /backtest/sets")
+    #expect(over.body["about"] as? String == "Later rises" && over.body["from_ai"] as? Bool == false)
+    #expect(over.body["rules"] as? [[String: String]] == wired)
     #expect(over.body["id"] as? String == "one" && over.body["saved_at"] as? String == savedAt.text)
     let gone = try await asked("backtest-v1.json") { _ = try await $0.deleteBacktestSet(id: "one") }
     #expect(gone.route == "DELETE /backtest/sets?id=one")
