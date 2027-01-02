@@ -8,6 +8,7 @@ import TickrKit
 struct BacktestView: View {
   @Environment(AppModel.self) private var model
   @State private var backtest = Container.shared.backtest()
+  @State private var chat = Container.shared.backtestChat()
   @State private var places = Container.shared.openPlaces()
   @State private var stockShown = false
 
@@ -28,13 +29,25 @@ struct BacktestView: View {
     } content: {
       BacktestGate(model: backtest, demo: demo) {
         BacktestPartSwitch(model: backtest, fit: false)
-        BacktestPeriodButton(model: backtest)
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: Tokens.Space.s) { controls }
+          VStack(alignment: .leading, spacing: Tokens.Space.s) { controls }
+        }
         if backtest.part != .rules || backtest.sets.count > 1 { BacktestSetChips(model: backtest) }
         BacktestProgress(model: backtest)
         part
       }
     }
-    .navigationDestination(isPresented: $stockShown) { BacktestStockScreen(backtest: backtest) }
+    .navigationDestination(isPresented: $stockShown) { BacktestStockScreen(backtest: backtest, chat: chat) }
+    .sheet(isPresented: Bindable(chat).shown) {
+      BacktestAiPanel(chat: chat, covers: true)
+        .sheetFitsContent()
+        .presentationSurface()
+    }
+    .onChange(of: backtest.part) { _, part in
+      // Proposed rules opened from a stock's chart show their result, which is on this screen.
+      if part != .day { stockShown = false }
+    }
     .navigationDestination(isPresented: labShown) { LabView() }
     .task(id: model.connection.url) {
       guard let url = model.connection.url, !demo else { return }
@@ -48,6 +61,12 @@ struct BacktestView: View {
       guard let url = model.connection.url, !demo else { return }
       await backtest.open(url) { Container.shared.apiClient(model.connection.endpoint(for: url)) }
     }
+  }
+
+  @ViewBuilder private var controls: some View {
+    BacktestPeriodButton(model: backtest)
+    Spacer(minLength: .zero)
+    BacktestAskButton(chat: chat)
   }
 
   @ViewBuilder private var part: some View {
@@ -77,11 +96,14 @@ struct BacktestView: View {
 /// One stock's past day on the iPhone: its chart with what the rules did, and the trade under it.
 private struct BacktestStockScreen: View {
   let backtest: BacktestModel
+  let chat: BacktestChat
 
   var body: some View {
     // The card says the symbol; the bar only the way back to its day.
     Screen(LocalizedStringResource(stringLiteral: backtest.symbol ?? Format.missing),
       back: backtest.day.map { LocalizedStringResource(stringLiteral: DayText.day($0)) }) {
+      BacktestAskButton(chat: chat)
+    } content: {
       BacktestStockView(model: backtest, wide: false)
     }
     .brandTitle()

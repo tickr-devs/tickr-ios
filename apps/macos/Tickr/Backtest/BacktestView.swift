@@ -7,6 +7,9 @@ import TickrKit
 struct BacktestView: View {
   @Environment(AppModel.self) private var model
   @State private var backtest = Container.shared.backtest()
+  @State private var chat = Container.shared.backtestChat()
+  /// The screen has room for the chat beside it.
+  @State private var beside = true
 
   /// Width of the day's list of stocks and of the list of sets, in points (the design's).
   static let stocksWidth: CGFloat = 280
@@ -15,19 +18,33 @@ struct BacktestView: View {
   /// Least height of the screen, in points: the day's strip and some of its chart, which scrolls.
   static let leastHeight: CGFloat = 480
 
+  /// Least height of the chat where it opens over the screen, in points.
+  static let chatHeight: CGFloat = 560
+
   private var demo: Bool { DemoDay.isDemo(model.baseURL) }
+  /// There are past days to try rules on.
+  private var usable: Bool { !demo && backtest.catalog?.days.isEmpty == false }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      header
-      BacktestGate(model: backtest, demo: demo) {
-        if backtest.part != .rules { sets }
-        BacktestProgress(model: backtest)
-        part
+    HStack(spacing: Tokens.Space.m) {
+      VStack(alignment: .leading, spacing: Tokens.Space.m) {
+        header
+        BacktestGate(model: backtest, demo: demo) {
+          if backtest.part != .rules { sets }
+          BacktestProgress(model: backtest)
+          part
+        }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      if chat.shown, beside, usable { panel }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .padding(Tokens.Space.l)
+    .onGeometryChange(for: Bool.self) { $0.size.width >= Tokens.Backtest.chatBeside } action: { beside = $0 }
+    .sheet(isPresented: Binding(get: { chat.shown && !beside && usable }, set: { if !$0, !beside { chat.shown = false } })) {
+      BacktestAiPanel(chat: chat, covers: true)
+        .frame(minWidth: Tokens.Backtest.chatWidth, minHeight: Self.chatHeight)
+        .presentationSurface()
+    }
     .task(id: model.endpoint) {
       guard !demo else { return }
       backtest.width = .wide
@@ -57,10 +74,26 @@ struct BacktestView: View {
   }
 
   @ViewBuilder private var controls: some View {
-    if !demo, backtest.catalog?.days.isEmpty == false {
+    if usable {
       BacktestPartSwitch(model: backtest, fit: true)
       BacktestPeriodButton(model: backtest)
+      if !chat.shown {
+        Spacer(minLength: .zero)
+        BacktestAskButton(chat: chat)
+      }
     }
+  }
+
+  private var panel: some View {
+    BacktestAiPanel(chat: chat, covers: false)
+      .frame(width: Tokens.Backtest.chatWidth)
+      .frame(maxHeight: .infinity)
+      .tickrCard()
+      .overlay {
+        RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
+          .strokeBorder(Palette.highlight.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin)
+          .allowsHitTesting(false)
+      }
   }
 
   private var sets: some View {

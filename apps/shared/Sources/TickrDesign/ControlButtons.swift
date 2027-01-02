@@ -28,15 +28,18 @@ public struct ActionButtonStyle: ButtonStyle {
 
   let kind: Kind
   let size: Size
+  /// Colours a secondary button's symbol tile: grey unless the symbol carries a meaning of its own.
+  let tone: Tone
 
-  public init(_ kind: Kind = .secondary, size: Size = .regular) {
+  public init(_ kind: Kind = .secondary, size: Size = .regular, tone: Tone = .neutral) {
     self.kind = kind
     self.size = size
+    self.tone = tone
   }
 
   public func makeBody(configuration: Configuration) -> some View {
     let drawn: Kind = configuration.role == .destructive && kind == .secondary ? .destructive : kind
-    ActionButtonBody(configuration: configuration, kind: drawn, size: size)
+    ActionButtonBody(configuration: configuration, kind: drawn, size: size, tone: tone)
   }
 }
 
@@ -47,6 +50,7 @@ private struct ActionButtonBody: View {
   let configuration: ButtonStyleConfiguration
   let kind: ActionButtonStyle.Kind
   let size: ActionButtonStyle.Size
+  let tone: Tone
 
   var body: some View {
     drawn
@@ -96,7 +100,7 @@ private struct ActionButtonBody: View {
     switch kind {
     case .primary: .solid(fill: Palette.accentFill, ink: Palette.onAccent)
     case .success: .solid(fill: Palette.profit, ink: Palette.onAccent)
-    case .secondary: .glass(.neutral)
+    case .secondary: .glass(tone)
     case .destructive: .glass(.loss)
     case .ghost, .link: nil
     }
@@ -258,9 +262,10 @@ public extension ToggleStyle where Self == ChipToggleStyle {
 
 public extension ButtonStyle where Self == ActionButtonStyle {
   /// `.buttonStyle(.action(.primary))`, `.buttonStyle(.action(.ghost, size: .compact))`.
-  static func action(_ kind: ActionButtonStyle.Kind = .secondary, size: ActionButtonStyle.Size = .regular)
-    -> ActionButtonStyle {
-    ActionButtonStyle(kind, size: size)
+  static func action(
+    _ kind: ActionButtonStyle.Kind = .secondary, size: ActionButtonStyle.Size = .regular, tone: Tone = .neutral
+  ) -> ActionButtonStyle {
+    ActionButtonStyle(kind, size: size, tone: tone)
   }
 }
 
