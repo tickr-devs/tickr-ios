@@ -179,12 +179,12 @@ public struct BacktestRules: Hashable, Sendable {
   }
 
   /// What a person typed, as the bot writes numbers: a comma before groups of three digits parts
-  /// thousands ("10,000"), any other single one stands before the decimals ("12,5").
+  /// thousands ("10,000"), any other single one stands before the decimals ("12,5", "0,125").
   private static func plain(_ text: String) -> String {
     if Wire.matches(thousands, text) { return text.filter { $0 != comma } }
     return text.count { $0 == comma } == 1 && !text.contains(point) ? String(text.map { $0 == comma ? point : $0 }) : text
   }
-  private static let thousands = "^[0-9]{1,3}(,[0-9]{3})+(\\.[0-9]+)?$"
+  private static let thousands = "^[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
   private static let comma: Character = ","
   private static let point: Character = "."
 

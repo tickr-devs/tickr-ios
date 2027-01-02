@@ -55,7 +55,8 @@ struct BacktestRulesTests {
     let positions = try limit(.positions)
     #expect(rules.typed(positions, "7.6", limits: limits)?.value(positions) == "8")
     #expect(rules.typed(rise, "12,5", limits: limits)?.value(rise) == "12.5")
-    let cash = try limit(.cashUsd)
+    let slippage = try limit(.slippagePercent), cash = try limit(.cashUsd)
+    #expect(rules.typed(slippage, "0,125", limits: limits)?.value(slippage) == "0.125")
     #expect(rules.typed(cash, "30,000", limits: limits)?.value(cash) == "30000")
   }
 
