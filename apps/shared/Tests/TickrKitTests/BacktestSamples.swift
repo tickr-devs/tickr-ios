@@ -43,7 +43,9 @@ enum BacktestSamples {
       object["moments"] = [moment.merging(["at": utc(599)]) { $1 },
         moment.merging(["at": utc(719), "checks": [["rule": "price_usd", "holds": false, "value": "1", "limit": "2"]]]) { $1 }]
       object["signals"] = [["rule": "rise_percent", "used": true, "value": "10",
-        "spans": [(300, 310), (595, 605), (700, 725), (1000, 1010)].map { ["since": utc($0), "until": utc($1)] }] as [String: Any]]
+        "spans": [(300, 310), (595, 605), (700, 725), (1000, 1010)].map {
+          ["since": utc($0), "until": utc($1)]
+        }] as [String: Any]]
     }
   }
 
