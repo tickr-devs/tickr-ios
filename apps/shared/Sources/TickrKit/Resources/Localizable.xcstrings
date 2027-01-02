@@ -6711,6 +6711,23 @@
         }
       }
     },
+    "kit.backtest.showDays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show these days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar estos días"
+          }
+        }
+      }
+    },
     "kit.backtest.showMinute" : {
       "extractionState" : "manual",
       "localizations" : {

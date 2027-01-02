@@ -152,6 +152,10 @@ public enum BacktestText {
       defaultValue: "Choose the first and the last day.",
       bundle: L10n.bundle)
   }
+  /// Takes the chosen days.
+  public static var showDays: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.showDays", defaultValue: "Show these days", bundle: L10n.bundle)
+  }
   /// A quick choice of the period.
   public static func lastDays(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.backtest.lastDays", defaultValue: "Last \(count) days", bundle: L10n.bundle)

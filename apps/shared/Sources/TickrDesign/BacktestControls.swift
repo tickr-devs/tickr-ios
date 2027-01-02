@@ -71,7 +71,7 @@ public struct BacktestAskButton: View {
     Button { chat.shown = true } label: {
       Label { Text(BacktestText.askAI) } icon: { Image(systemName: BacktestAiPanel.symbol) }
     }
-    .buttonStyle(.action(size: .compact))
+    .buttonStyle(.action(size: .compact, tone: .highlight))
     .accessibilityIdentifier(BacktestID.askAi)
   }
 }

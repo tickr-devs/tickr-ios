@@ -18,6 +18,9 @@ struct BacktestView: View {
   /// Least height of the chat where it opens over the screen, in points.
   static let chatHeight: CGFloat = 560
 
+  /// Least height of the screen, in points: the day's strip and some of its chart, which scrolls.
+  static let leastHeight: CGFloat = 480
+
   private var demo: Bool { DemoDay.isDemo(model.baseURL) }
   /// There are past days to try rules on.
   private var usable: Bool { !demo && backtest.catalog?.days.isEmpty == false }

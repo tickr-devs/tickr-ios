@@ -29,7 +29,7 @@ struct BacktestProposalCard: View {
         Button { Task { if await chat.open(proposal) { opened() } } } label: {
           Label { Text(BacktestText.aiOpen) } icon: { Image(systemName: Self.play) }
         }
-        .buttonStyle(.action(size: .compact))
+        .buttonStyle(.action(size: .compact, tone: .accent))
         .disabled(chat.opening != nil)
         .accessibilityIdentifier(BacktestID.aiOpen)
       } else {

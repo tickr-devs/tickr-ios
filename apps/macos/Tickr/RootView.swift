@@ -312,6 +312,8 @@ struct ScreenColumn: View {
     // Fitted to the room: its panes give way, and it never scrolls.
     if full { return .zero }
     if section == .overview && model.symbolsTab == nil { return OverviewView.leastSize }
+    // Its chart and lists scroll on their own, so the chat's message field stays in view.
+    if section == .backtest { return CGSize(width: RootView.screenMinWidth, height: BacktestView.leastHeight) }
     return CGSize(width: RootView.screenMinWidth, height: RootView.screenMinHeight)
   }
 

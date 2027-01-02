@@ -41,7 +41,7 @@ public struct BacktestCalendar: View {
         done()
       } label: {
         VStack(spacing: Tokens.Space.xxs) {
-          Text(DayPickWords.show)
+          Text(period.first == period.last ? DayPickWords.show : BacktestText.showDays)
           Text(verbatim: BacktestFigures.period(period.first, period.last)).font(Tokens.Typography.captionMono)
         }
         .frame(maxWidth: .infinity)

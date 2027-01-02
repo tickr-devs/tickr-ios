@@ -10,6 +10,11 @@ public struct BacktestRulesEditor: View {
   @State private var naming = false
   @State private var title = ""
 
+  /// On the buttons of the set: make a copy, give it another name, delete it.
+  static let copySymbol = "doc.on.doc"
+  static let renameSymbol = "pencil"
+  static let deleteSymbol = "trash"
+
   public init(model: BacktestModel, wide: Bool) {
     self.model = model
     self.wide = wide
@@ -113,17 +118,23 @@ public struct BacktestRulesEditor: View {
   }
 
   @ViewBuilder private var buttons: some View {
-    Button { Task { await model.copy() } } label: { Text(BacktestText.copyAction) }
-      .buttonStyle(.action(.secondary, size: .compact))
-      .disabled(model.rules == nil)
+    Button { Task { await model.copy() } } label: {
+      Label { Text(BacktestText.copyAction) } icon: { Image(systemName: Self.copySymbol) }
+    }
+    .buttonStyle(.action(.secondary, size: .compact))
+    .disabled(model.rules == nil)
     if let set = model.set, !set.builtIn {
       Button {
         title = set.title
         naming = true
-      } label: { Text(BacktestText.rename) }
-        .buttonStyle(.action(.secondary, size: .compact))
-      Button(role: .destructive) { deleting = true } label: { Text(BacktestText.delete) }
-        .buttonStyle(.action(.secondary, size: .compact))
+      } label: {
+        Label { Text(BacktestText.rename) } icon: { Image(systemName: Self.renameSymbol) }
+      }
+      .buttonStyle(.action(.secondary, size: .compact))
+      Button(role: .destructive) { deleting = true } label: {
+        Label { Text(BacktestText.delete) } icon: { Image(systemName: Self.deleteSymbol) }
+      }
+      .buttonStyle(.action(.secondary, size: .compact))
     }
   }
 
