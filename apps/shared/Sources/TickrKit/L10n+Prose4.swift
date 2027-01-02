@@ -283,4 +283,84 @@ extension L10n {
     LocalizedStringResource("kit.prose.not_owner",
       defaultValue: "Only the owner can do this", bundle: bundle)
   }
+  /// A cause the API writes itself (`<field>_codes`). backtest_settings_invalid (values: detail)
+  static var proseReasonBacktestSettingsInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_settings_invalid",
+      defaultValue: "The backtest settings on the server cannot be read: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_rules_invalid (values: detail)
+  static var proseReasonBacktestRulesInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_rules_invalid",
+      defaultValue: "These rules do not fit together: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_rules_missing
+  static var proseReasonBacktestRulesMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_rules_missing",
+      defaultValue: "These rules have not been calculated on the server yet", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_day_missing (values: days)
+  static var proseReasonBacktestDayMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_day_missing",
+      defaultValue: "There is no history for {days}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_day_unreadable (values: detail)
+  static var proseReasonBacktestDayUnreadable: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_day_unreadable",
+      defaultValue: "A day of the history cannot be read: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_day_sealed (values: day)
+  static var proseReasonBacktestDaySealed: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_day_sealed",
+      defaultValue: "{day} is kept aside for the model's final test", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_stock_missing (values: symbol, day)
+  static var proseReasonBacktestStockMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_stock_missing",
+      defaultValue: "There is no history of {symbol} for {day}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_set_invalid (values: most)
+  static var proseReasonBacktestSetInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_set_invalid",
+      defaultValue: "This text is too long: use up to {most} characters", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_set_empty
+  static var proseReasonBacktestSetEmpty: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_set_empty",
+      defaultValue: "Give the rules a name", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_set_characters
+  static var proseReasonBacktestSetCharacters: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_set_characters",
+      defaultValue: "This text has a character that cannot be shown", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_set_missing
+  static var proseReasonBacktestSetMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_set_missing",
+      defaultValue: "These saved rules are no longer on the server", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_set_changed
+  static var proseReasonBacktestSetChanged: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_set_changed",
+      defaultValue: "These rules were changed on another device", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_set_title_taken
+  static var proseReasonBacktestSetTitleTaken: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_set_title_taken",
+      defaultValue: "Other rules already have this name", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_sets_full (values: most)
+  static var proseReasonBacktestSetsFull: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_sets_full",
+      defaultValue: "The server keeps up to {most} saved sets of rules: delete one first", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_sets_unreadable (values: detail)
+  static var proseReasonBacktestSetsUnreadable: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_sets_unreadable",
+      defaultValue: "The saved rules cannot be read on the server: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_cannot_start (values: error)
+  static var proseReasonBacktestCannotStart: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_cannot_start",
+      defaultValue: "The server could not start the calculation ({error})", bundle: bundle)
+  }
 }

@@ -290,6 +290,22 @@ extension ProseReason {
     case .generationChanged: [ReasonSentence(L10n.proseReasonGenerationChanged, [.expected, .generation])]
     case .authorizationMissing: [ReasonSentence(L10n.proseReasonAuthorizationMissing, [])]
     case .notOwner: [ReasonSentence(L10n.proseReasonNotOwner, [])]
+    case .backtestSettingsInvalid: [ReasonSentence(L10n.proseReasonBacktestSettingsInvalid, [.detail])]
+    case .backtestRulesInvalid: [ReasonSentence(L10n.proseReasonBacktestRulesInvalid, [.detail])]
+    case .backtestRulesMissing: [ReasonSentence(L10n.proseReasonBacktestRulesMissing, [])]
+    case .backtestDayMissing: [ReasonSentence(L10n.proseReasonBacktestDayMissing, [.days])]
+    case .backtestDayUnreadable: [ReasonSentence(L10n.proseReasonBacktestDayUnreadable, [.detail])]
+    case .backtestDaySealed: [ReasonSentence(L10n.proseReasonBacktestDaySealed, [.day])]
+    case .backtestStockMissing: [ReasonSentence(L10n.proseReasonBacktestStockMissing, [.symbol, .day])]
+    case .backtestSetInvalid: [ReasonSentence(L10n.proseReasonBacktestSetInvalid, [.most])]
+    case .backtestSetEmpty: [ReasonSentence(L10n.proseReasonBacktestSetEmpty, [])]
+    case .backtestSetCharacters: [ReasonSentence(L10n.proseReasonBacktestSetCharacters, [])]
+    case .backtestSetMissing: [ReasonSentence(L10n.proseReasonBacktestSetMissing, [])]
+    case .backtestSetChanged: [ReasonSentence(L10n.proseReasonBacktestSetChanged, [])]
+    case .backtestSetTitleTaken: [ReasonSentence(L10n.proseReasonBacktestSetTitleTaken, [])]
+    case .backtestSetsFull: [ReasonSentence(L10n.proseReasonBacktestSetsFull, [.most])]
+    case .backtestSetsUnreadable: [ReasonSentence(L10n.proseReasonBacktestSetsUnreadable, [.detail])]
+    case .backtestCannotStart: [ReasonSentence(L10n.proseReasonBacktestCannotStart, [.error])]
     }
   }
 

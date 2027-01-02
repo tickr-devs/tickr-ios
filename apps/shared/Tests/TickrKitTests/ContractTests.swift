@@ -57,6 +57,11 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "performance-v1": { try roundTrip(PerformanceV1.self, $0) },
   "flow-v1": { try roundTrip(FlowV1.self, $0) },
   "watching-v1": { try roundTrip(WatchingV1.self, $0) },
+  "backtest-v1": { try roundTrip(BacktestV1.self, $0) },
+  "backtest-run-v1": { try roundTrip(BacktestRunV1.self, $0) },
+  "backtest-trades-v1": { try roundTrip(BacktestTradesV1.self, $0) },
+  "backtest-day-v1": { try roundTrip(BacktestDayV1.self, $0) },
+  "backtest-stock-v1": { try roundTrip(BacktestStockV1.self, $0) },
   "symbols-v1": { try roundTrip(SymbolsV1.self, $0) },
   "movers-v1": { try roundTrip(MoversV1.self, $0) },
   "account-v1": { try roundTrip(AccountV1.self, $0) },
@@ -116,7 +121,8 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
       "settings-applied-v1", "onboarding-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1", "live-watch-v1",
       "broker-v1", "broker-accounts-v1", "live-intent-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
-      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1"])
+      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1",
+      "backtest-v1", "backtest-run-v1", "backtest-trades-v1", "backtest-day-v1", "backtest-stock-v1"])
   }
 
   @Test func setupUntilTheFirstStart() throws {

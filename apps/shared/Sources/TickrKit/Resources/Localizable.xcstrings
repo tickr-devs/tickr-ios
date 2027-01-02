@@ -18406,6 +18406,78 @@
         }
       }
     },
+    "kit.prose.backtest_cannot_start" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_cannot_start",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server could not start the calculation ({error})"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no pudo iniciar el cálculo ({error})"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_day_missing" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_day_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no history for {days}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay historial para {days}"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_day_sealed" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_day_sealed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{day} is kept aside for the model's final test"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{day} está reservado para la prueba final del modelo"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_day_unreadable" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_day_unreadable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A day of the history cannot be read: {detail}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer un día del historial: {detail}"
+          }
+        }
+      }
+    },
     "kit.prose.backtest_refused" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). backtest_refused",
       "extractionState" : "manual",
@@ -18420,6 +18492,222 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La repetición se negó: {detail}"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_rules_invalid" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_rules_invalid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These rules do not fit together: {detail}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas reglas no encajan entre sí: {detail}"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_rules_missing" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_rules_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These rules have not been calculated on the server yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas reglas aún no se han calculado en el servidor"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_set_changed" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_set_changed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These rules were changed on another device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas reglas se cambiaron en otro dispositivo"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_set_characters" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_set_characters",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This text has a character that cannot be shown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este texto tiene un carácter que no se puede mostrar"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_set_empty" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_set_empty",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the rules a name"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponle un nombre a las reglas"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_set_invalid" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_set_invalid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This text is too long: use up to {most} characters"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este texto es demasiado largo: usa hasta {most} caracteres"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_set_missing" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_set_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These saved rules are no longer on the server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas reglas guardadas ya no están en el servidor"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_set_title_taken" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_set_title_taken",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other rules already have this name"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otras reglas ya tienen este nombre"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_sets_full" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_sets_full",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server keeps up to {most} saved sets of rules: delete one first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor guarda hasta {most} conjuntos de reglas: elimina uno primero"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_sets_unreadable" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_sets_unreadable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The saved rules cannot be read on the server: {detail}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pueden leer las reglas guardadas en el servidor: {detail}"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_settings_invalid" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_settings_invalid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backtest settings on the server cannot be read: {detail}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer la configuración del backtest en el servidor: {detail}"
+          }
+        }
+      }
+    },
+    "kit.prose.backtest_stock_missing" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). backtest_stock_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no history of {symbol} for {day}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay historial de {symbol} para {day}"
           }
         }
       }
