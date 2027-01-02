@@ -1,0 +1,4 @@
+shoot|^iPhone \d+$|testBacktest|en|dark|phone-dark|BacktestSweepUITests
+shoot|^iPhone \d+$|testBacktest|en|light|phone-light|BacktestSweepUITests
+shoot|^iPad Pro 1[123]|testBacktest|en|dark|pad-dark|BacktestSweepUITests
+shoot|^iPad Pro 1[123]|testBacktest|en|light|pad-light|BacktestSweepUITests
