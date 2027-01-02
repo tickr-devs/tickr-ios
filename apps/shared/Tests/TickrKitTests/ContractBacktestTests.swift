@@ -40,6 +40,11 @@ struct ContractBacktestTests {
   @Test func aDayItsTradesAndAStock() throws {
     let day: BacktestDayV1 = try read("backtest-day-v1.json")
     #expect(day.counted && day.stocks.first?.symbol == "ABCD" && day.trades.first?.stops.isEmpty == false)
+    #expect(day.stocks[0].marks == [BacktestMarkV1(bought: 13, sold: 23)])
+    for stock in day.stocks {
+      #expect(stock.marks.allSatisfy { $0.bought <= $0.sold && stock.line.indices.contains($0.sold) })
+      #expect(stock.marks.isEmpty == (stock.buys == 0))
+    }
     let bare: BacktestDayV1 = try read("backtest-day-v1.no-rules.json")
     #expect(bare.key == nil && !bare.counted && bare.trades.isEmpty)
     let trades: BacktestTradesV1 = try read("backtest-trades-v1.json")

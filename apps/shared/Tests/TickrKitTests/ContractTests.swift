@@ -15,11 +15,10 @@ func fixture(_ name: String) throws -> Data {
   try Data(contentsOf: fixturesDir.appendingPathComponent(name))
 }
 
-/// Schemas the apps never read, so they keep no Swift model of them: the shadow strategies' day and the AI
-/// advisor's runs (endpoints the apps no longer call, re-scoped to the trained model, docs/backlog.md), and the
-/// answers to a key change on tickr.bot (`broker-key-answer-v1`: the apps never change a key), and
+/// Schemas the apps never read, so they keep no Swift model of them: the shadow strategies' day
+/// (an endpoint the apps no longer call, re-scoped to the trained model, docs/backlog.md), the answers to a key change on tickr.bot (`broker-key-answer-v1`: the apps never change a key), and
 /// files only the API reads: the bot's run facts (served inside `status`) and its chart minutes (GET /chart/live).
-let unmirroredSchemas: Set<String> = ["observers-v1", "advisor-runs-v1", "run-facts-v1", "chart-live-v1", "chart-wants-v1",
+let unmirroredSchemas: Set<String> = ["observers-v1", "run-facts-v1", "chart-live-v1", "chart-wants-v1",
   "broker-key-answer-v1"]
 
 /// Decode with the Swift model, encode again, and compare as JSON values.
