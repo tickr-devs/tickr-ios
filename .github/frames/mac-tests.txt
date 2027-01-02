@@ -1,0 +1,2 @@
+BacktestFramesUITests/testLight()
+BacktestFramesUITests/testDark()
