@@ -34,6 +34,8 @@ send() {
   exit "$1"
 }
 
+# Xcode Cloud stops a script that prints nothing for 15 minutes; everything below writes to files.
+(while sleep 60; do echo "still working"; done) &
 order=$RUNNER_TEMP/order.txt; cp .github/frames/order.txt "$order" || exit 61
 app=$(sed -n 's/^app|//p' "$order"); app=${app:-$CI_COMMIT}
 if [ "$app" != "$CI_COMMIT" ]; then
