@@ -129,7 +129,7 @@ import TickrScreens
   }
 
   @Test func aSectionSurvivesARoundTripThroughTheOtherLayout() {
-    for section in [AppSection.overview, .chart, .trades, .lab] {
+    for section in [AppSection.overview, .chart, .trades, .backtest] {
       #expect(AppSection(AppTab(section)) == section)
     }
     for tab in [AppTab.home, .chart, .activity, .lab] {
@@ -139,6 +139,7 @@ import TickrScreens
 
   @Test func sectionsWithoutTheirOwnTabMapToWhereTheyLive() {
     #expect(AppTab(AppSection.risk) == .home)
+    #expect(AppTab(AppSection.lab) == .lab)
     #expect(AppSection(AppTab.positions) == .overview)
   }
 }
@@ -324,7 +325,10 @@ import TickrScreens
 
   @Test("The section follows the tab, and Positions, which the Overview shows, keeps its own")
   func sectionAndTab() {
-    #expect(Self.places { $0.tab = .lab }.carried(to: .regular).section == .lab)
+    #expect(Self.places { $0.tab = .lab }.carried(to: .regular).section == .backtest)
+    let lab = Self.places { ($0.tab, $0.labShown) = (.lab, true) }.carried(to: .regular)
+    #expect(lab.section == .lab && lab.labShown)
+    #expect(lab.carried(to: .compact).tab == .lab && lab.carried(to: .compact).labShown)
     #expect(Self.places { $0.section = .chart }.carried(to: .compact).tab == .chart)
     #expect(Self.places { $0.tab = .positions }.carried(to: .compact).tab == .positions)
   }

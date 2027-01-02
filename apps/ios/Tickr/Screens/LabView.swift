@@ -2,9 +2,9 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Model lab (IOS2Lab board, mockup v155): the version that trades and its day, the replay that
-/// compares two versions, and the day's entries the safety rules blocked. The board's version
-/// chart, next version and profit by confidence need an API the bot does not have yet.
+/// Model lab, pushed on the Backtest (IOS2Lab board, mockup v155): the version that trades and its
+/// day, the replay that compares two versions, and the day's entries the safety rules blocked. The
+/// board's version chart, next version and profit by confidence need an API the bot does not have yet.
 struct LabView: View {
   /// Symbol in front of a warning that the data is a failed or last read.
   static let warningSymbol = "exclamationmark.triangle.fill"
@@ -20,7 +20,7 @@ struct LabView: View {
   @State private var homeDay = Container.shared.homeDayModel()
 
   var body: some View {
-    Screen(L10n.Lab.title, tab: .lab) {
+    Screen(L10n.Lab.title, back: BacktestText.title) {
       if !model.isLive, lab.pastDay?.day != model.shownDay {
         // A recorded day whose record is not read yet, or could not be.
         if let failure = lab.pastDayFailure {
@@ -53,6 +53,7 @@ struct LabView: View {
         NoStatusCard(title: L10n.Lab.title) { SkeletonLines(Tokens.Loading.lines, leadingValue: true) }
       }
     }
+    .repeatsAlarm()
     // The first status and a recorded day's cards take their skeleton's place without rising
     // (design-system "Loading").
     .loadsInPlace(model.firstReadDone
