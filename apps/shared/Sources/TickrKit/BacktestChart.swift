@@ -1,6 +1,6 @@
 import Foundation
 
-/// The chart of one stock's simulated day as it is on screen: the part of the day shown, the trade
+/// The chart of one stock's backtested day as it is on screen: the part of the day shown, the trade
 /// and the indicator chosen, and how far the day has been played.
 public struct BacktestChart: Equatable, Sendable {
   /// What the chart is fitted to; `own` after a pinch, a drag or a zoom button.

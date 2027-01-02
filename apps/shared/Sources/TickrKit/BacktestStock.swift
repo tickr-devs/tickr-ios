@@ -1,7 +1,7 @@
 import Foundation
 
 /// One stock's past day of the backtest, ready to draw and to play again: its minutes, its lines,
-/// its simulated trades and when each indicator held.
+/// its backtested trades and when each indicator held.
 public struct BacktestStock: ReplayedDay {
   /// One minute of the day, or several drawn as one candle.
   public struct Bar: Hashable, Sendable {
@@ -28,7 +28,7 @@ public struct BacktestStock: ReplayedDay {
   public let vwap: [Double]
   public let fastAverage: [Double]
   public let slowAverage: [Double]
-  /// When the simulated rules bought, as they are on.
+  /// When the tried rules bought, as they are on.
   public let hours: ClosedRange<Date>?
   public let start: Date
   public let end: Date
@@ -37,7 +37,7 @@ public struct BacktestStock: ReplayedDay {
   public let allRules: [Span]
   private let spans: [String: [Span]]
 
-  /// Nil for a day without a candle. `rules` are the ones the day was simulated with.
+  /// Nil for a day without a candle. `rules` are the ones the day was backtested with.
   public init?(_ source: BacktestStockV1, rules: BacktestRules) {
     guard let first = source.bars.first, let last = source.bars.last else { return nil }
     self.source = source

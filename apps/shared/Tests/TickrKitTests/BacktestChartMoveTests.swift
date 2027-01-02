@@ -142,14 +142,25 @@ struct BacktestChartMoveTests {
   /// `swift test` reads the English defaults only, so the forms are read from the catalog.
   @Test(arguments: [("en", "%arg rule met", "%arg rules met"), ("es", "%arg regla cumplida", "%arg reglas cumplidas")])
   func countsAgreeWithTheirWords(_ language: String, _ one: String, _ other: String) throws {
-    let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-      .deletingLastPathComponent().appending(path: "Sources/TickrKit/Resources/Localizable.xcstrings")
-    let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: url))
-    let words = try #require(catalog.strings["kit.backtest.rulesMet"]?.localizations?[language])
+    let words = try words("kit.backtest.rulesMet", language)
     #expect(words.stringUnit?.value == (language == "en" ? "%1$lld of %#@a2@" : "%1$lld de %#@a2@"))
     let count = try #require(words.substitutions?["a2"])
     #expect(count.argNum == 2)
     #expect(count.variations.plural.mapValues(\.stringUnit.value) == ["one": one, "other": other])
+  }
+
+  @Test(arguments: [("en", "%arg day", "%arg days"), ("es", "%arg día", "%arg días")])
+  func oneDayIsNotDays(_ language: String, _ one: String, _ other: String) throws {
+    let count = try #require(try words("kit.backtest.counting", language).substitutions?["a2"])
+    #expect(count.argNum == 2)
+    #expect(count.variations.plural.mapValues(\.stringUnit.value) == ["one": one, "other": other])
+  }
+
+  private func words(_ key: String, _ language: String) throws -> Catalog.Words {
+    let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().appending(path: "Sources/TickrKit/Resources/Localizable.xcstrings")
+    let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: url))
+    return try #require(catalog.strings[key]?.localizations?[language])
   }
 
   /// The parts of a String Catalog read above.
