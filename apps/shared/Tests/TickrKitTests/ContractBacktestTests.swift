@@ -15,7 +15,7 @@ struct ContractBacktestTests {
     return try JSONSerialization.data(withJSONObject: object)
   }
 
-  @Test func whatCanBeSimulated() throws {
+  @Test func whatCanBeBacktested() throws {
     let found: BacktestV1 = try read("backtest-v1.json")
     #expect(found.days.map(\.day.text) == ["2024-01-04", "2024-01-05"])
     let rise = try #require(found.limits.first)
@@ -54,6 +54,29 @@ struct ContractBacktestTests {
     #expect(stock.signals.contains { $0.used && !$0.spans.isEmpty })
     let missed: BacktestStockV1 = try read("backtest-stock-v1.not-bought.json")
     #expect(missed.trades.isEmpty && missed.moments.count == 1)
+  }
+
+  @Test func aChatWithTheAI() throws {
+    let chat: BacktestAiV1 = try read("backtest-ai-v1.json")
+    let (done, working) = (try #require(chat.answers.first), try #require(chat.answers.last))
+    #expect(done.state == .done && done.cause != nil && !done.causeCodes.isEmpty)
+    #expect(done.proposals.map(\.verdict) == [.loses, .better] && done.proposals.allSatisfy { $0.rules != nil })
+    #expect(working.state == .working && working.steps.map(\.step) == [.tryRules] && working.proposals.isEmpty)
+  }
+
+  @Test func proposedRulesOutsideTheLimitsStayNull() throws {
+    let data = try changed("backtest-ai-v1.json") { object in
+      guard var answers = object["answers"] as? [[String: Any]],
+        var proposals = answers[0]["proposals"] as? [[String: Any]] else { return }
+      proposals[0]["rules"] = NSNull()
+      answers[0]["proposals"] = proposals
+      answers[0]["rules"] = NSNull()
+      object["answers"] = answers
+    }
+    let answer = try #require(Wire.decoder().decode(BacktestAiV1.self, from: data).answers.first)
+    #expect(answer.rules == nil && answer.proposals.map { $0.rules == nil } == [true, false])
+    let (original, again) = try roundTrip(BacktestAiV1.self, data)
+    #expect(original as? NSDictionary == again as? NSDictionary)
   }
 
   @Test func rulesNewerThanTheAppNeverReadAsFewerRules() throws {

@@ -3,23 +3,6 @@
 import Foundation
 
 extension L10n {
-  /// A cause the API writes itself (`<field>_codes`). account_choice_kept (values: error)
-  static var proseReasonAccountChoiceKept: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.account_choice_kept",
-      // swiftlint:disable:next line_length
-      defaultValue: "The old choice could not be put back ({error}): the new one applies at the next start, and no new entry goes out until then", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). close_outside_window (values: trades, broker)
-  static var proseReasonCloseOutsideWindow: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.close_outside_window",
-      // swiftlint:disable:next line_length
-      defaultValue: "No closing order is sent now for {trades} outside their trading window. Close the position in the {broker} app", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). close_not_sent_now (values: broker)
-  static var proseReasonCloseNotSentNow: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.close_not_sent_now",
-      defaultValue: "No closing order can be sent now; the stops stay. Close the position in the {broker} app", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). nothing_open
   static var proseReasonNothingOpen: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nothing_open",
@@ -234,6 +217,66 @@ extension L10n {
   static var proseReasonBacktestSetsUnreadable: LocalizedStringResource {
     LocalizedStringResource("kit.prose.backtest_sets_unreadable",
       defaultValue: "The saved rules cannot be read on the server: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_off
+  static var proseReasonBacktestAiOff: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_off",
+      defaultValue: "AI is not set up on the server", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_silent
+  static var proseReasonBacktestAiSilent: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_silent",
+      defaultValue: "AI on the server is not answering right now", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_unreachable
+  static var proseReasonBacktestAiUnreachable: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_unreachable",
+      defaultValue: "The server cannot reach Claude right now", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_declined
+  static var proseReasonBacktestAiDeclined: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_declined",
+      defaultValue: "Claude declined to answer this question", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_busy
+  static var proseReasonBacktestAiBusy: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_busy",
+      defaultValue: "AI is still answering the question before", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_trading_day
+  static var proseReasonBacktestAiTradingDay: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_trading_day",
+      defaultValue: "AI works after the bot's trading day ends", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_question_money
+  static var proseReasonBacktestAiQuestionMoney: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_question_money",
+      defaultValue: "This question reached its spending limit", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_question_time
+  static var proseReasonBacktestAiQuestionTime: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_question_time",
+      defaultValue: "This question reached its time limit", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_day_money
+  static var proseReasonBacktestAiDayMoney: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_day_money",
+      defaultValue: "AI reached today's spending limit", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_too_long
+  static var proseReasonBacktestAiTooLong: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_too_long",
+      defaultValue: "This chat is too long: start a new one", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_ai_failed
+  static var proseReasonBacktestAiFailed: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_ai_failed",
+      defaultValue: "AI could not finish this answer", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). backtest_question_invalid (values: detail)
+  static var proseReasonBacktestQuestionInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.backtest_question_invalid",
+      defaultValue: "The question was not accepted: {detail}", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). backtest_cannot_start (values: error)
   static var proseReasonBacktestCannotStart: LocalizedStringResource {
