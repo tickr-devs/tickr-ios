@@ -100,7 +100,7 @@ public final class ReplaySession {
 
   /// How often the day moves on while it plays, per second; 0 while it stands. A new pace restarts
   /// `run`.
-  public var pace: Int { player.map { $0.playing ? $0.speed : 0 } ?? 0 }
+  public var pace: Int { player?.pace ?? 0 }
 
   /// Moves the day on at its speed until it is paused or ends; run by one view on screen, so a
   /// hidden chart stands still. It wakes once for each minute shown, on `clock`.
