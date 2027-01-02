@@ -122,7 +122,7 @@ public struct BacktestRunV1: Codable, Hashable, Sendable {
     closedDownUsd = try c.decode(DecimalString.self, forKey: .closedDownUsd)
     curve = try c.decode([BacktestPointV1].self, forKey: .curve)
     apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
-    causeCodes = try c.decode([ReasonV1].self, forKey: .causeCodes)
+    causeCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .causeCodes) ?? []
   }
 
   public func encode(to encoder: Encoder) throws {

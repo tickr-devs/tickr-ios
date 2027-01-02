@@ -67,6 +67,11 @@ struct ContractBacktestTests {
     #expect(found.limits == Array(all.limits.dropFirst()))
   }
 
+  @Test func aRunWithoutCodesStillReads() throws {
+    let data = try changed("backtest-run-v1.json") { $0["cause_codes"] = nil }
+    #expect(try Wire.decoder().decode(BacktestRunV1.self, from: data).causeCodes.isEmpty)
+  }
+
   @Test func wordsNewerThanTheAppKeepTheDocument() throws {
     let data = try changed("backtest-trades-v1.json") { object in
       guard var trades = object["trades"] as? [[String: Any]] else { return }
