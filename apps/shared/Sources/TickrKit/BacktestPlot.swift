@@ -1,0 +1,212 @@
+import Foundation
+
+/// Where everything of a Backtest chart stands on a plot of a given size: candles, prices, times,
+/// trades and the stretches of the chosen indicator. The view only draws what is found here.
+public struct BacktestPlot {
+  /// What the chart needs around its plot, in points.
+  public struct Room: Sendable {
+    /// The price scale on the right and the times under the plot.
+    public var scale: Double
+    public var times: Double
+    /// The box that names a stretch, kept clear of the candles at the top.
+    public var note: Double
+
+    public init(scale: Double, times: Double, note: Double) {
+      self.scale = scale
+      self.times = times
+      self.note = note
+    }
+  }
+
+  /// Minutes one candle may stand for, and the least width of its place, in points.
+  static let candleMinutes = [1, 2, 5, 10, 15, 30]
+  static let candleRoom = 4.4
+  /// The body's share of a candle's place.
+  static let bodyShare = 0.68
+  /// Minutes between two times under the chart, and the width one takes, in points.
+  static let tickMinutes = [5, 10, 15, 30, 60, 120, 180]
+  static let tickRoom = 62.0
+  /// The height one price of the scale takes, in points, and the fewest prices.
+  static let priceRoom = 62.0
+  static let leastPrices = 3
+  /// The volume bars' share of the plot's height, and the free part above and below the prices.
+  static let volumeShare = 0.17
+  static let priceMargin = 0.12
+  /// The free part of a price when a stock did not move at all.
+  static let flatMargin = 0.02
+  /// Most of the plot's height the note may keep free.
+  static let noteMost = 0.45
+
+  public let chart: BacktestChart
+  /// The plot without its scale and its times.
+  public let width: Double
+  public let height: Double
+  /// How low the prices reach; the volume bars stand under it.
+  public let priceHeight: Double
+  /// Minutes of one candle.
+  public let minutes: Int
+  public let candles: [BacktestStock.Bar]
+  public let low: Double
+  public let high: Double
+  private let most: Double
+
+  /// Nil when there is no room to draw.
+  public init?(_ chart: BacktestChart, size: CGSize, room: Room) {
+    let width = Double(size.width) - room.scale, height = Double(size.height) - room.times
+    guard width > Self.tickRoom, height > Self.priceRoom else { return nil }
+    self.chart = chart
+    self.width = width
+    self.height = height
+    priceHeight = height * (1 - Self.volumeShare)
+    let shown = chart.range.length / BacktestStock.minute
+    let minutes = Self.candleMinutes.first { width / (shown / Double($0) + 1) >= Self.candleRoom }
+      ?? Self.candleMinutes[Self.candleMinutes.count - 1]
+    self.minutes = minutes
+    let candles = chart.stock.candles(of: minutes, in: chart.range, until: chart.moment)
+    self.candles = candles
+    most = candles.map(\.volume).max() ?? 0
+    let (low, high) = Self.prices(chart, candles)
+    let pad = high > low ? (high - low) * Self.priceMargin : max(high * Self.flatMargin, .leastNonzeroMagnitude)
+    self.low = low - pad
+    // The note stands over the candles: they start under it.
+    let free = chart.spans.isEmpty ? 0 : min(room.note / priceHeight, Self.noteMost)
+    self.high = high + max(pad, (high - low + pad) * free / (1 - free))
+  }
+
+  /// The lowest and highest price on screen, the shown trades' and the chosen one's stop with them.
+  private static func prices(_ chart: BacktestChart, _ candles: [BacktestStock.Bar]) -> (Double, Double) {
+    var found = candles.flatMap { [$0.low, $0.high] }
+    for trade in chart.shownTrades where chart.range.contains(trade.boughtAt.date) { found.append(trade.buyPrice.double) }
+    found += chart.chosenStops.filter { chart.range.contains($0.since.date) }.map(\.price.double)
+    guard let low = found.min(), let high = found.max() else {
+      let close = chart.stock.source.previousClose.double
+      return (close, close)
+    }
+    return (low, high)
+  }
+
+  // MARK: Places
+
+  public func x(_ time: Date) -> Double {
+    time.timeIntervalSince(chart.range.lowerBound) / chart.range.length * width
+  }
+
+  public func y(_ price: Double) -> Double { (high - price) / (high - low) * priceHeight }
+
+  public func time(at x: Double) -> Date {
+    chart.range.lowerBound.addingTimeInterval(x / width * chart.range.length)
+  }
+
+  public func price(at y: Double) -> Double { high - y / priceHeight * (high - low) }
+
+  /// Seconds `points` of the plot stand for.
+  public func seconds(_ points: Double) -> TimeInterval { points / width * chart.range.length }
+
+  /// A candle's middle, and its body's width.
+  public func middle(_ candle: BacktestStock.Bar) -> Double {
+    x(candle.start.addingTimeInterval(Double(minutes) * BacktestStock.minute / 2))
+  }
+
+  public var bodyWidth: Double {
+    max(1, Double(minutes) * BacktestStock.minute / chart.range.length * width * Self.bodyShare)
+  }
+
+  /// Height of a candle's volume bar, from the plot's bottom.
+  public func volume(_ candle: BacktestStock.Bar) -> Double {
+    most > 0 ? candle.volume / most * height * Self.volumeShare : 0
+  }
+
+  /// The candle nearest to `x`.
+  public func candle(at x: Double) -> BacktestStock.Bar? {
+    candles.min { abs(middle($0) - x) < abs(middle($1) - x) }
+  }
+
+  /// The part of the plot between two times; nil when none of it is on screen.
+  public func stretch(_ since: Date, _ until: Date) -> ClosedRange<Double>? {
+    let left = max(x(since), 0), right = min(x(until), width)
+    return right > left ? left...right : nil
+  }
+
+  // MARK: What is drawn
+
+  /// The hours outside the regular session.
+  public var extendedHours: [ClosedRange<Double>] {
+    guard let first = chart.stock.bars.first(where: { !$0.extended }), let last = chart.stock.bars.last(where: { !$0.extended })
+    else { return [0...width] }
+    return [stretch(chart.stock.start, first.start),
+      stretch(last.start.addingTimeInterval(BacktestStock.minute), chart.stock.end)].compactMap(\.self)
+  }
+
+  /// The chosen indicator's stretches, those closer than a point drawn as one.
+  public var stretches: [ClosedRange<Double>] {
+    chart.spans.compactMap { stretch($0.since, $0.until) }.reduce(into: []) { found, next in
+      if let last = found.last, next.lowerBound - last.upperBound < 1 {
+        found[found.count - 1] = last.lowerBound...max(last.upperBound, next.upperBound)
+      } else {
+        found.append(next)
+      }
+    }
+  }
+
+  /// The framed stretch; `open` while it still holds at the moment shown.
+  public var framed: (range: ClosedRange<Double>, open: Bool)? {
+    guard let place = chart.spanPlace else { return nil }
+    let span = chart.spans[place]
+    return stretch(span.since, span.until).map { ($0, span.until >= chart.moment && chart.moment < chart.stock.end) }
+  }
+
+  /// The prices of the scale, highest first.
+  public var levels: [Double] {
+    let count = max(Self.leastPrices, Int(priceHeight / Self.priceRoom))
+    let gap = (high - low) / Double(count)
+    return (0..<count).map { place -> Double in high - gap / 2 - gap * Double(place) }
+  }
+
+  /// The times under the plot, on round minutes, whole within it.
+  public var times: [Date] {
+    let shown = chart.range.length / BacktestStock.minute
+    let step = Double(Self.tickMinutes.first { shown / Double($0) * Self.tickRoom <= width }
+      ?? Self.tickMinutes[Self.tickMinutes.count - 1]) * BacktestStock.minute
+    let midnight = WireDate.newYork.startOfDay(for: chart.stock.start)
+    let first = (chart.range.lowerBound.timeIntervalSince(midnight) / step).rounded(.up) * step
+    let end = chart.range.upperBound.timeIntervalSince(midnight)
+    let whole = Self.tickRoom / 2...width - Self.tickRoom / 2
+    return stride(from: first, through: end, by: step).map(midnight.addingTimeInterval)
+      .filter { whole.contains(x($0)) }
+  }
+
+  /// A line of the stock through the candles shown.
+  public func line(_ values: [Double]) -> [CGPoint] {
+    candles.compactMap { candle in
+      values.indices.contains(candle.last) ? CGPoint(x: middle(candle), y: y(values[candle.last])) : nil
+    }
+  }
+
+  /// The chosen trade's stop as steps, up to the sale or the moment shown.
+  public var stopLine: [CGPoint] {
+    guard let trade = chart.chosen else { return [] }
+    let stops = chart.chosenStops
+    let until = min(trade.soldAt.date, chart.moment)
+    return stops.enumerated().flatMap { index, stop in
+      let next = index + 1 < stops.count ? stops[index + 1].since.date : until
+      let price = y(stop.price.double)
+      return [CGPoint(x: x(stop.since.date), y: price), CGPoint(x: x(max(next, stop.since.date)), y: price)]
+    }
+  }
+}
+
+extension BacktestChart {
+  /// The trades bought by the moment shown.
+  public var shownTrades: [BacktestTradeV1] { trades.filter { stage(of: $0) != .waiting } }
+
+  /// The chosen trade's stops by the moment shown, oldest first.
+  var chosenStops: [BacktestStopV1] { chosen?.stops.filter { $0.since.date < moment } ?? [] }
+
+  /// What the framed stretch brought: its two ends, the prices there and the change between them.
+  public var spanNote: (since: Date, until: Date?, from: Double, to: Double, fraction: Double)? {
+    guard let place = spanPlace, let change = stock.change(over: spans[place], until: moment) else { return nil }
+    let span = spans[place]
+    return (span.since, span.until >= moment && moment < stock.end ? nil : span.until, change.from, change.to,
+      change.fraction)
+  }
+}
