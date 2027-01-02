@@ -23,8 +23,11 @@ struct DayPlayerTests {
   func opening() {
     #expect(DayPlayer(day, at: day.at(4)).moment == day.at(4))
     #expect(DayPlayer(day, at: day.at(-30)).moment == day.at(1))
-    let late = DayPlayer(day, at: day.at(600))
+    var late = DayPlayer(day, at: day.at(600))
     #expect(late.moment == day.end && late.atEnd && late.share == 1)
+    #expect(!late.playing && late.pace == 0)
+    late.toggle()
+    #expect(late.playing && late.moment == day.at(1))
   }
 
   @Test("It opens playing, or paused when asked")
@@ -50,6 +53,37 @@ struct DayPlayerTests {
     #expect(player.moment == day.at(4))
     player.advance(0.1)
     #expect(player.moment == day.at(5))
+  }
+
+  @Test("It plays to the end of the day and stops there")
+  func playing() {
+    var player = DayPlayer(day, at: day.at(4))
+    player.advance(1)
+    #expect(player.moment == day.at(6) && player.playing)
+    player.advance(60)
+    #expect(player.moment == day.end && player.atEnd && !player.playing)
+  }
+
+  @Test("A step moves by minutes, pauses and stays within the day")
+  func stepping() {
+    var player = DayPlayer(day, at: day.at(4))
+    player.step(1)
+    #expect(player.moment == day.at(5) && !player.playing)
+    player.step(-2)
+    #expect(player.moment == day.at(3))
+    player.step(-30)
+    #expect(player.moment == day.at(1))
+    player.step(30)
+    #expect(player.moment == day.end)
+  }
+
+  @Test("The bar shows its share of the day, pauses and stays within it", arguments: [
+    (0.52, 5), (-1, 1), (2, 10),
+  ])
+  func seeking(share: Double, minute: Int) {
+    var player = DayPlayer(day, at: day.at(4))
+    player.seek(share)
+    #expect(player.moment == day.at(minute) && !player.playing)
   }
 
   @Test("The next fill is the day's own, and after the last one comes the end")

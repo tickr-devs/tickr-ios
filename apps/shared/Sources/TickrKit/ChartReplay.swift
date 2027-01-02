@@ -164,11 +164,12 @@ public struct DayPlayer<Day: ReplayedDay>: Equatable, Sendable {
   /// The part of a minute played since `moment`.
   private var part = 0.0
 
+  /// Opens at `moment`, kept within the day; at the end of the day it stands.
   public init(_ replay: Day, at moment: Date, playing: Bool = true) {
     self.replay = replay
     self.moment = replay.start
-    self.playing = playing
     show(moment)
+    self.playing = playing && !atEnd
   }
 
   /// The minute the newest candle shown began, which the bar names.
