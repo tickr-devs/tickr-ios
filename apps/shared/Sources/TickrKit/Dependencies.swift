@@ -12,6 +12,13 @@ extension Container {
     self { .shared }
   }
 
+  /// The Backtest's state: one for the app, so the chosen rules and days stay while other screens are
+  /// open and across the two layouts of an iPad.
+  @MainActor
+  public var backtest: Factory<BacktestModel> {
+    self { BacktestModel(width: .wide) }.singleton
+  }
+
   /// Client of the bot's local API at an address; a remote address adds its bearer token. The
   /// demo day's address (`DemoDay.address`) is answered by the recording the apps carry
   /// (`demoSource`), never by the network. The bot's address before sign-in sends nothing

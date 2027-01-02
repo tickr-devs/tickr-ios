@@ -8,7 +8,7 @@ import UIKit
 /// Sidebar sections, ordered by how often they are used during a trading day. Public for the iOS
 /// app, which keeps the shown section across its two layouts (`RegularScreens(section:)`).
 public enum AppSection: String, CaseIterable, Identifiable, Sendable {
-  case overview, chart, trades, risk, lab
+  case overview, chart, trades, risk, backtest, lab
 
   public var id: String { rawValue }
 
@@ -22,6 +22,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     case .chart: return L10n.Section.chart
     case .trades: return L10n.Section.trades
     case .risk: return L10n.Section.risk
+    case .backtest: return BacktestText.title
     case .lab: return L10n.Section.lab
     }
   }
@@ -41,7 +42,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     switch self {
     case .trades: return .activity
     case .chart: return .chart
-    case .overview, .risk, .lab: return nil
+    case .overview, .risk, .backtest, .lab: return nil
     }
   }
 
@@ -58,6 +59,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     case .chart: return .chart
     case .trades: return .trades
     case .risk: return .risk
+    case .backtest: return .backtest
     case .lab: return .lab
     }
   }
@@ -310,6 +312,8 @@ struct ScreenColumn: View {
     // Fitted to the room: its panes give way, and it never scrolls.
     if full { return .zero }
     if section == .overview && model.symbolsTab == nil { return OverviewView.leastSize }
+    // Its chart and lists scroll on their own, so it fits a small display whole.
+    if section == .backtest { return CGSize(width: RootView.screenMinWidth, height: BacktestView.leastHeight) }
     return CGSize(width: RootView.screenMinWidth, height: RootView.screenMinHeight)
   }
 
@@ -325,6 +329,7 @@ struct ScreenColumn: View {
     case .chart: ChartView()
     case .trades: TradesView()
     case .risk: RiskView()
+    case .backtest: BacktestView()
     case .lab: LabView()
     }
   }

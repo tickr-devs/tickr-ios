@@ -122,6 +122,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// The bar shows the title; false where `leading` is the brand (Home's wordmark), and the title
   /// is only the screen's name for VoiceOver and the app switcher.
   private var titleShown = true
+  /// The content says what the screen is called, so the bar keeps its centre empty (`namedByContent`).
+  private var contentNames = false
   /// The content dims while the link is down (`linkDownDimmed`); false where the screen dims its
   /// own parts, so a control that is not a figure (a pane picker) keeps its look.
   private var dimsContent = true
@@ -135,7 +137,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// The page's width, once it is laid out.
   @State private var width: CGFloat?
   private var titleWraps: Bool {
-    titleShown && tab == nil && ScreenBarMetrics.titleWraps(title, page: width, at: typeSize, inRow: titleInBarRow)
+    titleShown && !contentNames && tab == nil
+      && ScreenBarMetrics.titleWraps(title, page: width, at: typeSize, inRow: titleInBarRow)
   }
 
   init(
@@ -154,6 +157,14 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   func brandTitle() -> Self {
     var screen = self
     screen.titleShown = false
+    return screen
+  }
+
+  /// The same pushed screen whose first card says its name: the bar has the way back and the actions
+  /// alone, and the title is the screen's name for VoiceOver.
+  func namedByContent() -> Self {
+    var screen = self
+    screen.contentNames = true
     return screen
   }
 
@@ -215,11 +226,11 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-    .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
+    .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps || contentNames,
       back: tab == nil ? back ?? L10n.Common.back : nil, alarms: alarms, subtitle: subtitle,
       leading: leading, actions: actions))
     if let tab {
-      scroll.tabRoot(tab)
+      scroll.tabRoot(tab, title: titleShown ? title : nil)
     } else {
       scroll.pushedScreen(title)
     }
@@ -702,11 +713,11 @@ extension Screen where Leading == EmptyView, Actions == EmptyView {
 }
 
 extension View {
-  /// A tab's own screen: the tab's name as its title (and as the name a pushed screen's back shows,
+  /// A tab's own screen: `title`, or the tab's name, as its title (and as the name a pushed screen's back shows,
   /// "‹ Home"), and the design's tab bar under it. Pushed screens have no tab bar, as on the
   /// design's Settings. With `barHidden` the screen has none either: the chart on the whole screen.
-  func tabRoot(_ tab: AppTab, barHidden: Bool = false) -> some View {
-    navigationTitle(Text(tab.title))
+  func tabRoot(_ tab: AppTab, title: LocalizedStringResource? = nil, barHidden: Bool = false) -> some View {
+    navigationTitle(Text(title ?? tab.title))
       // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.

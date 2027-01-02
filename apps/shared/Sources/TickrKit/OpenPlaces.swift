@@ -42,6 +42,8 @@ public final class OpenPlaces {
   public var symbolsSearch = ""
   /// The Risk screen is pushed on the iPhone's Home; on the Mac screens it is a section of its own.
   public var riskShown = false
+  /// The Model lab is pushed on the iPhone's Backtest; on the Mac screens it is a section of its own.
+  public var labShown = false
   /// The closed trade the person opened; nil: none.
   public var trade: TradeKey?
   /// The period of the chart shown last; nil before the first one.

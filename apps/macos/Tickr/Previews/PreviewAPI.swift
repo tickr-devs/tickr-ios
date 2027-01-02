@@ -103,6 +103,16 @@ final class FixtureProtocol: URLProtocol {
   static let labReplayFile = "lab-replay-v1.json"
   static let tradeWhatIfPath = "/trades/whatif"
   static let tradeWhatIfFile = "trade-whatif-v1.json"
+  static let backtestPath = "/backtest"
+  static let backtestFile = "backtest-v1.json"
+  static let backtestRunPath = "/backtest/run"
+  static let backtestRunFile = "backtest-run-v1.json"
+  static let backtestTradesPath = "/backtest/trades"
+  static let backtestTradesFile = "backtest-trades-v1.json"
+  static let backtestDayPath = "/backtest/day"
+  static let backtestDayFile = "backtest-day-v1.json"
+  static let backtestStockPath = "/backtest/stock"
+  static let backtestStockFile = "backtest-stock-v1.json"
   static let alertsPath = "/alerts"
   static let alertsFile = "alerts-v1.json"
   static let readinessPath = "/readiness"
@@ -111,6 +121,8 @@ final class FixtureProtocol: URLProtocol {
   static let configFile = "config-v1.json"
   /// HTTP status codes, version and the JSON content type of an answer.
   static let ok = 200
+  static let accepted = 202
+  static let post = "POST"
   static let notFound = 404
   static let httpVersion = "HTTP/1.1"
   static let contentTypeHeader = "Content-Type"
@@ -161,6 +173,11 @@ final class FixtureProtocol: URLProtocol {
     case jobsPath: return jobsFile
     case labReplayPath: return labReplayFile
     case tradeWhatIfPath: return tradeWhatIfFile
+    case backtestPath: return backtestFile
+    case backtestRunPath: return backtestRunFile
+    case backtestTradesPath: return backtestTradesFile
+    case backtestDayPath: return backtestDayFile
+    case backtestStockPath: return backtestStockFile
     case alertsPath: return alertsFile
     case readinessPath: return readinessFile
     case configPath: return configFile
@@ -182,7 +199,9 @@ final class FixtureProtocol: URLProtocol {
     if url.path() == Self.statusPath, ProcessInfo.processInfo.environment[PreviewAPI.secondPositionKey] != nil {
       data = data.map(Self.withSecondPosition)
     }
-    let code = data == nil ? Self.notFound : Self.ok
+    // A run is asked for by a POST, which the bot accepts.
+    let found = url.path() == Self.backtestRunPath && request.httpMethod == Self.post ? Self.accepted : Self.ok
+    let code = data == nil ? Self.notFound : found
     if let response = HTTPURLResponse(url: url, statusCode: code, httpVersion: Self.httpVersion,
       headerFields: [Self.contentTypeHeader: Self.json]) {
       client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

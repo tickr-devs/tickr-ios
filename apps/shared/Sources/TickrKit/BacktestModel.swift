@@ -85,9 +85,10 @@ public final class BacktestModel {
   /// The other sets' results over the same days, by set, as far as they are calculated.
   public internal(set) var compared: [String: BacktestRunV1] = [:]
 
+  /// How much of the day a chart opens with; a layout sets its own as it comes on screen.
+  @ObservationIgnored public var width: BacktestChart.Width
   @ObservationIgnored var api: (@MainActor () -> APIClient)?
   @ObservationIgnored var source: URL?
-  @ObservationIgnored let width: BacktestChart.Width
   @ObservationIgnored let pause: @Sendable (Double) async throws -> Void
   /// Counts the bots opened: an answer of an earlier one is dropped.
   @ObservationIgnored var visit = 0

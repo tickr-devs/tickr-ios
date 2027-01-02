@@ -547,6 +547,31 @@ done by the minute (`ChartFacts`, the whole-screen chart's side column) and the 
 | `knob` | 18 | The knob |
 | `markWidth` / `markHeight` / `markRise` | 3 / 6 / 7 | A purchase's or sale's tick, and how far above the bar's middle it stands |
 
+## Backtest (`Tokens.Backtest`)
+
+Rules of trading tried on past days. The same cards on the iPhone (the Lab tab), the iPad and the Mac (a
+section of the sidebar); `wide` lays them side by side.
+
+| Piece | What it shows |
+|---|---|
+| `BacktestPartSwitch`, `BacktestPeriodButton` | Day, Result or Rules; the chosen days, whose press opens `BacktestCalendar` |
+| `BacktestSetChips`, `BacktestMoneyLink` | The sets of rules, each with the colour of its line; the money of the chosen one |
+| `BacktestDayStrip` | Each day with its result |
+| `BacktestStockList` | What the rules bought that day, the gainers, the losers, all |
+| `BacktestChartCard` | The indicators with a tick or a cross at the purchase, the candles, the trades, the day's player |
+| `BacktestTradeCard` | Why it was bought, why it was sold, what it made; for a stock not bought, which rule kept it away |
+| `BacktestResult` | The total and its line, the figures, the other sets, the days, how it sold, the trades |
+| `BacktestRulesEditor`, `BacktestSetList` | Every rule with its switch and value; the sets |
+
+- An indicator that held at the purchase has a green tick, one that did not a pink cross. Indicators the
+  rules do not use stand apart and carry neither.
+- A purchase is a blue triangle pointing up, a sale one pointing down in the trade's result colour. The
+  chosen indicator shades the stretches of the day on which it held.
+- A set's colour comes from its place in the list. Pink is not one of them: it stays with losses.
+- `BacktestGate` stands in for the cards until the bot has said what there is to try, and says why there
+  is nothing.
+- `ReplayBar` is the day's player here too, without its Done: the chart is always a finished day.
+
 ## Drawings on the chart (`Tokens.Drawing`)
 
 `DrawingLayer` (TickrDesign) draws a person's lines over the candles in `cyan`, `warning`,
