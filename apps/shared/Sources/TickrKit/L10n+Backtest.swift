@@ -126,6 +126,15 @@ public enum BacktestText {
       defaultValue: "A backtest never changes the bot. It keeps trading its own rules.",
       bundle: L10n.bundle)
   }
+  /// On the demo day, which the app plays by itself.
+  public static var notInDemo: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.notInDemo", defaultValue: "No past days in the demo", bundle: L10n.bundle)
+  }
+  public static var notInDemoWhy: LocalizedStringResource {
+    LocalizedStringResource("kit.backtest.notInDemoWhy",
+      defaultValue: "Turn the demo day off to use the backtest.",
+      bundle: L10n.bundle)
+  }
   public static var chooseDays: LocalizedStringResource {
     LocalizedStringResource("kit.backtest.chooseDays", defaultValue: "Choose the days", bundle: L10n.bundle)
   }

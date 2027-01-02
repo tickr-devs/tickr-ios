@@ -67,7 +67,7 @@ struct RootView: View {
     case .positions: PositionsView()
     case .chart: ChartTab()
     case .activity: ActivityView()
-    case .lab: LabView()
+    case .lab: BacktestView()
     }
   }
 }
