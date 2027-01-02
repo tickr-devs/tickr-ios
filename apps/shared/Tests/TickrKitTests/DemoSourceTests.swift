@@ -58,9 +58,9 @@ final class NetworkTrap: URLProtocol {
     "/chart": { _ = try Wire.decoder().decode(ChartV1.self, from: $0) },
   ]
 
-  /// Recorded paths the apps no longer read (the shadow strategies and the AI advisor, re-scoped
+  /// Recorded paths the apps no longer read (the shadow strategies, re-scoped
   /// to the trained model): `tickr demo --record` still records them, and no screen asks for them.
-  static let unread: Set<String> = ["/observers", "/advisor"]
+  static let unread: Set<String> = ["/observers"]
 
   static func decode(path: String, body: Data) throws {
     let key = path.hasPrefix("/days/") ? "/days/" : path

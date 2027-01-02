@@ -40,7 +40,6 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case held
   case host
   case interval
-  case key
   case keys
   case kind
   case label
@@ -78,7 +77,6 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case room
   case rule
   case seconds
-  case section
   case selling
   case sent
   case sentPrice = "sent_price"

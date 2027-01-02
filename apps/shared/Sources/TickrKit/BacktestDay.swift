@@ -3,12 +3,19 @@ import Foundation
 // Swift mirror of GET /backtest/day and GET /backtest/stock: one past day of the backtest and
 // one of its stocks.
 
-/// One stock of a day. `line`: evenly spaced closes of the whole day.
+/// Where a trade was bought and sold: places in the stock's `line`.
+public struct BacktestMarkV1: Codable, Hashable, Sendable {
+  public let bought: Int
+  public let sold: Int
+}
+
+/// One stock of a day. `line`: evenly spaced closes of the whole day; `marks`: its trades on that line.
 public struct BacktestStockRowV1: Codable, Hashable, Sendable {
   public let symbol: String
   public let changePercent: DecimalString
   public let close: DecimalString
   public let line: [DecimalString]
+  public let marks: [BacktestMarkV1]
   public let buys: Int
   /// The result of its trades; nil without one.
   public let netUsd: DecimalString?
@@ -16,7 +23,7 @@ public struct BacktestStockRowV1: Codable, Hashable, Sendable {
   public let refusal: BacktestRefusal?
 
   enum CodingKeys: String, CodingKey {
-    case symbol, close, line, buys, refusal
+    case symbol, close, line, marks, buys, refusal
     case changePercent = "change_percent"
     case netUsd = "net_usd"
   }
@@ -27,6 +34,7 @@ public struct BacktestStockRowV1: Codable, Hashable, Sendable {
     changePercent = try c.decode(DecimalString.self, forKey: .changePercent)
     close = try c.decode(DecimalString.self, forKey: .close)
     line = try c.decode([DecimalString].self, forKey: .line)
+    marks = try c.decode([BacktestMarkV1].self, forKey: .marks)
     buys = try c.decode(Int.self, forKey: .buys)
     netUsd = try c.decodeNullable(DecimalString.self, forKey: .netUsd)
     refusal = try c.decodeNullable(BacktestRefusal.self, forKey: .refusal)
@@ -38,6 +46,7 @@ public struct BacktestStockRowV1: Codable, Hashable, Sendable {
     try c.encode(changePercent, forKey: .changePercent)
     try c.encode(close, forKey: .close)
     try c.encode(line, forKey: .line)
+    try c.encode(marks, forKey: .marks)
     try c.encode(buys, forKey: .buys)
     try c.encodeNullable(netUsd, forKey: .netUsd)
     try c.encodeNullable(refusal, forKey: .refusal)

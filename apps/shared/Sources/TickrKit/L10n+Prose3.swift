@@ -254,134 +254,132 @@ extension L10n {
     LocalizedStringResource("kit.prose.query_parameters_missing",
       defaultValue: "The request is missing: {names}", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). no_advisor_runs
-  static var proseReasonNoAdvisorRuns: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.no_advisor_runs",
-      defaultValue: "No advisor run yet", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). proposals_unreadable (values: error)
-  static var proseReasonProposalsUnreadable: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.proposals_unreadable",
-      defaultValue: "The advisor's folder cannot be read ({error})", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). run_folder_misnamed
-  static var proseReasonRunFolderMisnamed: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.run_folder_misnamed",
-      defaultValue: "The run folder's name is not a run's", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). run_folder_unreadable (values: error)
-  static var proseReasonRunFolderUnreadable: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.run_folder_unreadable",
-      defaultValue: "The run folder cannot be read ({error})", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). run_file_missing (values: file)
-  static var proseReasonRunFileMissing: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.run_file_missing",
-      defaultValue: "No {file}: an older or interrupted run", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). run_file_invalid (values: file, error)
-  static var proseReasonRunFileInvalid: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.run_file_invalid",
-      defaultValue: "{file} cannot be read ({error})", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). run_file_wrong_schema (values: file)
-  static var proseReasonRunFileWrongSchema: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.run_file_wrong_schema",
-      defaultValue: "{file} is not in the run format", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). answer_not_json (values: detail)
-  static var proseReasonAnswerNotJson: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.answer_not_json",
-      defaultValue: "The answer is not JSON: {detail}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). answer_off_schema
-  static var proseReasonAnswerOffSchema: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.answer_off_schema",
-      defaultValue: "The answer does not match the proposal format", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). changes_not_list
-  static var proseReasonChangesNotList: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.changes_not_list",
-      defaultValue: "The answer's changes are not a list", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). too_many_changes (values: count, max)
-  static var proseReasonTooManyChanges: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.too_many_changes",
-      defaultValue: "{count} {count#change|changes} proposed, at most {max} allowed", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). change_malformed (values: detail)
-  static var proseReasonChangeMalformed: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.change_malformed",
-      defaultValue: "A change is malformed: {detail}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). change_twice (values: section, key)
-  static var proseReasonChangeTwice: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.change_twice",
-      defaultValue: "[{section}] {key} is changed twice", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). change_fixed_section (values: section, key)
-  static var proseReasonChangeFixedSection: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.change_fixed_section",
-      defaultValue: "[{section}] {key}: the strategy's name and version are not the advisor's to change", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). change_unknown_key (values: section, key)
-  static var proseReasonChangeUnknownKey: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.change_unknown_key",
-      defaultValue: "[{section}] {key}: no such setting in the strategy", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). change_not_toml (values: section, key, value)
-  static var proseReasonChangeNotToml: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.change_not_toml",
-      defaultValue: "[{section}] {key}: not a valid value: {value}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). change_other_kind (values: section, key, value)
-  static var proseReasonChangeOtherKind: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.change_other_kind",
-      defaultValue: "[{section}] {key}: new value {value} has another type than the current one", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). change_same_value (values: section, key, value)
-  static var proseReasonChangeSameValue: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.change_same_value",
-      defaultValue: "[{section}] {key}: the new value equals the current one {value}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). answer_empty
-  static var proseReasonAnswerEmpty: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.answer_empty",
-      defaultValue: "The answer has no changes, no idea and no reason for neither", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). idea_off_schema
-  static var proseReasonIdeaOffSchema: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.idea_off_schema",
-      defaultValue: "The strategy idea does not match its format", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). idea_incomplete (values: fields)
-  static var proseReasonIdeaIncomplete: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.idea_incomplete",
-      defaultValue: "The strategy idea lacks {fields}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). idea_name_wrong (values: name)
-  static var proseReasonIdeaNameWrong: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.idea_name_wrong",
-      defaultValue: "The strategy idea's name {name} is not like name-v1", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). version_not_whole (values: version)
-  static var proseReasonVersionNotWhole: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.version_not_whole",
-      defaultValue: "A strategy's version {version} is not a whole number", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). no_strategy_named (values: strategy)
-  static var proseReasonNoStrategyNamed: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.no_strategy_named",
-      defaultValue: "No strategy folder named {strategy}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). advisor_refused (values: detail)
-  static var proseReasonAdvisorRefused: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.advisor_refused",
-      defaultValue: "The advisor's answer failed the checks: {detail}", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). command_after_stop
   static var proseReasonCommandAfterStop: LocalizedStringResource {
     LocalizedStringResource("kit.prose.command_after_stop",
       defaultValue: "Read after the bot was told to stop: the bot is stopping", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). close_in_progress
+  static var proseReasonCloseInProgress: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.close_in_progress",
+      defaultValue: "A close is in progress; stop the bot again after it completes", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). trades_still_open (values: count)
+  static var proseReasonTradesStillOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.trades_still_open",
+      // swiftlint:disable:next line_length
+      defaultValue: "{count} {count#trade open or entering: close it|trades open or entering: close them} first (or send the emergency command), then stop the bot", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_already_running
+  static var proseReasonStopAlreadyRunning: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_already_running",
+      defaultValue: "A close-and-stop is already running", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). trades_left_open (values: count)
+  static var proseReasonTradesLeftOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.trades_left_open",
+      // swiftlint:disable:next line_length
+      defaultValue: "{count} {count#trade left open: nothing closes it; its broker stop is a day order|trades left open: nothing closes them; their broker stops are day orders}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_close_refused (values: broker)
+  static var proseReasonStopCloseRefused: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_close_refused",
+      defaultValue: "A closing order was refused: the bot places the stop again; look in the {broker} app", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_close_not_filled (values: broker)
+  static var proseReasonStopCloseNotFilled: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_close_not_filled",
+      // swiftlint:disable:next line_length
+      defaultValue: "A closing order did not fill: it is still working at the broker and its shares are not under a stop; look in the {broker} app", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_close_not_sent
+  static var proseReasonStopCloseNotSent: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_close_not_sent",
+      defaultValue: "A close was due outside the regular session: nothing was sent and the stop stays", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_close_failed (values: broker)
+  static var proseReasonStopCloseFailed: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_close_failed",
+      defaultValue: "A close is held until you look: look in the {broker} app", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_close_kept
+  static var proseReasonStopCloseKept: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_close_kept",
+      defaultValue: "The bot keeps running and new entries stay stopped", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_new_trade
+  static var proseReasonStopNewTrade: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_new_trade",
+      // swiftlint:disable:next line_length
+      defaultValue: "A trade opened during close and stop: the bot keeps running and the closes already asked go on; stop the bot again", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_interrupted
+  static var proseReasonStopInterrupted: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_interrupted",
+      // swiftlint:disable:next line_length
+      defaultValue: "Close and stop was interrupted by a restart: the bot keeps running and new entries stay stopped; stop it again", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). no_open_position (values: symbol)
+  static var proseReasonNoOpenPosition: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.no_open_position",
+      defaultValue: "No open position in {symbol}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). no_working_entry (values: symbol)
+  static var proseReasonNoWorkingEntry: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.no_working_entry",
+      defaultValue: "No entry order working in {symbol}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). close_refused_before (values: broker)
+  static var proseReasonCloseRefusedBefore: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.close_refused_before",
+      defaultValue: "The closing order was refused before: look in the {broker} app, then clear the block", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). close_held_outside_session (values: broker)
+  static var proseReasonCloseHeldOutsideSession: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.close_held_outside_session",
+      // swiftlint:disable:next line_length
+      defaultValue: "A close was due outside the regular session and was not sent; the stop stays. Close it in the {broker} app, or clear the block in the regular session", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_authorized_environment
+  static var proseReasonAccountAuthorizedEnvironment: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_authorized_environment",
+      // swiftlint:disable:next line_length
+      defaultValue: "This environment trades under the owner's authorization, which names its key and account: the account changes with the key", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_list_not_read
+  static var proseReasonAccountListNotRead: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_list_not_read",
+      defaultValue: "The broker's account list has not been read yet", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). bot_stopping
+  static var proseReasonBotStopping: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.bot_stopping",
+      defaultValue: "The bot is stopping", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_trades_open (values: trades, orders)
+  static var proseReasonAccountTradesOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_trades_open",
+      // swiftlint:disable:next line_length
+      defaultValue: "The bot has {trades} open trades and {orders} live orders: choose another account once it is flat", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_not_listed
+  static var proseReasonAccountNotListed: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_not_listed",
+      defaultValue: "The account is not in the latest read of the broker's account list", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_not_tradable (values: label)
+  static var proseReasonAccountNotTradable: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_not_tradable",
+      defaultValue: "The bot does not trade this kind of account ({label})", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_choice_not_written (values: error)
+  static var proseReasonAccountChoiceNotWritten: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_choice_not_written",
+      defaultValue: "The choice could not be recorded ({error})", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_restart_not_asked (values: cause)
+  static var proseReasonAccountRestartNotAsked: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_restart_not_asked",
+      defaultValue: "The restart that applies the choice could not be asked for ({cause})", bundle: bundle)
   }
 }

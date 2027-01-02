@@ -19555,24 +19555,6 @@
         }
       }
     },
-    "kit.prose.advisor_refused" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). advisor_refused",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The advisor's answer failed the checks: {detail}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La respuesta del asesor no pasó las comprobaciones: {detail}"
-          }
-        }
-      }
-    },
     "kit.prose.all_checks_passed" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). all_checks_passed",
       "extractionState" : "manual",
@@ -19587,60 +19569,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pasaron todas las comprobaciones registradas"
-          }
-        }
-      }
-    },
-    "kit.prose.answer_empty" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). answer_empty",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The answer has no changes, no idea and no reason for neither"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La respuesta no tiene cambios, ni idea, ni motivo para ninguno"
-          }
-        }
-      }
-    },
-    "kit.prose.answer_not_json" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). answer_not_json",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The answer is not JSON: {detail}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La respuesta no es JSON: {detail}"
-          }
-        }
-      }
-    },
-    "kit.prose.answer_off_schema" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). answer_off_schema",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The answer does not match the proposal format"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La respuesta no coincide con el formato de propuesta"
           }
         }
       }
@@ -20343,150 +20271,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Archivo de captura rechazado: {detail}"
-          }
-        }
-      }
-    },
-    "kit.prose.change_fixed_section" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). change_fixed_section",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: the strategy's name and version are not the advisor's to change"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: el nombre y la versión de la estrategia no los cambia el asesor"
-          }
-        }
-      }
-    },
-    "kit.prose.change_malformed" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). change_malformed",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A change is malformed: {detail}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un cambio está mal formado: {detail}"
-          }
-        }
-      }
-    },
-    "kit.prose.change_not_toml" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). change_not_toml",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: not a valid value: {value}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: no es un valor válido: {value}"
-          }
-        }
-      }
-    },
-    "kit.prose.change_other_kind" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). change_other_kind",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: new value {value} has another type than the current one"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: el nuevo valor {value} es de otro tipo que el actual"
-          }
-        }
-      }
-    },
-    "kit.prose.change_same_value" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). change_same_value",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: the new value equals the current one {value}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: el nuevo valor es igual al actual {value}"
-          }
-        }
-      }
-    },
-    "kit.prose.change_twice" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). change_twice",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key} is changed twice"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key} se cambia dos veces"
-          }
-        }
-      }
-    },
-    "kit.prose.change_unknown_key" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). change_unknown_key",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: no such setting in the strategy"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[{section}] {key}: la estrategia no tiene ese ajuste"
-          }
-        }
-      }
-    },
-    "kit.prose.changes_not_list" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). changes_not_list",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The answer's changes are not a list"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los cambios de la respuesta no son una lista"
           }
         }
       }
@@ -21589,60 +21373,6 @@
         }
       }
     },
-    "kit.prose.idea_incomplete" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). idea_incomplete",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The strategy idea lacks {fields}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A la idea de estrategia le falta {fields}"
-          }
-        }
-      }
-    },
-    "kit.prose.idea_name_wrong" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). idea_name_wrong",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The strategy idea's name {name} is not like name-v1"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El nombre {name} de la idea de estrategia no es del tipo nombre-v1"
-          }
-        }
-      }
-    },
-    "kit.prose.idea_off_schema" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). idea_off_schema",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The strategy idea does not match its format"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La idea de estrategia no coincide con su formato"
-          }
-        }
-      }
-    },
     "kit.prose.identity_differs" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). identity_differs",
       "extractionState" : "manual",
@@ -22143,24 +21873,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El bot aún no ha escrito un archivo de cuenta"
-          }
-        }
-      }
-    },
-    "kit.prose.no_advisor_runs" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). no_advisor_runs",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No advisor run yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hay ejecuciones del asesor"
           }
         }
       }
@@ -22795,24 +22507,6 @@
         }
       }
     },
-    "kit.prose.no_strategy_named" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). no_strategy_named",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No strategy folder named {strategy}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay ninguna carpeta de estrategia llamada {strategy}"
-          }
-        }
-      }
-    },
     "kit.prose.no_trades" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). no_trades",
       "extractionState" : "manual",
@@ -23245,24 +22939,6 @@
         }
       }
     },
-    "kit.prose.proposals_unreadable" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). proposals_unreadable",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The advisor's folder cannot be read ({error})"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se puede leer la carpeta del asesor ({error})"
-          }
-        }
-      }
-    },
     "kit.prose.query_malformed" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). query_malformed",
       "extractionState" : "manual",
@@ -23659,42 +23335,6 @@
         }
       }
     },
-    "kit.prose.run_file_invalid" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). run_file_invalid",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{file} cannot be read ({error})"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se puede leer {file} ({error})"
-          }
-        }
-      }
-    },
-    "kit.prose.run_file_missing" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). run_file_missing",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No {file}: an older or interrupted run"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No existe {file}: una ejecución antigua o interrumpida"
-          }
-        }
-      }
-    },
     "kit.prose.run_file_unreadable" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). run_file_unreadable",
       "extractionState" : "manual",
@@ -23709,60 +23349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se puede leer el {file}.json de la repetición"
-          }
-        }
-      }
-    },
-    "kit.prose.run_file_wrong_schema" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). run_file_wrong_schema",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{file} is not in the run format"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{file} no tiene el formato de ejecución"
-          }
-        }
-      }
-    },
-    "kit.prose.run_folder_misnamed" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). run_folder_misnamed",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The run folder's name is not a run's"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El nombre de la carpeta no es el de una ejecución"
-          }
-        }
-      }
-    },
-    "kit.prose.run_folder_unreadable" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). run_folder_unreadable",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The run folder cannot be read ({error})"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se puede leer la carpeta de la ejecución ({error})"
           }
         }
       }
@@ -24487,24 +24073,6 @@
         }
       }
     },
-    "kit.prose.too_many_changes" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). too_many_changes",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{count} {count#change|changes} proposed, at most {max} allowed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se {count#propuso|propusieron} {count} {count#cambio|cambios}, se permiten como máximo {max}"
-          }
-        }
-      }
-    },
     "kit.prose.trades_left_open" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). trades_left_open",
       "extractionState" : "manual",
@@ -24717,24 +24285,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La API se detuvo antes de que iniciara esta versión"
-          }
-        }
-      }
-    },
-    "kit.prose.version_not_whole" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). version_not_whole",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A strategy's version {version} is not a whole number"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La versión {version} de una estrategia no es un número entero"
           }
         }
       }
