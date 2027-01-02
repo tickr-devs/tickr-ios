@@ -50,7 +50,7 @@ public struct ChartReplay: ReplayedDay {
     .sorted { $0.at < $1.at }
   }
 
-  /// One purchase or sale of the bot.
+  /// One purchase or sale of the replayed day.
   public struct Fill: Hashable, Sendable {
     public let at: Date
     public let bought: Bool
@@ -221,7 +221,7 @@ public struct DayPlayer<Day: ReplayedDay>: Equatable, Sendable {
     show(moment.addingTimeInterval(Double(minutes) * Day.minute))
   }
 
-  /// To the bot's next purchase or sale, else to the end; it goes on playing if it was.
+  /// To the day's next purchase or sale, else to the end; it goes on playing if it was.
   public mutating func skipToNextFill() {
     let next = replay.fills.first { $0.at >= moment }
     show(next.map { replay.moment(after: $0.at) } ?? replay.end)
