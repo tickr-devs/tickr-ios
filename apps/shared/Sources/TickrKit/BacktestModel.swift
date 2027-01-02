@@ -24,6 +24,13 @@ public final class BacktestModel {
     }
   }
 
+  /// A read of a day: with a result of run `key`, or before the run reached the day.
+  struct DayRead: Equatable {
+    let day: WireDate
+    let key: String?
+    let counted: Bool
+  }
+
   /// Seconds between two reads of a run.
   static let runSeconds = 1.0
   /// Seconds before a read is tried again after the link failed.
@@ -92,6 +99,8 @@ public final class BacktestModel {
   @ObservationIgnored var running: Task<Void, Never>?
   @ObservationIgnored var settling: Task<Void, Never>?
   @ObservationIgnored var readingDay: Task<Void, Never>?
+  /// What `readingDay` reads; nil once it is here.
+  @ObservationIgnored var dayRead: DayRead?
   @ObservationIgnored var readingStock: Task<Void, Never>?
   @ObservationIgnored var readingTrades: Task<Void, Never>?
   @ObservationIgnored var comparing: Task<Void, Never>?
@@ -141,7 +150,8 @@ public final class BacktestModel {
 
   private func stopReading() {
     stopRun()
-    [readingDay, readingStock, readingTrades, comparing].forEach { $0?.cancel() }
+    stopDay()
+    [readingStock, readingTrades, comparing].forEach { $0?.cancel() }
   }
 
   func stopRun() {
@@ -190,9 +200,13 @@ public final class BacktestModel {
   }
 
   /// Brings what is shown up to the rules and days on screen: every change of them ends here. A
-  /// change not saved yet waits for its save.
+  /// change not saved yet waits for its save, and a day without stocks is read meanwhile.
   func refresh() {
-    guard !away, !unsaved else { return }
+    guard !away else { return }
+    guard !unsaved else {
+      if stocks == nil { readDay() }
+      return
+    }
     guard asked == question, running != nil || run?.state == .done else { return calculate() }
     readMissing()
     readResult()
@@ -298,7 +312,7 @@ public final class BacktestModel {
   func show(day: WireDate?) {
     guard day != self.day else { return }
     self.day = day
-    readingDay?.cancel()
+    stopDay()
     readingStock?.cancel()
     stocks = nil
     stocksFailure = nil

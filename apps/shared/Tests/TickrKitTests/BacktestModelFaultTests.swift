@@ -164,6 +164,22 @@ struct BacktestModelFaultTests {
     #expect(model.rules == changed && model.set?.rules == changed?.rules)
   }
 
+  @Test(arguments: [nil, 503]) func aCopyOfAChangedBuiltInSetIsOneSet(_ failed: Int?) async throws {
+    try await opened()
+    let titles = await bot.titles
+    if let failed { await bot.refuse("/backtest/sets", failed) }
+    try raise()
+    let changed = model.rules
+    if failed != nil {
+      try await until { model.saveFailure != nil }
+      await bot.mend()
+    }
+    #expect(await model.copy())
+    try await settled()
+    #expect(await bot.titles.count == titles.count + 1)
+    #expect(model.set?.builtIn == false && model.rules == changed)
+  }
+
   @Test func aRefusedChangeIsTakenBackWithoutALink() async throws {
     try await opened(on: Self.saved)
     await bot.refuse("/backtest/sets")
@@ -220,6 +236,33 @@ extension BacktestModelFaultTests {
     model.leave()
     await bot.mend()
     await open()
+    try await settled()
+  }
+
+  @Test func anotherDayIsReadWhileAChangeIsNotSaved() async throws {
+    try await opened(on: Self.saved)
+    await bot.refuse("/backtest/sets", 503)
+    try raise()
+    try await until { model.saveFailure != nil }
+    let day = try #require(model.days.first)
+    #expect(day != model.day)
+    model.choose(from: day, to: day)
+    try await until { model.stocks?.day == day && model.chart != nil }
+    #expect(model.unsaved)
+  }
+
+  @Test func aSlowDayIsNotAskedAgainByEachPoll() async throws {
+    try await opened()
+    let day = try #require(model.days.first)
+    model.choose(day: day)
+    try await settled()
+    await bot.hold("/backtest/day")
+    await bot.run(for: 20)
+    let polls = await bot.asked("GET /backtest/run")
+    model.choose(set: "calm_trend")
+    try await until { await bot.asked("GET /backtest/run") > polls + 10 }
+    #expect(await bot.waiting("/backtest/day") == 1)
+    await bot.release("/backtest/day")
     try await settled()
   }
 

@@ -3,15 +3,20 @@ import Foundation
 extension BacktestModel {
   // MARK: One day and one stock
 
-  /// Reads the day, and the stock on screen after it.
+  /// Reads the day, and the stock on screen after it. A read of the same in hand goes on: each poll
+  /// of a run asks for the day until it is here.
   func readDay() {
     guard let day, !away else { return }
-    readingDay?.cancel()
     let key = run?.key
     let counted = isCounted(day)
+    let wanted = DayRead(day: day, key: key, counted: counted)
+    guard wanted != dayRead else { return }
+    stopDay()
+    dayRead = wanted
     readingDay = Task {
       do {
         let read = try await answer(failed: { dropStocks(unless: key) }, { try await $0.backtestDay(day, key: key) })
+        dayRead = nil
         stocks = read
         stocksFailure = nil
         if symbol.map({ symbol in read.stocks.contains { $0.symbol == symbol } }) != true {
@@ -21,10 +26,16 @@ extension BacktestModel {
         if !read.counted, !counted, isCounted(day) { readDay() } else { readStock() }
       } catch {
         guard !Task.isCancelled else { return }
+        dayRead = nil
         stocks = nil
         stocksFailure = ErrorText.describe(error)
       }
     }
+  }
+
+  func stopDay() {
+    readingDay?.cancel()
+    dayRead = nil
   }
 
   /// Reads the day again unless the list and the chart on screen are of this run.

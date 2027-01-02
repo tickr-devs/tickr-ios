@@ -50,7 +50,6 @@ extension BacktestModel {
   public func saveAgain() {
     Task {
       await keep()
-      if unsaved, stocks == nil { readDay() }
       refresh()
     }
   }
@@ -160,6 +159,12 @@ extension BacktestModel {
   @discardableResult
   public func copy() async -> Bool {
     guard let set, let rules else { return false }
+    if set.builtIn, unsaved {
+      // Saving the change makes the copy.
+      let kept = await keep()
+      refresh()
+      return kept
+    }
     return await add(title: BacktestText.copyTitle(set.title), about: BacktestText.copyAbout, fromAi: set.fromAi, rules: rules)
   }
 
