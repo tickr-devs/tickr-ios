@@ -2,7 +2,7 @@ import Foundation
 
 // Swift mirror of the backtest in src/tickr/api/contract.py (GET /backtest and the
 // routes below it): what a set of rules would have bought and sold on past days of the whole
-// market. Simulated, and apart from the bot: nothing here is the bot's own trading.
+// market. Calculated on past days, and apart from the bot: nothing here is the bot's own trading.
 
 /// What a rule is for. All entry rules that are on must hold on one finished minute; the first exit
 /// rule that comes true sells.
@@ -171,7 +171,7 @@ public struct BacktestHistoryDayV1: Codable, Hashable, Sendable {
   public let stocks: Int
 }
 
-/// GET /backtest: what can be simulated.
+/// GET /backtest: what can be backtested.
 public struct BacktestV1: Codable, Hashable, Sendable {
   /// Oldest first; empty: no history on this server.
   public let days: [BacktestHistoryDayV1]

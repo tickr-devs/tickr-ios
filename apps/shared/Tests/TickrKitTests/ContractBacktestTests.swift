@@ -15,7 +15,7 @@ struct ContractBacktestTests {
     return try JSONSerialization.data(withJSONObject: object)
   }
 
-  @Test func whatCanBeSimulated() throws {
+  @Test func whatCanBeBacktested() throws {
     let found: BacktestV1 = try read("backtest-v1.json")
     #expect(found.days.map(\.day.text) == ["2024-01-04", "2024-01-05"])
     let rise = try #require(found.limits.first)

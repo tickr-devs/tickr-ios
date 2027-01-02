@@ -159,7 +159,7 @@ public struct BacktestSpanV1: Codable, Hashable, Sendable {
 /// When one entry rule held on this stock.
 public struct BacktestSignalV1: Codable, Hashable, Sendable {
   public let rule: String
-  /// Whether it is one of the rules simulated; otherwise it is judged by `value`, its limit's
+  /// Whether it is one of the rules tried; otherwise it is judged by `value`, its limit's
   /// start.
   public let used: Bool
   /// Nil for a flag.

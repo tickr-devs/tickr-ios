@@ -30,7 +30,7 @@ extension APIClient {
     try await perform(request(path: Self.backtestPath, body: nil), expect: Self.ok)
   }
 
-  /// Simulate `rules` from `first` to `last`, both included. Accepted (202) answers the run as it
+  /// Backtest `rules` from `first` to `last`, both included. Accepted (202) answers the run as it
   /// now stands, with the results kept from before; the days left are calculated on the server.
   public func startBacktest(
     _ rules: [BacktestRuleV1], from first: WireDate, to last: WireDate
