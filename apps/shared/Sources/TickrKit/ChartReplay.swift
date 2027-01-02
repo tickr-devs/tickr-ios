@@ -3,10 +3,7 @@ import Foundation
 /// One finished day of one symbol, played again minute by minute: the captured candles up to the
 /// moment, what the bot had bought and sold by then and where its stop stood. Built from what the
 /// bot recorded (GET /bars, /days/<date> and /events); nothing here is simulated.
-public struct ChartReplay: Equatable, Sendable {
-  /// Seconds in one captured candle.
-  static let minute = TimeInterval(Timeframe.secondsPerMinute)
-
+public struct ChartReplay: ReplayedDay {
   public let symbol: String
   public let day: WireDate
   /// The day's captured M1 bars, oldest first; never empty.
@@ -42,15 +39,6 @@ public struct ChartReplay: Equatable, Sendable {
       .compactMap { event in event.stopPrice.map { StopLevel(at: event.at.date, price: $0.value) } }
     start = first.start.date
     end = last.start.date.addingTimeInterval(Self.minute)
-  }
-
-  /// Minutes from the first candle to the last one's end.
-  public var length: Int { Int((end.timeIntervalSince(start) / Self.minute).rounded()) }
-
-  /// The end of the candle in which `time` falls: the first moment that shows what happened then.
-  func moment(after time: Date) -> Date {
-    let minutes = (time.timeIntervalSince(start) / Self.minute).rounded(.down) + 1
-    return start.addingTimeInterval(minutes * Self.minute)
   }
 
   /// When the bot bought and sold, by time.
@@ -114,36 +102,80 @@ public struct ChartReplay: Equatable, Sendable {
   }
 }
 
-/// Where a replay stands and how fast it runs. Time only comes in through `advance`, so the view
-/// that shows it owns the clock.
-public struct ReplayPlayer: Equatable, Sendable {
-  /// Minutes of the day per second, slowest first.
-  public static let speeds = [1, 2, 5, 15, 60]
+/// A finished day that can be played again minute by minute.
+public protocol ReplayedDay: Equatable, Sendable {
+  /// Start of the first candle and end of the last one.
+  var start: Date { get }
+  var end: Date { get }
+  /// What was bought and sold, by time.
+  var fills: [ChartReplay.Fill] { get }
+}
+
+extension ReplayedDay {
+  /// Seconds in one candle.
+  static var minute: TimeInterval { TimeInterval(Timeframe.secondsPerMinute) }
+
+  /// Minutes from the first candle to the last one's end.
+  public var length: Int { Int((end.timeIntervalSince(start) / Self.minute).rounded()) }
+
+  /// The end of the candle in which `time` falls: the first moment that shows what happened then.
+  func moment(after time: Date) -> Date {
+    let minutes = (time.timeIntervalSince(start) / Self.minute).rounded(.down) + 1
+    return start.addingTimeInterval(minutes * Self.minute)
+  }
+}
+
+/// How fast a day is played, in its minutes per second.
+public enum ReplaySpeed {
+  /// Slowest first.
+  static let all = [1, 2, 5, 15, 60]
   /// The speed a replay opens at.
-  public static let openingSpeed = 2
+  static let opening = 2
   /// Minutes shown before the first purchase when a replay opens.
   static let lead = 15
+}
 
-  public let replay: ChartReplay
-  /// The end of the newest candle shown.
-  public private(set) var moment: Date
-  public private(set) var playing = true
-  public private(set) var speed = ReplayPlayer.openingSpeed
-  /// The part of a minute played since `moment`.
-  private var part = 0.0
+/// The player of the bot's own recorded day.
+public typealias ReplayPlayer = DayPlayer<ChartReplay>
 
+extension DayPlayer where Day == ChartReplay {
   /// Opens shortly before the bot's first purchase, on a day without one at the first candle.
   public init(_ replay: ChartReplay) {
-    self.replay = replay
-    moment = replay.start
     let first = replay.trades.first.map { replay.moment(after: $0.openedAt.date) }
-    show(first?.addingTimeInterval(-ChartReplay.minute * Double(Self.lead)) ?? replay.start)
+    self.init(replay, at: first?.addingTimeInterval(-ChartReplay.minute * Double(ReplaySpeed.lead)) ?? replay.start)
   }
 
   public var frame: ChartReplay.Frame { replay.frame(at: moment) }
+}
+
+/// Where a replay stands and how fast it runs. Time only comes in through `advance`, so the view
+/// that shows it owns the clock.
+public struct DayPlayer<Day: ReplayedDay>: Equatable, Sendable {
+  /// Minutes of the day per second, slowest first.
+  public static var speeds: [Int] { ReplaySpeed.all }
+  /// The speed a replay opens at.
+  public static var openingSpeed: Int { ReplaySpeed.opening }
+
+  public let replay: Day
+  /// The end of the newest candle shown.
+  public private(set) var moment: Date
+  public private(set) var playing = true
+  public private(set) var speed = ReplaySpeed.opening
+  /// The part of a minute played since `moment`.
+  private var part = 0.0
+
+  public init(_ replay: Day, at moment: Date, playing: Bool = true) {
+    self.replay = replay
+    self.moment = replay.start
+    self.playing = playing
+    show(moment)
+  }
+
   /// The minute the newest candle shown began, which the bar names.
-  public var minute: Date { moment.addingTimeInterval(-ChartReplay.minute) }
+  public var minute: Date { moment.addingTimeInterval(-Day.minute) }
   public var atEnd: Bool { moment >= replay.end }
+  /// How often the day moves on while it plays, per second; 0 while it stands.
+  public var pace: Int { playing ? speed : 0 }
   /// How much of the day is shown, 0 to 1.
   public var share: Double { share(of: moment) }
 
@@ -159,7 +191,7 @@ public struct ReplayPlayer: Equatable, Sendable {
     let whole = part.rounded(.down)
     guard whole >= 1 else { return }
     part -= whole
-    show(moment.addingTimeInterval(whole * ChartReplay.minute))
+    show(moment.addingTimeInterval(whole * Day.minute))
     if atEnd { playing = false }
   }
 
@@ -180,13 +212,13 @@ public struct ReplayPlayer: Equatable, Sendable {
   /// Shows the day up to `share` of it and pauses: the finger moves the bar.
   public mutating func seek(_ share: Double) {
     pause()
-    show(replay.start.addingTimeInterval((share * Double(replay.length)).rounded() * ChartReplay.minute))
+    show(replay.start.addingTimeInterval((share * Double(replay.length)).rounded() * Day.minute))
   }
 
   /// `minutes` on (back when negative), paused.
   public mutating func step(_ minutes: Int) {
     pause()
-    show(moment.addingTimeInterval(Double(minutes) * ChartReplay.minute))
+    show(moment.addingTimeInterval(Double(minutes) * Day.minute))
   }
 
   /// To the bot's next purchase or sale, else to the end; it goes on playing if it was.
@@ -197,13 +229,13 @@ public struct ReplayPlayer: Equatable, Sendable {
     if atEnd { playing = false }
   }
 
-  private mutating func pause() {
+  public mutating func pause() {
     playing = false
     part = 0
   }
 
   /// Stands at `time`, within the day and with at least one candle shown.
   private mutating func show(_ time: Date) {
-    moment = min(max(time, replay.start.addingTimeInterval(ChartReplay.minute)), replay.end)
+    moment = min(max(time, replay.start.addingTimeInterval(Day.minute)), replay.end)
   }
 }
