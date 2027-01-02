@@ -98,6 +98,7 @@ struct ScreenRoomReader: NSViewRepresentable {
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
+      if UserDefaults.standard.string(forKey: "frameLook") == "dark" { NSApp.appearance = NSAppearance(named: .darkAqua) }
       observers.forEach(NotificationCenter.default.removeObserver)
       observers = []
       guard let window else { return }
