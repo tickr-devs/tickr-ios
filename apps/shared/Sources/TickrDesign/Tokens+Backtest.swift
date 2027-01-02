@@ -55,6 +55,12 @@ public extension Tokens {
     public static let tileLeast: CGFloat = 130
     /// Width of the calendar where it opens over the screen.
     public static let calendarWidth: CGFloat = 400
+    /// Width of the chat with the AI beside the screen, and the least width of a screen that has
+    /// room for both; a narrower one opens the chat over itself.
+    public static let chatWidth: CGFloat = 356
+    public static let chatBeside: CGFloat = 960
+    /// Least width of one of the two results of proposed rules.
+    public static let proposalHalf: CGFloat = 116
     /// How near a tap must be to a stretch to choose it.
     public static let tapReach: CGFloat = 16
 

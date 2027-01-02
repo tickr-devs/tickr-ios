@@ -493,7 +493,9 @@ def legacy_violations(path: Path) -> list[tuple[int, str]]:
 
 
 # Modifiers that cut a text (an ellipsis) or shrink it below its font's token.
-TRUNCATION = re.compile(r"\.(?:lineLimit|truncationMode|minimumScaleFactor|allowsTightening)\s*\(")
+# A message field's lines before it scrolls (`.lineLimit(Self.fieldLines)`) cut nothing.
+TRUNCATION = re.compile(
+    r"\.(?:lineLimit(?!\(Self\.fieldLines\))|truncationMode|minimumScaleFactor|allowsTightening)\s*\(")
 
 
 def truncation_violations(path: Path) -> list[tuple[int, str]]:

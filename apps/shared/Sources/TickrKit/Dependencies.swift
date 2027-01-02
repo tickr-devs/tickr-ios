@@ -19,6 +19,22 @@ extension Container {
     self { BacktestModel(width: .wide) }.singleton
   }
 
+  /// The chat with the AI beside it, one for the app.
+  @MainActor
+  public var backtestChat: Factory<BacktestChat> {
+    self { BacktestChat(backtest: self.backtest(), dictation: Dictation(listener: self.speech())) }.singleton
+  }
+
+  /// What writes down speech on this device; nil on a system without it.
+  public var speech: Factory<(any SpeechListener)?> {
+    self {
+      #if canImport(Speech)
+      if #available(iOS 27, macOS 27, *) { return MicrophoneListener() }
+      #endif
+      return nil
+    }
+  }
+
   /// Client of the bot's local API at an address; a remote address adds its bearer token. The
   /// demo day's address (`DemoDay.address`) is answered by the recording the apps carry
   /// (`demoSource`), never by the network. The bot's address before sign-in sends nothing
