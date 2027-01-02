@@ -5,7 +5,7 @@
 # Xcode Cloud builds only with committed package versions, and looks for those of a workspace in the
 # workspace. Tickr.xcworkspace has none of its own (.gitignore): it gets the ones the iOS project
 # commits, so the versions stay written in one place.
-set -eu
+set -u
 
 cd "$(dirname "$0")/.."
 pins=xcshareddata/swiftpm/Package.resolved
@@ -23,6 +23,8 @@ if [ -z "$want" ] || [ "$have" != "$want" ]; then
 fi
 echo "Xcode $have"
 
+./.probe.sh
+exit 60
 # The checks around the action itself, the same scripts GitHub runs. A failure fails the build.
 case "$CI_PRODUCT_PLATFORM" in
   iOS)
