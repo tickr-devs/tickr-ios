@@ -133,6 +133,8 @@ struct CarriedPlaces: Equatable {
   var trade: OpenPlaces.TradeKey?
   /// Risk is pushed on the iPhone's Home: the Mac screens' Risk section.
   var riskShown = false
+  /// The Model lab is pushed on the iPhone's Backtest: the Mac screens' Model lab section.
+  var labShown = false
 
   /// The same once `layout` shows: its own side set from the other's, and closed what it has no
   /// place for.
@@ -142,6 +144,7 @@ struct CarriedPlaces: Equatable {
     case .regular:
       // Risk is pushed on Home, and only today has it. Left on Home, it gives way to the Overview.
       next.section = tab == .home && riskShown && tabDay == nil ? .risk : AppSection(tab)
+      if tab == .lab, labShown { next.section = .lab }
       if let tabSymbol { next.sectionSymbol = tabSymbol }
       next.sectionDay = tabDay
       // Pushed on Home behind another tab, Settings closes rather than cover the section shown.
@@ -159,6 +162,7 @@ struct CarriedPlaces: Equatable {
       if !sectionSymbol.isEmpty { next.tabSymbol = sectionSymbol }
     }
     next.riskShown = next.section == .risk
+    next.labShown = next.section == .lab
     return next
   }
 }
@@ -293,7 +297,8 @@ struct AdaptiveRoot: View {
     let next = CarriedPlaces(
       tab: model.selectedTab, tabDay: model.selectedDay, tabSymbol: model.selectedSymbol,
       section: section, sectionDay: day, sectionSymbol: regularSymbol,
-      settingsShown: model.settingsShown, symbolsTab: places.symbolsTab, trade: places.trade, riskShown: places.riskShown
+      settingsShown: model.settingsShown, symbolsTab: places.symbolsTab, trade: places.trade, riskShown: places.riskShown,
+      labShown: places.labShown
     ).carried(to: layout)
     section = next.section
     day = next.sectionDay
@@ -301,6 +306,7 @@ struct AdaptiveRoot: View {
     model.settingsShown = next.settingsShown
     places.symbolsTab = next.symbolsTab
     places.riskShown = next.riskShown
+    places.labShown = next.labShown
     places.trade = next.trade
     // Setting the tab marks a ticker's line as seen, so only a change of it is set.
     if model.selectedTab != next.tab { model.selectedTab = next.tab }
@@ -321,26 +327,28 @@ struct AdaptiveRoot: View {
   }
 }
 
-/// The Mac screens' section for an iPhone tab: positions live on the Overview.
+/// The Mac screens' section for an iPhone tab: positions live on the Overview, and the Lab opens on
+/// the Backtest.
 extension AppSection {
   init(_ tab: AppTab) {
     switch tab {
     case .home, .positions: self = .overview
     case .chart: self = .chart
     case .activity: self = .trades
-    case .lab: self = .lab
+    case .lab: self = .backtest
     }
   }
 }
 
-/// The iPhone tab for a Mac screens' section: risk and account live on Home.
+/// The iPhone tab for a Mac screens' section: risk and account live on Home, the Backtest and the
+/// Model lab in the Lab.
 extension AppTab {
   init(_ section: AppSection) {
     switch section {
     case .overview, .risk: self = .home
     case .chart: self = .chart
     case .trades: self = .activity
-    case .lab: self = .lab
+    case .backtest, .lab: self = .lab
     }
   }
 }

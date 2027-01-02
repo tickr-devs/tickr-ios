@@ -25,6 +25,11 @@ public struct BacktestRules: Hashable, Sendable {
 
   public func isOn(_ limit: BacktestLimitV1) -> Bool { value(limit) != nil }
 
+  /// Buys or sells by the two averages, so the chart draws them.
+  public var usesAverages: Bool {
+    value(.entry, BacktestRule.trendUp.rawValue) != nil || value(.exit, BacktestRule.trendDown.rawValue) != nil
+  }
+
   /// The same rules, however their numbers are written ("10" and "10.0").
   public func matches(_ other: BacktestRules) -> Bool {
     func plain(_ rules: [BacktestRuleV1]) -> Set<BacktestRuleV1> {
