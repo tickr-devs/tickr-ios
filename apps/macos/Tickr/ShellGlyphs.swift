@@ -7,7 +7,7 @@ import TickrDesign
 /// weights; the design's own outlines keep the sidebar as drawn.
 struct ShellGlyph: Shape {
   enum Kind {
-    case overview, chart, trades, risk, lab
+    case overview, chart, trades, risk, backtest, lab
     /// The title bar's button that hides and shows the sidebar.
     case sidebar
   }
@@ -46,6 +46,13 @@ struct ShellGlyph: Shape {
   static let shieldLeftControls = (CGPoint(x: 8, y: 19.5), CGPoint(x: 5, y: 16.5))
   static let shieldLeftWaist = CGPoint(x: 5, y: 12)
   static let shieldLeft = CGPoint(x: 5, y: 6)
+  /// Backtest: a clock turned back, its circle open at the upper left where the arrow is, and its hands.
+  static let clockCentre = CGPoint(x: 12, y: 12)
+  static let clockRadius: CGFloat = 8
+  static let clockFrom = Angle.degrees(-160)
+  static let clockTo = Angle.degrees(160)
+  static let clockArrow = [CGPoint(x: 4, y: 4.5), CGPoint(x: 4, y: 9.3), CGPoint(x: 8.8, y: 9.3)]
+  static let clockHands = [CGPoint(x: 12, y: 8), CGPoint(x: 12, y: 12.5), CGPoint(x: 15, y: 14)]
   /// Strategy lab: a five-pointed star, its points and inner corners clockwise from the top.
   static let starTop = CGPoint(x: 12, y: 3)
   static let starInnerTopRight = CGPoint(x: 14.2, y: 8.3)
@@ -93,6 +100,11 @@ struct ShellGlyph: Shape {
       path.addCurve(to: Self.shieldLeftWaist, control1: Self.shieldLeftControls.0, control2: Self.shieldLeftControls.1)
       path.addLine(to: Self.shieldLeft)
       path.closeSubpath()
+    case .backtest:
+      path.addArc(center: Self.clockCentre, radius: Self.clockRadius, startAngle: Self.clockFrom,
+        endAngle: Self.clockTo, clockwise: false)
+      path.addLines(Self.clockArrow)
+      path.addLines(Self.clockHands)
     case .lab:
       path.addLines(Self.star)
       path.closeSubpath()

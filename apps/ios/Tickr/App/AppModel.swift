@@ -489,6 +489,7 @@ final class AppModel {
   func showRefusals(resting: WireDate? = nil) {
     if let resting { selectedDay = resting }
     selectedTab = .lab
+    Container.shared.openPlaces().labShown = true
     refusalsReveal = true
   }
 
