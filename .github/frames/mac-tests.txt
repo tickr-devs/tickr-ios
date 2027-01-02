@@ -1,0 +1,4 @@
+# The Mac UI tests a branch xcode-mac/<name> runs at Xcode Cloud, one a line: Class/test()
+# No line = all of them. What a test attaches (XCTAttachment, lifetime .keepAlways) arrives in the
+# private repository tickr-frames, branch mac-<name>-<build number>.
+SettingsWindowUITests/testEveryTabKeepsTheWindowsOneSize()
